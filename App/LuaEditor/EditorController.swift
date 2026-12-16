@@ -1,0 +1,143 @@
+import Runestone
+import SwiftUI
+import TreeSitterLuaRunestone
+import UIKit
+
+/// Owns the code editor and keeps the script saved in the app's Documents
+/// folder as `main.lua`, which the Files app can see.
+@MainActor
+final class EditorController: NSObject {
+    let textView = TextView()
+    let fileName = "main.lua"
+
+    /// Called when the user starts editing.
+    var onBeginEditing: (() -> Void)?
+
+    private var fileURL: URL {
+        URL.documentsDirectory.appending(path: fileName)
+    }
+    private var pendingSave: DispatchWorkItem?
+    private var isApplyingIndentation = false
+
+    override init() {
+        super.init()
+        configureTextView()
+        let text = (try? String(contentsOf: fileURL, encoding: .utf8)) ?? Self.sampleProgram
+        textView.setState(TextViewState(text: text, theme: LuaTheme(), language: .lua))
+    }
+
+    var text: String { textView.text }
+
+    func save() {
+        pendingSave?.cancel()
+        pendingSave = nil
+        try? textView.text.write(to: fileURL, atomically: true, encoding: .utf8)
+    }
+
+    /// Selects a line, counted from 1.
+    func showLine(_ line: Int) {
+        textView.becomeFirstResponder()
+        textView.goToLine(line - 1, select: .line)
+    }
+
+    func endEditing() {
+        textView.resignFirstResponder()
+    }
+
+    private func configureTextView() {
+        textView.backgroundColor = .systemBackground
+        textView.editorDelegate = self
+        textView.showLineNumbers = true
+        textView.lineSelectionDisplayType = .line
+        textView.isLineWrappingEnabled = true
+        textView.indentStrategy = .space(length: LuaIndenter.indentWidth)
+        textView.characterPairs = [
+            BracketPair(leading: "(", trailing: ")"),
+            BracketPair(leading: "[", trailing: "]"),
+            BracketPair(leading: "{", trailing: "}"),
+            BracketPair(leading: "\"", trailing: "\""),
+            BracketPair(leading: "'", trailing: "'"),
+        ]
+        textView.autocorrectionType = .no
+        textView.autocapitalizationType = .none
+        textView.smartQuotesType = .no
+        textView.smartDashesType = .no
+        textView.spellCheckingType = .no
+        textView.keyboardType = .asciiCapable
+        textView.alwaysBounceVertical = true
+        textView.keyboardDismissMode = .interactive
+        textView.contentInsetAdjustmentBehavior = .always
+        textView.textContainerInset = UIEdgeInsets(top: 8, left: 4, bottom: 8, right: 8)
+        textView.gutterLeadingPadding = 6
+        textView.gutterTrailingPadding = 6
+        textView.isFindInteractionEnabled = true
+        textView.inputAccessoryView = KeyboardAccessoryView(textView: textView)
+    }
+
+    private func scheduleSave() {
+        pendingSave?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.save() }
+        pendingSave = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: work)
+    }
+
+    static let sampleProgram = """
+    -- Welcome! Tap Run to run this program.
+
+    local function fibonacci(n)
+      if n < 2 then
+        return n
+      end
+      return fibonacci(n - 1) + fibonacci(n - 2)
+    end
+
+    for i = 1, 10 do
+      print(i, fibonacci(i))
+    end
+
+    local fruit = { "apple", "banana", "cherry" }
+    print(table.concat(fruit, ", "))
+
+    """
+}
+
+private struct BracketPair: CharacterPair {
+    let leading: String
+    let trailing: String
+}
+
+// Runestone calls its delegate on the main thread.
+extension EditorController: TextViewDelegate {
+    nonisolated func textViewDidChange(_ textView: TextView) {
+        MainActor.assumeIsolated { scheduleSave() }
+    }
+
+    nonisolated func textViewDidBeginEditing(_ textView: TextView) {
+        MainActor.assumeIsolated { onBeginEditing?() }
+    }
+
+    nonisolated func textView(_ textView: TextView, shouldChangeTextIn range: NSRange,
+                              replacementText text: String) -> Bool {
+        MainActor.assumeIsolated {
+            guard text == "\n", !isApplyingIndentation else { return true }
+            let edit = LuaIndenter.lineBreak(in: textView.text, selection: range)
+            isApplyingIndentation = true
+            textView.replace(edit.range, withText: edit.text)
+            isApplyingIndentation = false
+            textView.selectedRange = NSRange(location: edit.caretLocation, length: 0)
+            textView.scrollRangeToVisible(textView.selectedRange)
+            return false
+        }
+    }
+}
+
+/// Shows an `EditorController`'s text view in SwiftUI.
+struct CodeEditorView: UIViewRepresentable {
+    let controller: EditorController
+
+    func makeUIView(context: Context) -> TextView {
+        controller.textView
+    }
+
+    func updateUIView(_ uiView: TextView, context: Context) {}
+}
