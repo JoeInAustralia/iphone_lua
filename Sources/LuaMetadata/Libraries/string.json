@@ -1,0 +1,697 @@
+{
+  "format": 1,
+  "name": "string",
+  "origin": "standard",
+  "summary": "String manipulation and pattern matching.",
+  "description": "The functions are also methods of every string: `s:upper()` is `string.upper(s)`.",
+  "entries": [
+    {
+      "name": "string.byte",
+      "kind": "function",
+      "category": "Characters",
+      "summary": "Returns the byte values of characters.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "s",
+              "type": "string",
+              "description": "The string."
+            },
+            {
+              "name": "i",
+              "type": "integer",
+              "optional": true,
+              "default": "1"
+            },
+            {
+              "name": "j",
+              "type": "integer",
+              "optional": true,
+              "default": "i"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer",
+              "variadic": true
+            }
+          ]
+        }
+      ],
+      "stringMethod": true,
+      "examples": [
+        {
+          "code": "print(string.byte(\"ABC\", 1, 3))",
+          "output": "65\t66\t67\n"
+        }
+      ],
+      "seeAlso": [
+        "string.char",
+        "utf8.codepoint"
+      ]
+    },
+    {
+      "name": "string.char",
+      "kind": "function",
+      "category": "Characters",
+      "summary": "Makes a string from byte values.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "...",
+              "type": "integer",
+              "description": "Byte values 0 to 255.",
+              "variadic": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(string.char(72, 105))",
+          "output": "Hi\n"
+        }
+      ],
+      "seeAlso": [
+        "string.byte",
+        "utf8.char"
+      ]
+    },
+    {
+      "name": "string.dump",
+      "kind": "function",
+      "category": "Functions",
+      "summary": "Returns the binary representation of a Lua function.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "f",
+              "type": "function"
+            },
+            {
+              "name": "strip",
+              "type": "boolean",
+              "description": "Leave out debug information.",
+              "optional": true,
+              "default": "false"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "description": "Binary chunks cannot be loaded in the app."
+    },
+    {
+      "name": "string.find",
+      "kind": "function",
+      "category": "Searching",
+      "summary": "Finds the first match of a pattern and returns its start and end.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "s",
+              "type": "string",
+              "description": "The string."
+            },
+            {
+              "name": "pattern",
+              "type": "string",
+              "description": "A Lua pattern."
+            },
+            {
+              "name": "init",
+              "type": "integer",
+              "description": "Where to start; negative counts from the end.",
+              "optional": true,
+              "default": "1"
+            },
+            {
+              "name": "plain",
+              "type": "boolean",
+              "description": "true for a plain substring search.",
+              "optional": true,
+              "default": "false"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer?",
+              "description": "Start, or nil if not found."
+            },
+            {
+              "type": "integer?",
+              "description": "End."
+            },
+            {
+              "type": "string",
+              "description": "Captures.",
+              "variadic": true
+            }
+          ]
+        }
+      ],
+      "stringMethod": true,
+      "examples": [
+        {
+          "code": "print(string.find(\"hello world\", \"wor\"))\nprint((\"a.b\"):find(\".\", 1, true))",
+          "output": "7\t9\n2\t2\n"
+        }
+      ],
+      "seeAlso": [
+        "string.match",
+        "string.gmatch"
+      ]
+    },
+    {
+      "name": "string.format",
+      "kind": "function",
+      "category": "Formatting",
+      "summary": "Formats values according to a format string, like C printf.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "formatstring",
+              "type": "string",
+              "description": "Text with %d, %f, %s, %q, %x and similar directives.",
+              "suggestions": [
+                {
+                  "insert": "\"%d\"",
+                  "description": "Integer."
+                },
+                {
+                  "insert": "\"%5.2f\"",
+                  "description": "Number with 2 decimals."
+                },
+                {
+                  "insert": "\"%s\"",
+                  "description": "String."
+                },
+                {
+                  "insert": "\"%q\"",
+                  "description": "Quoted Lua literal."
+                },
+                {
+                  "insert": "\"%x\"",
+                  "description": "Hexadecimal."
+                }
+              ]
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "variadic": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "stringMethod": true,
+      "examples": [
+        {
+          "code": "print(string.format(\"%d items cost %.2f\", 3, 4.5))",
+          "output": "3 items cost 4.50\n"
+        }
+      ],
+      "seeAlso": [
+        "tostring"
+      ]
+    },
+    {
+      "name": "string.gmatch",
+      "kind": "function",
+      "category": "Searching",
+      "summary": "Iterates over every match of a pattern.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "s",
+              "type": "string",
+              "description": "The string."
+            },
+            {
+              "name": "pattern",
+              "type": "string",
+              "description": "A Lua pattern."
+            },
+            {
+              "name": "init",
+              "type": "integer",
+              "description": "Where to start; negative counts from the end.",
+              "optional": true,
+              "default": "1"
+            }
+          ],
+          "returns": [
+            {
+              "type": "function",
+              "description": "An iterator returning the captures of each match."
+            }
+          ]
+        }
+      ],
+      "stringMethod": true,
+      "examples": [
+        {
+          "code": "for word in (\"one two\"):gmatch(\"%a+\") do print(word) end",
+          "output": "one\ntwo\n"
+        }
+      ],
+      "seeAlso": [
+        "string.find",
+        "for-in"
+      ]
+    },
+    {
+      "name": "string.gsub",
+      "kind": "function",
+      "category": "Searching",
+      "summary": "Replaces matches of a pattern and returns the new string and the number of replacements.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "s",
+              "type": "string",
+              "description": "The string."
+            },
+            {
+              "name": "pattern",
+              "type": "string",
+              "description": "A Lua pattern."
+            },
+            {
+              "name": "repl",
+              "type": "string|table|function",
+              "description": "Replacement text (%1 for a capture), a table of replacements, or a function."
+            },
+            {
+              "name": "n",
+              "type": "integer",
+              "description": "The most replacements to make.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer",
+              "description": "The number of matches."
+            }
+          ]
+        }
+      ],
+      "stringMethod": true,
+      "examples": [
+        {
+          "code": "print((\"hello world\"):gsub(\"o\", \"0\"))",
+          "output": "hell0 w0rld\t2\n"
+        }
+      ],
+      "seeAlso": [
+        "string.find"
+      ]
+    },
+    {
+      "name": "string.len",
+      "kind": "function",
+      "category": "Characters",
+      "summary": "Returns the length of a string in bytes.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "s",
+              "type": "string",
+              "description": "The string."
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer"
+            }
+          ]
+        }
+      ],
+      "stringMethod": true,
+      "examples": [
+        {
+          "code": "print((\"abc\"):len(), #\"abc\")",
+          "output": "3\t3\n"
+        }
+      ],
+      "seeAlso": [
+        "utf8.len"
+      ]
+    },
+    {
+      "name": "string.lower",
+      "kind": "function",
+      "category": "Case",
+      "summary": "Converts letters to lower case.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "s",
+              "type": "string",
+              "description": "The string."
+            }
+          ],
+          "returns": [
+            {
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "stringMethod": true,
+      "examples": [
+        {
+          "code": "print((\"Hello\"):lower())",
+          "output": "hello\n"
+        }
+      ],
+      "seeAlso": [
+        "string.upper"
+      ]
+    },
+    {
+      "name": "string.match",
+      "kind": "function",
+      "category": "Searching",
+      "summary": "Returns the captures of the first match of a pattern.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "s",
+              "type": "string",
+              "description": "The string."
+            },
+            {
+              "name": "pattern",
+              "type": "string",
+              "description": "A Lua pattern."
+            },
+            {
+              "name": "init",
+              "type": "integer",
+              "description": "Where to start; negative counts from the end.",
+              "optional": true,
+              "default": "1"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?",
+              "description": "The captures, or the whole match; nil if none.",
+              "variadic": true
+            }
+          ]
+        }
+      ],
+      "stringMethod": true,
+      "examples": [
+        {
+          "code": "print(string.match(\"key=value\", \"(%w+)=(%w+)\"))",
+          "output": "key\tvalue\n"
+        }
+      ],
+      "seeAlso": [
+        "string.find",
+        "string.gmatch"
+      ]
+    },
+    {
+      "name": "string.pack",
+      "kind": "function",
+      "category": "Binary data",
+      "summary": "Packs values into a binary string according to a format.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "fmt",
+              "type": "string",
+              "description": "Format, such as \"i4\" or \"<d\"."
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "variadic": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(#string.pack(\"i4\", 7))",
+          "output": "4\n"
+        }
+      ],
+      "seeAlso": [
+        "string.unpack",
+        "string.packsize"
+      ]
+    },
+    {
+      "name": "string.packsize",
+      "kind": "function",
+      "category": "Binary data",
+      "summary": "Returns the size of a string packed with a fixed-size format.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "fmt",
+              "type": "string"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(string.packsize(\"i4i8\"))",
+          "output": "12\n"
+        }
+      ]
+    },
+    {
+      "name": "string.rep",
+      "kind": "function",
+      "category": "Building",
+      "summary": "Repeats a string, with an optional separator.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "s",
+              "type": "string",
+              "description": "The string."
+            },
+            {
+              "name": "n",
+              "type": "integer",
+              "description": "How many copies."
+            },
+            {
+              "name": "sep",
+              "type": "string",
+              "description": "Put between copies.",
+              "optional": true,
+              "default": "\"\""
+            }
+          ],
+          "returns": [
+            {
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "stringMethod": true,
+      "examples": [
+        {
+          "code": "print((\"ab\"):rep(3, \"-\"))",
+          "output": "ab-ab-ab\n"
+        }
+      ]
+    },
+    {
+      "name": "string.reverse",
+      "kind": "function",
+      "category": "Building",
+      "summary": "Reverses a string.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "s",
+              "type": "string",
+              "description": "The string."
+            }
+          ],
+          "returns": [
+            {
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "stringMethod": true,
+      "examples": [
+        {
+          "code": "print((\"abc\"):reverse())",
+          "output": "cba\n"
+        }
+      ]
+    },
+    {
+      "name": "string.sub",
+      "kind": "function",
+      "category": "Building",
+      "summary": "Returns part of a string, from i to j inclusive.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "s",
+              "type": "string",
+              "description": "The string."
+            },
+            {
+              "name": "i",
+              "type": "integer",
+              "description": "Start; negative counts from the end."
+            },
+            {
+              "name": "j",
+              "type": "integer",
+              "description": "End; negative counts from the end.",
+              "optional": true,
+              "default": "-1"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "stringMethod": true,
+      "examples": [
+        {
+          "code": "print((\"hello\"):sub(2, 4), (\"hello\"):sub(-3))",
+          "output": "ell\tllo\n"
+        }
+      ]
+    },
+    {
+      "name": "string.unpack",
+      "kind": "function",
+      "category": "Binary data",
+      "summary": "Reads values from a binary string according to a format.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "fmt",
+              "type": "string"
+            },
+            {
+              "name": "s",
+              "type": "string",
+              "description": "The string."
+            },
+            {
+              "name": "pos",
+              "type": "integer",
+              "optional": true,
+              "default": "1"
+            }
+          ],
+          "returns": [
+            {
+              "type": "any",
+              "description": "The values, then the position after them.",
+              "variadic": true
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(string.unpack(\"i4\", string.pack(\"i4\", 7)))",
+          "output": "7\t5\n"
+        }
+      ],
+      "seeAlso": [
+        "string.pack"
+      ]
+    },
+    {
+      "name": "string.upper",
+      "kind": "function",
+      "category": "Case",
+      "summary": "Converts letters to upper case.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "s",
+              "type": "string",
+              "description": "The string."
+            }
+          ],
+          "returns": [
+            {
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "stringMethod": true,
+      "examples": [
+        {
+          "code": "print((\"Hello\"):upper())",
+          "output": "HELLO\n"
+        }
+      ],
+      "seeAlso": [
+        "string.lower"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,232 @@
+{
+  "format": 1,
+  "name": "coroutine",
+  "origin": "standard",
+  "summary": "Coroutines: functions that can suspend and resume.",
+  "entries": [
+    {
+      "name": "coroutine.close",
+      "kind": "function",
+      "category": "Lifecycle",
+      "summary": "Closes a suspended or dead coroutine, closing its pending variables.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "co",
+              "type": "thread",
+              "description": "A coroutine."
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "description": "true, or false after an error."
+            },
+            {
+              "type": "any",
+              "description": "The error value."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "coroutine.create",
+      "kind": "function",
+      "category": "Lifecycle",
+      "summary": "Creates a coroutine from a function.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "f",
+              "type": "function",
+              "suggestions": [
+                {
+                  "insert": "function(${1})\n\t$0\nend",
+                  "label": "function(...) ... end"
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "thread"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local co = coroutine.create(function(a) local b = coroutine.yield(a + 1) return b * 2 end)\nprint(coroutine.resume(co, 1))\nprint(coroutine.resume(co, 5))",
+          "output": "true\t2\ntrue\t10\n"
+        }
+      ],
+      "seeAlso": [
+        "coroutine.resume",
+        "coroutine.wrap"
+      ]
+    },
+    {
+      "name": "coroutine.isyieldable",
+      "kind": "function",
+      "category": "State",
+      "summary": "Returns whether a coroutine can yield.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "co",
+              "type": "thread",
+              "description": "Defaults to the running coroutine.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "coroutine.resume",
+      "kind": "function",
+      "category": "Running",
+      "summary": "Starts or continues a coroutine, passing it values.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "co",
+              "type": "thread",
+              "description": "A coroutine."
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "variadic": true
+            }
+          ],
+          "returns": [
+            {
+              "name": "ok",
+              "type": "boolean"
+            },
+            {
+              "type": "any",
+              "description": "Values passed to yield or returned, or the error.",
+              "variadic": true
+            }
+          ]
+        }
+      ],
+      "seeAlso": [
+        "coroutine.yield"
+      ]
+    },
+    {
+      "name": "coroutine.running",
+      "kind": "function",
+      "category": "State",
+      "summary": "Returns the running coroutine and whether it is the main one.",
+      "signatures": [
+        {
+          "returns": [
+            {
+              "type": "thread"
+            },
+            {
+              "type": "boolean",
+              "description": "true for the main coroutine."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "coroutine.status",
+      "kind": "function",
+      "category": "State",
+      "summary": "Returns \"running\", \"suspended\", \"normal\" or \"dead\".",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "co",
+              "type": "thread",
+              "description": "A coroutine."
+            }
+          ],
+          "returns": [
+            {
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local co = coroutine.create(function() end)\nprint(coroutine.status(co))\ncoroutine.resume(co)\nprint(coroutine.status(co))",
+          "output": "suspended\ndead\n"
+        }
+      ]
+    },
+    {
+      "name": "coroutine.wrap",
+      "kind": "function",
+      "category": "Lifecycle",
+      "summary": "Creates a coroutine and returns a function that resumes it, raising its errors.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "f",
+              "type": "function"
+            }
+          ],
+          "returns": [
+            {
+              "type": "function"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local gen = coroutine.wrap(function() for i = 1, 2 do coroutine.yield(i) end end)\nprint(gen(), gen())",
+          "output": "1\t2\n"
+        }
+      ]
+    },
+    {
+      "name": "coroutine.yield",
+      "kind": "function",
+      "category": "Running",
+      "summary": "Suspends the running coroutine, passing values to resume.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "...",
+              "type": "any",
+              "variadic": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "any",
+              "description": "Values passed to the next resume.",
+              "variadic": true
+            }
+          ]
+        }
+      ],
+      "seeAlso": [
+        "coroutine.resume"
+      ]
+    }
+  ]
+}

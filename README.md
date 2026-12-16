@@ -1,6 +1,6 @@
 # Lua IDE
 
-A self-contained Lua programming environment for macOS and iPhone. This repository holds Phase 1 of the specification, the shared runtime package, and a thin iPhone editor prototype that uses it.
+A self-contained Lua programming environment for macOS and iPhone. This repository holds the shared Swift packages, the runtime (Phase 1) and the function metadata used for code entry (Phase 3), and a thin iPhone editor prototype that uses the runtime.
 
 ## iPhone editor prototype
 
@@ -83,6 +83,26 @@ lua.cancel()                                   // from any thread
 - `Tests/LuaRuntimeTests`: XCTest suite.
 
 To update Lua, replace the files in `Sources/CLua/lua` and the four public headers in `Sources/CLua/include` (`lua.h`, `luaconf.h`, `lualib.h`, `lauxlib.h`) from a newer 5.4 tag and run the tests.
+
+## LuaMetadata module
+
+Machine-readable descriptions of functions, from which the IDE builds documentation, the function catalogue, completion lists, call templates with placeholders, and argument checks. It depends only on Foundation. The format is described in [Docs/function-metadata.md](Docs/function-metadata.md).
+
+```swift
+import LuaMetadata
+
+let catalog = try Catalog.standard()                 // Lua keywords, templates and standard library
+let find = catalog.entry(named: "string.find")!
+find.callLabel()      // "string.find(s, pattern [, init [, plain]])"
+find.snippet()        // "string.find(${1:s}, ${2:pattern}${3:, ${4:init}${5:, ${6:plain}}})"
+let insertion = try Snippet(parsing: find.snippet()).expand()   // text and placeholder ranges
+catalog.search("sqrt")                               // catalogue search
+catalog.members(of: "math")                          // completions after "math."
+catalog.checkArguments([.string("x")], toFunction: "string.find")
+// bad argument #2 to 'find' (string expected, got no value)
+```
+
+The descriptions are in `Sources/LuaMetadata/Libraries`, one JSON file per library. The tests check that they cover exactly the functions the interpreter has and run every example that states its output.
 
 ### Testing
 

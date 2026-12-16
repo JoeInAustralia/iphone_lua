@@ -1,0 +1,125 @@
+{
+  "format": 1,
+  "name": "package",
+  "origin": "standard",
+  "summary": "Module loading.",
+  "entries": [
+    {
+      "name": "package.config",
+      "kind": "value",
+      "category": "Modules",
+      "summary": "Compile-time settings for path templates, as a string.",
+      "type": "string"
+    },
+    {
+      "name": "package.cpath",
+      "kind": "value",
+      "category": "Modules",
+      "summary": "The path searched for native modules. Empty in the app.",
+      "type": "string"
+    },
+    {
+      "name": "package.loaded",
+      "kind": "value",
+      "category": "Modules",
+      "summary": "The modules already loaded, by name.",
+      "type": "table",
+      "examples": [
+        {
+          "code": "print(package.loaded.string == string)",
+          "output": "true\n"
+        }
+      ]
+    },
+    {
+      "name": "package.loadlib",
+      "kind": "function",
+      "category": "Modules",
+      "summary": "Links a native C library.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "libname",
+              "type": "string"
+            },
+            {
+              "name": "funcname",
+              "type": "string"
+            }
+          ],
+          "returns": [
+            {
+              "type": "function?"
+            },
+            {
+              "type": "string?"
+            }
+          ]
+        }
+      ],
+      "unavailable": "Native libraries cannot be loaded."
+    },
+    {
+      "name": "package.path",
+      "kind": "value",
+      "category": "Modules",
+      "summary": "The path searched for Lua modules, set from the project's module directories.",
+      "type": "string"
+    },
+    {
+      "name": "package.preload",
+      "kind": "value",
+      "category": "Modules",
+      "summary": "Loader functions for modules, by name, checked before the paths.",
+      "type": "table"
+    },
+    {
+      "name": "package.searchers",
+      "kind": "value",
+      "category": "Modules",
+      "summary": "The functions require uses to find modules, in order.",
+      "type": "table"
+    },
+    {
+      "name": "package.searchpath",
+      "kind": "function",
+      "category": "Modules",
+      "summary": "Searches a path for a module file and returns its name.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "path",
+              "type": "string"
+            },
+            {
+              "name": "sep",
+              "type": "string",
+              "optional": true,
+              "default": "\".\""
+            },
+            {
+              "name": "rep",
+              "type": "string",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?"
+            },
+            {
+              "type": "string?",
+              "description": "The files tried."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

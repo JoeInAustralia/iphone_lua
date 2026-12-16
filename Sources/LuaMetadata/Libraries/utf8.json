@@ -1,0 +1,231 @@
+{
+  "format": 1,
+  "name": "utf8",
+  "origin": "standard",
+  "summary": "UTF-8 encoded text.",
+  "entries": [
+    {
+      "name": "utf8.char",
+      "kind": "function",
+      "category": "Encoding",
+      "summary": "Makes a UTF-8 string from code points.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "...",
+              "type": "integer",
+              "description": "Code points.",
+              "variadic": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(utf8.char(72, 233))",
+          "output": "Hé\n"
+        }
+      ],
+      "seeAlso": [
+        "utf8.codepoint"
+      ]
+    },
+    {
+      "name": "utf8.charpattern",
+      "kind": "value",
+      "category": "Encoding",
+      "summary": "A pattern that matches one UTF-8 character.",
+      "type": "string",
+      "examples": [
+        {
+          "code": "for c in (\"hé\"):gmatch(utf8.charpattern) do print(c) end",
+          "output": "h\né\n"
+        }
+      ]
+    },
+    {
+      "name": "utf8.codepoint",
+      "kind": "function",
+      "category": "Encoding",
+      "summary": "Returns the code points of the characters between byte positions i and j.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "s",
+              "type": "string",
+              "description": "UTF-8 text."
+            },
+            {
+              "name": "i",
+              "type": "integer",
+              "optional": true,
+              "default": "1"
+            },
+            {
+              "name": "j",
+              "type": "integer",
+              "optional": true,
+              "default": "i"
+            },
+            {
+              "name": "lax",
+              "type": "boolean",
+              "description": "Accept invalid code points.",
+              "optional": true,
+              "default": "false"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer",
+              "variadic": true
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(utf8.codepoint(\"hé\", 1, -1))",
+          "output": "104\t233\n"
+        }
+      ]
+    },
+    {
+      "name": "utf8.codes",
+      "kind": "function",
+      "category": "Iteration",
+      "summary": "Iterates over the characters of a string, giving each byte position and code point.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "s",
+              "type": "string",
+              "description": "UTF-8 text."
+            },
+            {
+              "name": "lax",
+              "type": "boolean",
+              "optional": true,
+              "default": "false"
+            }
+          ],
+          "returns": [
+            {
+              "type": "function"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "for p, c in utf8.codes(\"hé\") do print(p, c) end",
+          "output": "1\t104\n2\t233\n"
+        }
+      ]
+    },
+    {
+      "name": "utf8.len",
+      "kind": "function",
+      "category": "Measuring",
+      "summary": "Returns the number of characters between byte positions i and j, or nil and the position of the first invalid byte.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "s",
+              "type": "string",
+              "description": "UTF-8 text."
+            },
+            {
+              "name": "i",
+              "type": "integer",
+              "optional": true,
+              "default": "1"
+            },
+            {
+              "name": "j",
+              "type": "integer",
+              "optional": true,
+              "default": "-1"
+            },
+            {
+              "name": "lax",
+              "type": "boolean",
+              "optional": true,
+              "default": "false"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer?"
+            },
+            {
+              "type": "integer?",
+              "description": "The position of an invalid byte."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(utf8.len(\"hé\"), #\"hé\")",
+          "output": "2\t3\n"
+        }
+      ],
+      "seeAlso": [
+        "string.len"
+      ]
+    },
+    {
+      "name": "utf8.offset",
+      "kind": "function",
+      "category": "Measuring",
+      "summary": "Returns the byte position where the n-th character starts.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "s",
+              "type": "string",
+              "description": "UTF-8 text."
+            },
+            {
+              "name": "n",
+              "type": "integer"
+            },
+            {
+              "name": "i",
+              "type": "integer",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer?"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(utf8.offset(\"héllo\", 3))",
+          "output": "4\n"
+        }
+      ]
+    }
+  ]
+}

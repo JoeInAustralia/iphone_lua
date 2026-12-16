@@ -1,0 +1,188 @@
+import Foundation
+
+/// A set of libraries, with lookup and search across them.
+public struct Catalog: Sendable {
+    /// The libraries, in the order given.
+    public let libraries: [LibraryDescription]
+    private let entryIndex: [String: Location]
+    /// Every declared type, by name.
+    public let types: [String: TypeDescription]
+
+    private struct Location: Sendable {
+        let library: Int
+        let entry: Int
+    }
+
+    /// Makes a catalogue. When two entries have the same name the first one
+    /// is found by lookup; `validate()` reports the duplicate.
+    public init(libraries: [LibraryDescription]) {
+        self.libraries = libraries
+        var index: [String: Location] = [:]
+        var types: [String: TypeDescription] = [:]
+        for (l, library) in libraries.enumerated() {
+            for (e, entry) in library.entries.enumerated() where index[entry.name] == nil {
+                index[entry.name] = Location(library: l, entry: e)
+            }
+            for type in library.types where types[type.name] == nil {
+                types[type.name] = type
+            }
+        }
+        self.entryIndex = index
+        self.types = types
+    }
+
+    /// A catalogue with `library` added after the others, or in place of a
+    /// library of the same name.
+    public func adding(_ library: LibraryDescription) -> Catalog {
+        var libraries = self.libraries
+        if let existing = libraries.firstIndex(where: { $0.name == library.name }) {
+            libraries[existing] = library
+        } else {
+            libraries.append(library)
+        }
+        return Catalog(libraries: libraries)
+    }
+
+    // MARK: Loading
+
+    /// Decodes one library file.
+    public static func decodeLibrary(from data: Data) throws -> LibraryDescription {
+        try JSONDecoder().decode(LibraryDescription.self, from: data)
+    }
+
+    /// Encodes a library as formatted JSON.
+    public static func encode(_ library: LibraryDescription) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        return try encoder.encode(library)
+    }
+
+    /// Loads library files. A directory URL loads every `.json` file in it.
+    public static func load(from urls: [URL]) throws -> Catalog {
+        var libraries: [LibraryDescription] = []
+        for url in urls {
+            var isDirectory: ObjCBool = false
+            if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory), isDirectory.boolValue {
+                let files = try FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)
+                    .filter { $0.pathExtension == "json" }
+                    .sorted { $0.lastPathComponent < $1.lastPathComponent }
+                for file in files { libraries.append(try loadLibrary(at: file)) }
+            } else {
+                libraries.append(try loadLibrary(at: url))
+            }
+        }
+        return Catalog(libraries: libraries.sorted(by: Catalog.libraryOrder))
+    }
+
+    private static func loadLibrary(at url: URL) throws -> LibraryDescription {
+        do {
+            return try decodeLibrary(from: Data(contentsOf: url))
+        } catch {
+            throw LoadError(file: url.lastPathComponent, underlying: error)
+        }
+    }
+
+    public struct LoadError: Error, CustomStringConvertible {
+        public let file: String
+        public let underlying: Error
+        public var description: String { "\(file): \(underlying)" }
+    }
+
+    /// The URL of the bundled library files: the Lua language and the Lua
+    /// standard library.
+    public static var bundledLibrariesURL: URL {
+        Bundle.module.url(forResource: "Libraries", withExtension: nil)!
+    }
+
+    /// The Lua keywords, structural templates and standard library.
+    public static func standard() throws -> Catalog {
+        try load(from: [bundledLibrariesURL])
+    }
+
+    /// Language first, then the base library, then the others by origin and name.
+    private static func libraryOrder(_ a: LibraryDescription, _ b: LibraryDescription) -> Bool {
+        func rank(_ library: LibraryDescription) -> Int {
+            switch library.origin {
+            case .language: return 0
+            case .standard: return library.name == "_G" ? 1 : 2
+            case .bundled: return 3
+            case .user: return 4
+            }
+        }
+        return (rank(a), a.name) < (rank(b), b.name)
+    }
+
+    // MARK: Lookup
+
+    public func entry(named name: String) -> Entry? {
+        entryIndex[name].map { libraries[$0.library].entries[$0.entry] }
+    }
+
+    public func library(named name: String) -> LibraryDescription? {
+        libraries.first { $0.name == name }
+    }
+
+    /// The library that defines an entry.
+    public func library(containing name: String) -> LibraryDescription? {
+        entryIndex[name].map { libraries[$0.library] }
+    }
+
+    /// Every entry, in library order.
+    public var entries: [Entry] { libraries.flatMap(\.entries) }
+
+    /// The fields of a table (`string` gives `string.find`, ...) or the
+    /// methods of a type (`file` gives `file:read`, ...). An empty owner
+    /// gives the globals.
+    public func members(of owner: String) -> [Entry] {
+        entries.filter {
+            ($0.kind == .function || $0.kind == .method || $0.kind == .value) && ($0.owner ?? "") == owner
+        }
+    }
+
+    /// Functions that can be called as methods of a string value.
+    public var stringMethods: [Entry] { entries.filter(\.stringMethod) }
+
+    /// The categories of a library's entries, in the order they first appear.
+    public func categories(in library: LibraryDescription) -> [String] {
+        var seen = Set<String>()
+        return library.entries.compactMap(\.category).filter { seen.insert($0).inserted }
+    }
+
+    // MARK: Search
+
+    /// Entries matching a query, best match first. Matches on the name, the
+    /// short name, the template trigger and the summary, ignoring case.
+    public func search(_ query: String) -> [Entry] {
+        let needle = query.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !needle.isEmpty else { return entries }
+        var scored: [(score: Int, order: Int, entry: Entry)] = []
+        for (order, entry) in entries.enumerated() {
+            let name = entry.name.lowercased()
+            let short = entry.shortName.lowercased()
+            let trigger = entry.trigger?.lowercased()
+            let score: Int
+            if name == needle || short == needle || trigger == needle {
+                score = 0
+            } else if short.hasPrefix(needle) || trigger?.hasPrefix(needle) == true {
+                score = 1
+            } else if name.hasPrefix(needle) {
+                score = 2
+            } else if name.contains(needle) {
+                score = 3
+            } else if entry.summary.lowercased().contains(needle) {
+                score = 4
+            } else {
+                continue
+            }
+            scored.append((score, order, entry))
+        }
+        return scored.sorted { ($0.score, $0.order) < ($1.score, $1.order) }.map(\.entry)
+    }
+
+    // MARK: Argument checks
+
+    /// Checks arguments to a function or method, by name.
+    public func checkArguments(_ arguments: [ArgumentValue], toFunction name: String) -> ArgumentProblem? {
+        entry(named: name)?.checkArguments(arguments, types: types)
+    }
+}

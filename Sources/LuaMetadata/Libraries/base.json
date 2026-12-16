@@ -1,0 +1,1008 @@
+{
+  "format": 1,
+  "name": "_G",
+  "origin": "standard",
+  "summary": "Basic functions, available as globals.",
+  "entries": [
+    {
+      "name": "assert",
+      "kind": "function",
+      "category": "Errors",
+      "summary": "Raises an error if a value is false or nil, otherwise returns all its arguments.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "v",
+              "type": "any",
+              "description": "The value to test."
+            },
+            {
+              "name": "message",
+              "type": "any",
+              "description": "The error value; \"assertion failed!\" by default.",
+              "optional": true
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "variadic": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "any",
+              "description": "All the arguments.",
+              "variadic": true
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local n = assert(tonumber(\"42\"))\nprint(n)",
+          "output": "42\n"
+        }
+      ],
+      "seeAlso": [
+        "error",
+        "pcall"
+      ]
+    },
+    {
+      "name": "collectgarbage",
+      "kind": "function",
+      "category": "Memory",
+      "summary": "Controls the garbage collector.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "opt",
+              "type": "string",
+              "description": "What to do.",
+              "optional": true,
+              "default": "\"collect\"",
+              "suggestions": [
+                {
+                  "insert": "\"collect\"",
+                  "description": "Run a full collection."
+                },
+                {
+                  "insert": "\"count\"",
+                  "description": "Memory in use, in kilobytes."
+                },
+                {
+                  "insert": "\"step\"",
+                  "description": "Run one collection step."
+                },
+                {
+                  "insert": "\"isrunning\"",
+                  "description": "Whether the collector is running."
+                },
+                {
+                  "insert": "\"incremental\"",
+                  "description": "Switch to incremental mode."
+                },
+                {
+                  "insert": "\"generational\"",
+                  "description": "Switch to generational mode."
+                },
+                {
+                  "insert": "\"stop\"",
+                  "description": "Stop automatic collection."
+                },
+                {
+                  "insert": "\"restart\"",
+                  "description": "Restart automatic collection."
+                }
+              ]
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Options for \"step\", \"incremental\" and \"generational\".",
+              "variadic": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "any",
+              "description": "Depends on opt: the kilobytes in use for \"count\", 0 for \"collect\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(type(collectgarbage(\"count\")))",
+          "output": "number\n"
+        }
+      ]
+    },
+    {
+      "name": "dofile",
+      "kind": "function",
+      "category": "Chunks",
+      "summary": "Runs a Lua file and returns its results.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "filename",
+              "type": "string",
+              "description": "The file to run; standard input if absent.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "any",
+              "variadic": true
+            }
+          ]
+        }
+      ],
+      "description": "Only source text is accepted. Inside the app, prefer `require` for project modules.",
+      "seeAlso": [
+        "loadfile",
+        "require"
+      ]
+    },
+    {
+      "name": "error",
+      "kind": "function",
+      "category": "Errors",
+      "summary": "Raises an error with a value as its message.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "message",
+              "type": "any",
+              "description": "The error value, usually a string."
+            },
+            {
+              "name": "level",
+              "type": "integer",
+              "description": "Which function the position refers to: 1 (default) is the caller of error, 2 its caller, 0 adds no position.",
+              "optional": true,
+              "default": "1"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local ok, err = pcall(error, \"oops\", 0)\nprint(ok, err)",
+          "output": "false\toops\n"
+        }
+      ],
+      "seeAlso": [
+        "assert",
+        "pcall"
+      ]
+    },
+    {
+      "name": "getmetatable",
+      "kind": "function",
+      "category": "Metatables",
+      "summary": "Returns the metatable of a value, or the __metatable field of its metatable.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "object",
+              "type": "any"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table?"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local t = setmetatable({}, {kind = \"demo\"})\nprint(getmetatable(t).kind)",
+          "output": "demo\n"
+        }
+      ],
+      "seeAlso": [
+        "setmetatable"
+      ]
+    },
+    {
+      "name": "ipairs",
+      "kind": "function",
+      "category": "Iteration",
+      "summary": "Iterates over a sequence: t[1], t[2], ... up to the first nil.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "t",
+              "type": "table"
+            }
+          ],
+          "returns": [
+            {
+              "type": "function",
+              "description": "The iterator."
+            },
+            {
+              "type": "table",
+              "description": "t."
+            },
+            {
+              "type": "integer",
+              "description": "0."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "for i, v in ipairs({\"x\", \"y\"}) do print(i, v) end",
+          "output": "1\tx\n2\ty\n"
+        }
+      ],
+      "seeAlso": [
+        "pairs",
+        "for-ipairs"
+      ]
+    },
+    {
+      "name": "load",
+      "kind": "function",
+      "category": "Chunks",
+      "summary": "Compiles a chunk of Lua code into a function, without running it.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "chunk",
+              "type": "string|function",
+              "description": "The source, or a function returning its pieces."
+            },
+            {
+              "name": "chunkname",
+              "type": "string",
+              "description": "The name used in error messages.",
+              "optional": true
+            },
+            {
+              "name": "mode",
+              "type": "string",
+              "description": "\"t\" for text only.",
+              "optional": true,
+              "default": "\"bt\"",
+              "suggestions": [
+                {
+                  "insert": "\"t\"",
+                  "description": "Text chunks only."
+                },
+                {
+                  "insert": "\"bt\"",
+                  "description": "Text or binary chunks."
+                }
+              ]
+            },
+            {
+              "name": "env",
+              "type": "table",
+              "description": "The environment of the chunk.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "function?",
+              "description": "The compiled chunk, or nil on error."
+            },
+            {
+              "type": "string?",
+              "description": "The error message."
+            }
+          ]
+        }
+      ],
+      "description": "Only source text is accepted in the app; binary chunks are refused.",
+      "examples": [
+        {
+          "code": "local f = load(\"return 1 + 2\")\nprint(f())",
+          "output": "3\n"
+        }
+      ],
+      "seeAlso": [
+        "loadfile",
+        "dofile"
+      ]
+    },
+    {
+      "name": "loadfile",
+      "kind": "function",
+      "category": "Chunks",
+      "summary": "Compiles a Lua file into a function, without running it.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "filename",
+              "type": "string",
+              "description": "The file; standard input if absent.",
+              "optional": true
+            },
+            {
+              "name": "mode",
+              "type": "string",
+              "optional": true,
+              "default": "\"bt\"",
+              "suggestions": [
+                {
+                  "insert": "\"t\"",
+                  "description": "Text chunks only."
+                },
+                {
+                  "insert": "\"bt\"",
+                  "description": "Text or binary chunks."
+                }
+              ]
+            },
+            {
+              "name": "env",
+              "type": "table",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "function?"
+            },
+            {
+              "type": "string?",
+              "description": "The error message."
+            }
+          ]
+        }
+      ],
+      "seeAlso": [
+        "load",
+        "dofile"
+      ]
+    },
+    {
+      "name": "next",
+      "kind": "function",
+      "category": "Iteration",
+      "summary": "Returns the next key and value of a table after a given key.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "t",
+              "type": "table"
+            },
+            {
+              "name": "index",
+              "type": "any",
+              "description": "The previous key; nil for the first.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "any",
+              "description": "The next key, or nil at the end."
+            },
+            {
+              "type": "any",
+              "description": "Its value."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(next({}) == nil)",
+          "output": "true\n",
+          "description": "Test whether a table is empty."
+        }
+      ],
+      "seeAlso": [
+        "pairs"
+      ]
+    },
+    {
+      "name": "pairs",
+      "kind": "function",
+      "category": "Iteration",
+      "summary": "Iterates over every key and value of a table, in no particular order.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "t",
+              "type": "table"
+            }
+          ],
+          "returns": [
+            {
+              "type": "function",
+              "description": "The iterator."
+            },
+            {
+              "type": "table",
+              "description": "t."
+            },
+            {
+              "type": "nil"
+            }
+          ]
+        }
+      ],
+      "description": "If t has a __pairs metamethod, it is called instead.",
+      "examples": [
+        {
+          "code": "local n = 0\nfor k, v in pairs({a = 1, b = 2}) do n = n + v end\nprint(n)",
+          "output": "3\n"
+        }
+      ],
+      "seeAlso": [
+        "ipairs",
+        "next",
+        "for-pairs"
+      ]
+    },
+    {
+      "name": "pcall",
+      "kind": "function",
+      "category": "Errors",
+      "summary": "Calls a function in protected mode, catching any error.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "f",
+              "type": "function",
+              "description": "The function to call.",
+              "suggestions": [
+                {
+                  "insert": "function()\n\t$0\nend",
+                  "label": "function() ... end"
+                }
+              ]
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Its arguments.",
+              "variadic": true
+            }
+          ],
+          "returns": [
+            {
+              "name": "ok",
+              "type": "boolean",
+              "description": "true if no error occurred."
+            },
+            {
+              "type": "any",
+              "description": "The function results, or the error value.",
+              "variadic": true
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(pcall(function() return 1 end))\nprint(pcall(error, \"bad\", 0))",
+          "output": "true\t1\nfalse\tbad\n"
+        }
+      ],
+      "seeAlso": [
+        "xpcall",
+        "error"
+      ]
+    },
+    {
+      "name": "print",
+      "kind": "function",
+      "category": "Output",
+      "summary": "Writes its arguments to the console, separated by tabs, and a new line.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "...",
+              "type": "any",
+              "description": "The values, converted with tostring.",
+              "variadic": true
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(\"x\", 1, true, nil)",
+          "output": "x\t1\ttrue\tnil\n"
+        }
+      ],
+      "seeAlso": [
+        "tostring",
+        "io.write"
+      ]
+    },
+    {
+      "name": "rawequal",
+      "kind": "function",
+      "category": "Metatables",
+      "summary": "Compares two values without calling __eq.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "v1",
+              "type": "any"
+            },
+            {
+              "name": "v2",
+              "type": "any"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(rawequal(\"a\", \"a\"))",
+          "output": "true\n"
+        }
+      ]
+    },
+    {
+      "name": "rawget",
+      "kind": "function",
+      "category": "Metatables",
+      "summary": "Reads a table field without calling __index.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "t",
+              "type": "table"
+            },
+            {
+              "name": "index",
+              "type": "any"
+            }
+          ],
+          "returns": [
+            {
+              "type": "any"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local t = setmetatable({}, {__index = function() return 0 end})\nprint(t.x, rawget(t, \"x\"))",
+          "output": "0\tnil\n"
+        }
+      ]
+    },
+    {
+      "name": "rawlen",
+      "kind": "function",
+      "category": "Metatables",
+      "summary": "Returns the length of a table or string without calling __len.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "v",
+              "type": "table|string"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(rawlen({1, 2, 3}))",
+          "output": "3\n"
+        }
+      ]
+    },
+    {
+      "name": "rawset",
+      "kind": "function",
+      "category": "Metatables",
+      "summary": "Sets a table field without calling __newindex.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "t",
+              "type": "table"
+            },
+            {
+              "name": "index",
+              "type": "any"
+            },
+            {
+              "name": "value",
+              "type": "any"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "description": "t."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "require",
+      "kind": "function",
+      "category": "Modules",
+      "summary": "Loads a module once and returns its value.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "modname",
+              "type": "string",
+              "description": "The module name; dots separate directories."
+            }
+          ],
+          "returns": [
+            {
+              "type": "any",
+              "description": "The module value."
+            },
+            {
+              "type": "any",
+              "description": "Where it was found."
+            }
+          ]
+        }
+      ],
+      "description": "Modules are searched for in the project directories as `name.lua` and `name/init.lua`. Native modules are not supported.",
+      "examples": [
+        {
+          "code": "local s = require(\"string\")\nprint(s == string)",
+          "output": "true\n"
+        }
+      ],
+      "seeAlso": [
+        "package.loaded",
+        "package.path"
+      ]
+    },
+    {
+      "name": "select",
+      "kind": "function",
+      "category": "Varargs",
+      "summary": "Returns the arguments after a position, or their count.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "index",
+              "type": "integer",
+              "description": "A position; negative counts from the end."
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "variadic": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "any",
+              "variadic": true
+            }
+          ]
+        },
+        {
+          "parameters": [
+            {
+              "name": "index",
+              "type": "string",
+              "description": "\"#\".",
+              "suggestions": [
+                {
+                  "insert": "\"#\"",
+                  "description": "Count the arguments."
+                }
+              ]
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "variadic": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer",
+              "description": "The number of extra arguments."
+            }
+          ],
+          "summary": "Counts its extra arguments."
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(select(2, \"a\", \"b\", \"c\"))\nprint(select(\"#\", nil, nil))",
+          "output": "b\tc\n2\n"
+        }
+      ]
+    },
+    {
+      "name": "setmetatable",
+      "kind": "function",
+      "category": "Metatables",
+      "summary": "Sets the metatable of a table and returns the table.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "t",
+              "type": "table"
+            },
+            {
+              "name": "metatable",
+              "type": "table?",
+              "description": "The new metatable, or nil to remove it."
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "description": "t."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local v = setmetatable({}, {__tostring = function() return \"vector\" end})\nprint(tostring(v))",
+          "output": "vector\n"
+        }
+      ],
+      "seeAlso": [
+        "getmetatable"
+      ]
+    },
+    {
+      "name": "tonumber",
+      "kind": "function",
+      "category": "Conversion",
+      "summary": "Converts a value to a number, or returns nil.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "e",
+              "type": "any"
+            }
+          ],
+          "returns": [
+            {
+              "type": "number?"
+            }
+          ]
+        },
+        {
+          "parameters": [
+            {
+              "name": "e",
+              "type": "string",
+              "description": "Digits in the given base."
+            },
+            {
+              "name": "base",
+              "type": "integer",
+              "description": "Between 2 and 36."
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer?"
+            }
+          ],
+          "summary": "Converts a string of digits in a given base."
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(tonumber(\"10\"), tonumber(\"ff\", 16), tonumber(\"x\"))",
+          "output": "10\t255\tnil\n"
+        }
+      ],
+      "seeAlso": [
+        "tostring",
+        "math.tointeger"
+      ]
+    },
+    {
+      "name": "tostring",
+      "kind": "function",
+      "category": "Conversion",
+      "summary": "Converts a value to a string.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "v",
+              "type": "any"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "description": "Uses the __tostring metamethod if there is one.",
+      "examples": [
+        {
+          "code": "print(tostring(1.5) .. \"!\")",
+          "output": "1.5!\n"
+        }
+      ],
+      "seeAlso": [
+        "tonumber",
+        "string.format"
+      ]
+    },
+    {
+      "name": "type",
+      "kind": "function",
+      "category": "Conversion",
+      "summary": "Returns the type of a value as a string.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "v",
+              "type": "any"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string",
+              "description": "\"nil\", \"number\", \"string\", \"boolean\", \"table\", \"function\", \"thread\" or \"userdata\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(type(1), type(\"a\"), type(nil))",
+          "output": "number\tstring\tnil\n"
+        }
+      ],
+      "seeAlso": [
+        "math.type",
+        "io.type"
+      ]
+    },
+    {
+      "name": "xpcall",
+      "kind": "function",
+      "category": "Errors",
+      "summary": "Calls a function in protected mode with a message handler.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "f",
+              "type": "function"
+            },
+            {
+              "name": "msgh",
+              "type": "function",
+              "description": "Called with the error value; its result becomes the error.",
+              "suggestions": [
+                {
+                  "insert": "debug.traceback",
+                  "description": "Add a traceback."
+                }
+              ]
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Arguments for f.",
+              "variadic": true
+            }
+          ],
+          "returns": [
+            {
+              "name": "ok",
+              "type": "boolean"
+            },
+            {
+              "type": "any",
+              "variadic": true
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(xpcall(error, function(m) return \"handled: \" .. m end, \"x\", 0))",
+          "output": "false\thandled: x\n"
+        }
+      ],
+      "seeAlso": [
+        "pcall",
+        "debug.traceback"
+      ]
+    },
+    {
+      "name": "warn",
+      "kind": "function",
+      "category": "Output",
+      "summary": "Writes a warning to the error console, made of its string arguments.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "msg1",
+              "type": "string"
+            },
+            {
+              "name": "...",
+              "type": "string",
+              "variadic": true
+            }
+          ]
+        }
+      ],
+      "description": "Warnings are off until `warn(\"@on\")` is called."
+    },
+    {
+      "name": "_G",
+      "kind": "value",
+      "category": "Environment",
+      "summary": "The global environment table.",
+      "type": "table",
+      "examples": [
+        {
+          "code": "x = 1\nprint(_G.x)",
+          "output": "1\n"
+        }
+      ]
+    },
+    {
+      "name": "_VERSION",
+      "kind": "value",
+      "category": "Environment",
+      "summary": "The Lua version, as a string.",
+      "type": "string",
+      "examples": [
+        {
+          "code": "print(_VERSION)",
+          "output": "Lua 5.4\n"
+        }
+      ]
+    }
+  ]
+}
