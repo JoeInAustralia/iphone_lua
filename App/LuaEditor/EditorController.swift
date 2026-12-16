@@ -38,8 +38,30 @@ final class EditorController: NSObject {
 
     /// Selects a line, counted from 1.
     func showLine(_ line: Int) {
+        guard let range = Self.range(ofLine: line, in: textView.text) else { return }
         textView.becomeFirstResponder()
-        textView.goToLine(line - 1, select: .line)
+        // Runestone's goToLine(_:select:) moves the selection without telling
+        // UIKit, so the caret stays drawn where it was. Setting the selection
+        // through the public property updates it, once the text view has
+        // finished becoming first responder.
+        DispatchQueue.main.async { [textView] in
+            textView.selectedRange = range
+            textView.scrollRangeToVisible(range)
+        }
+    }
+
+    /// The range of a line, counted from 1, without its line break.
+    nonisolated static func range(ofLine line: Int, in text: String) -> NSRange? {
+        let string = text as NSString
+        var start = 0
+        for _ in 1..<max(line, 1) {
+            let found = string.range(of: "\n", range: NSRange(location: start, length: string.length - start))
+            guard found.location != NSNotFound else { return nil }
+            start = found.upperBound
+        }
+        let rest = NSRange(location: start, length: string.length - start)
+        let end = string.range(of: "\n", range: rest).location
+        return NSRange(location: start, length: (end == NSNotFound ? string.length : end) - start)
     }
 
     func endEditing() {

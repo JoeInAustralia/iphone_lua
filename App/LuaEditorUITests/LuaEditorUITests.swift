@@ -28,6 +28,10 @@ final class LuaEditorUITests: XCTestCase {
         XCTAssertTrue(error.waitForExistence(timeout: 10))
         attachScreenshot("error-before-tap")
         error.tap()
+        let onboarding = app.buttons["Continue"]
+        if onboarding.waitForExistence(timeout: 2) {
+            onboarding.tap()
+        }
         sleep(2)
         attachScreenshot("error-after-tap")
     }
@@ -35,6 +39,11 @@ final class LuaEditorUITests: XCTestCase {
     func testKeyboardBar() {
         let app = launch(source: "local x = 1\nprint(x)\n")
         app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.15)).tap()
+        // The first time the keyboard opens, iOS may explain swipe typing.
+        let onboarding = app.buttons["Continue"]
+        if onboarding.waitForExistence(timeout: 2) {
+            onboarding.tap()
+        }
         let indent = app.buttons["Indent"]
         XCTAssertTrue(indent.waitForExistence(timeout: 5))
         for label in ["Outdent", "Left", "Up", "Down", "Right", "Undo", "Redo", "Hide keyboard"] {
