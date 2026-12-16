@@ -72,7 +72,7 @@ jobs:
               for a in test.get("attachments", []):
                   name = a.get("suggestedHumanReadableName", a["exportedFileName"]).split("_")[0]
                   src = os.path.join(out, a["exportedFileName"])
-                  # Failing tests also attach text, such as the failure's UI hierarchy.
+                  # Failing tests also attach text, which sips cannot convert.
                   if not src.lower().endswith((".png", ".jpg", ".jpeg", ".heic")):
                       continue
                   jpg = src + ".jpg"
