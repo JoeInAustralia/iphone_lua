@@ -1,0 +1,298 @@
+{
+  "format": 1,
+  "name": "table",
+  "origin": "standard",
+  "summary": "Table manipulation.",
+  "entries": [
+    {
+      "name": "table.concat",
+      "kind": "function",
+      "category": "Strings",
+      "summary": "Joins the items of a sequence into a string.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "list",
+              "type": "table",
+              "description": "A sequence."
+            },
+            {
+              "name": "sep",
+              "type": "string",
+              "description": "Put between items.",
+              "optional": true,
+              "default": "\"\""
+            },
+            {
+              "name": "i",
+              "type": "integer",
+              "optional": true,
+              "default": "1"
+            },
+            {
+              "name": "j",
+              "type": "integer",
+              "optional": true,
+              "default": "#list"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(table.concat({1, 2, 3}, \", \"))",
+          "output": "1, 2, 3\n"
+        }
+      ]
+    },
+    {
+      "name": "table.insert",
+      "kind": "function",
+      "category": "Changing",
+      "summary": "Inserts a value at the end of a sequence, or at a position.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "list",
+              "type": "table",
+              "description": "A sequence."
+            },
+            {
+              "name": "value",
+              "type": "any"
+            }
+          ],
+          "summary": "Appends a value."
+        },
+        {
+          "parameters": [
+            {
+              "name": "list",
+              "type": "table",
+              "description": "A sequence."
+            },
+            {
+              "name": "pos",
+              "type": "integer",
+              "description": "Where to insert; later items move up."
+            },
+            {
+              "name": "value",
+              "type": "any"
+            }
+          ],
+          "summary": "Inserts at a position."
+        }
+      ],
+      "examples": [
+        {
+          "code": "local t = {\"a\", \"c\"}\ntable.insert(t, 2, \"b\")\ntable.insert(t, \"d\")\nprint(table.concat(t))",
+          "output": "abcd\n"
+        }
+      ],
+      "seeAlso": [
+        "table.remove"
+      ]
+    },
+    {
+      "name": "table.move",
+      "kind": "function",
+      "category": "Changing",
+      "summary": "Copies items a1[f..e] into a2 starting at t, and returns a2.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "a1",
+              "type": "table"
+            },
+            {
+              "name": "f",
+              "type": "integer"
+            },
+            {
+              "name": "e",
+              "type": "integer"
+            },
+            {
+              "name": "t",
+              "type": "integer"
+            },
+            {
+              "name": "a2",
+              "type": "table",
+              "optional": true,
+              "default": "a1"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "description": "a2."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(table.concat(table.move({1, 2, 3}, 1, 3, 2, {0}), \",\"))",
+          "output": "0,1,2,3\n"
+        }
+      ]
+    },
+    {
+      "name": "table.pack",
+      "kind": "function",
+      "category": "Building",
+      "summary": "Puts its arguments in a new table, with their count in field n.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "...",
+              "type": "any",
+              "variadic": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "table"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(table.pack(1, nil, 3).n)",
+          "output": "3\n"
+        }
+      ],
+      "seeAlso": [
+        "table.unpack"
+      ]
+    },
+    {
+      "name": "table.remove",
+      "kind": "function",
+      "category": "Changing",
+      "summary": "Removes and returns an item, by default the last.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "list",
+              "type": "table",
+              "description": "A sequence."
+            },
+            {
+              "name": "pos",
+              "type": "integer",
+              "optional": true,
+              "default": "#list"
+            }
+          ],
+          "returns": [
+            {
+              "type": "any"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local t = {\"a\", \"b\", \"c\"}\nprint(table.remove(t), table.remove(t, 1), #t)",
+          "output": "c\ta\t1\n"
+        }
+      ],
+      "seeAlso": [
+        "table.insert"
+      ]
+    },
+    {
+      "name": "table.sort",
+      "kind": "function",
+      "category": "Changing",
+      "summary": "Sorts a sequence in place.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "list",
+              "type": "table",
+              "description": "A sequence."
+            },
+            {
+              "name": "comp",
+              "type": "function",
+              "description": "Returns true when its first argument goes first.",
+              "optional": true,
+              "suggestions": [
+                {
+                  "insert": "function(a, b) return ${1:a < b} end",
+                  "label": "function(a, b) ... end"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local t = {3, 1, 2}\ntable.sort(t)\nprint(table.concat(t, \" \"))\ntable.sort(t, function(a, b) return a > b end)\nprint(table.concat(t, \" \"))",
+          "output": "1 2 3\n3 2 1\n"
+        }
+      ]
+    },
+    {
+      "name": "table.unpack",
+      "kind": "function",
+      "category": "Building",
+      "summary": "Returns the items of a sequence as separate values.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "list",
+              "type": "table",
+              "description": "A sequence."
+            },
+            {
+              "name": "i",
+              "type": "integer",
+              "optional": true,
+              "default": "1"
+            },
+            {
+              "name": "j",
+              "type": "integer",
+              "optional": true,
+              "default": "#list"
+            }
+          ],
+          "returns": [
+            {
+              "type": "any",
+              "variadic": true
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(table.unpack({1, 2, 3}))",
+          "output": "1\t2\t3\n"
+        }
+      ],
+      "seeAlso": [
+        "table.pack"
+      ]
+    }
+  ]
+}

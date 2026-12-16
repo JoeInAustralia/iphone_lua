@@ -1,0 +1,637 @@
+{
+  "format": 1,
+  "name": "io",
+  "origin": "standard",
+  "summary": "Input and output: files and the console.",
+  "types": [
+    {
+      "name": "file",
+      "luaType": "userdata",
+      "summary": "An open file handle."
+    }
+  ],
+  "entries": [
+    {
+      "name": "io.close",
+      "kind": "function",
+      "category": "Files",
+      "summary": "Closes a file, or the default output file.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "file",
+              "type": "file",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean?"
+            },
+            {
+              "type": "string?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "io.flush",
+      "kind": "function",
+      "category": "Files",
+      "summary": "Writes buffered data of the default output file.",
+      "signatures": [
+        {
+          "returns": [
+            {
+              "type": "file?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "io.input",
+      "kind": "function",
+      "category": "Default files",
+      "summary": "Returns, or sets, the default input file.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "file",
+              "type": "string|file",
+              "description": "A file name or handle.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "file"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "io.lines",
+      "kind": "function",
+      "category": "Reading",
+      "summary": "Iterates over the lines of a file, closing it at the end.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "filename",
+              "type": "string",
+              "description": "Standard input if absent.",
+              "optional": true
+            },
+            {
+              "name": "...",
+              "type": "string|integer",
+              "description": "Read formats.",
+              "variadic": true,
+              "suggestions": [
+                {
+                  "insert": "\"l\"",
+                  "description": "Next line, without the newline."
+                },
+                {
+                  "insert": "\"L\"",
+                  "description": "Next line, with the newline."
+                },
+                {
+                  "insert": "\"n\"",
+                  "description": "A number."
+                },
+                {
+                  "insert": "\"a\"",
+                  "description": "Everything left."
+                },
+                {
+                  "insert": "8",
+                  "label": "count",
+                  "description": "A number of bytes."
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "function"
+            },
+            {
+              "type": "any"
+            },
+            {
+              "type": "any"
+            },
+            {
+              "type": "any"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "io.open",
+      "kind": "function",
+      "category": "Files",
+      "summary": "Opens a file and returns a handle, or nil and an error message.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "filename",
+              "type": "string"
+            },
+            {
+              "name": "mode",
+              "type": "string",
+              "optional": true,
+              "default": "\"r\"",
+              "suggestions": [
+                {
+                  "insert": "\"r\"",
+                  "description": "Read."
+                },
+                {
+                  "insert": "\"w\"",
+                  "description": "Write, replacing the file."
+                },
+                {
+                  "insert": "\"a\"",
+                  "description": "Append."
+                },
+                {
+                  "insert": "\"r+\"",
+                  "description": "Read and write."
+                },
+                {
+                  "insert": "\"rb\"",
+                  "description": "Read, binary."
+                },
+                {
+                  "insert": "\"wb\"",
+                  "description": "Write, binary."
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "file?"
+            },
+            {
+              "type": "string?",
+              "description": "The error message."
+            }
+          ]
+        }
+      ],
+      "description": "Only files inside the app's permitted locations can be opened.",
+      "examples": [
+        {
+          "code": "local f, err = io.open(\"missing-file.txt\")\nprint(f, err ~= nil)",
+          "output": "nil\ttrue\n"
+        }
+      ],
+      "seeAlso": [
+        "file:read",
+        "file:write",
+        "file:close"
+      ]
+    },
+    {
+      "name": "io.output",
+      "kind": "function",
+      "category": "Default files",
+      "summary": "Returns, or sets, the default output file.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "file",
+              "type": "string|file",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "file"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "io.popen",
+      "kind": "function",
+      "category": "Processes",
+      "summary": "Runs a program and returns a handle to its input or output.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "prog",
+              "type": "string"
+            },
+            {
+              "name": "mode",
+              "type": "string",
+              "optional": true,
+              "default": "\"r\""
+            }
+          ],
+          "returns": [
+            {
+              "type": "file?"
+            },
+            {
+              "type": "string?"
+            }
+          ]
+        }
+      ],
+      "unavailable": "Apps cannot run other programs."
+    },
+    {
+      "name": "io.read",
+      "kind": "function",
+      "category": "Reading",
+      "summary": "Reads from the default input file.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "...",
+              "type": "string|integer",
+              "description": "Read formats.",
+              "variadic": true,
+              "suggestions": [
+                {
+                  "insert": "\"l\"",
+                  "description": "Next line, without the newline."
+                },
+                {
+                  "insert": "\"L\"",
+                  "description": "Next line, with the newline."
+                },
+                {
+                  "insert": "\"n\"",
+                  "description": "A number."
+                },
+                {
+                  "insert": "\"a\"",
+                  "description": "Everything left."
+                },
+                {
+                  "insert": "8",
+                  "label": "count",
+                  "description": "A number of bytes."
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "any",
+              "variadic": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "io.tmpfile",
+      "kind": "function",
+      "category": "Files",
+      "summary": "Opens a new temporary file, removed when the program ends.",
+      "signatures": [
+        {
+          "returns": [
+            {
+              "type": "file?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "io.type",
+      "kind": "function",
+      "category": "Files",
+      "summary": "Returns \"file\", \"closed file\", or nil when the value is not a file.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "obj",
+              "type": "any"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(io.type(io.stdin), io.type(42))",
+          "output": "file\tnil\n"
+        }
+      ]
+    },
+    {
+      "name": "io.write",
+      "kind": "function",
+      "category": "Writing",
+      "summary": "Writes strings and numbers to the default output file, without separators.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "...",
+              "type": "string|number",
+              "variadic": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "file"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "io.write(\"a\", 1, \"\\n\")",
+          "output": "a1\n"
+        }
+      ],
+      "seeAlso": [
+        "print"
+      ]
+    },
+    {
+      "name": "io.stdin",
+      "kind": "value",
+      "category": "Default files",
+      "summary": "Standard input.",
+      "type": "file"
+    },
+    {
+      "name": "io.stdout",
+      "kind": "value",
+      "category": "Default files",
+      "summary": "Standard output: the console. Supports write, flush and setvbuf.",
+      "type": "file"
+    },
+    {
+      "name": "io.stderr",
+      "kind": "value",
+      "category": "Default files",
+      "summary": "Standard error: the console, shown as errors. Supports write, flush and setvbuf.",
+      "type": "file"
+    },
+    {
+      "name": "file:close",
+      "kind": "method",
+      "category": "Files",
+      "summary": "Closes the file.",
+      "signatures": [
+        {
+          "returns": [
+            {
+              "type": "boolean?"
+            },
+            {
+              "type": "string?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "file:flush",
+      "kind": "method",
+      "category": "Files",
+      "summary": "Writes buffered data to the file.",
+      "signatures": [
+        {
+          "returns": [
+            {
+              "type": "file?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "file:lines",
+      "kind": "method",
+      "category": "Reading",
+      "summary": "Iterates over the file's lines, leaving it open.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "...",
+              "type": "string|integer",
+              "variadic": true,
+              "suggestions": [
+                {
+                  "insert": "\"l\"",
+                  "description": "Next line, without the newline."
+                },
+                {
+                  "insert": "\"L\"",
+                  "description": "Next line, with the newline."
+                },
+                {
+                  "insert": "\"n\"",
+                  "description": "A number."
+                },
+                {
+                  "insert": "\"a\"",
+                  "description": "Everything left."
+                },
+                {
+                  "insert": "8",
+                  "label": "count",
+                  "description": "A number of bytes."
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "function"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "file:read",
+      "kind": "method",
+      "category": "Reading",
+      "summary": "Reads from the file according to formats.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "...",
+              "type": "string|integer",
+              "description": "Formats; \"l\" by default.",
+              "variadic": true,
+              "suggestions": [
+                {
+                  "insert": "\"l\"",
+                  "description": "Next line, without the newline."
+                },
+                {
+                  "insert": "\"L\"",
+                  "description": "Next line, with the newline."
+                },
+                {
+                  "insert": "\"n\"",
+                  "description": "A number."
+                },
+                {
+                  "insert": "\"a\"",
+                  "description": "Everything left."
+                },
+                {
+                  "insert": "8",
+                  "label": "count",
+                  "description": "A number of bytes."
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "any",
+              "description": "A value for each format, nil at end of file.",
+              "variadic": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "file:seek",
+      "kind": "method",
+      "category": "Files",
+      "summary": "Gets or sets the position in the file.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "whence",
+              "type": "string",
+              "optional": true,
+              "default": "\"cur\"",
+              "suggestions": [
+                {
+                  "insert": "\"set\"",
+                  "description": "From the start."
+                },
+                {
+                  "insert": "\"cur\"",
+                  "description": "From the current position."
+                },
+                {
+                  "insert": "\"end\"",
+                  "description": "From the end."
+                }
+              ]
+            },
+            {
+              "name": "offset",
+              "type": "integer",
+              "optional": true,
+              "default": "0"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer?",
+              "description": "The new position."
+            },
+            {
+              "type": "string?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "file:setvbuf",
+      "kind": "method",
+      "category": "Files",
+      "summary": "Sets the buffering mode.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "mode",
+              "type": "string",
+              "suggestions": [
+                {
+                  "insert": "\"no\""
+                },
+                {
+                  "insert": "\"full\""
+                },
+                {
+                  "insert": "\"line\""
+                }
+              ]
+            },
+            {
+              "name": "size",
+              "type": "integer",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "file:write",
+      "kind": "method",
+      "category": "Writing",
+      "summary": "Writes strings and numbers to the file.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "...",
+              "type": "string|number",
+              "variadic": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "file?"
+            },
+            {
+              "type": "string?"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

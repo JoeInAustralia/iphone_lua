@@ -9,6 +9,7 @@ let package = Package(
     ],
     products: [
         .library(name: "LuaRuntime", targets: ["LuaRuntime"]),
+        .library(name: "LuaMetadata", targets: ["LuaMetadata"]),
     ],
     targets: [
         // Official Lua 5.4 C sources (unmodified, see Sources/CLua/lua) plus
@@ -30,6 +31,16 @@ let package = Package(
         .testTarget(
             name: "LuaRuntimeTests",
             dependencies: ["LuaRuntime"]
+        ),
+        // Function metadata: the format, its loader and the descriptions of
+        // the Lua language and standard library. Foundation only.
+        .target(
+            name: "LuaMetadata",
+            resources: [.copy("Libraries")]
+        ),
+        .testTarget(
+            name: "LuaMetadataTests",
+            dependencies: ["LuaMetadata", "LuaRuntime"]
         ),
     ],
     cLanguageStandard: .c11

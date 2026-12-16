@@ -25,7 +25,7 @@ jobs:
       - name: macOS tests
         run: swift test
       - name: iOS device build
-        run: xcodebuild build -scheme LuaRuntime -destination 'generic/platform=iOS' -quiet
+        run: xcodebuild build -scheme LuaRuntime-Package -destination 'generic/platform=iOS' -quiet
       - name: iOS Simulator tests
         run: |
           set -euo pipefail
@@ -36,4 +36,4 @@ jobs:
           ios.sort(key=lambda item: item[0])
           print(ios[-1][1]["udid"])')
           echo "Using simulator $udid"
-          xcodebuild test -scheme LuaRuntime -destination "id=$udid" -quiet
+          xcodebuild test -scheme LuaRuntime-Package -destination "id=$udid" -quiet

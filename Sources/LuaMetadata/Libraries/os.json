@@ -1,0 +1,315 @@
+{
+  "format": 1,
+  "name": "os",
+  "origin": "standard",
+  "summary": "Operating system facilities: time, dates and files.",
+  "entries": [
+    {
+      "name": "os.clock",
+      "kind": "function",
+      "category": "Time",
+      "summary": "Returns the processor time used by the program, in seconds.",
+      "signatures": [
+        {
+          "returns": [
+            {
+              "type": "number"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "os.date",
+      "kind": "function",
+      "category": "Time",
+      "summary": "Formats a date, or returns its fields as a table.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "format",
+              "type": "string",
+              "description": "strftime format; \"*t\" or \"!*t\" for a table; \"!\" for UTC.",
+              "optional": true,
+              "default": "\"%c\"",
+              "suggestions": [
+                {
+                  "insert": "\"%Y-%m-%d\"",
+                  "description": "Date."
+                },
+                {
+                  "insert": "\"%H:%M:%S\"",
+                  "description": "Time."
+                },
+                {
+                  "insert": "\"*t\"",
+                  "description": "Table of fields."
+                },
+                {
+                  "insert": "\"!%Y-%m-%dT%H:%M:%SZ\"",
+                  "description": "UTC, ISO 8601."
+                }
+              ]
+            },
+            {
+              "name": "time",
+              "type": "integer",
+              "description": "Defaults to now.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "string|table"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(os.date(\"!%Y-%m-%d\", 0))",
+          "output": "1970-01-01\n"
+        }
+      ],
+      "seeAlso": [
+        "os.time"
+      ]
+    },
+    {
+      "name": "os.difftime",
+      "kind": "function",
+      "category": "Time",
+      "summary": "Returns the seconds from time t1 to t2.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "t2",
+              "type": "integer"
+            },
+            {
+              "name": "t1",
+              "type": "integer"
+            }
+          ],
+          "returns": [
+            {
+              "type": "number"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "os.execute",
+      "kind": "function",
+      "category": "System",
+      "summary": "Runs a shell command.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "command",
+              "type": "string",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean?"
+            },
+            {
+              "type": "string?"
+            },
+            {
+              "type": "integer?"
+            }
+          ]
+        }
+      ],
+      "unavailable": "Apps cannot run shell commands."
+    },
+    {
+      "name": "os.exit",
+      "kind": "function",
+      "category": "System",
+      "summary": "Ends the program.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "code",
+              "type": "boolean|integer",
+              "optional": true,
+              "default": "true"
+            },
+            {
+              "name": "close",
+              "type": "boolean",
+              "optional": true
+            }
+          ]
+        }
+      ],
+      "unavailable": "Scripts cannot end the app. Return from the main chunk or raise an error instead.",
+      "seeAlso": [
+        "error"
+      ]
+    },
+    {
+      "name": "os.getenv",
+      "kind": "function",
+      "category": "System",
+      "summary": "Returns the value of an environment variable, or nil.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "varname",
+              "type": "string"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "os.remove",
+      "kind": "function",
+      "category": "Files",
+      "summary": "Deletes a file or empty directory.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "filename",
+              "type": "string"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean?"
+            },
+            {
+              "type": "string?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "os.rename",
+      "kind": "function",
+      "category": "Files",
+      "summary": "Renames a file or directory.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "oldname",
+              "type": "string"
+            },
+            {
+              "name": "newname",
+              "type": "string"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean?"
+            },
+            {
+              "type": "string?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "os.setlocale",
+      "kind": "function",
+      "category": "System",
+      "summary": "Sets or queries the program's locale.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "locale",
+              "type": "string",
+              "optional": true
+            },
+            {
+              "name": "category",
+              "type": "string",
+              "optional": true,
+              "default": "\"all\""
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "os.time",
+      "kind": "function",
+      "category": "Time",
+      "summary": "Returns the current time, or the time of a date table, in seconds since the epoch.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "t",
+              "type": "table",
+              "description": "Fields year, month, day, and optionally hour, min, sec.",
+              "optional": true,
+              "suggestions": [
+                {
+                  "insert": "{year = ${1:2025}, month = ${2:1}, day = ${3:1}}",
+                  "label": "{year, month, day}"
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(type(os.time()))",
+          "output": "number\n"
+        }
+      ],
+      "seeAlso": [
+        "os.date"
+      ]
+    },
+    {
+      "name": "os.tmpname",
+      "kind": "function",
+      "category": "Files",
+      "summary": "Returns a name for a temporary file.",
+      "signatures": [
+        {
+          "returns": [
+            {
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,370 @@
+import Foundation
+
+/// The metadata of one library: one JSON file. See `Docs/function-metadata.md`
+/// for the format.
+public struct LibraryDescription: Codable, Hashable, Sendable {
+    /// The format version the file is written in.
+    public var format: Int
+    /// The library's name, as Lua code sees it (`string`, `graphics`). The
+    /// base library is `_G` and the language itself is `lua`.
+    public var name: String
+    /// Where the library comes from.
+    public var origin: Origin
+    /// One sentence on what the library is for.
+    public var summary: String
+    public var description: String?
+    /// Types the library defines for use in type expressions, such as `file`.
+    public var types: [TypeDescription]
+    public var entries: [Entry]
+
+    public enum Origin: String, Codable, Hashable, Sendable {
+        /// Lua keywords and structural templates.
+        case language
+        /// The Lua standard library.
+        case standard
+        /// A library bundled with the app.
+        case bundled
+        /// A library written by the user, or found in their project.
+        case user
+    }
+
+    public static let currentFormat = 1
+
+    public init(format: Int = LibraryDescription.currentFormat, name: String, origin: Origin,
+                summary: String, description: String? = nil,
+                types: [TypeDescription] = [], entries: [Entry] = []) {
+        self.format = format
+        self.name = name
+        self.origin = origin
+        self.summary = summary
+        self.description = description
+        self.types = types
+        self.entries = entries
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case format, name, origin, summary, description, types, entries
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        format = try c.decode(Int.self, forKey: .format)
+        guard format <= LibraryDescription.currentFormat else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .format, in: c,
+                debugDescription: "format \(format) is newer than \(LibraryDescription.currentFormat)")
+        }
+        name = try c.decode(String.self, forKey: .name)
+        origin = try c.decode(Origin.self, forKey: .origin)
+        summary = try c.decode(String.self, forKey: .summary)
+        description = try c.decodeIfPresent(String.self, forKey: .description)
+        types = try c.decodeIfPresent([TypeDescription].self, forKey: .types) ?? []
+        entries = try c.decodeIfPresent([Entry].self, forKey: .entries) ?? []
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(format, forKey: .format)
+        try c.encode(name, forKey: .name)
+        try c.encode(origin, forKey: .origin)
+        try c.encode(summary, forKey: .summary)
+        try c.encodeIfPresent(description, forKey: .description)
+        if !types.isEmpty { try c.encode(types, forKey: .types) }
+        try c.encode(entries, forKey: .entries)
+    }
+}
+
+/// A named type that a library defines, such as the `file` handles of `io`.
+public struct TypeDescription: Codable, Hashable, Sendable {
+    public var name: String
+    /// The Lua type its values have: `table` or `userdata`.
+    public var luaType: String
+    public var summary: String
+
+    public init(name: String, luaType: String, summary: String) {
+        self.name = name
+        self.luaType = luaType
+        self.summary = summary
+    }
+}
+
+/// One item of the catalogue: a function, method, value, keyword or
+/// structural template.
+public struct Entry: Codable, Hashable, Sendable {
+    public enum Kind: String, Codable, Hashable, Sendable {
+        /// A function, called as `name(...)`: `print`, `string.find`.
+        case function
+        /// A method of a type, named `type:method` and called on a value of
+        /// that type: `file:read`.
+        case method
+        /// A field that is not a function: `math.pi`, `package.path`.
+        case value
+        /// A reserved word of the language.
+        case keyword
+        /// A structural template, such as an `if` statement.
+        case template
+    }
+
+    /// The full name. Functions and values are written as Lua code would
+    /// reach them (`print`, `string.find`, `math.pi`); methods as
+    /// `type:method`. Keywords are the word itself. Templates have a
+    /// descriptive name such as `for-numeric`. Unique in a catalogue.
+    public var name: String
+    public var kind: Kind
+    /// The heading the entry is listed under in the catalogue.
+    public var category: String?
+    /// One short sentence, shown beside completions.
+    public var summary: String
+    /// Longer documentation, in Markdown.
+    public var description: String?
+    /// For functions and methods: the ways to call it, most common first.
+    public var signatures: [Signature]
+    /// For values: a type expression.
+    public var type: String?
+    /// For functions whose first parameter has the type `string`: whether
+    /// they can also be called as methods of a string (`s:upper()`).
+    public var stringMethod: Bool
+    /// For templates: the word that offers the template in completions.
+    public var trigger: String?
+    /// For templates and keywords: what is inserted, as an LSP snippet.
+    /// Functions have their snippets built from their signatures.
+    public var snippet: String?
+    public var examples: [Example]
+    /// Set when the entry exists but cannot be used in the app: the reason.
+    public var unavailable: String?
+    /// Names of related entries.
+    public var seeAlso: [String]
+
+    public init(name: String, kind: Kind, category: String? = nil, summary: String,
+                description: String? = nil, signatures: [Signature] = [], type: String? = nil,
+                stringMethod: Bool = false, trigger: String? = nil, snippet: String? = nil,
+                examples: [Example] = [], unavailable: String? = nil, seeAlso: [String] = []) {
+        self.name = name
+        self.kind = kind
+        self.category = category
+        self.summary = summary
+        self.description = description
+        self.signatures = signatures
+        self.type = type
+        self.stringMethod = stringMethod
+        self.trigger = trigger
+        self.snippet = snippet
+        self.examples = examples
+        self.unavailable = unavailable
+        self.seeAlso = seeAlso
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case name, kind, category, summary, description, signatures, type, stringMethod,
+             trigger, snippet, examples, unavailable, seeAlso
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decode(String.self, forKey: .name)
+        kind = try c.decode(Kind.self, forKey: .kind)
+        category = try c.decodeIfPresent(String.self, forKey: .category)
+        summary = try c.decode(String.self, forKey: .summary)
+        description = try c.decodeIfPresent(String.self, forKey: .description)
+        signatures = try c.decodeIfPresent([Signature].self, forKey: .signatures) ?? []
+        type = try c.decodeIfPresent(String.self, forKey: .type)
+        stringMethod = try c.decodeIfPresent(Bool.self, forKey: .stringMethod) ?? false
+        trigger = try c.decodeIfPresent(String.self, forKey: .trigger)
+        snippet = try c.decodeIfPresent(String.self, forKey: .snippet)
+        examples = try c.decodeIfPresent([Example].self, forKey: .examples) ?? []
+        unavailable = try c.decodeIfPresent(String.self, forKey: .unavailable)
+        seeAlso = try c.decodeIfPresent([String].self, forKey: .seeAlso) ?? []
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(name, forKey: .name)
+        try c.encode(kind, forKey: .kind)
+        try c.encodeIfPresent(category, forKey: .category)
+        try c.encode(summary, forKey: .summary)
+        try c.encodeIfPresent(description, forKey: .description)
+        if !signatures.isEmpty { try c.encode(signatures, forKey: .signatures) }
+        try c.encodeIfPresent(type, forKey: .type)
+        if stringMethod { try c.encode(true, forKey: .stringMethod) }
+        try c.encodeIfPresent(trigger, forKey: .trigger)
+        try c.encodeIfPresent(snippet, forKey: .snippet)
+        if !examples.isEmpty { try c.encode(examples, forKey: .examples) }
+        try c.encodeIfPresent(unavailable, forKey: .unavailable)
+        if !seeAlso.isEmpty { try c.encode(seeAlso, forKey: .seeAlso) }
+    }
+
+    /// The text before the argument list in a call: the name, with a
+    /// method's type replaced by `receiver` (`f:read` for `file:read`).
+    public func callName(receiver: String? = nil) -> String {
+        guard kind == .method, let colon = name.firstIndex(of: ":") else { return name }
+        return (receiver ?? String(name[..<colon])) + name[colon...]
+    }
+
+    /// The last component of the name: `find` for `string.find`, `read` for
+    /// `file:read`. Completions after a `.` or `:` match against this.
+    public var shortName: String {
+        guard let separator = name.lastIndex(where: { $0 == "." || $0 == ":" }) else { return name }
+        return String(name[name.index(after: separator)...])
+    }
+
+    /// The table or type the entry belongs to: `string` for `string.find`,
+    /// `file` for `file:read`, `nil` for a global.
+    public var owner: String? {
+        guard kind != .template && kind != .keyword,
+              let separator = name.lastIndex(where: { $0 == "." || $0 == ":" }) else { return nil }
+        return String(name[..<separator])
+    }
+}
+
+/// One way to call a function.
+public struct Signature: Codable, Hashable, Sendable {
+    public var parameters: [Parameter]
+    public var returns: [ReturnValue]
+    /// What this form of the call does, when it differs from the entry's
+    /// summary.
+    public var summary: String?
+
+    public init(parameters: [Parameter] = [], returns: [ReturnValue] = [], summary: String? = nil) {
+        self.parameters = parameters
+        self.returns = returns
+        self.summary = summary
+    }
+
+    private enum CodingKeys: String, CodingKey { case parameters, returns, summary }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        parameters = try c.decodeIfPresent([Parameter].self, forKey: .parameters) ?? []
+        returns = try c.decodeIfPresent([ReturnValue].self, forKey: .returns) ?? []
+        summary = try c.decodeIfPresent(String.self, forKey: .summary)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        if !parameters.isEmpty { try c.encode(parameters, forKey: .parameters) }
+        if !returns.isEmpty { try c.encode(returns, forKey: .returns) }
+        try c.encodeIfPresent(summary, forKey: .summary)
+    }
+
+    /// Parameters that must be given.
+    public var requiredCount: Int { parameters.prefix { !$0.optional && !$0.variadic }.count }
+}
+
+public struct Parameter: Codable, Hashable, Sendable {
+    /// The placeholder text. `...` for a variadic parameter.
+    public var name: String
+    /// A type expression, such as `integer` or `string|number`.
+    public var type: String
+    public var description: String?
+    /// May be left out. Only trailing parameters can be optional.
+    public var optional: Bool
+    /// The value used when an optional parameter is left out, as Lua code.
+    public var `default`: String?
+    /// Takes any number of values. Only the last parameter can be variadic.
+    public var variadic: Bool
+    /// Values to offer when the placeholder is selected.
+    public var suggestions: [Suggestion]
+
+    public init(name: String, type: String, description: String? = nil, optional: Bool = false,
+                default: String? = nil, variadic: Bool = false, suggestions: [Suggestion] = []) {
+        self.name = name
+        self.type = type
+        self.description = description
+        self.optional = optional
+        self.default = `default`
+        self.variadic = variadic
+        self.suggestions = suggestions
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case name, type, description, optional, `default`, variadic, suggestions
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decode(String.self, forKey: .name)
+        type = try c.decode(String.self, forKey: .type)
+        description = try c.decodeIfPresent(String.self, forKey: .description)
+        optional = try c.decodeIfPresent(Bool.self, forKey: .optional) ?? false
+        `default` = try c.decodeIfPresent(String.self, forKey: .default)
+        variadic = try c.decodeIfPresent(Bool.self, forKey: .variadic) ?? false
+        suggestions = try c.decodeIfPresent([Suggestion].self, forKey: .suggestions) ?? []
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(name, forKey: .name)
+        try c.encode(type, forKey: .type)
+        try c.encodeIfPresent(description, forKey: .description)
+        if optional { try c.encode(true, forKey: .optional) }
+        try c.encodeIfPresent(`default`, forKey: .default)
+        if variadic { try c.encode(true, forKey: .variadic) }
+        if !suggestions.isEmpty { try c.encode(suggestions, forKey: .suggestions) }
+    }
+}
+
+/// A value offered for a parameter.
+public struct Suggestion: Codable, Hashable, Sendable {
+    /// What is inserted, as an LSP snippet, so a suggestion can itself be a
+    /// template, such as a callback function.
+    public var insert: String
+    /// What the list shows, when it should differ from `insert`.
+    public var label: String?
+    public var description: String?
+
+    public init(insert: String, label: String? = nil, description: String? = nil) {
+        self.insert = insert
+        self.label = label
+        self.description = description
+    }
+}
+
+public struct ReturnValue: Codable, Hashable, Sendable {
+    public var name: String?
+    /// A type expression.
+    public var type: String
+    public var description: String?
+    /// Any number of values of this type.
+    public var variadic: Bool
+
+    public init(name: String? = nil, type: String, description: String? = nil, variadic: Bool = false) {
+        self.name = name
+        self.type = type
+        self.description = description
+        self.variadic = variadic
+    }
+
+    private enum CodingKeys: String, CodingKey { case name, type, description, variadic }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decodeIfPresent(String.self, forKey: .name)
+        type = try c.decode(String.self, forKey: .type)
+        description = try c.decodeIfPresent(String.self, forKey: .description)
+        variadic = try c.decodeIfPresent(Bool.self, forKey: .variadic) ?? false
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(name, forKey: .name)
+        try c.encode(type, forKey: .type)
+        try c.encodeIfPresent(description, forKey: .description)
+        if variadic { try c.encode(true, forKey: .variadic) }
+    }
+}
+
+/// Example usage.
+public struct Example: Codable, Hashable, Sendable {
+    /// Lua code that runs on its own.
+    public var code: String
+    /// What the code prints, exactly. When present, the tests run the code
+    /// and compare.
+    public var output: String?
+    public var description: String?
+
+    public init(code: String, output: String? = nil, description: String? = nil) {
+        self.code = code
+        self.output = output
+        self.description = description
+    }
+}

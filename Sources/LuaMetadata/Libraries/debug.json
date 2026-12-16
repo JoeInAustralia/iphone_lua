@@ -1,0 +1,448 @@
+{
+  "format": 1,
+  "name": "debug",
+  "origin": "standard",
+  "summary": "Debugging and introspection. Use with care: these functions can break assumptions of other code.",
+  "entries": [
+    {
+      "name": "debug.debug",
+      "kind": "function",
+      "category": "Interactive",
+      "summary": "Enters an interactive debugging prompt.",
+      "signatures": [
+        {}
+      ]
+    },
+    {
+      "name": "debug.gethook",
+      "kind": "function",
+      "category": "Hooks",
+      "summary": "Returns the current hook settings.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "thread",
+              "type": "thread",
+              "description": "The coroutine to inspect; the running one if absent.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "function?"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "debug.getinfo",
+      "kind": "function",
+      "category": "Inspection",
+      "summary": "Returns a table of information about a function or stack level.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "f",
+              "type": "integer|function",
+              "description": "A stack level or function."
+            },
+            {
+              "name": "what",
+              "type": "string",
+              "description": "Which fields: \"n\", \"S\", \"l\", \"u\", \"t\", \"r\", \"f\", \"L\".",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "table?"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local info = debug.getinfo(1, \"l\")\nprint(info.currentline)",
+          "output": "1\n"
+        }
+      ]
+    },
+    {
+      "name": "debug.getlocal",
+      "kind": "function",
+      "category": "Inspection",
+      "summary": "Returns the name and value of a local variable at a stack level.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "f",
+              "type": "integer|function"
+            },
+            {
+              "name": "local",
+              "type": "integer"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?"
+            },
+            {
+              "type": "any"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "debug.getmetatable",
+      "kind": "function",
+      "category": "Metatables",
+      "summary": "Returns the metatable of any value, ignoring __metatable.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "value",
+              "type": "any"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "debug.getregistry",
+      "kind": "function",
+      "category": "Inspection",
+      "summary": "Returns the registry table.",
+      "signatures": [
+        {
+          "returns": [
+            {
+              "type": "table"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "debug.getupvalue",
+      "kind": "function",
+      "category": "Inspection",
+      "summary": "Returns the name and value of an upvalue of a function.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "f",
+              "type": "function"
+            },
+            {
+              "name": "up",
+              "type": "integer"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?"
+            },
+            {
+              "type": "any"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "debug.getuservalue",
+      "kind": "function",
+      "category": "Inspection",
+      "summary": "Returns a user value of a userdata.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "u",
+              "type": "userdata"
+            },
+            {
+              "name": "n",
+              "type": "integer",
+              "optional": true,
+              "default": "1"
+            }
+          ],
+          "returns": [
+            {
+              "type": "any"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "debug.setcstacklimit",
+      "kind": "function",
+      "category": "Hooks",
+      "summary": "Deprecated; does nothing and returns 0.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "limit",
+              "type": "integer"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "debug.sethook",
+      "kind": "function",
+      "category": "Hooks",
+      "summary": "Sets a function called on calls, returns, lines or instruction counts.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "hook",
+              "type": "function"
+            },
+            {
+              "name": "mask",
+              "type": "string"
+            },
+            {
+              "name": "count",
+              "type": "integer",
+              "optional": true
+            }
+          ]
+        }
+      ],
+      "unavailable": "The app uses the hook to enforce limits and cancellation."
+    },
+    {
+      "name": "debug.setlocal",
+      "kind": "function",
+      "category": "Changing",
+      "summary": "Sets a local variable at a stack level.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "level",
+              "type": "integer"
+            },
+            {
+              "name": "local",
+              "type": "integer"
+            },
+            {
+              "name": "value",
+              "type": "any"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "debug.setmetatable",
+      "kind": "function",
+      "category": "Metatables",
+      "summary": "Sets the metatable of any value.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "value",
+              "type": "any"
+            },
+            {
+              "name": "table",
+              "type": "table?"
+            }
+          ],
+          "returns": [
+            {
+              "type": "any",
+              "description": "value."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "debug.setupvalue",
+      "kind": "function",
+      "category": "Changing",
+      "summary": "Sets an upvalue of a function.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "f",
+              "type": "function"
+            },
+            {
+              "name": "up",
+              "type": "integer"
+            },
+            {
+              "name": "value",
+              "type": "any"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "debug.setuservalue",
+      "kind": "function",
+      "category": "Changing",
+      "summary": "Sets a user value of a userdata.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "udata",
+              "type": "userdata"
+            },
+            {
+              "name": "value",
+              "type": "any"
+            },
+            {
+              "name": "n",
+              "type": "integer",
+              "optional": true,
+              "default": "1"
+            }
+          ],
+          "returns": [
+            {
+              "type": "userdata?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "debug.traceback",
+      "kind": "function",
+      "category": "Inspection",
+      "summary": "Returns a traceback of the call stack, after an optional message.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "message",
+              "type": "any",
+              "optional": true
+            },
+            {
+              "name": "level",
+              "type": "integer",
+              "optional": true,
+              "default": "1"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "seeAlso": [
+        "xpcall"
+      ]
+    },
+    {
+      "name": "debug.upvalueid",
+      "kind": "function",
+      "category": "Inspection",
+      "summary": "Returns a unique identifier for an upvalue.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "f",
+              "type": "function"
+            },
+            {
+              "name": "n",
+              "type": "integer"
+            }
+          ],
+          "returns": [
+            {
+              "type": "userdata"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "debug.upvaluejoin",
+      "kind": "function",
+      "category": "Changing",
+      "summary": "Makes an upvalue of one function refer to an upvalue of another.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "f1",
+              "type": "function"
+            },
+            {
+              "name": "n1",
+              "type": "integer"
+            },
+            {
+              "name": "f2",
+              "type": "function"
+            },
+            {
+              "name": "n2",
+              "type": "integer"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

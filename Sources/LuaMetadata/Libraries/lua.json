@@ -1,0 +1,316 @@
+{
+  "format": 1,
+  "name": "lua",
+  "origin": "language",
+  "summary": "The Lua language: keywords and structural templates.",
+  "entries": [
+    {
+      "name": "and",
+      "kind": "keyword",
+      "category": "Operators",
+      "summary": "Logical and: the first operand if it is false or nil, otherwise the second."
+    },
+    {
+      "name": "break",
+      "kind": "keyword",
+      "category": "Control flow",
+      "summary": "Leaves the innermost loop."
+    },
+    {
+      "name": "do",
+      "kind": "keyword",
+      "category": "Blocks",
+      "summary": "Starts a block, ended by end.",
+      "snippet": "do\n\t$0\nend"
+    },
+    {
+      "name": "else",
+      "kind": "keyword",
+      "category": "Control flow",
+      "summary": "Starts the branch taken when no condition of an if statement holds."
+    },
+    {
+      "name": "elseif",
+      "kind": "keyword",
+      "category": "Control flow",
+      "summary": "Adds another condition to an if statement.",
+      "snippet": "elseif ${1:condition} then\n\t$0"
+    },
+    {
+      "name": "end",
+      "kind": "keyword",
+      "category": "Blocks",
+      "summary": "Ends a block, function, loop or if statement."
+    },
+    {
+      "name": "false",
+      "kind": "keyword",
+      "category": "Values",
+      "summary": "The boolean false."
+    },
+    {
+      "name": "for",
+      "kind": "keyword",
+      "category": "Loops",
+      "summary": "Starts a numeric or generic for loop."
+    },
+    {
+      "name": "function",
+      "kind": "keyword",
+      "category": "Functions",
+      "summary": "Defines a function."
+    },
+    {
+      "name": "goto",
+      "kind": "keyword",
+      "category": "Control flow",
+      "summary": "Jumps to a label in an enclosing block.",
+      "snippet": "goto ${1:label}"
+    },
+    {
+      "name": "if",
+      "kind": "keyword",
+      "category": "Control flow",
+      "summary": "Runs a block when a condition holds."
+    },
+    {
+      "name": "in",
+      "kind": "keyword",
+      "category": "Loops",
+      "summary": "Separates the variables of a generic for loop from its iterator."
+    },
+    {
+      "name": "local",
+      "kind": "keyword",
+      "category": "Variables",
+      "summary": "Declares local variables or a local function."
+    },
+    {
+      "name": "nil",
+      "kind": "keyword",
+      "category": "Values",
+      "summary": "The absence of a value."
+    },
+    {
+      "name": "not",
+      "kind": "keyword",
+      "category": "Operators",
+      "summary": "Logical not: true if the operand is false or nil."
+    },
+    {
+      "name": "or",
+      "kind": "keyword",
+      "category": "Operators",
+      "summary": "Logical or: the first operand if it is neither false nor nil, otherwise the second."
+    },
+    {
+      "name": "repeat",
+      "kind": "keyword",
+      "category": "Loops",
+      "summary": "Starts a loop that runs until a condition holds."
+    },
+    {
+      "name": "return",
+      "kind": "keyword",
+      "category": "Functions",
+      "summary": "Returns values from a function or chunk.",
+      "snippet": "return ${1:value}"
+    },
+    {
+      "name": "then",
+      "kind": "keyword",
+      "category": "Control flow",
+      "summary": "Follows the condition of an if or elseif."
+    },
+    {
+      "name": "true",
+      "kind": "keyword",
+      "category": "Values",
+      "summary": "The boolean true."
+    },
+    {
+      "name": "until",
+      "kind": "keyword",
+      "category": "Loops",
+      "summary": "Ends a repeat loop with its condition.",
+      "snippet": "until ${1:condition}"
+    },
+    {
+      "name": "while",
+      "kind": "keyword",
+      "category": "Loops",
+      "summary": "Starts a loop that runs while a condition holds."
+    },
+    {
+      "name": "if-then",
+      "kind": "template",
+      "category": "Conditionals",
+      "summary": "If statement.",
+      "trigger": "if",
+      "snippet": "if ${1:condition} then\n\t$0\nend",
+      "examples": [
+        {
+          "code": "local n = 5\nif n > 3 then\n\tprint(\"big\")\nend",
+          "output": "big\n"
+        }
+      ]
+    },
+    {
+      "name": "if-else",
+      "kind": "template",
+      "category": "Conditionals",
+      "summary": "If statement with an else branch.",
+      "trigger": "if",
+      "snippet": "if ${1:condition} then\n\t${2}\nelse\n\t$0\nend"
+    },
+    {
+      "name": "if-elseif",
+      "kind": "template",
+      "category": "Conditionals",
+      "summary": "If statement with elseif and else branches.",
+      "trigger": "if",
+      "snippet": "if ${1:condition} then\n\t${2}\nelseif ${3:condition} then\n\t${4}\nelse\n\t$0\nend"
+    },
+    {
+      "name": "for-numeric",
+      "kind": "template",
+      "category": "Loops",
+      "summary": "Numeric for loop.",
+      "trigger": "for",
+      "snippet": "for ${1:i} = ${2:1}, ${3:n} do\n\t$0\nend",
+      "examples": [
+        {
+          "code": "for i = 1, 3 do\n\tprint(i)\nend",
+          "output": "1\n2\n3\n"
+        }
+      ]
+    },
+    {
+      "name": "for-numeric-step",
+      "kind": "template",
+      "category": "Loops",
+      "summary": "Numeric for loop with a step.",
+      "trigger": "for",
+      "snippet": "for ${1:i} = ${2:n}, ${3:1}, ${4:-1} do\n\t$0\nend"
+    },
+    {
+      "name": "for-ipairs",
+      "kind": "template",
+      "category": "Loops",
+      "summary": "Loop over the items of a sequence, in order.",
+      "trigger": "for",
+      "snippet": "for ${1:i}, ${2:value} in ipairs(${3:list}) do\n\t$0\nend",
+      "examples": [
+        {
+          "code": "for i, v in ipairs({\"a\", \"b\"}) do\n\tprint(i, v)\nend",
+          "output": "1\ta\n2\tb\n"
+        }
+      ],
+      "seeAlso": [
+        "ipairs"
+      ]
+    },
+    {
+      "name": "for-pairs",
+      "kind": "template",
+      "category": "Loops",
+      "summary": "Loop over every key and value of a table.",
+      "trigger": "for",
+      "snippet": "for ${1:key}, ${2:value} in pairs(${3:t}) do\n\t$0\nend",
+      "seeAlso": [
+        "pairs"
+      ]
+    },
+    {
+      "name": "for-in",
+      "kind": "template",
+      "category": "Loops",
+      "summary": "Generic for loop over an iterator.",
+      "trigger": "for",
+      "snippet": "for ${1:value} in ${2:iterator} do\n\t$0\nend"
+    },
+    {
+      "name": "while-do",
+      "kind": "template",
+      "category": "Loops",
+      "summary": "While loop.",
+      "trigger": "while",
+      "snippet": "while ${1:condition} do\n\t$0\nend"
+    },
+    {
+      "name": "repeat-until",
+      "kind": "template",
+      "category": "Loops",
+      "summary": "Repeat loop, which runs at least once.",
+      "trigger": "repeat",
+      "snippet": "repeat\n\t$0\nuntil ${1:condition}"
+    },
+    {
+      "name": "function-declaration",
+      "kind": "template",
+      "category": "Functions",
+      "summary": "Global function declaration.",
+      "trigger": "function",
+      "snippet": "function ${1:name}(${2})\n\t$0\nend"
+    },
+    {
+      "name": "local-function",
+      "kind": "template",
+      "category": "Functions",
+      "summary": "Local function declaration.",
+      "trigger": "local",
+      "snippet": "local function ${1:name}(${2})\n\t$0\nend"
+    },
+    {
+      "name": "method-declaration",
+      "kind": "template",
+      "category": "Functions",
+      "summary": "Method declaration, with an implicit self parameter.",
+      "trigger": "function",
+      "snippet": "function ${1:Class}:${2:method}(${3})\n\t$0\nend"
+    },
+    {
+      "name": "anonymous-function",
+      "kind": "template",
+      "category": "Functions",
+      "summary": "Function expression.",
+      "trigger": "function",
+      "snippet": "function(${1})\n\t$0\nend"
+    },
+    {
+      "name": "local-variable",
+      "kind": "template",
+      "category": "Variables",
+      "summary": "Local variable declaration.",
+      "trigger": "local",
+      "snippet": "local ${1:name} = ${2:value}"
+    },
+    {
+      "name": "table-constructor",
+      "kind": "template",
+      "category": "Tables",
+      "summary": "Table with named fields.",
+      "trigger": "{",
+      "snippet": "{\n\t${1:key} = ${2:value},\n\t$0\n}"
+    },
+    {
+      "name": "do-block",
+      "kind": "template",
+      "category": "Blocks",
+      "summary": "Block with its own scope.",
+      "trigger": "do",
+      "snippet": "do\n\t$0\nend"
+    },
+    {
+      "name": "pcall-block",
+      "kind": "template",
+      "category": "Errors",
+      "summary": "Call a function in protected mode and check the result.",
+      "trigger": "pcall",
+      "snippet": "local ${1:ok}, ${2:result} = pcall(function()\n\t$0\nend)\nif not ${1:ok} then\n\tprint(${2:result})\nend",
+      "seeAlso": [
+        "pcall"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,703 @@
+{
+  "format": 1,
+  "name": "math",
+  "origin": "standard",
+  "summary": "Mathematical functions.",
+  "entries": [
+    {
+      "name": "math.abs",
+      "kind": "function",
+      "category": "Basic",
+      "summary": "Returns the absolute value.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x",
+              "type": "number"
+            }
+          ],
+          "returns": [
+            {
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(math.abs(-3))",
+          "output": "3\n"
+        }
+      ]
+    },
+    {
+      "name": "math.ceil",
+      "kind": "function",
+      "category": "Rounding",
+      "summary": "Rounds up to an integer.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x",
+              "type": "number"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(math.ceil(1.2))",
+          "output": "2\n"
+        }
+      ],
+      "seeAlso": [
+        "math.floor"
+      ]
+    },
+    {
+      "name": "math.floor",
+      "kind": "function",
+      "category": "Rounding",
+      "summary": "Rounds down to an integer.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x",
+              "type": "number"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(math.floor(1.8), math.floor(-1.2))",
+          "output": "1\t-2\n"
+        }
+      ],
+      "seeAlso": [
+        "math.ceil"
+      ]
+    },
+    {
+      "name": "math.fmod",
+      "kind": "function",
+      "category": "Basic",
+      "summary": "Returns the remainder of x / y, rounding the quotient towards zero.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x",
+              "type": "number"
+            },
+            {
+              "name": "y",
+              "type": "number"
+            }
+          ],
+          "returns": [
+            {
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(math.fmod(7, 3), math.fmod(-7, 3))",
+          "output": "1\t-1\n"
+        }
+      ]
+    },
+    {
+      "name": "math.max",
+      "kind": "function",
+      "category": "Basic",
+      "summary": "Returns the largest argument.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x",
+              "type": "number"
+            },
+            {
+              "name": "...",
+              "type": "number",
+              "variadic": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(math.max(3, 9, 4))",
+          "output": "9\n"
+        }
+      ],
+      "seeAlso": [
+        "math.min"
+      ]
+    },
+    {
+      "name": "math.min",
+      "kind": "function",
+      "category": "Basic",
+      "summary": "Returns the smallest argument.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x",
+              "type": "number"
+            },
+            {
+              "name": "...",
+              "type": "number",
+              "variadic": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(math.min(3, 9, 4))",
+          "output": "3\n"
+        }
+      ],
+      "seeAlso": [
+        "math.max"
+      ]
+    },
+    {
+      "name": "math.modf",
+      "kind": "function",
+      "category": "Rounding",
+      "summary": "Returns the integral and fractional parts of a number.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x",
+              "type": "number"
+            }
+          ],
+          "returns": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(math.modf(3.25))",
+          "output": "3\t0.25\n"
+        }
+      ]
+    },
+    {
+      "name": "math.sqrt",
+      "kind": "function",
+      "category": "Powers and logarithms",
+      "summary": "Returns the square root.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x",
+              "type": "number"
+            }
+          ],
+          "returns": [
+            {
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(math.sqrt(16))",
+          "output": "4.0\n"
+        }
+      ]
+    },
+    {
+      "name": "math.exp",
+      "kind": "function",
+      "category": "Powers and logarithms",
+      "summary": "Returns e raised to x.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x",
+              "type": "number"
+            }
+          ],
+          "returns": [
+            {
+              "type": "number"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "math.log",
+      "kind": "function",
+      "category": "Powers and logarithms",
+      "summary": "Returns the logarithm of x, natural or in a given base.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x",
+              "type": "number"
+            },
+            {
+              "name": "base",
+              "type": "number",
+              "optional": true,
+              "default": "math.exp(1)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(math.log(8, 2))",
+          "output": "3.0\n"
+        }
+      ]
+    },
+    {
+      "name": "math.sin",
+      "kind": "function",
+      "category": "Trigonometry",
+      "summary": "Returns the sine of an angle in radians.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x",
+              "type": "number"
+            }
+          ],
+          "returns": [
+            {
+              "type": "number"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "math.cos",
+      "kind": "function",
+      "category": "Trigonometry",
+      "summary": "Returns the cosine of an angle in radians.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x",
+              "type": "number"
+            }
+          ],
+          "returns": [
+            {
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(math.cos(0))",
+          "output": "1.0\n"
+        }
+      ]
+    },
+    {
+      "name": "math.tan",
+      "kind": "function",
+      "category": "Trigonometry",
+      "summary": "Returns the tangent of an angle in radians.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x",
+              "type": "number"
+            }
+          ],
+          "returns": [
+            {
+              "type": "number"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "math.asin",
+      "kind": "function",
+      "category": "Trigonometry",
+      "summary": "Returns the arc sine, in radians.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x",
+              "type": "number"
+            }
+          ],
+          "returns": [
+            {
+              "type": "number"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "math.acos",
+      "kind": "function",
+      "category": "Trigonometry",
+      "summary": "Returns the arc cosine, in radians.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x",
+              "type": "number"
+            }
+          ],
+          "returns": [
+            {
+              "type": "number"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "math.atan",
+      "kind": "function",
+      "category": "Trigonometry",
+      "summary": "Returns the arc tangent of y/x, in radians, using the signs of both to find the quadrant.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "y",
+              "type": "number"
+            },
+            {
+              "name": "x",
+              "type": "number",
+              "optional": true,
+              "default": "1"
+            }
+          ],
+          "returns": [
+            {
+              "type": "number"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "math.deg",
+      "kind": "function",
+      "category": "Trigonometry",
+      "summary": "Converts radians to degrees.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x",
+              "type": "number"
+            }
+          ],
+          "returns": [
+            {
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(math.deg(math.pi))",
+          "output": "180.0\n"
+        }
+      ],
+      "seeAlso": [
+        "math.rad"
+      ]
+    },
+    {
+      "name": "math.rad",
+      "kind": "function",
+      "category": "Trigonometry",
+      "summary": "Converts degrees to radians.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x",
+              "type": "number"
+            }
+          ],
+          "returns": [
+            {
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "seeAlso": [
+        "math.deg"
+      ]
+    },
+    {
+      "name": "math.random",
+      "kind": "function",
+      "category": "Random numbers",
+      "summary": "Returns a random number: a float in [0, 1), or an integer in [1, m] or [m, n].",
+      "signatures": [
+        {
+          "returns": [
+            {
+              "type": "number",
+              "description": "A float in [0, 1)."
+            }
+          ]
+        },
+        {
+          "parameters": [
+            {
+              "name": "m",
+              "type": "integer"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer",
+              "description": "An integer in [1, m]."
+            }
+          ]
+        },
+        {
+          "parameters": [
+            {
+              "name": "m",
+              "type": "integer"
+            },
+            {
+              "name": "n",
+              "type": "integer"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer",
+              "description": "An integer in [m, n]."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local d = math.random(1, 6)\nprint(d >= 1 and d <= 6)",
+          "output": "true\n"
+        }
+      ],
+      "seeAlso": [
+        "math.randomseed"
+      ]
+    },
+    {
+      "name": "math.randomseed",
+      "kind": "function",
+      "category": "Random numbers",
+      "summary": "Seeds the random number generator; with no argument, seeds it randomly.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x",
+              "type": "integer",
+              "optional": true
+            },
+            {
+              "name": "y",
+              "type": "integer",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer",
+              "variadic": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "math.tointeger",
+      "kind": "function",
+      "category": "Conversion",
+      "summary": "Converts a number with an integer value to an integer, or returns nil.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x",
+              "type": "any"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer?"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(math.tointeger(3.0), math.tointeger(3.5))",
+          "output": "3\tnil\n"
+        }
+      ]
+    },
+    {
+      "name": "math.type",
+      "kind": "function",
+      "category": "Conversion",
+      "summary": "Returns \"integer\", \"float\", or nil when x is not a number.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x",
+              "type": "any"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(math.type(1), math.type(1.0), math.type(\"1\"))",
+          "output": "integer\tfloat\tnil\n"
+        }
+      ]
+    },
+    {
+      "name": "math.ult",
+      "kind": "function",
+      "category": "Basic",
+      "summary": "Compares two integers as unsigned values.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "m",
+              "type": "integer"
+            },
+            {
+              "name": "n",
+              "type": "integer"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "math.pi",
+      "kind": "value",
+      "category": "Constants",
+      "summary": "The value of π.",
+      "type": "number",
+      "examples": [
+        {
+          "code": "print(math.pi > 3.14)",
+          "output": "true\n"
+        }
+      ]
+    },
+    {
+      "name": "math.huge",
+      "kind": "value",
+      "category": "Constants",
+      "summary": "Infinity: a float larger than any other number.",
+      "type": "number"
+    },
+    {
+      "name": "math.maxinteger",
+      "kind": "value",
+      "category": "Constants",
+      "summary": "The largest integer.",
+      "type": "integer",
+      "examples": [
+        {
+          "code": "print(math.maxinteger)",
+          "output": "9223372036854775807\n"
+        }
+      ]
+    },
+    {
+      "name": "math.mininteger",
+      "kind": "value",
+      "category": "Constants",
+      "summary": "The smallest integer.",
+      "type": "integer"
+    }
+  ]
+}
