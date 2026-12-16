@@ -29,8 +29,9 @@ final class CompletionUITests: XCTestCase {
         add(attachment)
     }
 
+    /// Consecutive output lines can share one console entry.
     private func waitForOutput(_ app: XCUIApplication, _ text: String) -> Bool {
-        app.staticTexts.matching(NSPredicate(format: "label == %@", text)).firstMatch.waitForExistence(timeout: 10)
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch.waitForExistence(timeout: 10)
     }
 
     /// Completes a library function, fills in its placeholders and runs it.
