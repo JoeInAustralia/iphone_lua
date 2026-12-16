@@ -29,7 +29,7 @@ final class StandardLibraryTests: XCTestCase {
         let catalog = try Catalog.standard()
         XCTAssertEqual(catalog.libraries.map(\.name),
                        ["lua", "_G", "coroutine", "debug", "io", "math", "os", "package", "string", "table", "utf8",
-                        "crypto", "date", "json", "regex"])
+                        "crypto", "date", "files", "json", "regex", "storage"])
         let issues = catalog.validate()
         XCTAssertTrue(issues.isEmpty, issues.map(\.description).joined(separator: "\n"))
     }
@@ -72,7 +72,13 @@ final class StandardLibraryTests: XCTestCase {
             for example in entry.examples {
                 guard let expected = example.output else { continue }
                 let output = Output()
-                let lua = try LuaInterpreter(configuration: LuaConfiguration(timeLimit: 5), output: output.handler)
+                // A fresh directory for the files library, and in-memory storage.
+                let directory = FileManager.default.temporaryDirectory
+                    .appendingPathComponent("LuaMetadataTests-\(UUID().uuidString)")
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                defer { try? FileManager.default.removeItem(at: directory) }
+                let lua = try LuaInterpreter(configuration: LuaConfiguration(timeLimit: 5, fileAccess: [LuaFileAccess(directory)]),
+                                             output: output.handler)
                 do {
                     _ = try lua.execute(example.code, chunkName: entry.name)
                     XCTAssertEqual(output.value, expected, "\(entry.name): \(example.code)")

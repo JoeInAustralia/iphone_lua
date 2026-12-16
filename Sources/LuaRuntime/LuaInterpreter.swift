@@ -155,6 +155,17 @@ public final class LuaInterpreter: @unchecked Sendable {
         luart_set_instruction_limit(runtime, configuration.instructionLimit ?? 0)
         luart_set_time_limit(runtime, configuration.timeLimit ?? 0)
         luart_set_module_path(runtime, configuration.packagePath)
+        luart_clear_file_roots(runtime)
+        for access in configuration.fileAccess {
+            luart_add_file_root(runtime, access.directory.standardizedFileURL.path, access.isWritable ? 1 : 0)
+        }
+        if let storageURL = configuration.storageURL?.standardizedFileURL {
+            try? FileManager.default.createDirectory(at: storageURL.deletingLastPathComponent(),
+                                                     withIntermediateDirectories: true)
+            luart_set_storage_path(runtime, storageURL.path)
+        } else {
+            luart_set_storage_path(runtime, nil)
+        }
     }
 
     private static func readSource(_ url: URL) throws -> (String, String) {

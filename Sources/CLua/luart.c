@@ -432,6 +432,8 @@ static int rt_open (lua_State *L) {
     {LUART_LIB_UTF8, LUA_UTF8LIBNAME, luaopen_utf8},
     {LUART_LIB_DEBUG, LUA_DBLIBNAME, luaopen_debug},
     {LUART_LIB_JSON, "json", luart_open_json},
+    {LUART_LIB_STORAGE, "storage", luart_open_storage},
+    {LUART_LIB_FILES, "files", luart_open_files},
     {LUART_LIB_REGEX, "regex", luart_open_regex},
     {LUART_LIB_DATE, "date", luart_open_date},
     {LUART_LIB_CRYPTO, "crypto", luart_open_crypto},

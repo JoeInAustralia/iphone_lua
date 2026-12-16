@@ -1,0 +1,146 @@
+{
+  "format": 1,
+  "name": "storage",
+  "origin": "bundled",
+  "summary": "Values that persist between runs.",
+  "description": "Keeps values under names, and keeps them after the script ends: settings, counters, the last result of a task. Values may be anything `json.encode` accepts: strings, numbers, booleans and tables of them. Tables are copied in and out, so changing a table after `storage.set` or `storage.get` does not change what is stored. All scripts share the same values.",
+  "entries": [
+    {
+      "name": "storage.get",
+      "kind": "function",
+      "category": "Values",
+      "summary": "Returns a stored value.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "key",
+              "type": "string",
+              "description": "The name of the value."
+            },
+            {
+              "name": "default",
+              "type": "any",
+              "description": "Returned when there is no value.",
+              "optional": true,
+              "default": "nil"
+            }
+          ],
+          "returns": [
+            {
+              "type": "any",
+              "description": "The value, or the default."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "storage.set(\"runs\", (storage.get(\"runs\", 0)) + 1)\nprint(storage.get(\"runs\"))",
+          "output": "1\n"
+        }
+      ],
+      "seeAlso": [
+        "storage.set"
+      ]
+    },
+    {
+      "name": "storage.set",
+      "kind": "function",
+      "category": "Values",
+      "summary": "Stores a value, replacing any value of the same name.",
+      "description": "Raises an error for values JSON cannot hold, such as functions.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "key",
+              "type": "string",
+              "description": "The name of the value."
+            },
+            {
+              "name": "value",
+              "type": "any",
+              "description": "The value; nil removes it."
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "storage.set(\"settings\", {theme = \"dark\", size = 14})\nprint(storage.get(\"settings\").theme)",
+          "output": "dark\n"
+        }
+      ],
+      "seeAlso": [
+        "storage.get",
+        "storage.remove"
+      ]
+    },
+    {
+      "name": "storage.remove",
+      "kind": "function",
+      "category": "Values",
+      "summary": "Removes a stored value.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "key",
+              "type": "string",
+              "description": "The name of the value."
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "storage.set(\"temp\", 1)\nstorage.remove(\"temp\")\nprint(storage.get(\"temp\"))",
+          "output": "nil\n"
+        }
+      ]
+    },
+    {
+      "name": "storage.keys",
+      "kind": "function",
+      "category": "Values",
+      "summary": "Lists the names of the stored values, sorted.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "string[]"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "storage.set(\"b\", 2)\nstorage.set(\"a\", 1)\nprint(table.concat(storage.keys(), \", \"))",
+          "output": "a, b\n"
+        }
+      ]
+    },
+    {
+      "name": "storage.clear",
+      "kind": "function",
+      "category": "Values",
+      "summary": "Removes every stored value.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "storage.set(\"x\", 1)\nstorage.clear()\nprint(#storage.keys())",
+          "output": "0\n"
+        }
+      ]
+    }
+  ]
+}

@@ -18,6 +18,10 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
 
     /// JSON encoding and decoding.
     public static let json = LuaLibraries(rawValue: 1 << 10)
+    /// Persistent key-value storage, kept in `storageURL`.
+    public static let storage = LuaLibraries(rawValue: 1 << 12)
+    /// File operations, confined to `fileAccess` directories.
+    public static let files = LuaLibraries(rawValue: 1 << 11)
     /// Regular expressions (ICU syntax).
     public static let regex = LuaLibraries(rawValue: 1 << 14)
     /// Dates and times: formatting, parsing and calendar arithmetic.
@@ -30,7 +34,7 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
         .package, .coroutine, .table, .io, .os, .string, .math, .utf8, .debug,
     ]
     /// Every library bundled with the app.
-    public static let bundled: LuaLibraries = [.json, .crypto, .date, .regex]
+    public static let bundled: LuaLibraries = [.json, .crypto, .date, .regex, .files, .storage]
     /// Every library.
     public static let all: LuaLibraries = [.standard, .bundled]
     /// Libraries with no access to files or the system.
@@ -55,6 +59,18 @@ public struct LuaConfiguration: Sendable {
     /// Maximum duration of one execution, in seconds. `nil` for no limit.
     public var timeLimit: TimeInterval?
 
+    /// Directories the `files` library may use. Relative paths start in the
+    /// first one. Without any, `files` functions fail with "file access is
+    /// not available". (The standard `io` and `os` libraries are not
+    /// confined; leave them out of `libraries` to confine file access.)
+    public var fileAccess: [LuaFileAccess]
+
+    /// The file where the `storage` library keeps its values, as JSON. Its
+    /// directory is created when needed. Interpreters (and processes) that
+    /// name the same file share the values. `nil` keeps the values in
+    /// memory for the life of the interpreter.
+    public var storageURL: URL?
+
     /// Directories searched by `require` for `name.lua` and
     /// `name/init.lua` (dots in module names become directory separators).
     public var moduleDirectories: [URL]
@@ -63,12 +79,16 @@ public struct LuaConfiguration: Sendable {
                 memoryLimit: Int? = 256 * 1024 * 1024,
                 instructionLimit: UInt64? = nil,
                 timeLimit: TimeInterval? = nil,
-                moduleDirectories: [URL] = []) {
+                moduleDirectories: [URL] = [],
+                fileAccess: [LuaFileAccess] = [],
+                storageURL: URL? = nil) {
         self.libraries = libraries
         self.memoryLimit = memoryLimit
         self.instructionLimit = instructionLimit
         self.timeLimit = timeLimit
         self.moduleDirectories = moduleDirectories
+        self.fileAccess = fileAccess
+        self.storageURL = storageURL
     }
 
     /// The `package.path` for `moduleDirectories`.
@@ -78,6 +98,18 @@ public struct LuaConfiguration: Sendable {
             let prefix = dir.hasSuffix("/") ? dir : dir + "/"
             return [prefix + "?.lua", prefix + "?/init.lua"]
         }.joined(separator: ";")
+    }
+}
+
+/// A directory that the `files` library may use, with everything in it.
+public struct LuaFileAccess: Sendable, Equatable {
+    public var directory: URL
+    /// Whether scripts may create, change and delete files in it.
+    public var isWritable: Bool
+
+    public init(_ directory: URL, writable: Bool = true) {
+        self.directory = directory
+        self.isWritable = writable
     }
 }
 
