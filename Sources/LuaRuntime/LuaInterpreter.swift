@@ -33,6 +33,7 @@ public final class LuaInterpreter: @unchecked Sendable {
     ///   the state cannot be created.
     public init(configuration: LuaConfiguration = LuaConfiguration(),
                 output: OutputHandler? = nil) throws {
+        RegexEngine.install()
         let callbacks = Callbacks(output: output)
         let context = Unmanaged.passUnretained(callbacks).toOpaque()
         guard let runtime = luart_new(UInt32(configuration.libraries.rawValue) | 1,
