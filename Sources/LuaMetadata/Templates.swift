@@ -78,6 +78,34 @@ extension Signature {
         return result
     }
 
+    /// Which parameter each placeholder of `argumentSnippet(optionalArguments:)`
+    /// stands for: tabstop number to index in `parameters`. With `.nested`,
+    /// the placeholder that wraps an optional argument and its comma maps to
+    /// that argument too.
+    public func parameterStops(optionalArguments: OptionalArguments = .nested) -> [Int: Int] {
+        var next = 1
+        func take() -> Int { defer { next += 1 }; return next }
+        let requiredCount = parameters.prefix { !$0.optional && !$0.variadic }.count
+        var stops: [Int: Int] = [:]
+        for index in 0..<requiredCount { stops[take()] = index }
+        switch optionalArguments {
+        case .omit:
+            break
+        case .all:
+            for index in requiredCount..<parameters.count { stops[take()] = index }
+        case .nested:
+            for index in requiredCount..<parameters.count {
+                if requiredCount == 0 && index == 0 {
+                    stops[take()] = index
+                } else {
+                    stops[take()] = index
+                    stops[take()] = index
+                }
+            }
+        }
+        return stops
+    }
+
     /// The parameters as the Lua manual writes them: `s, pattern [, init [, plain]]`.
     public var parameterLabel: String {
         var result = ""

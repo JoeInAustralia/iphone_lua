@@ -10,6 +10,7 @@ let package = Package(
     products: [
         .library(name: "LuaRuntime", targets: ["LuaRuntime"]),
         .library(name: "LuaMetadata", targets: ["LuaMetadata"]),
+        .library(name: "LuaCompletion", targets: ["LuaCompletion"]),
     ],
     targets: [
         // Official Lua 5.4 C sources (unmodified, see Sources/CLua/lua) plus
@@ -41,6 +42,17 @@ let package = Package(
         .testTarget(
             name: "LuaMetadataTests",
             dependencies: ["LuaMetadata", "LuaRuntime"]
+        ),
+        // Code intelligence: completion lists, argument suggestions and
+        // placeholder navigation. No user interface code, so every platform
+        // can use it.
+        .target(
+            name: "LuaCompletion",
+            dependencies: ["LuaMetadata"]
+        ),
+        .testTarget(
+            name: "LuaCompletionTests",
+            dependencies: ["LuaCompletion", "LuaMetadata"]
         ),
     ],
     cLanguageStandard: .c11
