@@ -66,9 +66,25 @@ final class CompletionUITests: XCTestCase {
         XCTAssertTrue(double.waitForExistence(timeout: 5))
         double.tap()
         app.typeText("21")
+        // Leaves the call to `double`, then steps over the `)` of print.
         app.buttons["nextPlaceholder"].tap()
+        app.buttons["Right"].tap()
+
+        // The numeric for loop is the first template offered for `for`.
+        app.typeText("\nfor")
+        let loop = app.buttons.matching(identifier: "completion.for").firstMatch
+        XCTAssertTrue(loop.waitForExistence(timeout: 5))
+        loop.tap()
+        attachScreenshot("template")
+        app.buttons["nextPlaceholder"].tap()
+        app.buttons["nextPlaceholder"].tap()
+        app.typeText("3")
+        // The last stop is the loop body.
+        app.buttons["nextPlaceholder"].tap()
+        app.typeText("print(i * 10")
         app.buttons["Run"].tap()
         XCTAssertTrue(waitForOutput(app, "42"))
+        XCTAssertTrue(waitForOutput(app, "30"))
     }
 
     /// Finds a function in the catalogue and inserts it.

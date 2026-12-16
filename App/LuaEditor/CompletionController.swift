@@ -155,6 +155,30 @@ final class CompletionController {
 
     private func updatePlaceholderKeys() {
         accessory?.setPlaceholderNavigation(previous: navigator.hasPrevious, next: navigator.isActive)
+        updatePlaceholderHighlights()
+    }
+
+    /// Whether the text view's highlighted ranges are this controller's,
+    /// so that find and replace keeps its own.
+    private var isHighlightingPlaceholders = false
+
+    /// Tints the placeholders still to be filled in.
+    private func updatePlaceholderHighlights() {
+        guard let textView else { return }
+        guard navigator.isActive else {
+            if isHighlightingPlaceholders {
+                textView.highlightedRanges = []
+                isHighlightingPlaceholders = false
+            }
+            return
+        }
+        let color = UIColor.tintColor.withAlphaComponent(0.16)
+        textView.highlightedRanges = navigator.sessions.flatMap { session in
+            session.fields.filter { $0.index != 0 && !$0.isRemoved }.flatMap(\.ranges)
+        }
+        .filter { !$0.isEmpty }
+        .map { HighlightedRange(range: NSRange(location: $0.lowerBound, length: $0.count), color: color, cornerRadius: 3) }
+        isHighlightingPlaceholders = true
     }
 
     // MARK: Inserting
