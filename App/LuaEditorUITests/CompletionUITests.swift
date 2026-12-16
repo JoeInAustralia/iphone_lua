@@ -142,14 +142,15 @@ final class CompletionUITests: XCTestCase {
         XCTAssertEqual(app.state, .runningForeground)
     }
 
-    /// The same, from a library's list rather than from a search.
+    /// The same, from a category list rather than from a search.
     func testCatalogueLibraryRowInsertButton() {
         let app = launch(source: EditorSample.text)
         app.buttons["catalogueButton"].tap()
-        let strings = app.staticTexts["string"].firstMatch
-        XCTAssertTrue(strings.waitForExistence(timeout: 5))
-        strings.tap()
-        let insert = app.buttons["insert.string.format"]
+        // The first section, so it is on screen in the half-height sheet.
+        let templates = app.staticTexts["Templates"].firstMatch
+        XCTAssertTrue(templates.waitForExistence(timeout: 5))
+        templates.tap()
+        let insert = app.buttons["insert.if-then"]
         XCTAssertTrue(insert.waitForExistence(timeout: 5))
         insert.tap()
         let onboarding = app.buttons["Continue"]
