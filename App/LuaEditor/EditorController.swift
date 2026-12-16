@@ -168,7 +168,7 @@ extension EditorController: TextViewDelegate {
             guard text == "\n", !isApplyingIndentation else { return true }
             let edit = LuaIndenter.lineBreak(in: textView.text, selection: range)
             isApplyingIndentation = true
-            textView.replace(edit.range, withText: edit.text)
+            textView.replaceWithoutScrolling(edit.range, withText: edit.text)
             isApplyingIndentation = false
             textView.selectedRange = NSRange(location: edit.caretLocation, length: 0)
             textView.scrollRangeToVisible(textView.selectedRange)
