@@ -50,6 +50,17 @@
                ReferencedContainer = "container:LuaEditor.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "6B26D4B714C82675950CEEE1"
+               BuildableName = "LuaEditorUITests.xctest"
+               BlueprintName = "LuaEditorUITests"
+               ReferencedContainer = "container:LuaEditor.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>

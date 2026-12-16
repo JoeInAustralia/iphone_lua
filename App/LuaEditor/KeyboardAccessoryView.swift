@@ -13,6 +13,10 @@ final class KeyboardAccessoryView: UIInputView, UIInputViewAudioFeedback {
 
     private weak var textView: TextView?
     private var keys: [Key] = []
+    /// Holds the scrolling keys; its right edge fades out to show that more
+    /// keys are off screen.
+    private let scrollContainer = UIView()
+    private let fade = CAGradientLayer()
 
     var enableInputClicksWhenVisible: Bool { true }
 
@@ -63,15 +67,25 @@ final class KeyboardAccessoryView: UIInputView, UIInputViewAudioFeedback {
         fixedStack.spacing = 6
         fixedStack.translatesAutoresizingMaskIntoConstraints = false
 
-        addSubview(scrollView)
+        scrollContainer.translatesAutoresizingMaskIntoConstraints = false
+        scrollContainer.addSubview(scrollView)
+        fade.colors = [UIColor.black.cgColor, UIColor.black.cgColor, UIColor.clear.cgColor]
+        fade.startPoint = CGPoint(x: 0, y: 0.5)
+        fade.endPoint = CGPoint(x: 1, y: 0.5)
+        scrollContainer.layer.mask = fade
+        addSubview(scrollContainer)
         addSubview(fixedStack)
 
         let guide = safeAreaLayoutGuide
         NSLayoutConstraint.activate([
-            scrollView.leadingAnchor.constraint(equalTo: guide.leadingAnchor),
-            scrollView.topAnchor.constraint(equalTo: topAnchor),
-            scrollView.bottomAnchor.constraint(equalTo: bottomAnchor),
-            scrollView.trailingAnchor.constraint(equalTo: fixedStack.leadingAnchor, constant: -6),
+            scrollContainer.leadingAnchor.constraint(equalTo: guide.leadingAnchor),
+            scrollContainer.topAnchor.constraint(equalTo: topAnchor),
+            scrollContainer.bottomAnchor.constraint(equalTo: bottomAnchor),
+            scrollContainer.trailingAnchor.constraint(equalTo: fixedStack.leadingAnchor, constant: -4),
+            scrollView.leadingAnchor.constraint(equalTo: scrollContainer.leadingAnchor),
+            scrollView.trailingAnchor.constraint(equalTo: scrollContainer.trailingAnchor),
+            scrollView.topAnchor.constraint(equalTo: scrollContainer.topAnchor),
+            scrollView.bottomAnchor.constraint(equalTo: scrollContainer.bottomAnchor),
 
             scrollStack.leadingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.leadingAnchor, constant: 6),
             scrollStack.trailingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.trailingAnchor, constant: -6),
@@ -83,6 +97,16 @@ final class KeyboardAccessoryView: UIInputView, UIInputViewAudioFeedback {
             fixedStack.topAnchor.constraint(equalTo: topAnchor, constant: 6),
             fixedStack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -6),
         ])
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        fade.frame = scrollContainer.bounds
+        let width = max(scrollContainer.bounds.width, 1)
+        fade.locations = [0, NSNumber(value: Double(1 - 28 / width)), 1]
+        CATransaction.commit()
     }
 
     private func button(_ key: Key, title: String? = nil, symbol: String? = nil, label: String? = nil) -> UIButton {

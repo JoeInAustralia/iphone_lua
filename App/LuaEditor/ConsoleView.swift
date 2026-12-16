@@ -86,6 +86,7 @@ struct ConsoleView: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint("Shows line \(line) in the editor")
+            .accessibilityIdentifier("consoleError")
         } else {
             text
         }
