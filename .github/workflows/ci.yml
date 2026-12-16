@@ -72,6 +72,9 @@ jobs:
               for a in test.get("attachments", []):
                   name = a.get("suggestedHumanReadableName", a["exportedFileName"]).split("_")[0]
                   src = os.path.join(out, a["exportedFileName"])
+                  # Failing tests also attach text, which sips cannot convert.
+                  if not src.lower().endswith((".png", ".jpg", ".jpeg", ".heic")):
+                      continue
                   jpg = src + ".jpg"
                   subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "50", "-Z", "1000", src, "--out", jpg], check=True, capture_output=True)
                   # Printed so the screenshots can be read from the log.
