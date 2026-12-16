@@ -28,7 +28,7 @@ final class EditorController: NSObject {
         // UI tests start from a known program.
         let testSource = ProcessInfo.processInfo.environment["LUA_EDITOR_SOURCE"]
         let text = testSource ?? (try? String(contentsOf: fileURL, encoding: .utf8)) ?? Self.sampleProgram
-        textView.setState(TextViewState(text: text, theme: LuaTheme(), language: .lua))
+        textView.setState(TextViewState(text: text, theme: LuaTheme(), language: .luaEditor))
         textView.completion = completion
         completion.reset()
     }
@@ -168,7 +168,7 @@ extension EditorController: TextViewDelegate {
             guard text == "\n", !isApplyingIndentation else { return true }
             let edit = LuaIndenter.lineBreak(in: textView.text, selection: range)
             isApplyingIndentation = true
-            textView.replace(edit.range, withText: edit.text)
+            textView.replaceWithoutScrolling(edit.range, withText: edit.text)
             isApplyingIndentation = false
             textView.selectedRange = NSRange(location: edit.caretLocation, length: 0)
             textView.scrollRangeToVisible(textView.selectedRange)

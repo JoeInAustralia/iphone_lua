@@ -96,7 +96,7 @@ final class CompletionController {
             let offset = range.location - primary.lowerBound
             isApplyingEdit = true
             for edit in edits {
-                textView.replace(NSRange(location: edit.range.lowerBound, length: edit.range.count), withText: edit.text)
+                textView.replaceWithoutScrolling(NSRange(location: edit.range.lowerBound, length: edit.range.count), withText: edit.text)
             }
             isApplyingEdit = false
             if let updated = navigator.currentField?.ranges.first {
@@ -221,7 +221,7 @@ final class CompletionController {
         let snippet = (try? Snippet(parsing: text)) ?? Snippet(elements: [.text(text)])
         let expansion = snippet.expand().indented(by: indentation(at: range.lowerBound), unit: "  ")
         isApplyingEdit = true
-        textView.replace(NSRange(location: range.lowerBound, length: range.count), withText: expansion.text)
+        textView.replaceWithoutScrolling(NSRange(location: range.lowerBound, length: range.count), withText: expansion.text)
         isApplyingEdit = false
         // The text view has reported the change, so the snippets already
         // being navigated have moved; this one goes inside them.
@@ -313,6 +313,23 @@ private struct DocumentsModules: ModuleSource {
     func source(ofModule name: String) -> String? {
         let path = name.replacingOccurrences(of: ".", with: "/") + ".lua"
         return try? String(contentsOf: folder.appending(path: path), encoding: .utf8)
+    }
+}
+
+extension TextView {
+    /// Replaces text without Runestone's automatic scroll to the caret.
+    ///
+    /// That scroll measures the caret before the edited line is laid out
+    /// again. When the text view has not been laid out recently, as after
+    /// the catalogue sheet closes, the measurement asks for a location past
+    /// the line's old layout, which stops debug builds with a fatal error in
+    /// `RedBlackTree.node(containingLocation:)`. Callers scroll afterwards
+    /// with `scrollRangeToVisible(_:)`, which lays the lines out first.
+    func replaceWithoutScrolling(_ range: NSRange, withText text: String) {
+        let wasEnabled = isAutomaticScrollEnabled
+        isAutomaticScrollEnabled = false
+        defer { isAutomaticScrollEnabled = wasEnabled }
+        replace(range, withText: text)
     }
 }
 

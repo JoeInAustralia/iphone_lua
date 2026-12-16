@@ -116,4 +116,71 @@ final class CompletionUITests: XCTestCase {
         sleep(1)
         attachScreenshot("catalogue-inserted")
     }
+
+    /// The ⊕ button of a catalogue row inserts the entry. This crashed
+    /// debug builds when the text view had not been edited yet.
+    func testCatalogueRowInsertButton() {
+        let source = (1...40).map { "print(\($0))  -- line \($0) of a longer program" }.joined(separator: "\n")
+        let app = launch(source: source)
+        app.buttons["catalogueButton"].tap()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("math.max")
+        let insert = app.buttons["insert.math.max"]
+        XCTAssertTrue(insert.waitForExistence(timeout: 5))
+        insert.tap()
+        let onboarding = app.buttons["Continue"]
+        if onboarding.waitForExistence(timeout: 2) {
+            onboarding.tap()
+        }
+        XCTAssertTrue(app.buttons["nextPlaceholder"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["nextPlaceholder"].isEnabled)
+        app.typeText("5")
+        sleep(1)
+        attachScreenshot("catalogue-row-insert")
+        XCTAssertEqual(app.state, .runningForeground)
+    }
+
+    /// The same, from a category list rather than from a search.
+    func testCatalogueLibraryRowInsertButton() {
+        let app = launch(source: EditorSample.text)
+        app.buttons["catalogueButton"].tap()
+        // The first section, so it is on screen in the half-height sheet.
+        let templates = app.staticTexts["Templates"].firstMatch
+        XCTAssertTrue(templates.waitForExistence(timeout: 5))
+        templates.tap()
+        let insert = app.buttons["insert.if-then"]
+        XCTAssertTrue(insert.waitForExistence(timeout: 5))
+        insert.tap()
+        let onboarding = app.buttons["Continue"]
+        if onboarding.waitForExistence(timeout: 2) {
+            onboarding.tap()
+        }
+        XCTAssertTrue(app.buttons["nextPlaceholder"].waitForExistence(timeout: 5))
+        sleep(1)
+        XCTAssertEqual(app.state, .runningForeground)
+    }
+}
+
+/// A program like the app's sample, which the user had open.
+private enum EditorSample {
+    static let text = """
+    -- Welcome! Tap Run to run this program.
+
+    local function fibonacci(n)
+      if n < 2 then
+        return n
+      end
+      return fibonacci(n - 1) + fibonacci(n - 2)
+    end
+
+    for i = 1, 10 do
+      print(i, fibonacci(i))
+    end
+
+    local fruit = { "apple", "banana", "cherry" }
+    print(table.concat(fruit, ", "))
+
+    """
 }
