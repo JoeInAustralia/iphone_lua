@@ -53,4 +53,6 @@ jobs:
           ios.sort(key=lambda item: item[0])
           print(ios[-1][1]["udid"])')
           echo "Using simulator $udid"
-          xcodebuild test -project App/LuaEditor.xcodeproj -scheme LuaEditor -destination "id=$udid" -quiet
+          # Shows the app's own warnings and the test summary, not the full log.
+          xcodebuild test -project App/LuaEditor.xcodeproj -scheme LuaEditor -destination "id=$udid" 2>&1 \
+            | { grep -E "App/LuaEditor.*(warning|error):|Executed [0-9]+ test|\*\* TEST" || true; }
