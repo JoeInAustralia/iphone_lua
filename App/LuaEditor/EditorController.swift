@@ -22,7 +22,9 @@ final class EditorController: NSObject {
     override init() {
         super.init()
         configureTextView()
-        let text = (try? String(contentsOf: fileURL, encoding: .utf8)) ?? Self.sampleProgram
+        // UI tests start from a known program.
+        let testSource = ProcessInfo.processInfo.environment["LUA_EDITOR_SOURCE"]
+        let text = testSource ?? (try? String(contentsOf: fileURL, encoding: .utf8)) ?? Self.sampleProgram
         textView.setState(TextViewState(text: text, theme: LuaTheme(), language: .lua))
     }
 

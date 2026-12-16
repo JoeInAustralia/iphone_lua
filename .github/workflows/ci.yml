@@ -53,26 +53,27 @@ jobs:
           ios.sort(key=lambda item: item[0])
           print(ios[-1][1]["udid"])')
           echo "Using simulator $udid"
+          # Use the on-screen keyboard, as on a phone.
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           # Shows the app's own warnings and the test summary, not the full log.
-          xcodebuild test -project App/LuaEditor.xcodeproj -scheme LuaEditor -destination "id=$udid" 2>&1 \
-            | { grep -E "App/LuaEditor.*(warning|error):|Executed [0-9]+ test|\*\* TEST" || true; }
-          echo "udid=$udid" >> "$GITHUB_ENV"
+          xcodebuild test -project App/LuaEditor.xcodeproj -scheme LuaEditor -destination "id=$udid" \
+            -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" 2>&1 \
+            | { grep -E "App/LuaEditor.*(warning|error):|Executed [0-9]+ test|Test Case .* (passed|failed)|\*\* TEST" || true; }
       - name: Screenshots
+        if: always()
         run: |
           set -euo pipefail
-          app=$(find ~/Library/Developer/Xcode/DerivedData -type d -path '*Debug-iphonesimulator/LuaEditor.app' | head -1)
-          xcrun simctl bootstatus "$udid" -b
-          xcrun simctl install "$udid" "$app"
-          shoot() {
-            sleep 6
-            xcrun simctl io "$udid" screenshot "$1.png"
-            # Printed so the screenshots can be read from the log.
-            sips -s format jpeg -s formatOptions 50 -Z 1000 "$1.png" --out "$1.jpg" > /dev/null
-            echo "SCREENSHOT $1 $(base64 -i "$1.jpg" | tr -d '\n')"
-          }
-          xcrun simctl launch "$udid" com.example.LuaEditor
-          shoot editor
-          xcrun simctl terminate "$udid" com.example.LuaEditor
-          xcrun simctl ui "$udid" appearance dark
-          xcrun simctl launch "$udid" com.example.LuaEditor -runOnLaunch
-          shoot run-dark
+          out="$RUNNER_TEMP/attachments"
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Tests.xcresult" --output-path "$out"
+          python3 - "$out" <<'PY'
+          import json, os, subprocess, sys, base64
+          out = sys.argv[1]
+          for test in json.load(open(os.path.join(out, "manifest.json"))):
+              for a in test.get("attachments", []):
+                  name = a.get("suggestedHumanReadableName", a["exportedFileName"]).split("_")[0]
+                  src = os.path.join(out, a["exportedFileName"])
+                  jpg = src + ".jpg"
+                  subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "50", "-Z", "1000", src, "--out", jpg], check=True, capture_output=True)
+                  # Printed so the screenshots can be read from the log.
+                  print("SCREENSHOT", name, base64.b64encode(open(jpg, "rb").read()).decode())
+          PY

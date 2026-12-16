@@ -49,6 +49,7 @@ targets:
     scheme:
       testTargets:
         - LuaEditorTests
+        - LuaEditorUITests
   LuaEditorTests:
     type: bundle.unit-test
     platform: iOS
@@ -60,3 +61,15 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.LuaEditorTests
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGN_STYLE: Automatic
+  LuaEditorUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [LuaEditorUITests]
+    dependencies:
+      - target: LuaEditor
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.LuaEditorUITests
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_STYLE: Automatic
+        TEST_TARGET_NAME: LuaEditor
