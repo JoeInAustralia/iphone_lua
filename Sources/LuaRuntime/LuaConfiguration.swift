@@ -18,17 +18,19 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
 
     /// JSON encoding and decoding.
     public static let json = LuaLibraries(rawValue: 1 << 10)
+    /// Hashes, HMAC, Base64 and hexadecimal encodings, random bytes and UUIDs.
+    public static let crypto = LuaLibraries(rawValue: 1 << 15)
 
     /// Every Lua standard library.
     public static let standard: LuaLibraries = [
         .package, .coroutine, .table, .io, .os, .string, .math, .utf8, .debug,
     ]
     /// Every library bundled with the app.
-    public static let bundled: LuaLibraries = [.json]
+    public static let bundled: LuaLibraries = [.json, .crypto]
     /// Every library.
     public static let all: LuaLibraries = [.standard, .bundled]
     /// Libraries with no access to files or the system.
-    public static let pure: LuaLibraries = [.coroutine, .table, .string, .math, .utf8, .json]
+    public static let pure: LuaLibraries = [.coroutine, .table, .string, .math, .utf8, .json, .crypto]
 }
 
 /// Settings for a `LuaInterpreter`.
