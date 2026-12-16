@@ -17,7 +17,8 @@ let package = Package(
             name: "CLua",
             path: "Sources/CLua",
             cSettings: [
-                .define("LUA_USE_POSIX"),
+                .define("LUA_USE_POSIX", .when(platforms: [.macOS, .linux, .macCatalyst])),
+                // LUA_USE_IOS implies LUA_USE_POSIX and stubs out system().
                 .define("LUA_USE_IOS", .when(platforms: [.iOS, .tvOS, .watchOS, .visionOS])),
                 .headerSearchPath("include"),
             ]
