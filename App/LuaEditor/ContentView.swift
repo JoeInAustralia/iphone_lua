@@ -40,6 +40,10 @@ struct ContentView: View {
             editor.onBeginEditing = {
                 withAnimation(.snappy) { isConsoleExpanded = false }
             }
+            // Used by CI to take a screenshot of a run.
+            if ProcessInfo.processInfo.arguments.contains("-runOnLaunch") {
+                run()
+            }
         }
     }
 
