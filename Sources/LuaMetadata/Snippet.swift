@@ -53,6 +53,12 @@ public struct Snippet: Hashable, Sendable {
         public let ranges: [Range<Int>]
         /// For a choice: the options. The first one is inserted.
         public let choices: [String]?
+
+        public init(index: Int, ranges: [Range<Int>], choices: [String]? = nil) {
+            self.index = index
+            self.ranges = ranges
+            self.choices = choices
+        }
     }
 
     public struct Expansion: Hashable, Sendable {
@@ -61,6 +67,11 @@ public struct Snippet: Hashable, Sendable {
         /// Positions to visit, in order. The last is always index 0; it is
         /// added at the end of the text when the snippet has no `$0`.
         public let stops: [Stop]
+
+        public init(text: String, stops: [Stop]) {
+            self.text = text
+            self.stops = stops
+        }
     }
 
     /// The text to insert and its placeholder positions.

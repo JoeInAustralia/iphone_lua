@@ -4,6 +4,7 @@ struct ContentView: View {
     @State private var editor = EditorController()
     @State private var runner = RunController()
     @State private var isConsoleExpanded = true
+    @State private var catalogueRequest: CatalogueRequest?
 
     var body: some View {
         NavigationStack {
@@ -19,6 +20,14 @@ struct ContentView: View {
             .navigationTitle(editor.fileName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        catalogueRequest = CatalogueRequest()
+                    } label: {
+                        Label("Catalogue", systemImage: "book")
+                    }
+                    .accessibilityIdentifier("catalogueButton")
+                }
                 ToolbarItem(placement: .primaryAction) {
                     if runner.isRunning {
                         Button(action: runner.stop) {
@@ -34,7 +43,19 @@ struct ContentView: View {
                 }
             }
         }
+        .sheet(item: $catalogueRequest) { request in
+            CatalogueView(catalog: CompletionController.catalog, request: request) { entry in
+                editor.insert(entry, replacingWord: request.replacesWord)
+            }
+            .presentationDetents([.medium, .large])
+        }
         .onAppear {
+            editor.completion.onShowCatalogue = { query in
+                catalogueRequest = CatalogueRequest(query: query ?? "", replacesWord: query != nil)
+            }
+            editor.completion.onShowDocumentation = { name in
+                catalogueRequest = CatalogueRequest(entryName: name)
+            }
             // The keyboard leaves little room on an iPhone, so the console
             // folds away while editing and opens again on Run.
             editor.onBeginEditing = {

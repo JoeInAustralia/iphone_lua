@@ -27,6 +27,10 @@ targets:
     sources: [LuaEditor]
     dependencies:
       - package: LuaRuntime
+      - package: LuaRuntime
+        product: LuaMetadata
+      - package: LuaRuntime
+        product: LuaCompletion
       - package: Runestone
       - package: TreeSitterLanguages
         product: TreeSitterLuaRunestone
