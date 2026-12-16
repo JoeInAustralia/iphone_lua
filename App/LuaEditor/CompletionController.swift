@@ -1,0 +1,325 @@
+import Foundation
+import LuaCompletion
+import LuaMetadata
+import Runestone
+import UIKit
+
+/// Connects the completion engine to the editor: keeps the completion bar
+/// up to date, inserts completions and templates, and moves between their
+/// placeholders.
+@MainActor
+final class CompletionController {
+    /// The Lua language and standard library descriptions.
+    static let catalog: Catalog = (try? Catalog.standard()) ?? Catalog(libraries: [])
+
+    /// Asks for the catalogue. `query` is the word at the caret, when the
+    /// catalogue should replace it.
+    var onShowCatalogue: ((_ query: String?) -> Void)?
+    /// Asks for the documentation of a catalogue entry.
+    var onShowDocumentation: ((_ entryName: String) -> Void)?
+
+    private weak var textView: TextView?
+    private weak var accessory: KeyboardAccessoryView?
+    private let engine: CompletionEngine
+    private var navigator = SnippetNavigator()
+    private var lastText: [UInt16] = []
+    /// Set while this controller changes the text itself.
+    private(set) var isApplyingEdit = false
+    private var refreshScheduled = false
+
+    private enum Mode {
+        case none
+        /// Completing the word in the context's replacement range.
+        case completions(CompletionContext)
+        /// Offering values for the selected placeholder.
+        case arguments(Range<Int>)
+    }
+    private var mode = Mode.none
+    private var items: [CompletionItem] = []
+
+    init(textView: TextView, accessory: KeyboardAccessoryView) {
+        self.textView = textView
+        self.accessory = accessory
+        engine = CompletionEngine(catalog: Self.catalog, modules: DocumentsModules())
+        accessory.completionBar.onSelect = { [weak self] item in self?.accept(item) }
+        accessory.completionBar.onShowDocumentation = { [weak self] item in
+            if let name = item.entryName { self?.onShowDocumentation?(name) }
+        }
+        accessory.onAction = { [weak self] action in
+            switch action {
+            case .previousPlaceholder: self?.previousPlaceholder()
+            case .nextPlaceholder: self?.nextPlaceholder()
+            case .catalogue: self?.showCatalogue()
+            }
+        }
+    }
+
+    /// Call after the whole text is replaced.
+    func reset() {
+        navigator.cancel()
+        lastText = Array((textView?.text ?? "").utf16)
+        updatePlaceholderKeys()
+        scheduleRefresh()
+    }
+
+    // MARK: Editor events
+
+    func textDidChange() {
+        guard let textView else { return }
+        let text = Array(textView.text.utf16)
+        if navigator.isActive,
+           let change = LuaCompletion.TextChange.between(lastText, text, caret: textView.selectedRange.location) {
+            navigator.update(replacing: change.range, length: change.length)
+            updatePlaceholderKeys()
+        }
+        lastText = text
+        scheduleRefresh()
+    }
+
+    func selectionDidChange() {
+        scheduleRefresh()
+    }
+
+    /// Handles a change the user is about to make. Returns the answer for
+    /// the text view's delegate, or nil to leave it to others.
+    func shouldChange(_ range: NSRange, replacementText text: String) -> Bool? {
+        guard !isApplyingEdit, let textView else { return nil }
+        if text == "\t" {
+            return handleTab() ? false : nil
+        }
+        let edited = range.location..<(range.location + range.length)
+        if let field = navigator.currentField,
+           let edits = navigator.linkedEdits(replacing: edited, with: text) {
+            // Typing in a placeholder that appears more than once: make the
+            // same change in each copy.
+            let primary = field.ranges[0]
+            let offset = range.location - primary.lowerBound
+            isApplyingEdit = true
+            for edit in edits {
+                textView.replace(NSRange(location: edit.range.lowerBound, length: edit.range.count), withText: edit.text)
+            }
+            isApplyingEdit = false
+            if let updated = navigator.currentField?.ranges.first {
+                let caret = updated.lowerBound + offset + text.utf16.count
+                textView.selectedRange = NSRange(location: caret, length: 0)
+            }
+            return false
+        }
+        return nil
+    }
+
+    /// Tab: the next placeholder, else the highlighted completion. Returns
+    /// false when Tab should insert itself.
+    @discardableResult
+    func handleTab() -> Bool {
+        if navigator.isActive {
+            nextPlaceholder()
+            return true
+        }
+        if case .completions(let context) = mode, !context.prefix.isEmpty, let first = items.first {
+            accept(first)
+            return true
+        }
+        return false
+    }
+
+    /// Escape: stop navigating placeholders.
+    func cancel() {
+        navigator.cancel()
+        updatePlaceholderKeys()
+        scheduleRefresh()
+    }
+
+    // MARK: Placeholders
+
+    func nextPlaceholder() {
+        guard let range = navigator.next() else { return }
+        select(range)
+        updatePlaceholderKeys()
+        scheduleRefresh()
+    }
+
+    func previousPlaceholder() {
+        guard let range = navigator.previous() else { return }
+        select(range)
+        updatePlaceholderKeys()
+        scheduleRefresh()
+    }
+
+    private func select(_ range: Range<Int>) {
+        guard let textView else { return }
+        let selection = NSRange(location: range.lowerBound, length: range.count)
+        textView.selectedRange = selection
+        textView.scrollRangeToVisible(selection)
+    }
+
+    private func updatePlaceholderKeys() {
+        accessory?.setPlaceholderNavigation(previous: navigator.hasPrevious, next: navigator.isActive)
+    }
+
+    // MARK: Inserting
+
+    /// Inserts a completion from the bar.
+    func accept(_ item: CompletionItem) {
+        guard let textView else { return }
+        let range: Range<Int>
+        switch mode {
+        case .arguments(let field):
+            range = field
+        case .completions(let context):
+            range = context.replacement
+        case .none:
+            let selection = textView.selectedRange
+            range = selection.location..<(selection.location + selection.length)
+        }
+        insert(snippet: item.snippet, parameters: item.parameters, over: range)
+    }
+
+    /// Inserts a catalogue entry at the caret, or in place of the word at
+    /// the caret when `replacingWord` is set.
+    func insert(entry: Entry, replacingWord: Bool) {
+        guard let textView else { return }
+        let selection = textView.selectedRange
+        var range = selection.location..<(selection.location + selection.length)
+        if replacingWord, selection.length == 0 {
+            let context = engine.complete(text: textView.text, cursor: selection.location).context
+            if case .identifier = context.position { range = context.replacement }
+        }
+        var parameters: [Int: Parameter] = [:]
+        if entry.snippet == nil, let signature = entry.signatures.first {
+            parameters = signature.parameterStops().mapValues { signature.parameters[$0] }
+        }
+        insert(snippet: entry.snippet(), parameters: parameters, over: range)
+    }
+
+    private func insert(snippet text: String, parameters: [Int: Parameter], over range: Range<Int>) {
+        guard let textView else { return }
+        let snippet = (try? Snippet(parsing: text)) ?? Snippet(elements: [.text(text)])
+        let expansion = snippet.expand().indented(by: indentation(at: range.lowerBound), unit: "  ")
+        isApplyingEdit = true
+        textView.replace(NSRange(location: range.lowerBound, length: range.count), withText: expansion.text)
+        isApplyingEdit = false
+        // The text view has reported the change, so the snippets already
+        // being navigated have moved; this one goes inside them.
+        lastText = Array(textView.text.utf16)
+        if let session = SnippetSession(expansion: expansion, at: range.lowerBound, parameters: parameters) {
+            select(navigator.begin(session))
+        } else {
+            let end = range.lowerBound + (expansion.stops.last?.ranges.first?.lowerBound ?? expansion.text.utf16.count)
+            select(end..<end)
+        }
+        updatePlaceholderKeys()
+        scheduleRefresh()
+    }
+
+    /// The indentation of the line holding `offset`.
+    private func indentation(at offset: Int) -> String {
+        var start = min(offset, lastText.count)
+        while start > 0 && lastText[start - 1] != 0x0A { start -= 1 }
+        var end = start
+        while end < lastText.count && (lastText[end] == 0x20 || lastText[end] == 0x09) { end += 1 }
+        return String(decoding: lastText[start..<end], as: UTF16.self)
+    }
+
+    private func showCatalogue() {
+        if case .completions(let context) = mode, !context.prefix.isEmpty {
+            onShowCatalogue?(context.prefix)
+        } else {
+            onShowCatalogue?(nil)
+        }
+    }
+
+    // MARK: Completion bar
+
+    private func scheduleRefresh() {
+        guard !refreshScheduled else { return }
+        refreshScheduled = true
+        DispatchQueue.main.async { [weak self] in
+            self?.refreshScheduled = false
+            self?.refresh()
+        }
+    }
+
+    private func refresh() {
+        guard let textView, let bar = accessory?.completionBar else { return }
+        let selection = textView.selectedRange
+        var caption: String?
+
+        if let field = navigator.currentField, let primary = field.ranges.first {
+            let caretInField = selection.location >= primary.lowerBound && selection.upperBound <= primary.upperBound
+            if caretInField, let parameter = field.parameter {
+                caption = CompletionEngine.hint(for: parameter)
+            }
+            if selection.location == primary.lowerBound && selection.length == primary.count && field.index != 0 {
+                mode = .arguments(primary)
+                items = engine.argumentSuggestions(for: field, text: textView.text, cursor: primary.lowerBound)
+                bar.show(items, caption: caption ?? "Type to fill in the placeholder. Tab moves to the next one.",
+                         highlightFirst: false)
+                return
+            }
+        }
+        guard selection.length == 0 else {
+            mode = .none
+            items = []
+            bar.show([], caption: caption, highlightFirst: false)
+            return
+        }
+        let result = engine.complete(text: textView.text, cursor: selection.location, explicit: true)
+        mode = .completions(result.context)
+        items = result.items
+        if caption == nil, let first = items.first {
+            caption = [first.detail, first.summary].compactMap { $0 }.joined(separator: "  —  ")
+        }
+        bar.show(items, caption: caption, highlightFirst: !result.context.prefix.isEmpty)
+    }
+}
+
+/// The user's other Lua files, which `require` can load.
+private struct DocumentsModules: ModuleSource {
+    private var folder: URL { URL.documentsDirectory }
+
+    var moduleNames: [String] {
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        return files.filter { $0.pathExtension == "lua" }
+            .map { $0.deletingPathExtension().lastPathComponent }
+            .filter { $0 != "main" }
+            .sorted()
+    }
+
+    func source(ofModule name: String) -> String? {
+        let path = name.replacingOccurrences(of: ".", with: "/") + ".lua"
+        return try? String(contentsOf: folder.appending(path: path), encoding: .utf8)
+    }
+}
+
+/// The editor's text view, with keyboard shortcuts for completion.
+final class LuaTextView: TextView {
+    weak var completion: CompletionController?
+
+    override var keyCommands: [UIKeyCommand]? {
+        let tab = UIKeyCommand(input: "\t", modifierFlags: [], action: #selector(tabPressed))
+        tab.wantsPriorityOverSystemBehavior = true
+        let shiftTab = UIKeyCommand(input: "\t", modifierFlags: .shift, action: #selector(shiftTabPressed))
+        shiftTab.wantsPriorityOverSystemBehavior = true
+        let escape = UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(escapePressed))
+        let catalogue = UIKeyCommand(title: "Function Catalogue", action: #selector(cataloguePressed),
+                                     input: " ", modifierFlags: .control)
+        return (super.keyCommands ?? []) + [tab, shiftTab, escape, catalogue]
+    }
+
+    @objc private func tabPressed() {
+        if completion?.handleTab() != true { insertText("\t") }
+    }
+
+    @objc private func shiftTabPressed() {
+        completion?.previousPlaceholder()
+    }
+
+    @objc private func escapePressed() {
+        completion?.cancel()
+    }
+
+    @objc private func cataloguePressed() {
+        completion?.onShowCatalogue?(nil)
+    }
+}

@@ -318,7 +318,7 @@ public struct CompletionEngine: Sendable {
     }
 
     /// A one-line outline of a snippet: `for i = 1, n do … end`.
-    static func outline(of snippet: String) -> String {
+    public static func outline(of snippet: String) -> String {
         guard let parsed = try? Snippet(parsing: snippet) else { return snippet }
         let lines = parsed.plainText.split(separator: "\n", omittingEmptySubsequences: false)
             .map { $0.trimmingCharacters(in: .whitespaces) }

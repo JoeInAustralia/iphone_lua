@@ -1,15 +1,31 @@
 import Runestone
 import UIKit
 
-/// A bar above the on-screen keyboard with keys for programming: indent,
-/// cursor movement, common punctuation, undo and redo.
+/// A bar above the on-screen keyboard: a row of completions, and below it
+/// keys for programming: placeholder navigation, the function catalogue,
+/// indent, cursor movement, common punctuation, undo and redo.
 final class KeyboardAccessoryView: UIInputView, UIInputViewAudioFeedback {
     private enum Key {
         case insert(String)
         case indent, outdent
         case move(UITextLayoutDirection)
         case undo, redo, dismiss
+        case previousPlaceholder, nextPlaceholder, catalogue
     }
+
+    /// Keys that the editor handles.
+    enum Action {
+        case previousPlaceholder, nextPlaceholder, catalogue
+    }
+
+    static let keyRowHeight: CGFloat = 48
+
+    let completionBar = CompletionBarView()
+    /// Called for the placeholder and catalogue keys.
+    var onAction: ((Action) -> Void)?
+    private let keyRow = UIView()
+    private var previousButton: UIButton?
+    private var nextButton: UIButton?
 
     private weak var textView: TextView?
     private var keys: [Key] = []
@@ -22,7 +38,8 @@ final class KeyboardAccessoryView: UIInputView, UIInputViewAudioFeedback {
 
     init(textView: TextView) {
         self.textView = textView
-        super.init(frame: CGRect(x: 0, y: 0, width: 320, height: 48), inputViewStyle: .keyboard)
+        super.init(frame: CGRect(x: 0, y: 0, width: 320, height: Self.keyRowHeight + CompletionBarView.height),
+                   inputViewStyle: .keyboard)
         autoresizingMask = .flexibleWidth
         build()
     }
@@ -33,11 +50,30 @@ final class KeyboardAccessoryView: UIInputView, UIInputViewAudioFeedback {
     }
 
     override var intrinsicContentSize: CGSize {
-        CGSize(width: UIView.noIntrinsicMetric, height: 48)
+        CGSize(width: UIView.noIntrinsicMetric, height: Self.keyRowHeight + CompletionBarView.height)
+    }
+
+    /// Enables the placeholder keys to match the editor's state.
+    func setPlaceholderNavigation(previous: Bool, next: Bool) {
+        previousButton?.isEnabled = previous
+        nextButton?.isEnabled = next
     }
 
     private func build() {
+        let previous = button(.previousPlaceholder, symbol: "arrow.left.to.line", label: "Previous placeholder")
+        let next = button(.nextPlaceholder, symbol: "arrow.right.to.line", label: "Next placeholder")
+        previous.accessibilityIdentifier = "previousPlaceholder"
+        next.accessibilityIdentifier = "nextPlaceholder"
+        previous.isEnabled = false
+        next.isEnabled = false
+        previousButton = previous
+        nextButton = next
+        let catalogue = button(.catalogue, symbol: "book", label: "Function catalogue")
+        catalogue.accessibilityIdentifier = "catalogueKey"
         let scrolling: [UIView] = [
+            previous,
+            next,
+            catalogue,
             button(.outdent, symbol: "decrease.indent", label: "Outdent"),
             button(.indent, symbol: "increase.indent", label: "Indent"),
             button(.move(.left), symbol: "arrow.left", label: "Left"),
@@ -73,14 +109,27 @@ final class KeyboardAccessoryView: UIInputView, UIInputViewAudioFeedback {
         fade.startPoint = CGPoint(x: 0, y: 0.5)
         fade.endPoint = CGPoint(x: 1, y: 0.5)
         scrollContainer.layer.mask = fade
-        addSubview(scrollContainer)
-        addSubview(fixedStack)
+        keyRow.translatesAutoresizingMaskIntoConstraints = false
+        completionBar.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(completionBar)
+        addSubview(keyRow)
+        keyRow.addSubview(scrollContainer)
+        keyRow.addSubview(fixedStack)
 
         let guide = safeAreaLayoutGuide
         NSLayoutConstraint.activate([
+            completionBar.leadingAnchor.constraint(equalTo: leadingAnchor),
+            completionBar.trailingAnchor.constraint(equalTo: trailingAnchor),
+            completionBar.topAnchor.constraint(equalTo: topAnchor),
+            completionBar.heightAnchor.constraint(equalToConstant: CompletionBarView.height),
+            keyRow.leadingAnchor.constraint(equalTo: leadingAnchor),
+            keyRow.trailingAnchor.constraint(equalTo: trailingAnchor),
+            keyRow.topAnchor.constraint(equalTo: completionBar.bottomAnchor),
+            keyRow.bottomAnchor.constraint(equalTo: bottomAnchor),
+
             scrollContainer.leadingAnchor.constraint(equalTo: guide.leadingAnchor),
-            scrollContainer.topAnchor.constraint(equalTo: topAnchor),
-            scrollContainer.bottomAnchor.constraint(equalTo: bottomAnchor),
+            scrollContainer.topAnchor.constraint(equalTo: keyRow.topAnchor),
+            scrollContainer.bottomAnchor.constraint(equalTo: keyRow.bottomAnchor),
             scrollContainer.trailingAnchor.constraint(equalTo: fixedStack.leadingAnchor, constant: -4),
             scrollView.leadingAnchor.constraint(equalTo: scrollContainer.leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: scrollContainer.trailingAnchor),
@@ -94,8 +143,8 @@ final class KeyboardAccessoryView: UIInputView, UIInputViewAudioFeedback {
             scrollStack.heightAnchor.constraint(equalTo: scrollView.frameLayoutGuide.heightAnchor, constant: -12),
 
             fixedStack.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -6),
-            fixedStack.topAnchor.constraint(equalTo: topAnchor, constant: 6),
-            fixedStack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -6),
+            fixedStack.topAnchor.constraint(equalTo: keyRow.topAnchor, constant: 6),
+            fixedStack.bottomAnchor.constraint(equalTo: keyRow.bottomAnchor, constant: -6),
         ])
     }
 
@@ -153,6 +202,12 @@ final class KeyboardAccessoryView: UIInputView, UIInputViewAudioFeedback {
             if textView.undoManager?.canRedo == true { textView.undoManager?.redo() }
         case .dismiss:
             textView.resignFirstResponder()
+        case .previousPlaceholder:
+            onAction?(.previousPlaceholder)
+        case .nextPlaceholder:
+            onAction?(.nextPlaceholder)
+        case .catalogue:
+            onAction?(.catalogue)
         }
     }
 
