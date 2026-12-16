@@ -1,0 +1,852 @@
+/*
+** luart.c
+** Host runtime support for the embedded Lua interpreter. See luart.h.
+*/
+
+#define _POSIX_C_SOURCE 200809L
+
+#include "luart.h"
+
+#include <stdatomic.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+
+/* Instructions between checks of the cancellation flag and limits. */
+#define LUART_HOOK_INTERVAL 1000
+
+/* At most this many results are reported back from one execution. */
+#define LUART_MAX_RESULTS 200
+
+
+struct luart_runtime {
+  lua_State *L;
+
+  /* memory accounting */
+  size_t mem_used;
+  size_t mem_limit;
+  int mem_limit_hit;
+
+  /* execution limits */
+  uint64_t instr_limit;
+  uint64_t instr_count;
+  double time_limit;
+  double deadline;
+  int active;                 /* an execution is in progress */
+  luart_status abort_reason;  /* non-zero once a limit stopped execution */
+  atomic_int cancel_requested;
+
+  /* host callbacks */
+  luart_output_fn output;
+  void *context;
+  luart_module_fn module_provider;
+
+  /* warnings (lua_setwarnf) */
+  int warn_on;
+  int warn_cont;
+
+  /* details of the last error */
+  char *err_message;
+  char *err_traceback;
+  char *err_source;
+  int err_line;
+  int err_incomplete;
+};
+
+
+static luart_runtime *getrt (lua_State *L) {
+  return *(luart_runtime **)lua_getextraspace(L);
+}
+
+
+static double now_seconds (void) {
+  struct timespec ts;
+  clock_gettime(CLOCK_MONOTONIC, &ts);
+  return (double)ts.tv_sec + (double)ts.tv_nsec * 1e-9;
+}
+
+
+static char *dup_string (const char *s) {
+  size_t n;
+  char *d;
+  if (s == NULL) return NULL;
+  n = strlen(s) + 1;
+  d = (char *)malloc(n);
+  if (d != NULL) memcpy(d, s, n);
+  return d;
+}
+
+
+static void emit (luart_runtime *rt, luart_stream stream,
+                  const char *data, size_t length) {
+  if (rt->output != NULL && length > 0)
+    rt->output(rt->context, stream, data, length);
+}
+
+
+/*
+** {======================================================
+** Allocator with a memory limit
+** =======================================================
+*/
+
+static void *rt_alloc (void *ud, void *ptr, size_t osize, size_t nsize) {
+  luart_runtime *rt = (luart_runtime *)ud;
+  size_t old = (ptr != NULL) ? osize : 0;
+  void *block;
+  if (nsize == 0) {
+    free(ptr);
+    rt->mem_used -= old;
+    return NULL;
+  }
+  if (rt->mem_limit != 0 && nsize > old &&
+      rt->mem_used - old + nsize > rt->mem_limit) {
+    rt->mem_limit_hit = 1;
+    return NULL;  /* Lua collects garbage and retries, or raises LUA_ERRMEM */
+  }
+  block = realloc(ptr, nsize);
+  if (block == NULL) return NULL;
+  rt->mem_used = rt->mem_used - old + nsize;
+  return block;
+}
+
+/* }====================================================== */
+
+
+/*
+** {======================================================
+** Count hook: cancellation, instruction and time limits
+** =======================================================
+*/
+
+static const char *abort_message (luart_status reason) {
+  switch (reason) {
+    case LUART_CANCELLED: return "execution cancelled";
+    case LUART_INSTRUCTION_LIMIT: return "instruction limit exceeded";
+    case LUART_TIME_LIMIT: return "time limit exceeded";
+    default: return "execution stopped";
+  }
+}
+
+
+static void rt_hook (lua_State *L, lua_Debug *ar) {
+  luart_runtime *rt = getrt(L);
+  int count = lua_gethookcount(L);
+  (void)ar;
+  rt->instr_count += (uint64_t)count;
+  if (!rt->active) {
+    if (count != LUART_HOOK_INTERVAL)  /* left over from an earlier abort */
+      lua_sethook(L, rt_hook, LUA_MASKCOUNT, LUART_HOOK_INTERVAL);
+    return;
+  }
+  if (rt->abort_reason == 0) {
+    if (atomic_load(&rt->cancel_requested))
+      rt->abort_reason = LUART_CANCELLED;
+    else if (rt->instr_limit != 0 && rt->instr_count > rt->instr_limit)
+      rt->abort_reason = LUART_INSTRUCTION_LIMIT;
+    else if (rt->deadline != 0 && now_seconds() > rt->deadline)
+      rt->abort_reason = LUART_TIME_LIMIT;
+  }
+  if (rt->abort_reason != 0) {
+    /* Check on every instruction from now on, so that a 'pcall' in the
+       script cannot absorb the error and carry on. */
+    if (count != 1) lua_sethook(L, rt_hook, LUA_MASKCOUNT, 1);
+    lua_pushstring(L, abort_message(rt->abort_reason));
+    lua_error(L);
+  }
+  else if (count != LUART_HOOK_INTERVAL)
+    lua_sethook(L, rt_hook, LUA_MASKCOUNT, LUART_HOOK_INTERVAL);
+}
+
+/* }====================================================== */
+
+
+/*
+** {======================================================
+** Output: print, io.write, io.stdout, io.stderr, warnings
+** =======================================================
+*/
+
+#define STREAM_META "luart.stream"
+
+
+static int rt_print (lua_State *L) {
+  luart_runtime *rt = getrt(L);
+  int n = lua_gettop(L);
+  int i;
+  luaL_Buffer b;
+  size_t len;
+  const char *s;
+  luaL_buffinit(L, &b);
+  for (i = 1; i <= n; i++) {
+    if (i > 1) luaL_addchar(&b, '\t');
+    luaL_tolstring(L, i, NULL);
+    luaL_addvalue(&b);
+  }
+  luaL_addchar(&b, '\n');
+  luaL_pushresult(&b);
+  s = lua_tolstring(L, -1, &len);
+  emit(rt, LUART_STDOUT, s, len);
+  return 0;
+}
+
+
+static void write_args (lua_State *L, int first, luart_stream stream) {
+  luart_runtime *rt = getrt(L);
+  int n = lua_gettop(L);
+  int i;
+  for (i = first; i <= n; i++) {
+    size_t len;
+    const char *s = luaL_checklstring(L, i, &len);
+    emit(rt, stream, s, len);
+  }
+}
+
+
+static luart_stream *checkstream (lua_State *L, int idx) {
+  return (luart_stream *)luaL_checkudata(L, idx, STREAM_META);
+}
+
+
+/* io.write(...) */
+static int rt_io_write (lua_State *L) {
+  write_args(L, 1, LUART_STDOUT);
+  lua_getfield(L, LUA_REGISTRYINDEX, "luart.stdout");
+  return 1;
+}
+
+
+/* stream:write(...) */
+static int stream_write (lua_State *L) {
+  luart_stream *s = checkstream(L, 1);
+  write_args(L, 2, *s);
+  lua_settop(L, 1);
+  return 1;
+}
+
+
+static int stream_ok (lua_State *L) {
+  checkstream(L, 1);
+  lua_pushboolean(L, 1);
+  return 1;
+}
+
+
+static int stream_unsupported (lua_State *L) {
+  checkstream(L, 1);
+  luaL_pushfail(L);
+  lua_pushliteral(L, "operation not supported on console streams");
+  return 2;
+}
+
+
+static int stream_tostring (lua_State *L) {
+  luart_stream *s = checkstream(L, 1);
+  lua_pushstring(L, *s == LUART_STDOUT ? "file (stdout)" : "file (stderr)");
+  return 1;
+}
+
+
+static void new_stream (lua_State *L, luart_stream which) {
+  luart_stream *s = (luart_stream *)lua_newuserdatauv(L, sizeof(*s), 0);
+  *s = which;
+  luaL_setmetatable(L, STREAM_META);
+}
+
+
+static void open_streams (lua_State *L) {
+  static const luaL_Reg methods[] = {
+    {"write", stream_write},
+    {"flush", stream_ok},
+    {"setvbuf", stream_ok},
+    {"close", stream_unsupported},
+    {"read", stream_unsupported},
+    {"lines", stream_unsupported},
+    {"seek", stream_unsupported},
+    {NULL, NULL}
+  };
+  if (luaL_newmetatable(L, STREAM_META)) {
+    luaL_newlib(L, methods);
+    lua_setfield(L, -2, "__index");
+    lua_pushcfunction(L, stream_tostring);
+    lua_setfield(L, -2, "__tostring");
+    lua_pushliteral(L, "FILE*");
+    lua_setfield(L, -2, "__name");
+  }
+  lua_pop(L, 1);
+  new_stream(L, LUART_STDOUT);
+  lua_setfield(L, LUA_REGISTRYINDEX, "luart.stdout");
+  new_stream(L, LUART_STDERR);
+  lua_setfield(L, LUA_REGISTRYINDEX, "luart.stderr");
+}
+
+
+static void rt_warn (void *ud, const char *msg, int tocont) {
+  luart_runtime *rt = (luart_runtime *)ud;
+  if (!rt->warn_cont && *msg == '@') {  /* control message */
+    if (strcmp(msg, "@on") == 0) rt->warn_on = 1;
+    else if (strcmp(msg, "@off") == 0) rt->warn_on = 0;
+    return;
+  }
+  if (rt->warn_on) {
+    if (!rt->warn_cont)
+      emit(rt, LUART_STDERR, "Lua warning: ", 13);
+    emit(rt, LUART_STDERR, msg, strlen(msg));
+    if (!tocont)
+      emit(rt, LUART_STDERR, "\n", 1);
+  }
+  rt->warn_cont = tocont;
+}
+
+
+static int rt_panic (lua_State *L) {
+  luart_runtime *rt = getrt(L);
+  const char *msg = lua_tostring(L, -1);
+  static const char prefix[] = "PANIC: unprotected error in call to Lua API: ";
+  emit(rt, LUART_STDERR, prefix, sizeof(prefix) - 1);
+  if (msg != NULL) emit(rt, LUART_STDERR, msg, strlen(msg));
+  emit(rt, LUART_STDERR, "\n", 1);
+  return 0;  /* Lua aborts */
+}
+
+/* }====================================================== */
+
+
+/*
+** {======================================================
+** Modules supplied by the host
+** =======================================================
+*/
+
+static int rt_provider_searcher (lua_State *L) {
+  luart_runtime *rt = getrt(L);
+  const char *name = luaL_checkstring(L, 1);
+  const char *chunkname;
+  char *source;
+  size_t length = 0;
+  int status;
+  if (rt->module_provider == NULL) {
+    lua_pushfstring(L, "no module '%s' in project", name);
+    return 1;
+  }
+  chunkname = luaL_gsub(L, name, ".", "/");
+  chunkname = lua_pushfstring(L, "@%s.lua", chunkname);
+  source = rt->module_provider(rt->context, name, &length);
+  if (source == NULL) {
+    lua_pushfstring(L, "no module '%s' in project", name);
+    return 1;
+  }
+  status = luaL_loadbufferx(L, source, length, chunkname, "t");
+  free(source);
+  if (status != LUA_OK)
+    return luaL_error(L, "error loading module '%s':\n\t%s",
+                      name, lua_tostring(L, -1));
+  lua_pushstring(L, chunkname + 1);  /* second argument to the loader */
+  return 2;
+}
+
+/* }====================================================== */
+
+
+/*
+** {======================================================
+** Sandbox, applied after the libraries are opened
+** =======================================================
+*/
+
+static const char sandbox_script[] =
+  "local provider_searcher = ...\n"
+  "local error, select, rawload, rawloadfile = error, select, load, loadfile\n"
+  "local function unsupported(name)\n"
+  "  return function() error(\"'\" .. name .. \"' is not supported\", 2) end\n"
+  "end\n"
+  /* only text chunks: binary chunks can crash the interpreter */
+  "load = function(chunk, chunkname, mode, ...)\n"
+  "  if select('#', ...) > 0 then return rawload(chunk, chunkname, 't', (...)) end\n"
+  "  return rawload(chunk, chunkname, 't')\n"
+  "end\n"
+  "loadfile = function(filename, mode, ...)\n"
+  "  if select('#', ...) > 0 then return rawloadfile(filename, 't', (...)) end\n"
+  "  return rawloadfile(filename, 't')\n"
+  "end\n"
+  "dofile = function(filename)\n"
+  "  local f = assert(loadfile(filename))\n"
+  "  return f()\n"
+  "end\n"
+  "if os then\n"
+  "  os.exit = unsupported('os.exit')\n"
+  "  os.execute = unsupported('os.execute')\n"
+  "end\n"
+  "if io then io.popen = unsupported('io.popen') end\n"
+  "if debug then debug.sethook = unsupported('debug.sethook') end\n"
+  "if package then\n"
+  "  local searchpath, loadfile = package.searchpath, loadfile\n"
+  "  package.loadlib = unsupported('package.loadlib')\n"
+  "  package.cpath = ''\n"
+  "  package.path = ''\n"
+  "  package.searchers = {\n"
+  "    package.searchers[1],\n"
+  "    provider_searcher,\n"
+  "    function(name)\n"
+  "      local filename, err = searchpath(name, package.path)\n"
+  "      if not filename then return err end\n"
+  "      local f, msg = loadfile(filename)\n"
+  "      if not f then\n"
+  "        error(\"error loading module '\" .. name .. \"' from file '\" ..\n"
+  "              filename .. \"':\\n\\t\" .. msg, 2)\n"
+  "      end\n"
+  "      return f, filename\n"
+  "    end,\n"
+  "  }\n"
+  "end\n";
+
+
+typedef struct open_args {
+  unsigned libraries;
+} open_args;
+
+
+static int rt_open (lua_State *L) {
+  static const struct {
+    unsigned flag;
+    const char *name;
+    lua_CFunction open;
+  } libs[] = {
+    {LUART_LIB_BASE, LUA_GNAME, luaopen_base},
+    {LUART_LIB_PACKAGE, LUA_LOADLIBNAME, luaopen_package},
+    {LUART_LIB_COROUTINE, LUA_COLIBNAME, luaopen_coroutine},
+    {LUART_LIB_TABLE, LUA_TABLIBNAME, luaopen_table},
+    {LUART_LIB_IO, LUA_IOLIBNAME, luaopen_io},
+    {LUART_LIB_OS, LUA_OSLIBNAME, luaopen_os},
+    {LUART_LIB_STRING, LUA_STRLIBNAME, luaopen_string},
+    {LUART_LIB_MATH, LUA_MATHLIBNAME, luaopen_math},
+    {LUART_LIB_UTF8, LUA_UTF8LIBNAME, luaopen_utf8},
+    {LUART_LIB_DEBUG, LUA_DBLIBNAME, luaopen_debug},
+  };
+  open_args *args = (open_args *)lua_touserdata(L, 1);
+  unsigned libraries = args->libraries | LUART_LIB_BASE;
+  size_t i;
+  for (i = 0; i < sizeof(libs) / sizeof(libs[0]); i++) {
+    if (libraries & libs[i].flag) {
+      luaL_requiref(L, libs[i].name, libs[i].open, 1);
+      lua_pop(L, 1);
+    }
+  }
+  open_streams(L);
+  lua_pushcfunction(L, rt_print);
+  lua_setglobal(L, "print");
+  if (libraries & LUART_LIB_IO) {
+    lua_getglobal(L, LUA_IOLIBNAME);
+    lua_pushcfunction(L, rt_io_write);
+    lua_setfield(L, -2, "write");
+    lua_getfield(L, LUA_REGISTRYINDEX, "luart.stdout");
+    lua_setfield(L, -2, "stdout");
+    lua_getfield(L, LUA_REGISTRYINDEX, "luart.stderr");
+    lua_setfield(L, -2, "stderr");
+    lua_pop(L, 1);
+  }
+  if (luaL_loadbufferx(L, sandbox_script, sizeof(sandbox_script) - 1,
+                       "=sandbox", "t") != LUA_OK)
+    return lua_error(L);
+  lua_pushcfunction(L, rt_provider_searcher);
+  lua_call(L, 1, 0);
+  return 0;
+}
+
+
+luart_runtime *luart_new (unsigned libraries, size_t memory_limit,
+                          luart_output_fn output, void *context) {
+  luart_runtime *rt = (luart_runtime *)calloc(1, sizeof(luart_runtime));
+  lua_State *L;
+  open_args args;
+  if (rt == NULL) return NULL;
+  atomic_init(&rt->cancel_requested, 0);
+  rt->output = output;
+  rt->context = context;
+  rt->err_line = -1;
+  L = lua_newstate(rt_alloc, rt);
+  if (L == NULL) {
+    free(rt);
+    return NULL;
+  }
+  rt->L = L;
+  *(luart_runtime **)lua_getextraspace(L) = rt;
+  lua_atpanic(L, rt_panic);
+  lua_setwarnf(L, rt_warn, rt);
+  lua_gc(L, LUA_GCGEN, 0, 0);  /* generational mode, as the standalone lua */
+  lua_sethook(L, rt_hook, LUA_MASKCOUNT, LUART_HOOK_INTERVAL);
+  rt->mem_limit = memory_limit;
+  args.libraries = libraries;
+  lua_pushcfunction(L, rt_open);
+  lua_pushlightuserdata(L, &args);
+  if (lua_pcall(L, 1, 0, 0) != LUA_OK) {
+    luart_close(rt);
+    return NULL;
+  }
+  return rt;
+}
+
+
+void luart_close (luart_runtime *rt) {
+  if (rt == NULL) return;
+  rt->active = 0;
+  if (rt->L != NULL) lua_close(rt->L);
+  free(rt->err_message);
+  free(rt->err_traceback);
+  free(rt->err_source);
+  free(rt);
+}
+
+/* }====================================================== */
+
+
+lua_State *luart_state (luart_runtime *rt) { return rt->L; }
+
+void luart_set_module_provider (luart_runtime *rt, luart_module_fn provider) {
+  rt->module_provider = provider;
+}
+
+void luart_set_memory_limit (luart_runtime *rt, size_t limit) {
+  rt->mem_limit = limit;
+}
+
+size_t luart_memory_used (luart_runtime *rt) { return rt->mem_used; }
+
+void luart_set_instruction_limit (luart_runtime *rt, uint64_t instructions) {
+  rt->instr_limit = instructions;
+}
+
+void luart_set_time_limit (luart_runtime *rt, double seconds) {
+  rt->time_limit = seconds > 0 ? seconds : 0;
+}
+
+void luart_cancel (luart_runtime *rt) {
+  atomic_store(&rt->cancel_requested, 1);
+}
+
+void luart_reset_cancel (luart_runtime *rt) {
+  atomic_store(&rt->cancel_requested, 0);
+}
+
+int luart_cancel_requested (luart_runtime *rt) {
+  return atomic_load(&rt->cancel_requested);
+}
+
+uint64_t luart_instruction_count (luart_runtime *rt) {
+  return rt->instr_count;
+}
+
+
+static int rt_set_path (lua_State *L) {
+  const char *path = (const char *)lua_touserdata(L, 1);
+  if (lua_getglobal(L, LUA_LOADLIBNAME) == LUA_TTABLE) {
+    lua_pushstring(L, path);
+    lua_setfield(L, -2, "path");
+  }
+  return 0;
+}
+
+
+void luart_set_module_path (luart_runtime *rt, const char *path) {
+  lua_State *L = rt->L;
+  if (!lua_checkstack(L, 3)) return;
+  lua_pushcfunction(L, rt_set_path);
+  lua_pushlightuserdata(L, (void *)(path != NULL ? path : ""));
+  if (lua_pcall(L, 1, 0, 0) != LUA_OK)
+    lua_pop(L, 1);
+}
+
+
+/*
+** {======================================================
+** Execution
+** =======================================================
+*/
+
+static void clear_error (luart_runtime *rt) {
+  free(rt->err_message);
+  free(rt->err_traceback);
+  free(rt->err_source);
+  rt->err_message = rt->err_traceback = rt->err_source = NULL;
+  rt->err_line = -1;
+  rt->err_incomplete = 0;
+}
+
+
+static void set_error_message (luart_runtime *rt, const char *msg) {
+  free(rt->err_message);
+  rt->err_message = dup_string(msg != NULL ? msg : "unknown error");
+}
+
+
+/*
+** Splits "source:line: message" into its source and line, as Lua formats
+** syntax errors and errors raised with position information.
+*/
+static void parse_location (luart_runtime *rt, const char *msg) {
+  const char *p;
+  if (msg == NULL) return;
+  for (p = msg; *p != '\0' && *p != '\n'; p++) {
+    if (*p == ':' && p > msg && p[1] >= '0' && p[1] <= '9') {
+      const char *q = p + 1;
+      int line = 0;
+      while (*q >= '0' && *q <= '9') line = line * 10 + (*q++ - '0');
+      if (q[0] == ':' && q[1] == ' ') {
+        size_t n = (size_t)(p - msg);
+        free(rt->err_source);
+        rt->err_source = (char *)malloc(n + 1);
+        if (rt->err_source != NULL) {
+          memcpy(rt->err_source, msg, n);
+          rt->err_source[n] = '\0';
+        }
+        rt->err_line = line;
+        return;
+      }
+    }
+  }
+}
+
+
+/*
+** Message handler for runtime errors: records the message, the location of
+** the error and a traceback.
+*/
+static int rt_msgh (lua_State *L) {
+  luart_runtime *rt = getrt(L);
+  const char *msg = lua_tostring(L, 1);
+  lua_Debug ar;
+  int level;
+  int found = 0;
+  if (msg == NULL) {
+    if (luaL_callmeta(L, 1, "__tostring") && lua_type(L, -1) == LUA_TSTRING)
+      msg = lua_tostring(L, -1);
+    else
+      msg = lua_pushfstring(L, "(error object is a %s value)",
+                            luaL_typename(L, 1));
+  }
+  set_error_message(rt, msg);
+  /* Prefer the frame that the message itself names (error levels), then
+     the innermost Lua frame. */
+  for (level = 1; lua_getstack(L, level, &ar); level++) {
+    lua_getinfo(L, "Sl", &ar);
+    if (ar.currentline > 0) {
+      size_t n = strlen(ar.short_src);
+      int matches = strncmp(msg, ar.short_src, n) == 0 && msg[n] == ':';
+      if (matches) {
+        const char *q = msg + n + 1;
+        int line = 0;
+        while (*q >= '0' && *q <= '9') line = line * 10 + (*q++ - '0');
+        matches = (line == ar.currentline && *q == ':');
+      }
+      if (!found || matches) {
+        free(rt->err_source);
+        rt->err_source = dup_string(ar.short_src);
+        rt->err_line = ar.currentline;
+        found = 1;
+      }
+      if (matches) break;
+    }
+  }
+  if (!found) parse_location(rt, msg);
+  luaL_traceback(L, L, msg, 1);
+  free(rt->err_traceback);
+  rt->err_traceback = dup_string(lua_tostring(L, -1));
+  return 1;
+}
+
+
+typedef struct load_args {
+  const char *code;
+  size_t length;
+  const char *chunkname;
+  int repl;
+  int status;
+} load_args;
+
+
+/* Compiles the code; leaves the function, or the error message. */
+static int rt_load (lua_State *L) {
+  load_args *args = (load_args *)lua_touserdata(L, 1);
+  if (args->repl) {
+    const char *expr = lua_pushfstring(L, "return %s;", args->code);
+    if (luaL_loadbufferx(L, expr, strlen(expr), args->chunkname, "t")
+        == LUA_OK) {
+      args->status = LUA_OK;
+      return 1;
+    }
+    lua_pop(L, 2);
+  }
+  args->status = luaL_loadbufferx(L, args->code, args->length,
+                                  args->chunkname, "t");
+  return 1;
+}
+
+
+/* Converts each argument with __tostring (or, with the upvalue set, without
+   running any Lua code). */
+static int rt_tostring_all (lua_State *L) {
+  int raw = lua_toboolean(L, lua_upvalueindex(1));
+  int n = lua_gettop(L);
+  int i;
+  luaL_checkstack(L, n, "too many results");
+  for (i = 1; i <= n; i++) {
+    if (!raw)
+      luaL_tolstring(L, i, NULL);
+    else switch (lua_type(L, i)) {
+      case LUA_TNIL:
+        lua_pushliteral(L, "nil");
+        break;
+      case LUA_TBOOLEAN:
+        lua_pushstring(L, lua_toboolean(L, i) ? "true" : "false");
+        break;
+      case LUA_TNUMBER: case LUA_TSTRING:
+        lua_pushvalue(L, i);
+        lua_tolstring(L, -1, NULL);  /* converts the copy in place */
+        break;
+      default:
+        lua_pushfstring(L, "%s: %p", luaL_typename(L, i), lua_topointer(L, i));
+        break;
+    }
+  }
+  return n;
+}
+
+
+static luart_status status_from (luart_runtime *rt, int status) {
+  switch (status) {
+    case LUA_OK: return LUART_OK;
+    case LUA_ERRSYNTAX: return LUART_SYNTAX_ERROR;
+    case LUA_ERRMEM:
+      return rt->mem_limit_hit ? LUART_MEMORY_LIMIT : LUART_OUT_OF_MEMORY;
+    case LUA_ERRERR:
+      return rt->abort_reason ? rt->abort_reason : LUART_ERROR_IN_HANDLER;
+    default:
+      return rt->abort_reason ? rt->abort_reason : LUART_RUNTIME_ERROR;
+  }
+}
+
+
+static void finish (luart_runtime *rt) {
+  rt->active = 0;
+  rt->abort_reason = 0;
+  rt->deadline = 0;
+  lua_sethook(rt->L, rt_hook, LUA_MASKCOUNT, LUART_HOOK_INTERVAL);
+}
+
+
+luart_status luart_execute (luart_runtime *rt, const char *code,
+                            size_t length, const char *chunkname, int repl,
+                            int *nresults) {
+  lua_State *L = rt->L;
+  int base = lua_gettop(L);
+  int status;
+  int nres;
+  luart_status result;
+  load_args args;
+
+  *nresults = 0;
+  clear_error(rt);
+  if (!lua_checkstack(L, 8)) {
+    set_error_message(rt, "stack overflow");
+    return LUART_OUT_OF_MEMORY;
+  }
+  rt->instr_count = 0;
+  rt->mem_limit_hit = 0;
+  rt->abort_reason = 0;
+  rt->deadline = rt->time_limit > 0 ? now_seconds() + rt->time_limit : 0;
+  rt->active = 1;
+  lua_sethook(L, rt_hook, LUA_MASKCOUNT, LUART_HOOK_INTERVAL);
+
+  /* compile */
+  args.code = code;
+  args.length = length;
+  args.chunkname = chunkname;
+  args.repl = repl;
+  args.status = LUA_OK;
+  lua_pushcfunction(L, rt_msgh);           /* base + 1 */
+  lua_pushcfunction(L, rt_load);
+  lua_pushlightuserdata(L, &args);
+  status = lua_pcall(L, 1, 1, 0);
+  if (status == LUA_OK) status = args.status;
+  if (status != LUA_OK) {
+    const char *msg = lua_tostring(L, -1);
+    result = status_from(rt, status);
+    set_error_message(rt, result == LUART_MEMORY_LIMIT ?
+                      "memory limit exceeded" : msg);
+    if (result == LUART_SYNTAX_ERROR && msg != NULL) {
+      size_t lmsg = strlen(msg);
+      parse_location(rt, msg);
+      rt->err_incomplete = lmsg >= 5 && strcmp(msg + lmsg - 5, "<eof>") == 0;
+    }
+    lua_settop(L, base);
+    finish(rt);
+    return result;
+  }
+
+  /* run */
+  status = lua_pcall(L, 0, LUA_MULTRET, base + 1);
+  if (status != LUA_OK) {
+    result = status_from(rt, status);
+    if (result == LUART_MEMORY_LIMIT)
+      set_error_message(rt, "memory limit exceeded");
+    else if (result == LUART_CANCELLED || result == LUART_INSTRUCTION_LIMIT ||
+             result == LUART_TIME_LIMIT)
+      set_error_message(rt, abort_message(result));
+    else if (status != LUA_ERRRUN || rt->err_message == NULL)
+      set_error_message(rt, lua_tostring(L, -1));
+    lua_settop(L, base);
+    finish(rt);
+    return result;
+  }
+  lua_remove(L, base + 1);  /* message handler */
+  nres = lua_gettop(L) - base;
+  if (nres > LUART_MAX_RESULTS) {
+    lua_settop(L, base + LUART_MAX_RESULTS);
+    nres = LUART_MAX_RESULTS;
+  }
+
+  /* display strings */
+  if (!lua_checkstack(L, nres + 4)) {
+    lua_settop(L, base);
+    nres = 0;
+  }
+  else if (nres > 0) {
+    int raw;
+    for (raw = 0; raw <= 1; raw++) {
+      int i;
+      lua_pushboolean(L, raw);
+      lua_pushcclosure(L, rt_tostring_all, 1);
+      for (i = 1; i <= nres; i++) lua_pushvalue(L, base + i);
+      if (raw) rt->abort_reason = 0;  /* raw conversion runs no Lua code */
+      if (lua_pcall(L, nres, nres, 0) == LUA_OK) break;
+      lua_pop(L, 1);
+      if (raw) {  /* could not even allocate the raw strings */
+        lua_settop(L, base);
+        nres = 0;
+      }
+    }
+  }
+  *nresults = nres;
+  finish(rt);
+  return LUART_OK;
+}
+
+
+const char *luart_error_message (luart_runtime *rt) {
+  return rt->err_message != NULL ? rt->err_message : "";
+}
+
+const char *luart_error_traceback (luart_runtime *rt) {
+  return rt->err_traceback;
+}
+
+const char *luart_error_source (luart_runtime *rt) {
+  return rt->err_source;
+}
+
+int luart_error_line (luart_runtime *rt) { return rt->err_line; }
+
+int luart_error_incomplete (luart_runtime *rt) { return rt->err_incomplete; }
+
+/* }====================================================== */
