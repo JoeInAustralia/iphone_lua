@@ -4,9 +4,12 @@
 */
 
 #define _POSIX_C_SOURCE 200809L
+#define _XOPEN_SOURCE 700  /* realpath */
 
 #include "luart.h"
+#include "libs/luart_libs.h"
 
+#include <limits.h>
 #include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
@@ -45,6 +48,11 @@ struct luart_runtime {
   /* warnings (lua_setwarnf) */
   int warn_on;
   int warn_cont;
+
+  /* bundled library configuration */
+  struct { char *path; int writable; } *roots;
+  int nroots;
+  char *storage_path;
 
   /* details of the last error */
   char *err_message;
@@ -423,6 +431,7 @@ static int rt_open (lua_State *L) {
     {LUART_LIB_MATH, LUA_MATHLIBNAME, luaopen_math},
     {LUART_LIB_UTF8, LUA_UTF8LIBNAME, luaopen_utf8},
     {LUART_LIB_DEBUG, LUA_DBLIBNAME, luaopen_debug},
+    {LUART_LIB_JSON, "json", luart_open_json},
   };
   open_args *args = (open_args *)lua_touserdata(L, 1);
   unsigned libraries = args->libraries | LUART_LIB_BASE;
@@ -495,7 +504,85 @@ void luart_close (luart_runtime *rt) {
   free(rt->err_message);
   free(rt->err_traceback);
   free(rt->err_source);
+  luart_clear_file_roots(rt);
+  free(rt->storage_path);
   free(rt);
+}
+
+
+/*
+** {======================================================
+** Bundled library configuration
+** =======================================================
+*/
+
+void luart_clear_file_roots (luart_runtime *rt) {
+  int i;
+  for (i = 0; i < rt->nroots; i++) free(rt->roots[i].path);
+  free(rt->roots);
+  rt->roots = NULL;
+  rt->nroots = 0;
+}
+
+
+int luart_add_file_root (luart_runtime *rt, const char *path, int writable) {
+  char resolved[PATH_MAX];
+  char *copy;
+  size_t len;
+  void *grown;
+  if (realpath(path, resolved) == NULL) {
+    if (strlen(path) >= sizeof(resolved)) return 0;
+    strcpy(resolved, path);
+  }
+  len = strlen(resolved);
+  while (len > 1 && resolved[len - 1] == '/') resolved[--len] = '\0';
+  copy = dup_string(resolved);
+  grown = realloc(rt->roots, sizeof(rt->roots[0]) * (size_t)(rt->nroots + 1));
+  if (copy == NULL || grown == NULL) {
+    free(copy);
+    if (grown != NULL) rt->roots = grown;
+    return 0;
+  }
+  rt->roots = grown;
+  rt->roots[rt->nroots].path = copy;
+  rt->roots[rt->nroots].writable = writable;
+  rt->nroots++;
+  return 1;
+}
+
+
+void luart_set_storage_path (luart_runtime *rt, const char *path) {
+  free(rt->storage_path);
+  rt->storage_path = dup_string(path);
+}
+
+
+static _Atomic(luart_regex_fn) regex_engine = NULL;
+
+void luart_set_regex_engine (luart_regex_fn engine) {
+  atomic_store(&regex_engine, engine);
+}
+
+luart_regex_fn luart_regex_engine (void) {
+  return atomic_load(&regex_engine);
+}
+
+
+int luart_file_root_count (lua_State *L) {
+  return getrt(L)->nroots;
+}
+
+
+const char *luart_file_root (lua_State *L, int i, int *writable) {
+  luart_runtime *rt = getrt(L);
+  if (i < 0 || i >= rt->nroots) return NULL;
+  if (writable != NULL) *writable = rt->roots[i].writable;
+  return rt->roots[i].path;
+}
+
+
+const char *luart_storage_file (lua_State *L) {
+  return getrt(L)->storage_path;
 }
 
 /* }====================================================== */

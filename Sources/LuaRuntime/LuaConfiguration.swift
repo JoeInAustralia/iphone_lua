@@ -1,7 +1,7 @@
 import Foundation
 
-/// Standard Lua libraries that an interpreter opens. The base library is
-/// always opened.
+/// Libraries that an interpreter opens: the Lua standard libraries and the
+/// libraries bundled with the app. The base library is always opened.
 public struct LuaLibraries: OptionSet, Hashable, Sendable {
     public let rawValue: UInt32
     public init(rawValue: UInt32) { self.rawValue = rawValue }
@@ -16,12 +16,19 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     public static let utf8 = LuaLibraries(rawValue: 1 << 8)
     public static let debug = LuaLibraries(rawValue: 1 << 9)
 
-    /// Every standard library.
-    public static let all: LuaLibraries = [
+    /// JSON encoding and decoding.
+    public static let json = LuaLibraries(rawValue: 1 << 10)
+
+    /// Every Lua standard library.
+    public static let standard: LuaLibraries = [
         .package, .coroutine, .table, .io, .os, .string, .math, .utf8, .debug,
     ]
+    /// Every library bundled with the app.
+    public static let bundled: LuaLibraries = [.json]
+    /// Every library.
+    public static let all: LuaLibraries = [.standard, .bundled]
     /// Libraries with no access to files or the system.
-    public static let pure: LuaLibraries = [.coroutine, .table, .string, .math, .utf8]
+    public static let pure: LuaLibraries = [.coroutine, .table, .string, .math, .utf8, .json]
 }
 
 /// Settings for a `LuaInterpreter`.

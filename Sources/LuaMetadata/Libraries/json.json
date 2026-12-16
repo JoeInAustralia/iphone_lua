@@ -1,0 +1,182 @@
+{
+  "format": 1,
+  "name": "json",
+  "origin": "bundled",
+  "summary": "JSON encoding and decoding.",
+  "description": "Converts between Lua values and JSON text.\n\nTables that are sequences (keys 1 to n and no others) become arrays; other tables become objects, with their keys in sorted order. An empty table becomes `{}` unless it is marked with `json.array`. Decoded arrays and objects are marked, so they encode back the way they came. JSON `null` decodes to `json.null`.",
+  "entries": [
+    {
+      "name": "json.encode",
+      "kind": "function",
+      "category": "Encoding",
+      "summary": "Converts a Lua value to JSON text.",
+      "description": "Raises an error for values JSON cannot hold: functions, tables that contain themselves, keys that are not strings or integers, NaN, infinities and strings that are not valid UTF-8. Integer keys of objects become strings.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "value",
+              "type": "any",
+              "description": "A table, string, number, boolean, nil or json.null."
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`indent`: a number of spaces, a string such as `\"\\t\"`, or `true` for two spaces. Without it the text is compact.",
+              "optional": true,
+              "suggestions": [
+                {
+                  "insert": "{indent = 2}",
+                  "description": "Readable, two-space indent."
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "string",
+              "description": "JSON text."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(json.encode({name = \"Ada\", langs = {\"Lua\", \"C\"}}))",
+          "output": "{\"langs\":[\"Lua\",\"C\"],\"name\":\"Ada\"}\n"
+        },
+        {
+          "code": "print(json.encode({x = 1, y = {}}, {indent = 2}))",
+          "output": "{\n  \"x\": 1,\n  \"y\": {}\n}\n"
+        }
+      ],
+      "seeAlso": [
+        "json.decode",
+        "json.array"
+      ]
+    },
+    {
+      "name": "json.decode",
+      "kind": "function",
+      "category": "Decoding",
+      "summary": "Converts JSON text to a Lua value.",
+      "description": "Numbers without a fraction or exponent become integers when they fit. `null` becomes `json.null`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "text",
+              "type": "string",
+              "description": "JSON text."
+            }
+          ],
+          "returns": [
+            {
+              "type": "any",
+              "description": "The value, or nil if the text is not valid JSON."
+            },
+            {
+              "type": "string?",
+              "description": "The reason, when the text is not valid JSON."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local data = json.decode('{\"n\": 3, \"tags\": [\"a\", \"b\"]}')\nprint(data.n, data.tags[2])",
+          "output": "3\tb\n"
+        },
+        {
+          "code": "print(json.decode(\"[1, 2\"))",
+          "output": "nil\texpected ',' or ']' at the end of the text\n"
+        }
+      ],
+      "seeAlso": [
+        "json.encode",
+        "json.null"
+      ]
+    },
+    {
+      "name": "json.null",
+      "kind": "value",
+      "category": "Values",
+      "summary": "Stands for JSON null, which nil cannot do inside tables.",
+      "type": "table",
+      "examples": [
+        {
+          "code": "local t = json.decode(\"[1, null, 3]\")\nprint(#t, t[2] == json.null)",
+          "output": "3\ttrue\n"
+        }
+      ]
+    },
+    {
+      "name": "json.array",
+      "kind": "function",
+      "category": "Values",
+      "summary": "Marks a table to be encoded as a JSON array, even when empty.",
+      "description": "Sets the table's metatable.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "t",
+              "type": "table",
+              "description": "The table to mark. A new table when omitted.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "description": "The same table."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(json.encode({items = json.array()}))",
+          "output": "{\"items\":[]}\n"
+        }
+      ],
+      "seeAlso": [
+        "json.object"
+      ]
+    },
+    {
+      "name": "json.object",
+      "kind": "function",
+      "category": "Values",
+      "summary": "Marks a table to be encoded as a JSON object, even when it is a sequence.",
+      "description": "Sets the table's metatable.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "t",
+              "type": "table",
+              "description": "The table to mark. A new table when omitted.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "description": "The same table."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(json.encode(json.object({\"a\", \"b\"})))",
+          "output": "{\"1\":\"a\",\"2\":\"b\"}\n"
+        }
+      ],
+      "seeAlso": [
+        "json.array"
+      ]
+    }
+  ]
+}
