@@ -55,3 +55,14 @@ final class LuaIndenterTests: XCTestCase {
         XCTAssertEqual(edit, LuaIndenter.Edit(range: NSRange(location: 9, length: 4), text: "\n  ", caretLocation: 12))
     }
 }
+
+final class LineRangeTests: XCTestCase {
+    func testRangeOfLine() {
+        let text = "a\nbc\n\nd"
+        XCTAssertEqual(EditorController.range(ofLine: 1, in: text), NSRange(location: 0, length: 1))
+        XCTAssertEqual(EditorController.range(ofLine: 2, in: text), NSRange(location: 2, length: 2))
+        XCTAssertEqual(EditorController.range(ofLine: 3, in: text), NSRange(location: 5, length: 0))
+        XCTAssertEqual(EditorController.range(ofLine: 4, in: text), NSRange(location: 6, length: 1))
+        XCTAssertNil(EditorController.range(ofLine: 5, in: text))
+    }
+}
