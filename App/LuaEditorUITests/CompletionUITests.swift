@@ -81,8 +81,12 @@ final class CompletionUITests: XCTestCase {
         app.typeText("3")
         // The last stop is the loop body.
         app.buttons["nextPlaceholder"].tap()
-        app.typeText("print(i * 10")
+        // A typed `)` steps over the one the editor paired with `(`.
+        app.typeText("print(i * 10)")
+        attachScreenshot("loop")
         app.buttons["Run"].tap()
+        sleep(2)
+        attachScreenshot("loop-run")
         XCTAssertTrue(waitForOutput(app, "42"))
         XCTAssertTrue(waitForOutput(app, "30"))
     }
