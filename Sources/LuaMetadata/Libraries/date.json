@@ -1,0 +1,497 @@
+{
+  "format": 1,
+  "name": "date",
+  "origin": "bundled",
+  "summary": "Dates and times: formatting, parsing and calendar arithmetic.",
+  "description": "Times are numbers of seconds since 1970-01-01 00:00 UTC, the same numbers `os.time` uses, so they can be compared, sorted and stored. Functions work in local time unless their `utc` argument is true. Components use the field names of `os.date(\"*t\")`: `year`, `month`, `day`, `hour`, `min`, `sec`, `wday` (1 is Sunday), `yday` and `isdst`.",
+  "entries": [
+    {
+      "name": "date.now",
+      "kind": "function",
+      "category": "Current time",
+      "summary": "Returns the current time, with fractions of a second.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "number",
+              "description": "Seconds since 1970-01-01 UTC."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(date.now() > 1.7e9)",
+          "output": "true\n"
+        }
+      ],
+      "seeAlso": [
+        "date.clock"
+      ]
+    },
+    {
+      "name": "date.clock",
+      "kind": "function",
+      "category": "Current time",
+      "summary": "Returns a steady clock in seconds, for measuring how long something takes.",
+      "description": "Unlike `date.now`, it never jumps when the system clock is changed.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "number",
+              "description": "Seconds since an arbitrary moment. Only differences are meaningful."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local start = date.clock()\nlocal elapsed = date.clock() - start\nprint(elapsed >= 0)",
+          "output": "true\n"
+        }
+      ],
+      "seeAlso": [
+        "date.now"
+      ]
+    },
+    {
+      "name": "date.iso",
+      "kind": "function",
+      "category": "Formatting",
+      "summary": "Formats a time as ISO 8601 text.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "time",
+              "type": "number",
+              "description": "Seconds since 1970-01-01 UTC, as from `date.now` or `os.time`."
+            },
+            {
+              "name": "utc",
+              "type": "boolean",
+              "description": "Use UTC instead of local time.",
+              "optional": true,
+              "default": "false"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string",
+              "description": "Such as `2026-06-16T19:33:20+10:00`, or `2026-06-16T09:33:20Z` in UTC. Milliseconds are included when the time has a fraction."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(date.iso(1781602400, true))",
+          "output": "2026-06-16T09:33:20Z\n"
+        }
+      ],
+      "seeAlso": [
+        "date.parse",
+        "date.format"
+      ]
+    },
+    {
+      "name": "date.format",
+      "kind": "function",
+      "category": "Formatting",
+      "summary": "Formats a time with strftime conversions.",
+      "description": "The conversions are those of C `strftime`. Names of days and months are in English.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "time",
+              "type": "number",
+              "description": "Seconds since 1970-01-01 UTC, as from `date.now` or `os.time`."
+            },
+            {
+              "name": "format",
+              "type": "string",
+              "description": "Text with conversions such as `%Y` (year), `%m` (month), `%d` (day), `%H:%M` (hours and minutes), `%A` (weekday) and `%B` (month name), or `\"iso\"`.",
+              "suggestions": [
+                {
+                  "insert": "\"%Y-%m-%d\"",
+                  "description": "2026-06-16"
+                },
+                {
+                  "insert": "\"%d/%m/%Y\"",
+                  "description": "16/06/2026"
+                },
+                {
+                  "insert": "\"%H:%M\"",
+                  "description": "09:33"
+                },
+                {
+                  "insert": "\"%A %d %B %Y\"",
+                  "description": "Tuesday 16 June 2026"
+                },
+                {
+                  "insert": "\"iso\"",
+                  "description": "ISO 8601."
+                }
+              ]
+            },
+            {
+              "name": "utc",
+              "type": "boolean",
+              "description": "Use UTC instead of local time.",
+              "optional": true,
+              "default": "false"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(date.format(1781602400, \"%A %d %B %Y, %H:%M\", true))",
+          "output": "Tuesday 16 June 2026, 09:33\n"
+        }
+      ],
+      "seeAlso": [
+        "date.iso",
+        "date.parse"
+      ]
+    },
+    {
+      "name": "date.parse",
+      "kind": "function",
+      "category": "Parsing",
+      "summary": "Reads a time from text.",
+      "description": "ISO 8601 text is a date (`2026-06-16`), optionally followed by `T` or a space and a time (`09:33`, `09:33:20` or `09:33:20.250`), optionally followed by `Z` or an offset such as `+10:00`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "text",
+              "type": "string",
+              "description": "The text to read."
+            },
+            {
+              "name": "format",
+              "type": "string",
+              "description": "strftime-style conversions the text must match exactly. ISO 8601 when omitted.",
+              "optional": true,
+              "default": "\"iso\""
+            },
+            {
+              "name": "utc",
+              "type": "boolean",
+              "description": "Read times without a zone as UTC instead of local time.",
+              "optional": true,
+              "default": "false"
+            }
+          ],
+          "returns": [
+            {
+              "type": "number?",
+              "description": "The time, or nil if the text does not match."
+            },
+            {
+              "type": "string?",
+              "description": "The reason, when it does not."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(date.parse(\"2026-06-16T19:33:20+10:00\"))",
+          "output": "1781602400\n"
+        },
+        {
+          "code": "print(date.parse(\"16/06/2026\", \"%d/%m/%Y\", true))",
+          "output": "1781568000\n"
+        }
+      ],
+      "seeAlso": [
+        "date.iso",
+        "date.format"
+      ]
+    },
+    {
+      "name": "date.components",
+      "kind": "function",
+      "category": "Components",
+      "summary": "Splits a time into year, month, day and so on.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "time",
+              "type": "number",
+              "description": "Seconds since 1970-01-01 UTC, as from `date.now` or `os.time`."
+            },
+            {
+              "name": "utc",
+              "type": "boolean",
+              "description": "Use UTC instead of local time.",
+              "optional": true,
+              "default": "false"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "description": "`year`, `month`, `day`, `hour`, `min`, `sec`, `wday` (1 is Sunday), `yday` and `isdst`."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local c = date.components(1781602400, true)\nprint(c.year, c.month, c.day, c.hour)",
+          "output": "2026\t6\t16\t9\n"
+        }
+      ],
+      "seeAlso": [
+        "date.make"
+      ]
+    },
+    {
+      "name": "date.make",
+      "kind": "function",
+      "category": "Components",
+      "summary": "Makes a time from year, month, day and so on.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "components",
+              "type": "table",
+              "description": "`year` (required), `month`, `day` (default 1), `hour`, `min`, `sec` (default 0). Values out of range carry over, so month 13 is January of the next year.",
+              "suggestions": [
+                {
+                  "insert": "{year = ${1:2026}, month = ${2:1}, day = ${3:1}}",
+                  "description": "A date."
+                },
+                {
+                  "insert": "{year = ${1:2026}, month = ${2:1}, day = ${3:1}, hour = ${4:9}, min = ${5:0}}",
+                  "description": "A date and time."
+                }
+              ]
+            },
+            {
+              "name": "utc",
+              "type": "boolean",
+              "description": "Use UTC instead of local time.",
+              "optional": true,
+              "default": "false"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer",
+              "description": "The time."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(date.make({year = 2026, month = 6, day = 16}, true))",
+          "output": "1781568000\n"
+        }
+      ],
+      "seeAlso": [
+        "date.components"
+      ]
+    },
+    {
+      "name": "date.add",
+      "kind": "function",
+      "category": "Arithmetic",
+      "summary": "Moves a time by calendar amounts.",
+      "description": "Years, months, weeks and days change the date and keep the clock time, even across daylight saving changes; a month after January 31 is the last day of February. Hours, minutes and seconds are exact durations.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "time",
+              "type": "number",
+              "description": "Seconds since 1970-01-01 UTC, as from `date.now` or `os.time`."
+            },
+            {
+              "name": "amounts",
+              "type": "table",
+              "description": "Any of `years`, `months`, `weeks`, `days`, `hours`, `minutes` and `seconds`; negative to go back.",
+              "suggestions": [
+                {
+                  "insert": "{days = ${1:1}}",
+                  "description": "Days."
+                },
+                {
+                  "insert": "{months = ${1:1}}",
+                  "description": "Months."
+                },
+                {
+                  "insert": "{hours = ${1:1}}",
+                  "description": "Hours."
+                }
+              ]
+            },
+            {
+              "name": "utc",
+              "type": "boolean",
+              "description": "Use UTC instead of local time.",
+              "optional": true,
+              "default": "false"
+            }
+          ],
+          "returns": [
+            {
+              "type": "number",
+              "description": "The new time."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local t = date.parse(\"2026-01-31T10:00:00Z\")\nprint(date.iso(date.add(t, {months = 1}, true), true))",
+          "output": "2026-02-28T10:00:00Z\n"
+        }
+      ],
+      "seeAlso": [
+        "date.diff"
+      ]
+    },
+    {
+      "name": "date.diff",
+      "kind": "function",
+      "category": "Arithmetic",
+      "summary": "Returns the time between two times in a unit.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "a",
+              "type": "number",
+              "description": "The later time."
+            },
+            {
+              "name": "b",
+              "type": "number",
+              "description": "The earlier time."
+            },
+            {
+              "name": "unit",
+              "type": "string",
+              "description": "`seconds`, `minutes`, `hours`, `days` or `weeks`.",
+              "optional": true,
+              "default": "\"seconds\"",
+              "suggestions": [
+                {
+                  "insert": "\"seconds\"",
+                  "description": "Seconds."
+                },
+                {
+                  "insert": "\"minutes\"",
+                  "description": "Minutes."
+                },
+                {
+                  "insert": "\"hours\"",
+                  "description": "Hours."
+                },
+                {
+                  "insert": "\"days\"",
+                  "description": "Days."
+                },
+                {
+                  "insert": "\"weeks\"",
+                  "description": "Weeks."
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "number",
+              "description": "a - b in the unit; negative when a is earlier."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(date.diff(date.make({year = 2026, month = 12, day = 25}, true), date.make({year = 2026, month = 12, day = 1}, true), \"days\"))",
+          "output": "24\n"
+        }
+      ],
+      "seeAlso": [
+        "date.add"
+      ]
+    },
+    {
+      "name": "date.startof",
+      "kind": "function",
+      "category": "Arithmetic",
+      "summary": "Returns the start of the minute, hour, day, week, month or year containing a time.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "time",
+              "type": "number",
+              "description": "Seconds since 1970-01-01 UTC, as from `date.now` or `os.time`."
+            },
+            {
+              "name": "unit",
+              "type": "string",
+              "description": "`minute`, `hour`, `day`, `week` (weeks start on Monday), `month` or `year`.",
+              "suggestions": [
+                {
+                  "insert": "\"day\"",
+                  "description": "Midnight."
+                },
+                {
+                  "insert": "\"week\"",
+                  "description": "Monday."
+                },
+                {
+                  "insert": "\"month\"",
+                  "description": "The 1st."
+                },
+                {
+                  "insert": "\"year\"",
+                  "description": "January 1st."
+                }
+              ]
+            },
+            {
+              "name": "utc",
+              "type": "boolean",
+              "description": "Use UTC instead of local time.",
+              "optional": true,
+              "default": "false"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer",
+              "description": "The time."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(date.iso(date.startof(1781602400, \"month\", true), true))",
+          "output": "2026-06-01T00:00:00Z\n"
+        }
+      ]
+    }
+  ]
+}
