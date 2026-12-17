@@ -23,7 +23,10 @@ let package = Package(
                 // LUA_USE_IOS implies LUA_USE_POSIX and stubs out system().
                 .define("LUA_USE_IOS", .when(platforms: [.iOS, .tvOS, .watchOS, .visionOS])),
                 .headerSearchPath("include"),
-            ]
+            ],
+            // The system SQLite, for the 'sqlite' library. On Linux it needs
+            // the libsqlite3-dev package.
+            linkerSettings: [.linkedLibrary("sqlite3")]
         ),
         .target(
             name: "LuaRuntime",

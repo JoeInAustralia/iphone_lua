@@ -1,0 +1,188 @@
+{
+  "format": 1,
+  "name": "notifications",
+  "origin": "bundled",
+  "summary": "Local notifications.",
+  "description": "Shows notifications now or at a later time, even after the script has ended or the app is closed. The first notification asks the user for permission; if they refuse, scheduling returns nil and a message.",
+  "entries": [
+    {
+      "name": "notifications.notify",
+      "kind": "function",
+      "category": "Notifications",
+      "summary": "Shows a notification now.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "title",
+              "type": "string",
+              "description": "The first line, in bold."
+            },
+            {
+              "name": "body",
+              "type": "string",
+              "description": "The text below the title.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?",
+              "description": "The notification's id, or nil when it cannot be scheduled."
+            },
+            {
+              "type": "string?",
+              "description": "The reason, such as notifications being turned off in Settings."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "notifications.notify(\"Backup finished\", \"128 files copied\")"
+        }
+      ],
+      "seeAlso": [
+        "notifications.schedule"
+      ]
+    },
+    {
+      "name": "notifications.schedule",
+      "kind": "function",
+      "category": "Notifications",
+      "summary": "Shows a notification later.",
+      "description": "Scheduling with the id of a pending notification replaces it.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "options",
+              "type": "table",
+              "description": "The notification: `title` and `body` (at least one); `subtitle`; `after` (seconds from now) or `at` (a time, as from `os.time` or `date.now`), or neither for now; `id` (a name, to cancel or replace it later; one is made up otherwise); `sound` (default true)."
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?",
+              "description": "The notification's id, or nil when it cannot be scheduled."
+            },
+            {
+              "type": "string?",
+              "description": "The reason, such as notifications being turned off in Settings."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "notifications.schedule{title = \"Tea\", body = \"Your tea is ready\", after = 4 * 60}"
+        },
+        {
+          "code": "notifications.schedule{\n  id = \"standup\",\n  title = \"Stand-up meeting\",\n  at = os.time{year = 2027, month = 1, day = 4, hour = 9, min = 30},\n}",
+          "description": "At a given time, with an id to cancel it by."
+        }
+      ],
+      "seeAlso": [
+        "notifications.cancel",
+        "notifications.pending"
+      ]
+    },
+    {
+      "name": "notifications.cancel",
+      "kind": "function",
+      "category": "Notifications",
+      "summary": "Cancels a scheduled notification.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "id",
+              "type": "string",
+              "description": "The id `notifications.schedule` returned or was given. Unknown ids are ignored."
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "local id = notifications.schedule{title = \"Reminder\", after = 3600}\nnotifications.cancel(id)"
+        }
+      ],
+      "seeAlso": [
+        "notifications.cancel_all"
+      ]
+    },
+    {
+      "name": "notifications.cancel_all",
+      "kind": "function",
+      "category": "Notifications",
+      "summary": "Cancels every scheduled notification.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "notifications.cancel_all()\nprint(#notifications.pending())"
+        }
+      ],
+      "seeAlso": [
+        "notifications.cancel"
+      ]
+    },
+    {
+      "name": "notifications.pending",
+      "kind": "function",
+      "category": "Notifications",
+      "summary": "Lists the notifications scheduled and not yet shown.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "table[]",
+              "description": "One table each, with `id`, `title`, `subtitle`, `body`, `sound` and `at` (the time it will show, when known)."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "for _, n in ipairs(notifications.pending()) do\n  print(n.id, n.title, os.date(\"%H:%M\", math.floor(n.at)))\nend"
+        }
+      ],
+      "seeAlso": [
+        "notifications.schedule"
+      ]
+    },
+    {
+      "name": "notifications.authorize",
+      "kind": "function",
+      "category": "Permission",
+      "summary": "Asks the user to allow notifications, if not asked before.",
+      "description": "Scheduling asks by itself; call this to ask at a better moment, or to check first.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "boolean",
+              "description": "Whether notifications are allowed."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "if not notifications.authorize() then\n  print(\"Turn on notifications for this app in Settings\")\nend"
+        }
+      ],
+      "seeAlso": [
+        "notifications.schedule"
+      ]
+    }
+  ]
+}

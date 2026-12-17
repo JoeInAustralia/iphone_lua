@@ -28,13 +28,23 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     public static let date = LuaLibraries(rawValue: 1 << 13)
     /// Hashes, HMAC, Base64 and hexadecimal encodings, random bytes and UUIDs.
     public static let crypto = LuaLibraries(rawValue: 1 << 15)
+    /// Web requests, made by `LuaConfiguration.http`.
+    public static let http = LuaLibraries(rawValue: 1 << 16)
+    /// SQLite databases, in `fileAccess` directories or in memory.
+    public static let sqlite = LuaLibraries(rawValue: 1 << 17)
+    /// The clipboard's text, through `LuaConfiguration.clipboard`.
+    public static let clipboard = LuaLibraries(rawValue: 1 << 18)
+    /// Local notifications, through `LuaConfiguration.notifications`.
+    public static let notifications = LuaLibraries(rawValue: 1 << 19)
 
     /// Every Lua standard library.
     public static let standard: LuaLibraries = [
         .package, .coroutine, .table, .io, .os, .string, .math, .utf8, .debug,
     ]
     /// Every library bundled with the app.
-    public static let bundled: LuaLibraries = [.json, .crypto, .date, .regex, .files, .storage]
+    public static let bundled: LuaLibraries = [
+        .json, .crypto, .date, .regex, .files, .storage, .http, .sqlite, .clipboard, .notifications,
+    ]
     /// Every library.
     public static let all: LuaLibraries = [.standard, .bundled]
     /// Libraries with no access to files or the system.
@@ -71,6 +81,20 @@ public struct LuaConfiguration: Sendable {
     /// memory for the life of the interpreter.
     public var storageURL: URL?
 
+    /// Makes the `http` library's requests. `nil` makes them fail with
+    /// "not available".
+    public var http: (any LuaHTTPClient)?
+
+    /// The clipboard of the `clipboard` library: by default the system's,
+    /// where there is one (not on Linux). `nil` makes its functions raise
+    /// "not available".
+    public var clipboard: (any LuaClipboard)?
+
+    /// Schedules the `notifications` library's notifications: by default
+    /// the system's, in an app on iOS or macOS. `nil` makes them fail with
+    /// "not available".
+    public var notifications: (any LuaNotificationScheduler)?
+
     /// Directories searched by `require` for `name.lua` and
     /// `name/init.lua` (dots in module names become directory separators).
     public var moduleDirectories: [URL]
@@ -81,7 +105,10 @@ public struct LuaConfiguration: Sendable {
                 timeLimit: TimeInterval? = nil,
                 moduleDirectories: [URL] = [],
                 fileAccess: [LuaFileAccess] = [],
-                storageURL: URL? = nil) {
+                storageURL: URL? = nil,
+                http: (any LuaHTTPClient)? = LuaURLSessionClient.shared,
+                clipboard: (any LuaClipboard)? = LuaSystemClipboard.available,
+                notifications: (any LuaNotificationScheduler)? = LuaSystemNotifications.available) {
         self.libraries = libraries
         self.memoryLimit = memoryLimit
         self.instructionLimit = instructionLimit
@@ -89,6 +116,9 @@ public struct LuaConfiguration: Sendable {
         self.moduleDirectories = moduleDirectories
         self.fileAccess = fileAccess
         self.storageURL = storageURL
+        self.http = http
+        self.clipboard = clipboard
+        self.notifications = notifications
     }
 
     /// The `package.path` for `moduleDirectories`.

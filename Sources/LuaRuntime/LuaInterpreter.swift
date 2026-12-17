@@ -45,6 +45,7 @@ public final class LuaInterpreter: @unchecked Sendable {
         self.runtime = runtime
         self.callbacks = callbacks
         self.configuration = configuration
+        luart_set_host(runtime, hostCallback)
         applyConfiguration()
     }
 
@@ -151,6 +152,7 @@ public final class LuaInterpreter: @unchecked Sendable {
     }
 
     private func applyConfiguration() {
+        callbacks.services = HostServices(configuration)
         luart_set_memory_limit(runtime, configuration.memoryLimit.map { max(1, $0) } ?? 0)
         luart_set_instruction_limit(runtime, configuration.instructionLimit ?? 0)
         luart_set_time_limit(runtime, configuration.timeLimit ?? 0)
@@ -281,6 +283,7 @@ public final class LuaInterpreter: @unchecked Sendable {
 private final class Callbacks: @unchecked Sendable {
     let output: LuaInterpreter.OutputHandler?
     var moduleProvider: LuaInterpreter.ModuleProvider?
+    var services = HostServices(LuaConfiguration(http: nil, clipboard: nil, notifications: nil))
 
     init(output: LuaInterpreter.OutputHandler?) {
         self.output = output
@@ -310,6 +313,12 @@ private let outputCallback: luart_output_fn = { context, stream, data, length in
     guard let output = callbacks.output else { return }
     let text = String(decoding: UnsafeRawBufferPointer(start: data, count: length), as: UTF8.self)
     output(stream == LUART_STDERR ? .standardError : .standardOutput, text)
+}
+
+private let hostCallback: luart_host_fn = { context, call in
+    guard let context, let call else { return }
+    let callbacks = Unmanaged<Callbacks>.fromOpaque(context).takeUnretainedValue()
+    HostBridge.answer(call, services: callbacks.services)
 }
 
 private let moduleCallback: luart_module_fn = { context, name, length in
