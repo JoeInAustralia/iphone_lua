@@ -128,13 +128,13 @@
           ]
         }
       ],
-      "unavailable": "Apps cannot run shell commands."
+      "unavailable": "Apps cannot run shell commands. Called with no command, it returns false: there is no shell."
     },
     {
       "name": "os.exit",
       "kind": "function",
       "category": "System",
-      "summary": "Ends the program.",
+      "summary": "Ends the script. The app keeps running.",
       "signatures": [
         {
           "parameters": [
@@ -152,7 +152,6 @@
           ]
         }
       ],
-      "unavailable": "Scripts cannot end the app. Return from the main chunk or raise an error instead.",
       "seeAlso": [
         "error"
       ]
