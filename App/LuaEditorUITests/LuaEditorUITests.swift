@@ -82,6 +82,7 @@ final class LuaEditorUITests: XCTestCase {
         sleep(1)
         attachScreenshot("block-markers")
 
+        app.buttons["moreMenu"].tap()
         app.buttons["settingsButton"].tap()
         XCTAssertTrue(app.switches["showMarkersToggle"].waitForExistence(timeout: 5))
         sleep(1)
@@ -92,5 +93,29 @@ final class LuaEditorUITests: XCTestCase {
         sleep(1)
         attachScreenshot("block-markers-off")
         toggle.tap()
+    }
+
+    func testFixIndentation() {
+        let source = """
+            local function grade(score)
+            if score >= 90 then
+            return "A"
+              else
+                for i = 1, 3 do
+                  print(i)
+               end
+            end
+            end
+            """
+        let app = launch(source: source)
+        let toggle = app.buttons["blockMarkersToggle"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        if (toggle.value as? String) != "1" { toggle.tap() }
+        sleep(1)
+        attachScreenshot("indentation-before")
+        app.buttons["moreMenu"].tap()
+        app.buttons["fixIndentationButton"].tap()
+        sleep(1)
+        attachScreenshot("indentation-after")
     }
 }

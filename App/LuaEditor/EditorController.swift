@@ -1,3 +1,4 @@
+import LuaCompletion
 import LuaMetadata
 import Runestone
 import SwiftUI
@@ -37,6 +38,7 @@ final class EditorController: NSObject {
         let text = testSource ?? (try? String(contentsOf: fileURL, encoding: .utf8)) ?? Self.sampleProgram
         textView.setState(TextViewState(text: text, theme: LuaTheme(), language: .luaEditor))
         textView.completion = completion
+        textView.onFixIndentation = { [weak self] in self?.fixIndentation() }
         completion.reset()
         blockMarkers.textDidChange()
     }
@@ -84,6 +86,34 @@ final class EditorController: NSObject {
         DispatchQueue.main.async { [completion] in
             completion.insert(entry: entry, replacingWord: replacingWord)
         }
+    }
+
+    /// Re-indents the whole file from its block structure, as one step that
+    /// can be undone. The caret stays on its line, beside the same text.
+    func fixIndentation() {
+        let old = textView.text
+        let new = LuaReindenter.reindent(old, indentWidth: LuaIndenter.indentWidth)
+        guard new != old else { return }
+        let oldString = old as NSString
+        let newString = new as NSString
+        let caret = min(textView.selectedRange.location, oldString.length)
+        let line = oldString.substring(to: caret).components(separatedBy: "\n").count
+        var newCaret: Int?
+        if let oldLine = Self.range(ofLine: line, in: old), let newLine = Self.range(ofLine: line, in: new) {
+            let oldIndent = Self.indentLength(of: oldString.substring(with: oldLine))
+            let newIndent = Self.indentLength(of: newString.substring(with: newLine))
+            let column = max(0, caret - oldLine.location - oldIndent) + newIndent
+            newCaret = newLine.location + min(column, newLine.length)
+        }
+        let whole = NSRange(location: 0, length: oldString.length)
+        textView.replaceText(in: BatchReplaceSet(replacements: [.init(range: whole, text: new)]))
+        if let newCaret {
+            textView.selectedRange = NSRange(location: newCaret, length: 0)
+        }
+    }
+
+    private nonisolated static func indentLength(of line: String) -> Int {
+        (line as NSString).length - line.drop(while: { $0 == " " || $0 == "\t" }).utf16.count
     }
 
     func endEditing() {

@@ -43,12 +43,33 @@ final class BlockMarkersTests: XCTestCase {
         defaults.removePersistentDomain(forName: "BlockMarkersTests")
         let settings = EditorSettings(defaults: defaults)
         XCTAssertEqual(settings.blockDisplay, BlockDisplay())
-        settings.blockDisplay.side = .left
+        settings.blockDisplay.placement = .gutter
         settings.blockDisplay.showsMarkers = false
         settings.blockDisplay.style = .lines
         let reloaded = EditorSettings(defaults: defaults)
-        XCTAssertEqual(reloaded.blockDisplay.side, .left)
+        XCTAssertEqual(reloaded.blockDisplay.placement, .gutter)
         XCTAssertEqual(reloaded.blockDisplay.showsMarkers, false)
         XCTAssertEqual(reloaded.blockDisplay.style, .lines)
+    }
+
+    func testIndentationPlacementFallsBackForUnderIndentedBlocks() {
+        let editor = EditorController()
+        let text = "if a then\n  x()\nend\n  while b do\ny()\n  end"
+        editor.textView.text = text
+        editor.blockMarkers.textDidChange()
+        let columns = editor.blockMarkers.indentColumns
+        XCTAssertEqual(columns[0], .some(0))
+        // `y()` is left of `while`: drawn in the gutter instead.
+        let whileStart = (text as NSString).range(of: "while").location
+        XCTAssertEqual(columns[whileStart], .some(nil))
+    }
+
+    func testFixIndentationKeepsCaretBesideItsText() {
+        let editor = EditorController()
+        editor.textView.text = "if a then\nx()\nend"
+        editor.textView.selectedRange = NSRange(location: 11, length: 0)  // after `x`
+        editor.fixIndentation()
+        XCTAssertEqual(editor.textView.text, "if a then\n  x()\nend")
+        XCTAssertEqual(editor.textView.selectedRange.location, 13)
     }
 }
