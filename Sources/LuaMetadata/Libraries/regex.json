@@ -1,0 +1,449 @@
+{
+  "format": 1,
+  "name": "regex",
+  "origin": "bundled",
+  "summary": "Regular expressions (ICU syntax).",
+  "description": "Regular expressions, for text that Lua patterns cannot describe: alternatives (`cat|dog`), optional groups, repetition of groups, `\\d`, `\\w`, `\\s`, `\\b`, lookahead and Unicode classes such as `\\p{L}`. The syntax is ICU's, the one Apple's NSRegularExpression uses. Results follow `string.find`: positions are byte positions counted from 1, and captures (parenthesised groups) are returned as extra values, or nil for a group that did not take part in the match. Strings must be valid UTF-8.\n\nWrite patterns in long brackets, such as `[[\\d+]]`, so that backslashes need no doubling.",
+  "entries": [
+    {
+      "name": "regex.find",
+      "kind": "function",
+      "category": "Searching",
+      "summary": "Finds the first match and returns where it starts and ends, and its captures.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "s",
+              "type": "string",
+              "description": "The text to search."
+            },
+            {
+              "name": "pattern",
+              "type": "string",
+              "description": "A regular expression."
+            },
+            {
+              "name": "init",
+              "type": "integer",
+              "description": "Byte position to start at; negative counts from the end.",
+              "optional": true,
+              "default": "1"
+            },
+            {
+              "name": "flags",
+              "type": "string",
+              "description": "Any of `i` (ignore case), `m` (`^` and `$` match at line breaks), `s` (`.` matches line breaks) and `x` (ignore spaces and `#` comments in the pattern).",
+              "optional": true,
+              "default": "\"\"",
+              "suggestions": [
+                {
+                  "insert": "\"i\"",
+                  "description": "Ignore case."
+                },
+                {
+                  "insert": "\"m\"",
+                  "description": "Multiline anchors."
+                },
+                {
+                  "insert": "\"s\"",
+                  "description": "Dot matches line breaks."
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer?",
+              "description": "Start of the match, or nil if there is none."
+            },
+            {
+              "type": "integer?",
+              "description": "End of the match."
+            },
+            {
+              "type": "string?",
+              "description": "Captures.",
+              "variadic": true
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(regex.find(\"order 66\", [[\\d+]]))",
+          "output": "7\t8\n"
+        },
+        {
+          "code": "print(regex.find(\"Ada Lovelace\", [[(\\w+) (\\w+)]]))",
+          "output": "1\t12\tAda\tLovelace\n"
+        }
+      ],
+      "seeAlso": [
+        "regex.match",
+        "string.find"
+      ]
+    },
+    {
+      "name": "regex.match",
+      "kind": "function",
+      "category": "Searching",
+      "summary": "Returns the captures of the first match, or the whole match when the pattern has none.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "s",
+              "type": "string",
+              "description": "The text to search."
+            },
+            {
+              "name": "pattern",
+              "type": "string",
+              "description": "A regular expression."
+            },
+            {
+              "name": "init",
+              "type": "integer",
+              "description": "Byte position to start at; negative counts from the end.",
+              "optional": true,
+              "default": "1"
+            },
+            {
+              "name": "flags",
+              "type": "string",
+              "description": "Any of `i` (ignore case), `m` (`^` and `$` match at line breaks), `s` (`.` matches line breaks) and `x` (ignore spaces and `#` comments in the pattern).",
+              "optional": true,
+              "default": "\"\"",
+              "suggestions": [
+                {
+                  "insert": "\"i\"",
+                  "description": "Ignore case."
+                },
+                {
+                  "insert": "\"m\"",
+                  "description": "Multiline anchors."
+                },
+                {
+                  "insert": "\"s\"",
+                  "description": "Dot matches line breaks."
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?",
+              "description": "Captures or the match; nil if there is none.",
+              "variadic": true
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(regex.match(\"2026-06-16\", [[(\\d+)-(\\d+)-(\\d+)]]))",
+          "output": "2026\t06\t16\n"
+        },
+        {
+          "code": "print(regex.match(\"Hello World\", [[w\\w+]], 1, \"i\"))",
+          "output": "World\n"
+        }
+      ],
+      "seeAlso": [
+        "regex.find",
+        "regex.gmatch"
+      ]
+    },
+    {
+      "name": "regex.test",
+      "kind": "function",
+      "category": "Searching",
+      "summary": "Returns whether the text contains a match.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "s",
+              "type": "string",
+              "description": "The text to search."
+            },
+            {
+              "name": "pattern",
+              "type": "string",
+              "description": "A regular expression."
+            },
+            {
+              "name": "flags",
+              "type": "string",
+              "description": "Any of `i` (ignore case), `m` (`^` and `$` match at line breaks), `s` (`.` matches line breaks) and `x` (ignore spaces and `#` comments in the pattern).",
+              "optional": true,
+              "default": "\"\"",
+              "suggestions": [
+                {
+                  "insert": "\"i\"",
+                  "description": "Ignore case."
+                },
+                {
+                  "insert": "\"m\"",
+                  "description": "Multiline anchors."
+                },
+                {
+                  "insert": "\"s\"",
+                  "description": "Dot matches line breaks."
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(regex.test(\"user@example.com\", [[^[^@\\s]+@[^@\\s]+\\.\\w+$]]))",
+          "output": "true\n"
+        }
+      ]
+    },
+    {
+      "name": "regex.gmatch",
+      "kind": "function",
+      "category": "Searching",
+      "summary": "Returns an iterator over all matches, for use in a for loop.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "s",
+              "type": "string",
+              "description": "The text to search."
+            },
+            {
+              "name": "pattern",
+              "type": "string",
+              "description": "A regular expression."
+            },
+            {
+              "name": "flags",
+              "type": "string",
+              "description": "Any of `i` (ignore case), `m` (`^` and `$` match at line breaks), `s` (`.` matches line breaks) and `x` (ignore spaces and `#` comments in the pattern).",
+              "optional": true,
+              "default": "\"\"",
+              "suggestions": [
+                {
+                  "insert": "\"i\"",
+                  "description": "Ignore case."
+                },
+                {
+                  "insert": "\"m\"",
+                  "description": "Multiline anchors."
+                },
+                {
+                  "insert": "\"s\"",
+                  "description": "Dot matches line breaks."
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "function",
+              "description": "Each call returns the next match's captures, or the whole match."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "for key, value in regex.gmatch(\"a=1, b=22\", [[(\\w+)=(\\d+)]]) do\n  print(key, value)\nend",
+          "output": "a\t1\nb\t22\n"
+        }
+      ],
+      "seeAlso": [
+        "regex.match",
+        "string.gmatch"
+      ]
+    },
+    {
+      "name": "regex.gsub",
+      "kind": "function",
+      "category": "Replacing",
+      "summary": "Replaces matches and returns the new text and the number of replacements.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "s",
+              "type": "string",
+              "description": "The text to search."
+            },
+            {
+              "name": "pattern",
+              "type": "string",
+              "description": "A regular expression."
+            },
+            {
+              "name": "replacement",
+              "type": "string|table|function",
+              "description": "Text, in which `$0` is the whole match, `$1` to `$9` and `${10}` are captures and `$$` is a dollar sign; a table indexed by the first capture (or the match); or a function called with the captures (or the match). A false or nil result keeps the match.",
+              "suggestions": [
+                {
+                  "insert": "\"$1\"",
+                  "description": "The first capture."
+                },
+                {
+                  "insert": "function(${1:match}) return ${2:match} end",
+                  "description": "A function."
+                }
+              ]
+            },
+            {
+              "name": "n",
+              "type": "integer",
+              "description": "Replace at most this many matches.",
+              "optional": true
+            },
+            {
+              "name": "flags",
+              "type": "string",
+              "description": "Any of `i` (ignore case), `m` (`^` and `$` match at line breaks), `s` (`.` matches line breaks) and `x` (ignore spaces and `#` comments in the pattern).",
+              "optional": true,
+              "default": "\"\"",
+              "suggestions": [
+                {
+                  "insert": "\"i\"",
+                  "description": "Ignore case."
+                },
+                {
+                  "insert": "\"m\"",
+                  "description": "Multiline anchors."
+                },
+                {
+                  "insert": "\"s\"",
+                  "description": "Dot matches line breaks."
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "string",
+              "description": "The new text."
+            },
+            {
+              "type": "integer",
+              "description": "The number of matches replaced."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(regex.gsub(\"2026-06-16\", [[(\\d+)-(\\d+)-(\\d+)]], \"$3/$2/$1\"))",
+          "output": "16/06/2026\t1\n"
+        },
+        {
+          "code": "print((regex.gsub(\"hello world\", [[\\b\\w]], string.upper)))",
+          "output": "Hello World\n"
+        }
+      ],
+      "seeAlso": [
+        "string.gsub"
+      ]
+    },
+    {
+      "name": "regex.split",
+      "kind": "function",
+      "category": "Replacing",
+      "summary": "Splits text at each match of a pattern.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "s",
+              "type": "string",
+              "description": "The text to search."
+            },
+            {
+              "name": "separator",
+              "type": "string",
+              "description": "A regular expression matching the separators."
+            },
+            {
+              "name": "limit",
+              "type": "integer",
+              "description": "Return at most this many pieces; the last holds the rest of the text.",
+              "optional": true
+            },
+            {
+              "name": "flags",
+              "type": "string",
+              "description": "Any of `i` (ignore case), `m` (`^` and `$` match at line breaks), `s` (`.` matches line breaks) and `x` (ignore spaces and `#` comments in the pattern).",
+              "optional": true,
+              "default": "\"\"",
+              "suggestions": [
+                {
+                  "insert": "\"i\"",
+                  "description": "Ignore case."
+                },
+                {
+                  "insert": "\"m\"",
+                  "description": "Multiline anchors."
+                },
+                {
+                  "insert": "\"s\"",
+                  "description": "Dot matches line breaks."
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "string[]",
+              "description": "The pieces, including empty ones."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local parts = regex.split(\"a, b ,c\", [[\\s*,\\s*]])\nprint(#parts, parts[2])",
+          "output": "3\tb\n"
+        }
+      ]
+    },
+    {
+      "name": "regex.escape",
+      "kind": "function",
+      "category": "Patterns",
+      "summary": "Escapes text so that it matches literally inside a pattern.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "text",
+              "type": "string",
+              "description": "Literal text."
+            }
+          ],
+          "returns": [
+            {
+              "type": "string",
+              "description": "The text with every punctuation character escaped."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(regex.escape(\"$5.00\"))",
+          "output": "\\$5\\.00\n"
+        }
+      ]
+    }
+  ]
+}

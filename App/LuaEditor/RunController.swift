@@ -36,7 +36,14 @@ final class RunController {
 
     /// The console keeps at most this many characters, dropping the oldest.
     var maximumCharacters = 200_000
-    var configuration = LuaConfiguration(memoryLimit: 256 * 1024 * 1024)
+    /// Scripts see the app's Documents folder (shown in the Files app) as
+    /// their folder: relative paths in `files`, `io` and `os` start there.
+    /// `storage` values are kept out of sight, in Application Support.
+    var configuration = LuaConfiguration(
+        memoryLimit: 256 * 1024 * 1024,
+        fileAccess: [LuaFileAccess(URL.documentsDirectory)],
+        storageURL: URL.applicationSupportDirectory.appending(path: "storage.json")
+    )
 
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var nextID = 0

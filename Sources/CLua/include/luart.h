@@ -53,7 +53,16 @@ enum {
   LUART_LIB_MATH      = 1 << 7,
   LUART_LIB_UTF8      = 1 << 8,
   LUART_LIB_DEBUG     = 1 << 9,
-  LUART_LIB_ALL       = 0x3FF
+  LUART_LIB_STANDARD  = 0x3FF,
+  /* bundled libraries (see Sources/CLua/libs) */
+  LUART_LIB_JSON      = 1 << 10,
+  LUART_LIB_FILES     = 1 << 11,
+  LUART_LIB_STORAGE   = 1 << 12,
+  LUART_LIB_DATE      = 1 << 13,
+  LUART_LIB_REGEX     = 1 << 14,
+  LUART_LIB_CRYPTO    = 1 << 15,
+  LUART_LIB_BUNDLED   = 0xFC00,
+  LUART_LIB_ALL       = 0xFFFF
 };
 
 /* Receives text written by print, io.write, io.stdout and io.stderr. */
@@ -126,6 +135,68 @@ uint64_t luart_instruction_count(luart_runtime *rt);
 luart_status luart_execute(luart_runtime *rt, const char *code,
                            size_t length, const char *chunkname, int repl,
                            int *nresults);
+
+/*
+** {======================================================
+** Configuration of the bundled libraries
+** =======================================================
+*/
+
+/*
+** Directories the 'files' library may use. The first one added is where
+** relative paths start. Paths are resolved (symbolic links included) when
+** added. 'writable' zero makes a directory read-only.
+*/
+void luart_clear_file_roots(luart_runtime *rt);
+int luart_add_file_root(luart_runtime *rt, const char *path, int writable);
+
+/*
+** File holding the 'storage' library's values (a JSON object). NULL keeps
+** the values in memory for the life of the runtime.
+*/
+void luart_set_storage_path(luart_runtime *rt, const char *path);
+
+/* Flags for regular expressions. */
+enum {
+  LUART_REGEX_CASELESS  = 1 << 0,   /* i */
+  LUART_REGEX_MULTILINE = 1 << 1,   /* m: ^ and $ match at line breaks */
+  LUART_REGEX_DOTALL    = 1 << 2,   /* s: . matches line breaks */
+  LUART_REGEX_EXTENDED  = 1 << 3    /* x: whitespace and # comments ignored */
+};
+
+/*
+** Result of a regular expression search. Offsets are in bytes from the
+** start of the subject. 'ranges' holds, for each match, (groups + 1) pairs
+** of start and end offsets: the whole match first, then each group. A group
+** that did not take part in the match has LUART_REGEX_NONE for both. The
+** engine allocates 'ranges' and 'error' with malloc; the runtime frees them.
+*/
+#define LUART_REGEX_NONE ((size_t)-1)
+
+typedef struct luart_regex_result {
+  char *error;          /* set when the pattern is invalid */
+  size_t groups;
+  size_t matches;
+  size_t *ranges;
+} luart_regex_result;
+
+/*
+** Finds up to 'max_matches' successive matches (0 for all) in 'subject',
+** starting at byte offset 'start'. Pattern and subject are valid UTF-8.
+*/
+typedef void (*luart_regex_fn)(const char *pattern, size_t pattern_length,
+                               unsigned flags, const char *subject,
+                               size_t subject_length, size_t start,
+                               size_t max_matches, luart_regex_result *result);
+
+/*
+** Installs the regular expression engine used by the 'regex' library, for
+** every runtime. Without one, 'regex' functions raise errors.
+*/
+void luart_set_regex_engine(luart_regex_fn engine);
+
+/* }====================================================== */
+
 
 /* Error details of the last failed execution. */
 const char *luart_error_message(luart_runtime *rt);

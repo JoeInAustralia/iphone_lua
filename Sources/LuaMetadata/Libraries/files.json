@@ -1,0 +1,569 @@
+{
+  "format": 1,
+  "name": "files",
+  "origin": "bundled",
+  "summary": "File operations in the directories the app permits.",
+  "description": "Reads and writes files in the directories the app gives scripts access to, such as the project folder. Relative paths start in the first of them; `files.roots()` lists them all. Paths that lead anywhere else, including through `..` or symbolic links, are refused, and some directories may be read-only.\n\nFunctions that can fail return nil and a message, as `io.open` does, so they can be wrapped in `assert`. `files.join`, `files.basename`, `files.dirname` and `files.extension` only work on path text.",
+  "entries": [
+    {
+      "name": "files.read",
+      "kind": "function",
+      "category": "Reading and writing",
+      "summary": "Reads a whole file.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "Relative to the first permitted directory, or absolute."
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?",
+              "description": "The contents, or nil on failure."
+            },
+            {
+              "type": "string?",
+              "description": "The reason, when it fails."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "files.write(\"hello.txt\", \"Hello!\")\nprint(files.read(\"hello.txt\"))",
+          "output": "Hello!\n"
+        },
+        {
+          "code": "print(files.read(\"missing.txt\"))",
+          "output": "nil\tmissing.txt: No such file or directory\n"
+        }
+      ],
+      "seeAlso": [
+        "files.write",
+        "files.lines"
+      ]
+    },
+    {
+      "name": "files.write",
+      "kind": "function",
+      "category": "Reading and writing",
+      "summary": "Writes a file, replacing its contents.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "Relative to the first permitted directory, or absolute."
+            },
+            {
+              "name": "data",
+              "type": "string",
+              "description": "The new contents."
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "true, or nil on failure."
+            },
+            {
+              "type": "string?",
+              "description": "The reason, when it fails."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "assert(files.write(\"notes.txt\", \"first line\\n\"))\nprint(files.read(\"notes.txt\"))",
+          "output": "first line\n\n"
+        }
+      ],
+      "seeAlso": [
+        "files.append",
+        "files.read"
+      ]
+    },
+    {
+      "name": "files.append",
+      "kind": "function",
+      "category": "Reading and writing",
+      "summary": "Adds to the end of a file, creating it if needed.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "Relative to the first permitted directory, or absolute."
+            },
+            {
+              "name": "data",
+              "type": "string",
+              "description": "The text to add."
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "true, or nil on failure."
+            },
+            {
+              "type": "string?",
+              "description": "The reason, when it fails."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "files.write(\"log.txt\", \"a\\n\")\nfiles.append(\"log.txt\", \"b\\n\")\nio.write(files.read(\"log.txt\"))",
+          "output": "a\nb\n"
+        }
+      ],
+      "seeAlso": [
+        "files.write"
+      ]
+    },
+    {
+      "name": "files.lines",
+      "kind": "function",
+      "category": "Reading and writing",
+      "summary": "Returns an iterator over the lines of a file, for use in a for loop.",
+      "description": "Raises an error if the file cannot be read.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "Relative to the first permitted directory, or absolute."
+            }
+          ],
+          "returns": [
+            {
+              "type": "function",
+              "description": "Each call returns the next line, without its line break."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "files.write(\"list.txt\", \"apples\\npears\\n\")\nfor line in files.lines(\"list.txt\") do print(line) end",
+          "output": "apples\npears\n"
+        }
+      ],
+      "seeAlso": [
+        "files.read"
+      ]
+    },
+    {
+      "name": "files.exists",
+      "kind": "function",
+      "category": "Information",
+      "summary": "Returns whether a file or directory exists.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "Relative to the first permitted directory, or absolute."
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "description": "false also for paths outside the permitted directories."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(files.exists(\"nothing-here.txt\"))",
+          "output": "false\n"
+        }
+      ],
+      "seeAlso": [
+        "files.info"
+      ]
+    },
+    {
+      "name": "files.info",
+      "kind": "function",
+      "category": "Information",
+      "summary": "Returns the type, size and modification time of a file or directory.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "Relative to the first permitted directory, or absolute."
+            }
+          ],
+          "returns": [
+            {
+              "type": "table?",
+              "description": "`type` (`\"file\"`, `\"directory\"` or `\"other\"`), `size` in bytes and `modified` (a time, as `os.time` gives), or nil on failure."
+            },
+            {
+              "type": "string?",
+              "description": "The reason, when it fails."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "files.write(\"a.txt\", \"12345\")\nlocal info = files.info(\"a.txt\")\nprint(info.type, info.size)",
+          "output": "file\t5\n"
+        }
+      ],
+      "seeAlso": [
+        "files.exists",
+        "files.list"
+      ]
+    },
+    {
+      "name": "files.list",
+      "kind": "function",
+      "category": "Directories",
+      "summary": "Lists the names in a directory, sorted.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "The directory.",
+              "optional": true,
+              "default": "\".\""
+            }
+          ],
+          "returns": [
+            {
+              "type": "string[]?",
+              "description": "File and directory names, or nil on failure."
+            },
+            {
+              "type": "string?",
+              "description": "The reason, when it fails."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "files.mkdir(\"photos\")\nfiles.write(\"photos/b.jpg\", \"\")\nfiles.write(\"photos/a.jpg\", \"\")\nfor _, name in ipairs(files.list(\"photos\")) do print(name) end",
+          "output": "a.jpg\nb.jpg\n"
+        }
+      ],
+      "seeAlso": [
+        "files.info"
+      ]
+    },
+    {
+      "name": "files.mkdir",
+      "kind": "function",
+      "category": "Directories",
+      "summary": "Creates a directory, and any missing directories above it.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "Relative to the first permitted directory, or absolute."
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "true (also if it already exists), or nil on failure."
+            },
+            {
+              "type": "string?",
+              "description": "The reason, when it fails."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(files.mkdir(\"projects/demo\"))",
+          "output": "true\n"
+        }
+      ]
+    },
+    {
+      "name": "files.remove",
+      "kind": "function",
+      "category": "Directories",
+      "summary": "Deletes a file or directory.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "Relative to the first permitted directory, or absolute."
+            },
+            {
+              "name": "recursive",
+              "type": "boolean",
+              "description": "Also delete a directory that is not empty, with everything in it.",
+              "optional": true,
+              "default": "false"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "true, or nil on failure."
+            },
+            {
+              "type": "string?",
+              "description": "The reason, when it fails."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "files.write(\"old.txt\", \"\")\nprint(files.remove(\"old.txt\"), files.exists(\"old.txt\"))",
+          "output": "true\tfalse\n"
+        }
+      ]
+    },
+    {
+      "name": "files.move",
+      "kind": "function",
+      "category": "Directories",
+      "summary": "Moves or renames a file or directory.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "from",
+              "type": "string",
+              "description": "The current path."
+            },
+            {
+              "name": "to",
+              "type": "string",
+              "description": "The new path."
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "true, or nil on failure."
+            },
+            {
+              "type": "string?",
+              "description": "The reason, when it fails."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "files.write(\"draft.txt\", \"x\")\nfiles.move(\"draft.txt\", \"final.txt\")\nprint(files.exists(\"draft.txt\"), files.exists(\"final.txt\"))",
+          "output": "false\ttrue\n"
+        }
+      ],
+      "seeAlso": [
+        "files.copy"
+      ]
+    },
+    {
+      "name": "files.copy",
+      "kind": "function",
+      "category": "Directories",
+      "summary": "Copies a file.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "from",
+              "type": "string",
+              "description": "The file to copy."
+            },
+            {
+              "name": "to",
+              "type": "string",
+              "description": "The new file, which is replaced if it exists."
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "true, or nil on failure."
+            },
+            {
+              "type": "string?",
+              "description": "The reason, when it fails."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "files.write(\"a.txt\", \"data\")\nfiles.copy(\"a.txt\", \"b.txt\")\nprint(files.read(\"b.txt\"))",
+          "output": "data\n"
+        }
+      ],
+      "seeAlso": [
+        "files.move"
+      ]
+    },
+    {
+      "name": "files.roots",
+      "kind": "function",
+      "category": "Information",
+      "summary": "Lists the directories scripts may use; relative paths start in the first.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "string[]",
+              "description": "Absolute paths."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(#files.roots() > 0)",
+          "output": "true\n"
+        }
+      ]
+    },
+    {
+      "name": "files.join",
+      "kind": "function",
+      "category": "Path names",
+      "summary": "Joins parts of a path with slashes.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "...",
+              "type": "string",
+              "description": "Path parts. An absolute part starts the path again.",
+              "variadic": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(files.join(\"projects\", \"demo\", \"main.lua\"))",
+          "output": "projects/demo/main.lua\n"
+        }
+      ]
+    },
+    {
+      "name": "files.basename",
+      "kind": "function",
+      "category": "Path names",
+      "summary": "Returns the last part of a path.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(files.basename(\"projects/demo/main.lua\"))",
+          "output": "main.lua\n"
+        }
+      ],
+      "seeAlso": [
+        "files.dirname"
+      ]
+    },
+    {
+      "name": "files.dirname",
+      "kind": "function",
+      "category": "Path names",
+      "summary": "Returns a path without its last part.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string",
+              "description": "`.` when there is only one part."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(files.dirname(\"projects/demo/main.lua\"))",
+          "output": "projects/demo\n"
+        }
+      ],
+      "seeAlso": [
+        "files.basename"
+      ]
+    },
+    {
+      "name": "files.extension",
+      "kind": "function",
+      "category": "Path names",
+      "summary": "Returns the extension of a path, without the dot.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string",
+              "description": "Empty when there is none."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(files.extension(\"photo.JPG\"))",
+          "output": "JPG\n"
+        }
+      ]
+    }
+  ]
+}

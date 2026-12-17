@@ -28,7 +28,8 @@ final class StandardLibraryTests: XCTestCase {
     func testBundledLibrariesAreValid() throws {
         let catalog = try Catalog.standard()
         XCTAssertEqual(catalog.libraries.map(\.name),
-                       ["lua", "_G", "coroutine", "debug", "io", "math", "os", "package", "string", "table", "utf8"])
+                       ["lua", "_G", "coroutine", "debug", "io", "math", "os", "package", "string", "table", "utf8",
+                        "crypto", "date", "files", "json", "regex", "storage"])
         let issues = catalog.validate()
         XCTAssertTrue(issues.isEmpty, issues.map(\.description).joined(separator: "\n"))
     }
@@ -36,7 +37,7 @@ final class StandardLibraryTests: XCTestCase {
     /// Every function and value the interpreter has is described, and every
     /// description names something the interpreter has.
     func testDescribesExactlyWhatTheInterpreterHas() throws {
-        let lua = try LuaInterpreter(configuration: LuaConfiguration(libraries: .all))
+        let lua = try LuaInterpreter(configuration: LuaConfiguration(libraries: .standard))
         let listing = try lua.execute("""
             local libs = {"coroutine", "debug", "io", "math", "os", "package", "string", "table", "utf8"}
             local isLib, names = {}, {}
@@ -54,7 +55,10 @@ final class StandardLibraryTests: XCTestCase {
         let actual = Set(text.split(separator: "\n").map(String.init))
 
         let catalog = try Catalog.standard()
-        let described = Set(catalog.entries.filter { [.function, .method, .value].contains($0.kind) }.map(\.name))
+        let standard = Set(catalog.libraries.filter { $0.origin != .bundled }.map(\.name))
+        let described = Set(catalog.entries.filter {
+            [.function, .method, .value].contains($0.kind) && standard.contains(catalog.library(containing: $0.name)!.name)
+        }.map(\.name))
 
         XCTAssertEqual(actual.subtracting(described).sorted(), [], "not described")
         XCTAssertEqual(described.subtracting(actual).sorted(), [], "described but missing")
@@ -68,7 +72,13 @@ final class StandardLibraryTests: XCTestCase {
             for example in entry.examples {
                 guard let expected = example.output else { continue }
                 let output = Output()
-                let lua = try LuaInterpreter(configuration: LuaConfiguration(timeLimit: 5), output: output.handler)
+                // A fresh directory for the files library, and in-memory storage.
+                let directory = FileManager.default.temporaryDirectory
+                    .appendingPathComponent("LuaMetadataTests-\(UUID().uuidString)")
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                defer { try? FileManager.default.removeItem(at: directory) }
+                let lua = try LuaInterpreter(configuration: LuaConfiguration(timeLimit: 5, fileAccess: [LuaFileAccess(directory)]),
+                                             output: output.handler)
                 do {
                     _ = try lua.execute(example.code, chunkName: entry.name)
                     XCTAssertEqual(output.value, expected, "\(entry.name): \(example.code)")

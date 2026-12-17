@@ -1,0 +1,460 @@
+{
+  "format": 1,
+  "name": "crypto",
+  "origin": "bundled",
+  "summary": "Hashes, HMAC, Base64 and hexadecimal encodings, random bytes and UUIDs.",
+  "entries": [
+    {
+      "name": "crypto.md5",
+      "kind": "function",
+      "category": "Hashing",
+      "summary": "Computes the MD5 digest of a string.",
+      "description": "MD5 and SHA-1 are broken for security purposes; use them only for checksums and compatibility.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "data",
+              "type": "string",
+              "description": "The bytes to hash."
+            },
+            {
+              "name": "binary",
+              "type": "boolean",
+              "description": "Return the raw 16-byte digest instead of hexadecimal text.",
+              "optional": true,
+              "default": "false"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string",
+              "description": "The digest as lowercase hexadecimal, or raw bytes."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(crypto.md5(\"abc\"))",
+          "output": "900150983cd24fb0d6963f7d28e17f72\n"
+        }
+      ],
+      "seeAlso": [
+        "crypto.hmac"
+      ]
+    },
+    {
+      "name": "crypto.sha1",
+      "kind": "function",
+      "category": "Hashing",
+      "summary": "Computes the SHA-1 digest of a string.",
+      "description": "MD5 and SHA-1 are broken for security purposes; use them only for checksums and compatibility.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "data",
+              "type": "string",
+              "description": "The bytes to hash."
+            },
+            {
+              "name": "binary",
+              "type": "boolean",
+              "description": "Return the raw 20-byte digest instead of hexadecimal text.",
+              "optional": true,
+              "default": "false"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string",
+              "description": "The digest as lowercase hexadecimal, or raw bytes."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(crypto.sha1(\"abc\"))",
+          "output": "a9993e364706816aba3e25717850c26c9cd0d89d\n"
+        }
+      ],
+      "seeAlso": [
+        "crypto.hmac"
+      ]
+    },
+    {
+      "name": "crypto.sha256",
+      "kind": "function",
+      "category": "Hashing",
+      "summary": "Computes the SHA-256 digest of a string.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "data",
+              "type": "string",
+              "description": "The bytes to hash."
+            },
+            {
+              "name": "binary",
+              "type": "boolean",
+              "description": "Return the raw 32-byte digest instead of hexadecimal text.",
+              "optional": true,
+              "default": "false"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string",
+              "description": "The digest as lowercase hexadecimal, or raw bytes."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(crypto.sha256(\"abc\"))",
+          "output": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\n"
+        }
+      ],
+      "seeAlso": [
+        "crypto.hmac"
+      ]
+    },
+    {
+      "name": "crypto.sha512",
+      "kind": "function",
+      "category": "Hashing",
+      "summary": "Computes the SHA-512 digest of a string.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "data",
+              "type": "string",
+              "description": "The bytes to hash."
+            },
+            {
+              "name": "binary",
+              "type": "boolean",
+              "description": "Return the raw 64-byte digest instead of hexadecimal text.",
+              "optional": true,
+              "default": "false"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string",
+              "description": "The digest as lowercase hexadecimal, or raw bytes."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(crypto.sha512(\"abc\"))",
+          "output": "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f\n"
+        }
+      ],
+      "seeAlso": [
+        "crypto.hmac"
+      ]
+    },
+    {
+      "name": "crypto.hmac",
+      "kind": "function",
+      "category": "Hashing",
+      "summary": "Computes a keyed hash (HMAC) of a string.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "algorithm",
+              "type": "string",
+              "description": "`md5`, `sha1`, `sha256` or `sha512`.",
+              "suggestions": [
+                {
+                  "insert": "\"sha256\"",
+                  "description": "SHA-256."
+                },
+                {
+                  "insert": "\"sha512\"",
+                  "description": "SHA-512."
+                },
+                {
+                  "insert": "\"sha1\"",
+                  "description": "SHA-1."
+                },
+                {
+                  "insert": "\"md5\"",
+                  "description": "MD5."
+                }
+              ]
+            },
+            {
+              "name": "key",
+              "type": "string",
+              "description": "The secret key."
+            },
+            {
+              "name": "data",
+              "type": "string",
+              "description": "The message."
+            },
+            {
+              "name": "binary",
+              "type": "boolean",
+              "description": "Return raw bytes instead of hexadecimal text.",
+              "optional": true,
+              "default": "false"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string",
+              "description": "The HMAC as lowercase hexadecimal, or raw bytes."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(crypto.hmac(\"sha256\", \"key\", \"message\"))",
+          "output": "6e9ef29b75fffc5b7abae527d58fdadb2fe42e7219011976917343065f58ed4a\n"
+        }
+      ],
+      "seeAlso": [
+        "crypto.sha256"
+      ]
+    },
+    {
+      "name": "crypto.crc32",
+      "kind": "function",
+      "category": "Hashing",
+      "summary": "Computes the CRC-32 checksum of a string.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "data",
+              "type": "string",
+              "description": "The bytes to check."
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer",
+              "description": "The checksum, 0 to 4294967295."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(crypto.crc32(\"123456789\"))",
+          "output": "3421780262\n"
+        }
+      ]
+    },
+    {
+      "name": "crypto.base64encode",
+      "kind": "function",
+      "category": "Encoding",
+      "summary": "Encodes bytes as Base64 text.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "data",
+              "type": "string",
+              "description": "The bytes to encode."
+            },
+            {
+              "name": "urlsafe",
+              "type": "boolean",
+              "description": "Use the URL-safe alphabet (`-` and `_`) without padding.",
+              "optional": true,
+              "default": "false"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string",
+              "description": "Base64 text."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(crypto.base64encode(\"hello\"))",
+          "output": "aGVsbG8=\n"
+        }
+      ],
+      "seeAlso": [
+        "crypto.base64decode"
+      ]
+    },
+    {
+      "name": "crypto.base64decode",
+      "kind": "function",
+      "category": "Encoding",
+      "summary": "Decodes Base64 text to bytes.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "text",
+              "type": "string",
+              "description": "Base64 text, in either alphabet. Padding is optional and white space is ignored."
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?",
+              "description": "The bytes, or nil if the text is not Base64."
+            },
+            {
+              "type": "string?",
+              "description": "The reason, when it is not."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(crypto.base64decode(\"aGVsbG8=\"))",
+          "output": "hello\n"
+        }
+      ],
+      "seeAlso": [
+        "crypto.base64encode"
+      ]
+    },
+    {
+      "name": "crypto.hexencode",
+      "kind": "function",
+      "category": "Encoding",
+      "summary": "Encodes bytes as hexadecimal text.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "data",
+              "type": "string",
+              "description": "The bytes to encode."
+            }
+          ],
+          "returns": [
+            {
+              "type": "string",
+              "description": "Lowercase hexadecimal, two digits per byte."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(crypto.hexencode(\"Lua\"))",
+          "output": "4c7561\n"
+        }
+      ],
+      "seeAlso": [
+        "crypto.hexdecode"
+      ]
+    },
+    {
+      "name": "crypto.hexdecode",
+      "kind": "function",
+      "category": "Encoding",
+      "summary": "Decodes hexadecimal text to bytes.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "text",
+              "type": "string",
+              "description": "Hexadecimal digits. Spaces, line breaks and colons are ignored."
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?",
+              "description": "The bytes, or nil if the text is not hexadecimal."
+            },
+            {
+              "type": "string?",
+              "description": "The reason, when it is not."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(crypto.hexdecode(\"4c7561\"))",
+          "output": "Lua\n"
+        }
+      ],
+      "seeAlso": [
+        "crypto.hexencode"
+      ]
+    },
+    {
+      "name": "crypto.randombytes",
+      "kind": "function",
+      "category": "Random",
+      "summary": "Returns cryptographically secure random bytes.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "n",
+              "type": "integer",
+              "description": "How many bytes, up to 1048576."
+            }
+          ],
+          "returns": [
+            {
+              "type": "string",
+              "description": "n random bytes."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(#crypto.randombytes(16))",
+          "output": "16\n"
+        }
+      ],
+      "seeAlso": [
+        "crypto.uuid"
+      ]
+    },
+    {
+      "name": "crypto.uuid",
+      "kind": "function",
+      "category": "Random",
+      "summary": "Returns a new random UUID (version 4).",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "string",
+              "description": "Such as `3f2b8c1e-9d4a-4f6b-8e2a-1c5d7e9f0a3b`."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(#crypto.uuid())",
+          "output": "36\n"
+        }
+      ]
+    }
+  ]
+}

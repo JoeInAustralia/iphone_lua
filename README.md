@@ -85,6 +85,22 @@ lua.cancel()                                   // from any thread
 | Limits | Memory (custom allocator), instructions and wall-clock time per execution. All three can be changed between executions |
 | Modules | `require` searches `moduleDirectories` (`name.lua`, `name/init.lua`) and an optional `moduleProvider` closure, for example for unsaved editor buffers |
 | Isolation | Each `LuaInterpreter` is a separate Lua state |
+| Bundled libraries | `json`, `files`, `storage`, `date`, `regex` and `crypto` (below) |
+
+### Bundled libraries
+
+Opened by default alongside the standard libraries; choose with `LuaConfiguration.libraries` (`.standard`, `.bundled`, `.all`, or individual ones such as `.json`). Their functions are documented, with examples, in `Sources/LuaMetadata/Libraries`.
+
+| Library | What it does | Configuration |
+|---|---|---|
+| `json` | `encode` (sorted keys, optional indent) and `decode`; `json.null`, `json.array`, `json.object` | |
+| `files` | read, write, append, lines, list, info, mkdir, remove, move, copy, path helpers | `fileAccess`: the permitted directories, each writable or read-only. Relative paths start in the first. Paths are resolved, symbolic links included, and refused outside them. Relative paths given to `io`, `os`, `loadfile` and `dofile` also start in the first, though those are not confined |
+| `storage` | Persistent key-value store: `get`, `set`, `remove`, `keys`, `clear` | `storageURL`: a JSON file, shared by interpreters and processes that name it (file lock, atomic replace). In memory when `nil` |
+| `date` | ISO 8601 and strftime formatting and parsing, components, calendar arithmetic, local time or UTC | |
+| `regex` | ICU regular expressions with `string.find` conventions: `find`, `match`, `test`, `gmatch`, `gsub`, `split`, `escape` | |
+| `crypto` | MD5, SHA-1, SHA-256, SHA-512, HMAC, CRC-32, Base64, hex, random bytes, UUIDs | |
+
+They are written in C (`Sources/CLua/libs`) so that Lua errors never unwind through Swift frames. The one exception is matching in `regex`, which calls NSRegularExpression through a C callback that does not touch the Lua state, so patterns behave the same on Apple platforms and Linux.
 
 ### Restrictions
 
@@ -98,6 +114,7 @@ lua.cancel()                                   // from any thread
 
 - `Sources/CLua/lua`, `Sources/CLua/include`: Lua 5.4.9, unmodified, from [github.com/lua/lua](https://github.com/lua/lua) at tag `v5.4.9` (commit `312b9ef`). The standalone `lua.c`, `luac.c`, `onelua.c` and the test files `ltests.*` are left out. Lua is MIT licensed; the notice is at the end of `lua.h`.
 - `Sources/CLua/luart.c`: the host runtime in C (allocator, hook, output, sandbox, protected execution).
+- `Sources/CLua/libs`: the bundled libraries.
 - `Sources/LuaRuntime`: the Swift API.
 - `Tests/LuaRuntimeTests`: XCTest suite.
 
@@ -110,7 +127,7 @@ Machine-readable descriptions of functions, from which the IDE builds documentat
 ```swift
 import LuaMetadata
 
-let catalog = try Catalog.standard()                 // Lua keywords, templates and standard library
+let catalog = try Catalog.standard()                 // Lua keywords, templates, standard and bundled libraries
 let find = catalog.entry(named: "string.find")!
 find.callLabel()      // "string.find(s, pattern [, init [, plain]])"
 find.snippet()        // "string.find(${1:s}, ${2:pattern}${3:, ${4:init}${5:, ${6:plain}}})"
