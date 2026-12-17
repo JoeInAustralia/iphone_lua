@@ -86,11 +86,13 @@ final class StandardLibraryTests: XCTestCase {
         let catalog = try Catalog.standard()
         let unavailable = catalog.entries.filter { $0.unavailable != nil }.map(\.name).sorted()
         XCTAssertEqual(unavailable, ["debug.sethook", "io.popen", "os.execute",
-                                     "os.exit", "package.loadlib"])
+                                     "package.loadlib"])
         let lua = try LuaInterpreter()
         for name in unavailable {
-            XCTAssertThrowsError(try lua.execute("\(name)()"), name) { error in
-                XCTAssertTrue((error as? LuaError)?.message.contains("not supported") == true, "\(name): \(error)")
+            XCTAssertThrowsError(try lua.execute("\(name)('x')"), name) { error in
+                let message = (error as? LuaError)?.message ?? ""
+                XCTAssertTrue(message.contains("not supported") || message.contains("not available"),
+                              "\(name): \(error)")
             }
         }
     }

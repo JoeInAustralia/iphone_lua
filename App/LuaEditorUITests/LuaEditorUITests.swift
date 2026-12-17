@@ -52,4 +52,45 @@ final class LuaEditorUITests: XCTestCase {
         sleep(1)
         attachScreenshot("keyboard-bar")
     }
+
+    func testBlockMarkers() {
+        let source = """
+            local function grade(score)
+              if score >= 90 then
+                return "A"
+              elseif score >= 70 then
+                return "B"
+              else
+                for i = 1, 3 do
+                  print(i)
+                end
+              end
+            end
+            """
+        let app = launch(source: source)
+        let toggle = app.buttons["blockMarkersToggle"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        // Start from markers shown.
+        if (toggle.value as? String) != "1" { toggle.tap() }
+        // Tapping below the text puts the caret after the last line's `end`,
+        // which highlights `local function` and its marker.
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)).tap()
+        let onboarding = app.buttons["Continue"]
+        if onboarding.waitForExistence(timeout: 2) {
+            onboarding.tap()
+        }
+        sleep(1)
+        attachScreenshot("block-markers")
+
+        app.buttons["settingsButton"].tap()
+        XCTAssertTrue(app.switches["showMarkersToggle"].waitForExistence(timeout: 5))
+        sleep(1)
+        attachScreenshot("block-settings")
+        app.buttons["Done"].tap()
+
+        toggle.tap()
+        sleep(1)
+        attachScreenshot("block-markers-off")
+        toggle.tap()
+    }
 }

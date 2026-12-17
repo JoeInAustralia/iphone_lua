@@ -5,6 +5,8 @@ struct ContentView: View {
     @State private var runner = RunController()
     @State private var isConsoleExpanded = true
     @State private var catalogueRequest: CatalogueRequest?
+    @State private var settings = EditorSettings()
+    @State private var isShowingSettings = false
 
     var body: some View {
         NavigationStack {
@@ -28,6 +30,21 @@ struct ContentView: View {
                     }
                     .accessibilityIdentifier("catalogueButton")
                 }
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        isShowingSettings = true
+                    } label: {
+                        Label("Settings", systemImage: "gearshape")
+                    }
+                    .accessibilityIdentifier("settingsButton")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Toggle(isOn: $settings.blockDisplay.showsMarkers) {
+                        Label("Block Markers", systemImage: "curlybraces.square")
+                    }
+                    .toggleStyle(.button)
+                    .accessibilityIdentifier("blockMarkersToggle")
+                }
                 ToolbarItem(placement: .primaryAction) {
                     if runner.isRunning {
                         Button(action: runner.stop) {
@@ -42,6 +59,13 @@ struct ContentView: View {
                     }
                 }
             }
+        }
+        .sheet(isPresented: $isShowingSettings) {
+            SettingsView(settings: settings)
+                .presentationDetents([.medium, .large])
+        }
+        .onChange(of: settings.blockDisplay, initial: true) { _, display in
+            editor.blockDisplay = display
         }
         .sheet(item: $catalogueRequest) { request in
             CatalogueView(catalog: CompletionController.catalog, request: request) { entry in

@@ -465,14 +465,47 @@ final class ModuleTests: XCTestCase {
 final class SandboxTests: XCTestCase {
     func testProcessFunctionsAreUnsupported() throws {
         let lua = try LuaInterpreter()
-        for call in ["os.exit(1)", "os.execute('ls')", "io.popen('ls')",
-                     "package.loadlib('x', 'y')", "debug.sethook()"] {
+        for call in ["package.loadlib('x', 'y')", "debug.sethook()"] {
             XCTAssertThrowsError(try lua.execute(call)) { error in
                 let message = (error as! LuaError).message
                 XCTAssertTrue(message.hasSuffix("is not supported"), "\(call): \(message)")
                 XCTAssertTrue(message.hasPrefix("main:1:"), "\(call): \(message)")
             }
         }
+    }
+
+    func testShellCommandsAreNotAvailable() throws {
+        let lua = try LuaInterpreter()
+        for call in ["os.execute('ls')", "io.popen('ls')"] {
+            XCTAssertThrowsError(try lua.execute(call)) { error in
+                let error = error as! LuaError
+                XCTAssertEqual(error.kind, .runtime)
+                XCTAssertTrue(error.message.contains("is not available on "), "\(call): \(error.message)")
+                XCTAssertTrue(error.message.hasPrefix("main:1:"), "\(call): \(error.message)")
+            }
+        }
+        // As in C, os.execute() without a command says whether there is a shell.
+        XCTAssertEqual(try lua.execute("return os.execute()"), [false])
+    }
+
+    func testExitEndsOnlyTheScript() throws {
+        let out = OutputRecorder()
+        let lua = try LuaInterpreter(output: out.handler)
+        XCTAssertEqual(try lua.execute("print('a') os.exit(1) print('b') return 2"), [])
+        XCTAssertEqual(out.text(), "a\n")
+        // A pcall in the script cannot catch it.
+        XCTAssertEqual(try lua.execute("""
+            pcall(os.exit, false)
+            print('c')
+            """), [])
+        XCTAssertEqual(try lua.execute("""
+            local co = coroutine.wrap(function() os.exit() end)
+            pcall(co)
+            print('d')
+            """), [])
+        XCTAssertEqual(out.text(), "a\n")
+        // The interpreter keeps working.
+        XCTAssertEqual(try lua.execute("return 3"), [3])
     }
 
     func testBinaryChunksAreRejected() throws {

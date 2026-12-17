@@ -12,9 +12,26 @@
 #include <string.h>
 #include <time.h>
 
+#if defined(__APPLE__)
+#include <TargetConditionals.h>
+#endif
+
+/* Named in errors from functions that cannot work in an app. */
+#if defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
+#define LUART_PLATFORM "iOS"
+#elif defined(__APPLE__)
+#define LUART_PLATFORM "macOS"
+#else
+#define LUART_PLATFORM "this platform"
+#endif
+
 
 /* Instructions between checks of the cancellation flag and limits. */
 #define LUART_HOOK_INTERVAL 1000
+
+/* Internal abort reason: the script called os.exit. Execution ends
+   without an error. */
+#define LUART_EXITED ((luart_status)100)
 
 /* At most this many results are reported back from one execution. */
 #define LUART_MAX_RESULTS 200
@@ -125,7 +142,9 @@ static const char *abort_message (luart_status reason) {
     case LUART_CANCELLED: return "execution cancelled";
     case LUART_INSTRUCTION_LIMIT: return "instruction limit exceeded";
     case LUART_TIME_LIMIT: return "time limit exceeded";
-    default: return "execution stopped";
+    default:
+      if (reason == LUART_EXITED) return "script exited";
+      return "execution stopped";
   }
 }
 
@@ -374,11 +393,6 @@ static const char sandbox_script[] =
   "  local f = assert(loadfile(filename))\n"
   "  return f()\n"
   "end\n"
-  "if os then\n"
-  "  os.exit = unsupported('os.exit')\n"
-  "  os.execute = unsupported('os.execute')\n"
-  "end\n"
-  "if io then io.popen = unsupported('io.popen') end\n"
   "if debug then debug.sethook = unsupported('debug.sethook') end\n"
   "if package then\n"
   "  local searchpath, loadfile = package.searchpath, loadfile\n"
@@ -400,6 +414,40 @@ static const char sandbox_script[] =
   "    end,\n"
   "  }\n"
   "end\n";
+
+
+/*
+** os.exit ends the script, never the app: it stops execution like a
+** cancellation, which a 'pcall' in the script cannot absorb, and the
+** execution then counts as successful.
+*/
+static int rt_os_exit (lua_State *L) {
+  luart_runtime *rt = getrt(L);
+  rt->abort_reason = LUART_EXITED;
+  /* Hooks belong to each thread: from a coroutine, stop the main thread
+     too as soon as the error reaches it. */
+  lua_sethook(L, rt_hook, LUA_MASKCOUNT, 1);
+  if (L != rt->L) lua_sethook(rt->L, rt_hook, LUA_MASKCOUNT, 1);
+  lua_pushstring(L, abort_message(LUART_EXITED));
+  return lua_error(L);
+}
+
+
+/* Like a C library without a shell: os.execute() reports none. */
+static int rt_os_execute (lua_State *L) {
+  if (lua_isnoneornil(L, 1)) {
+    lua_pushboolean(L, 0);
+    return 1;
+  }
+  return luaL_error(L, "'os.execute' is not available on " LUART_PLATFORM
+                       ": apps cannot run shell commands");
+}
+
+
+static int rt_io_popen (lua_State *L) {
+  return luaL_error(L, "'io.popen' is not available on " LUART_PLATFORM
+                       ": apps cannot run other programs");
+}
 
 
 typedef struct open_args {
@@ -444,6 +492,16 @@ static int rt_open (lua_State *L) {
     lua_setfield(L, -2, "stdout");
     lua_getfield(L, LUA_REGISTRYINDEX, "luart.stderr");
     lua_setfield(L, -2, "stderr");
+    lua_pushcfunction(L, rt_io_popen);
+    lua_setfield(L, -2, "popen");
+    lua_pop(L, 1);
+  }
+  if (libraries & LUART_LIB_OS) {
+    lua_getglobal(L, LUA_OSLIBNAME);
+    lua_pushcfunction(L, rt_os_exit);
+    lua_setfield(L, -2, "exit");
+    lua_pushcfunction(L, rt_os_execute);
+    lua_setfield(L, -2, "execute");
     lua_pop(L, 1);
   }
   if (luaL_loadbufferx(L, sandbox_script, sizeof(sandbox_script) - 1,
@@ -786,6 +844,12 @@ luart_status luart_execute (luart_runtime *rt, const char *code,
 
   /* run */
   status = lua_pcall(L, 0, LUA_MULTRET, base + 1);
+  if (rt->abort_reason == LUART_EXITED) {  /* os.exit: not an error */
+    clear_error(rt);
+    lua_settop(L, base);
+    finish(rt);
+    return LUART_OK;
+  }
   if (status != LUA_OK) {
     result = status_from(rt, status);
     if (result == LUART_MEMORY_LIMIT)
