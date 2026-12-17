@@ -12,6 +12,13 @@ final class EditorController: NSObject {
     let fileName = "main.lua"
     private(set) lazy var accessory = KeyboardAccessoryView(textView: textView)
     private(set) lazy var completion = CompletionController(textView: textView, accessory: accessory)
+    private(set) lazy var blockMarkers = BlockMarkersController(textView: textView)
+
+    /// How block starts and ends are shown.
+    var blockDisplay: BlockDisplay {
+        get { blockMarkers.display }
+        set { blockMarkers.display = newValue }
+    }
 
     /// Called when the user starts editing.
     var onBeginEditing: (() -> Void)?
@@ -31,6 +38,7 @@ final class EditorController: NSObject {
         textView.setState(TextViewState(text: text, theme: LuaTheme(), language: .luaEditor))
         textView.completion = completion
         completion.reset()
+        blockMarkers.textDidChange()
     }
 
     var text: String { textView.text }
@@ -149,12 +157,16 @@ extension EditorController: TextViewDelegate {
     nonisolated func textViewDidChange(_ textView: TextView) {
         MainActor.assumeIsolated {
             completion.textDidChange()
+            blockMarkers.textDidChange()
             scheduleSave()
         }
     }
 
     nonisolated func textViewDidChangeSelection(_ textView: TextView) {
-        MainActor.assumeIsolated { completion.selectionDidChange() }
+        MainActor.assumeIsolated {
+            completion.selectionDidChange()
+            blockMarkers.selectionDidChange()
+        }
     }
 
     nonisolated func textViewDidBeginEditing(_ textView: TextView) {

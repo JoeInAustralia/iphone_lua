@@ -336,6 +336,14 @@ extension TextView {
 /// The editor's text view, with keyboard shortcuts for completion.
 final class LuaTextView: TextView {
     weak var completion: CompletionController?
+    weak var blockMarkers: BlockMarkersController?
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        // Scrolling lays the view out again: keep the markers over the
+        // visible text.
+        blockMarkers?.layoutMarkers()
+    }
 
     override var keyCommands: [UIKeyCommand]? {
         let tab = UIKeyCommand(input: "\t", modifierFlags: [], action: #selector(tabPressed))
