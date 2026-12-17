@@ -22,8 +22,16 @@ final class ScriptsUITests: XCTestCase {
         app.buttons["scriptsButton"].tap()
         XCTAssertTrue(app.buttons["script-main.lua"].waitForExistence(timeout: 5))
         app.buttons["newScriptButton"].tap()
-        let field = app.textFields["newScriptName"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        let field = app.alerts.textFields.firstMatch
+        let appeared = field.waitForExistence(timeout: 5)
+        attachScreenshot("new-script")
+        XCTAssertTrue(appeared)
+        field.tap()
+        // The first time the keyboard opens, iOS may explain swipe typing.
+        let onboarding = app.buttons["Continue"]
+        if onboarding.waitForExistence(timeout: 2) {
+            onboarding.tap()
+        }
         field.typeText(name)
         app.alerts.buttons["Create"].tap()
 
