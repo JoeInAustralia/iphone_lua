@@ -22,8 +22,8 @@ struct SettingsView: View {
                     }
                     .accessibilityIdentifier("markerStylePicker")
                     .disabled(!settings.blockDisplay.showsMarkers)
-                    Picker("Position", selection: $settings.blockDisplay.side) {
-                        ForEach(BlockDisplay.Side.allCases) { Text($0.title).tag($0) }
+                    Picker("Position", selection: $settings.blockDisplay.placement) {
+                        ForEach(BlockDisplay.Placement.allCases) { Text($0.title).tag($0) }
                     }
                     .accessibilityIdentifier("markerSidePicker")
                     .disabled(!settings.blockDisplay.showsMarkers)
@@ -33,7 +33,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Block Markers")
                 } footer: {
-                    Text("A marker runs from the start to the end of each block that spans several lines, one column per nesting level. The block at the cursor is drawn in the accent colour. The toolbar button turns markers on and off.")
+                    Text("A marker runs from the start to the end of each block that spans several lines, one column per nesting level. At Block Indentation puts each marker just left of its block's first line; a block with a line indented less than that uses the column beside the line numbers instead. Fix Indentation in the ··· menu tidies the file. The block at the cursor is drawn in the accent colour. The toolbar button turns markers on and off.")
                 }
             }
             .navigationTitle("Settings")

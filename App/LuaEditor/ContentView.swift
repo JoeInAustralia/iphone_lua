@@ -31,12 +31,23 @@ struct ContentView: View {
                     .accessibilityIdentifier("catalogueButton")
                 }
                 ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        isShowingSettings = true
+                    Menu {
+                        Button {
+                            editor.fixIndentation()
+                        } label: {
+                            Label("Fix Indentation", systemImage: "text.alignleft")
+                        }
+                        .accessibilityIdentifier("fixIndentationButton")
+                        Button {
+                            isShowingSettings = true
+                        } label: {
+                            Label("Settings", systemImage: "gearshape")
+                        }
+                        .accessibilityIdentifier("settingsButton")
                     } label: {
-                        Label("Settings", systemImage: "gearshape")
+                        Label("More", systemImage: "ellipsis.circle")
                     }
-                    .accessibilityIdentifier("settingsButton")
+                    .accessibilityIdentifier("moreMenu")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Toggle(isOn: $settings.blockDisplay.showsMarkers) {

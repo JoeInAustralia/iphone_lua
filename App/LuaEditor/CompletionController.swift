@@ -337,6 +337,7 @@ extension TextView {
 final class LuaTextView: TextView {
     weak var completion: CompletionController?
     weak var blockMarkers: BlockMarkersController?
+    var onFixIndentation: (() -> Void)?
 
     override func layoutSubviews() {
         super.layoutSubviews()
@@ -353,7 +354,9 @@ final class LuaTextView: TextView {
         let escape = UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(escapePressed))
         let catalogue = UIKeyCommand(title: "Function Catalogue", action: #selector(cataloguePressed),
                                      input: " ", modifierFlags: .control)
-        return (super.keyCommands ?? []) + [tab, shiftTab, escape, catalogue]
+        let reindent = UIKeyCommand(title: "Fix Indentation", action: #selector(fixIndentationPressed),
+                                    input: "i", modifierFlags: .control)
+        return (super.keyCommands ?? []) + [tab, shiftTab, escape, catalogue, reindent]
     }
 
     @objc private func tabPressed() {
@@ -366,6 +369,10 @@ final class LuaTextView: TextView {
 
     @objc private func escapePressed() {
         completion?.cancel()
+    }
+
+    @objc private func fixIndentationPressed() {
+        onFixIndentation?()
     }
 
     @objc private func cataloguePressed() {
