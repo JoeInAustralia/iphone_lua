@@ -486,9 +486,11 @@ private struct ToggleWidget: View {
                         .foregroundStyle(.primary)
                 } icon: {
                     Image(systemName: isOn.wrappedValue ? "checkmark.square.fill" : "square")
+                        .foregroundStyle(Color.accentColor)
                 }
+                .contentShape(Rectangle())
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(.plain)
             .accessibilityAddTraits(isOn.wrappedValue ? .isSelected : [])
         } else {
             Toggle(widget.string("title") ?? "", isOn: isOn)
