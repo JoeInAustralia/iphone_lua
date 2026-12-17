@@ -95,6 +95,7 @@ final class InterfaceUITests: XCTestCase {
         name.typeText("Ada")
         XCTAssertTrue(app.staticTexts["Hello, Ada!"].waitForExistence(timeout: 5))
         attachScreenshot("interface-typed")
+        name.typeText("\n")  // Return hides the keyboard
 
         app.swipeUp()
         app.buttons["Show fruit"].tap()

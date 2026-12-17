@@ -122,8 +122,22 @@ struct CommonModifiers: ViewModifier {
             .padding(widget.number("padding").map { CGFloat($0) } ?? 0)
             .frame(width: widget.number("width").map { CGFloat($0) },
                    height: widget.number("height").map { CGFloat($0) })
-            .foregroundStyle(colour(widget.string("colour")).map { AnyShapeStyle($0) } ?? AnyShapeStyle(.foreground))
+            .modifier(Foreground(colour: colour(widget.string("colour"))))
             .background(colour(widget.string("background")) ?? .clear)
+    }
+}
+
+/// A colour for text and symbols, only when the script chose one, so that
+/// controls keep their own colours otherwise.
+private struct Foreground: ViewModifier {
+    let colour: Color?
+
+    func body(content: Content) -> some View {
+        if let colour {
+            content.foregroundStyle(colour).tint(colour)
+        } else {
+            content
+        }
     }
 }
 
