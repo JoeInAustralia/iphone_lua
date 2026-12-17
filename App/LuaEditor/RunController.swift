@@ -1,4 +1,5 @@
 import Foundation
+import LuaInterface
 import LuaRuntime
 import Observation
 
@@ -25,7 +26,9 @@ struct ConsoleEntry: Identifiable, Equatable {
 /// Runs scripts and collects their output for the console.
 ///
 /// Every run gets a fresh interpreter, so nothing carries over from one run
-/// to the next.
+/// to the next. A script that shows a screen with the `ui` library keeps
+/// running after its last line, handling the interface's events, until the
+/// interface is closed.
 @MainActor
 @Observable
 final class RunController {
@@ -45,7 +48,17 @@ final class RunController {
         storageURL: URL.applicationSupportDirectory.appending(path: "storage.json")
     )
 
+    /// The interface of the running script. It has screens once the script
+    /// calls `ui.show`; its dialogs may appear before that.
+    private(set) var session: LuaInterfaceSession?
+
+    /// Whether the running script's interface is on screen.
+    var isShowingInterface: Bool {
+        session?.screens.isEmpty == false
+    }
+
     @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private var started = Date()
     @ObservationIgnored private var nextID = 0
     @ObservationIgnored private var characterCount = 0
 
@@ -57,24 +70,46 @@ final class RunController {
         let buffer = OutputBuffer { [weak self] stream, text in
             self?.append(stream == .standardError ? .errorOutput : .output, text)
         }
-        let configuration = configuration
+        let session = LuaInterfaceSession(fileDirectory: configuration.fileAccess.first?.directory)
+        self.session = session
+        var configuration = configuration
+        configuration.interface = session.host
+        started = Date()
         task = Task {
-            let start = Date()
             let result: Result<[LuaValue], Error>
+            var interpreter: LuaInterpreter?
             do {
-                let interpreter = try LuaInterpreter(configuration: configuration, output: { buffer.write($0, $1) })
-                result = .success(try await interpreter.execute(code, chunkName: chunkName))
+                let lua = try LuaInterpreter(configuration: configuration, output: { buffer.write($0, $1) })
+                interpreter = lua
+                result = .success(try await lua.execute(code, chunkName: chunkName))
             } catch {
                 result = .failure(error)
             }
             buffer.flush()
-            self.finish(result, chunkName: chunkName, elapsed: Date().timeIntervalSince(start))
+            guard self.session === session else { return }  // stopped meanwhile
+            if case .success = result, let interpreter, session.wasShown, !interpreter.didExit {
+                // The interface stays open: its callbacks run until it closes.
+                session.start(interpreter) { [weak self] outcome in
+                    buffer.flush()
+                    self?.finish(outcome.map { [] }, chunkName: chunkName)
+                }
+                self.task = nil
+                return
+            }
+            self.finish(result, chunkName: chunkName)
         }
     }
 
-    /// Stops the running script.
+    /// Stops the running script, closing its interface.
     func stop() {
-        task?.cancel()
+        guard isRunning else { return }
+        if let task {
+            task.cancel()
+            session?.stop()
+        } else if let session {
+            session.stop()
+            finish(.failure(LuaError(kind: .cancelled, message: "closed")), chunkName: "")
+        }
     }
 
     /// Waits for the current run to end.
@@ -88,8 +123,9 @@ final class RunController {
         revision += 1
     }
 
-    private func finish(_ result: Result<[LuaValue], Error>, chunkName: String, elapsed: TimeInterval) {
-        let time = String(format: "%.2f s", elapsed)
+    private func finish(_ result: Result<[LuaValue], Error>, chunkName: String) {
+        guard isRunning else { return }
+        let time = String(format: "%.2f s", Date().timeIntervalSince(started))
         switch result {
         case .success(let values):
             if !values.isEmpty {
@@ -97,7 +133,7 @@ final class RunController {
             }
             append(.info, "Finished in \(time)\n")
         case .failure(let error as LuaError) where error.kind == .cancelled:
-            append(.info, "Stopped after \(time)\n")
+            append(.info, (error.message == "closed" ? "Closed after" : "Stopped after") + " \(time)\n")
         case .failure(let error as LuaError):
             var text = error.message
             if let traceback = error.traceback {
@@ -110,6 +146,8 @@ final class RunController {
         }
         isRunning = false
         task = nil
+        session?.stop()
+        session = nil
     }
 
     private func append(_ kind: ConsoleEntry.Kind, _ text: String, line: Int? = nil) {

@@ -1,5 +1,6 @@
 import XCTest
 @testable import LuaEditor
+import LuaRuntime
 
 @MainActor
 final class RunControllerTests: XCTestCase {
@@ -68,5 +69,52 @@ final class RunControllerTests: XCTestCase {
         let runner = await run("print(1)")
         runner.clear()
         XCTAssertTrue(runner.entries.isEmpty)
+    }
+}
+
+@MainActor
+final class RunControllerInterfaceTests: XCTestCase {
+    private func waitUntil(_ condition: () -> Bool) async {
+        let deadline = Date().addingTimeInterval(5)
+        while !condition(), Date() < deadline {
+            try? await Task.sleep(nanoseconds: 10_000_000)
+        }
+    }
+
+    func testInterfaceKeepsTheScriptRunningUntilClosed() async {
+        let runner = RunController()
+        runner.run("ui.show(ui.screen{title = 'Hi', ui.label{text = 'Hello'}})")
+        await runner.waitUntilFinished()
+        await waitUntil { runner.isShowingInterface }
+        XCTAssertTrue(runner.isRunning)
+        XCTAssertEqual(runner.session?.screens.first?.string("title"), "Hi")
+        runner.stop()
+        XCTAssertFalse(runner.isRunning)
+        XCTAssertFalse(runner.isShowingInterface)
+        XCTAssertTrue(runner.entries.last?.text.hasPrefix("Closed after") == true)
+    }
+
+    func testCallbackErrorsEndTheRunWithTheirLine() async {
+        let runner = RunController()
+        runner.run("ui.show(ui.screen{ui.button{title = 'x', on_tap = function()\n  error('boom')\nend}})")
+        await runner.waitUntilFinished()
+        await waitUntil { runner.isShowingInterface }
+        let id = runner.session?.screens.first?.children.first?.id ?? 0
+        runner.session?.send(.tap(id))
+        await waitUntil { !runner.isRunning }
+        XCTAssertEqual(runner.entries.last?.kind, .error)
+        XCTAssertEqual(runner.entries.last?.line, 2)
+    }
+
+    func testCloseInTheScriptFinishesTheRun() async {
+        let runner = await {
+            let runner = RunController()
+            runner.run("ui.show(ui.screen{}) ui.close() print('done')")
+            await runner.waitUntilFinished()
+            return runner
+        }()
+        XCTAssertFalse(runner.isRunning)
+        XCTAssertTrue(runner.entries.contains { $0.text == "done\n" })
+        XCTAssertTrue(runner.entries.last?.text.hasPrefix("Finished") == true)
     }
 }

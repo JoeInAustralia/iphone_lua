@@ -155,6 +155,13 @@ public struct LuaInterfaceEvent: Sendable, Equatable {
         self.fields = fields
     }
 
+    /// `tap`, `change`, `submit`, `select`, `delete`, `pop` or `timer`.
+    public var name: String { fields["event"]?.string ?? "" }
+    /// The widget (or timer) the event is for.
+    public var widgetID: Int? { fields["id"]?.number.map { Int($0) } }
+    public var isTimer: Bool { name == "timer" }
+    public var isChange: Bool { name == "change" }
+
     private static func widget(_ id: Int, _ name: String, _ extra: [String: LuaWidgetValue] = [:]) -> Self {
         Self(extra.merging(["event": .string(name), "id": .number(Double(id))]) { a, _ in a })
     }

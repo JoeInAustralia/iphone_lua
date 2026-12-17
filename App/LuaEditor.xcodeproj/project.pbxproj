@@ -14,13 +14,14 @@
 		288D5053DF7FB00D1DEC04D9 /* HighlightsQuery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 537A4778D944DEFE7DF0566B /* HighlightsQuery.swift */; };
 		368065E1F543A4059211ADC2 /* CompletionUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 599486531759FDA5990667BF /* CompletionUITests.swift */; };
 		4DCC2F7EFAE5BAF81376D951 /* LuaTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE0FE60F3AEE2E198D2A79F5 /* LuaTheme.swift */; };
+		5335BA83A8DA552AC0B4A26E /* TreeSitterLuaQueries in Frameworks */ = {isa = PBXBuildFile; productRef = 27EC5888775A111E6F0A3C5B /* TreeSitterLuaQueries */; };
 		55A30B569ABACD3D30973C84 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 948B7AE205D25196C1D05F30 /* ContentView.swift */; };
 		5B379C9745DE7F6EE191299C /* KeyboardAccessoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95C4A291D9F92D36D0A49C01 /* KeyboardAccessoryView.swift */; };
-		64B5F36A80E2EB570B28F4E4 /* TreeSitterLuaRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 55A3C2E8F90A6CB43AB772B0 /* TreeSitterLuaRunestone */; };
+		64B5F36A80E2EB570B28F4E4 /* Runestone in Frameworks */ = {isa = PBXBuildFile; productRef = A4E1B94EEF9A6B7B00839966 /* Runestone */; };
 		67803C3A9F6FBDDD5D92C0A1 /* LuaIndenterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9ED800ED5BD7A7B8BF0E347 /* LuaIndenterTests.swift */; };
-		6CCBDF913D3A12EF477EF5F3 /* TreeSitterLuaQueries in Frameworks */ = {isa = PBXBuildFile; productRef = 27EC5888775A111E6F0A3C5B /* TreeSitterLuaQueries */; };
+		6CCBDF913D3A12EF477EF5F3 /* TreeSitterLuaRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 55A3C2E8F90A6CB43AB772B0 /* TreeSitterLuaRunestone */; };
 		72FFE4240640F7980F9B4F09 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F695CCA67B33A2B0EF59BA9 /* SettingsView.swift */; };
-		79CF23875FC294F3AFB79942 /* Runestone in Frameworks */ = {isa = PBXBuildFile; productRef = A4E1B94EEF9A6B7B00839966 /* Runestone */; };
+		79CF23875FC294F3AFB79942 /* LuaInterface in Frameworks */ = {isa = PBXBuildFile; productRef = 1994D26CA23D2EF3FACEE177 /* LuaInterface */; };
 		87B972C981764832D7EDC1B0 /* BlockMarkers.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0AED7F81D50D91B924F1389 /* BlockMarkers.swift */; };
 		8926FB837C331A4949B6EDAB /* LuaRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = D5554F61B66FE468ABBF509B /* LuaRuntime */; };
 		8A4838FD3B3146E1AB4731E0 /* LuaIndenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D91AA7D0E05993CDFF2DDBD7 /* LuaIndenter.swift */; };
@@ -28,6 +29,7 @@
 		93EE708E7F7349AA427B9AC0 /* EditorSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A1F1CBE2E8B443D72133A5 /* EditorSettings.swift */; };
 		97BF6FDD22B5453B90711458 /* EditorController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58DD7ECEFFD7FE920F141CA3 /* EditorController.swift */; };
 		A1909A78EA2648D2540ED315 /* CompletionController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 648C237A181D36BFC14FDCD5 /* CompletionController.swift */; };
+		A5AF0A72DFCAC51A85160FF7 /* InterfaceUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10B35A8C6D94955ADCA80FD5 /* InterfaceUITests.swift */; };
 		A66C031EBC88086C76200D85 /* LuaEditorUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DC0E6F3C598F7FBD07C4D17 /* LuaEditorUITests.swift */; };
 		CFF89B26FDA2132A9AEE5F0C /* RunController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED9205A426FAF599C32E8437 /* RunController.swift */; };
 		D0A8749C0BABD87023B31A97 /* LuaEditorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BDDC3F3B0524BA5154DDE78 /* LuaEditorApp.swift */; };
@@ -54,6 +56,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		10B35A8C6D94955ADCA80FD5 /* InterfaceUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InterfaceUITests.swift; sourceTree = "<group>"; };
 		1BDDC3F3B0524BA5154DDE78 /* LuaEditorApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LuaEditorApp.swift; sourceTree = "<group>"; };
 		1E78747EB68AF6532E92280E /* LuaEditor.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = LuaEditor.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3F695CCA67B33A2B0EF59BA9 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
@@ -67,7 +70,6 @@
 		6DC0E6F3C598F7FBD07C4D17 /* LuaEditorUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LuaEditorUITests.swift; sourceTree = "<group>"; };
 		78C6B5758309C024EB680021 /* RunControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunControllerTests.swift; sourceTree = "<group>"; };
 		9019A9ADF595E5E001C764D3 /* HighlightsQueryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HighlightsQueryTests.swift; sourceTree = "<group>"; };
-		92BACC94BC36ADA8FE7671DD /* repo */ = {isa = PBXFileReference; lastKnownFileType = folder; name = repo; path = ..; sourceTree = SOURCE_ROOT; };
 		948B7AE205D25196C1D05F30 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		95C4A291D9F92D36D0A49C01 /* KeyboardAccessoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardAccessoryView.swift; sourceTree = "<group>"; };
 		966733822CD9C7FCA20EEB40 /* CatalogueView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogueView.swift; sourceTree = "<group>"; };
@@ -77,6 +79,7 @@
 		D1A1F1CBE2E8B443D72133A5 /* EditorSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorSettings.swift; sourceTree = "<group>"; };
 		D91AA7D0E05993CDFF2DDBD7 /* LuaIndenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LuaIndenter.swift; sourceTree = "<group>"; };
 		E0AED7F81D50D91B924F1389 /* BlockMarkers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlockMarkers.swift; sourceTree = "<group>"; };
+		E686A4B70BE8AB84D412C53C /* src */ = {isa = PBXFileReference; lastKnownFileType = folder; name = src; path = ..; sourceTree = SOURCE_ROOT; };
 		ED9205A426FAF599C32E8437 /* RunController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunController.swift; sourceTree = "<group>"; };
 		FD1CB8286F0BD1CD806A3280 /* LuaEditorTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = LuaEditorTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -89,9 +92,10 @@
 				8926FB837C331A4949B6EDAB /* LuaRuntime in Frameworks */,
 				E0D4D9498BC516AFC0116B5B /* LuaMetadata in Frameworks */,
 				F154D2781A7C09CBA015BA11 /* LuaCompletion in Frameworks */,
-				79CF23875FC294F3AFB79942 /* Runestone in Frameworks */,
-				64B5F36A80E2EB570B28F4E4 /* TreeSitterLuaRunestone in Frameworks */,
-				6CCBDF913D3A12EF477EF5F3 /* TreeSitterLuaQueries in Frameworks */,
+				79CF23875FC294F3AFB79942 /* LuaInterface in Frameworks */,
+				64B5F36A80E2EB570B28F4E4 /* Runestone in Frameworks */,
+				6CCBDF913D3A12EF477EF5F3 /* TreeSitterLuaRunestone in Frameworks */,
+				5335BA83A8DA552AC0B4A26E /* TreeSitterLuaQueries in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -102,6 +106,7 @@
 			isa = PBXGroup;
 			children = (
 				599486531759FDA5990667BF /* CompletionUITests.swift */,
+				10B35A8C6D94955ADCA80FD5 /* InterfaceUITests.swift */,
 				6DC0E6F3C598F7FBD07C4D17 /* LuaEditorUITests.swift */,
 			);
 			path = LuaEditorUITests;
@@ -110,7 +115,7 @@
 		7D295D419C3F84D725ACB15D /* Packages */ = {
 			isa = PBXGroup;
 			children = (
-				92BACC94BC36ADA8FE7671DD /* repo */,
+				E686A4B70BE8AB84D412C53C /* src */,
 			);
 			name = Packages;
 			sourceTree = "<group>";
@@ -224,6 +229,7 @@
 				D5554F61B66FE468ABBF509B /* LuaRuntime */,
 				F9E75E41061A08744B8A7FC6 /* LuaMetadata */,
 				8FAD975AF1E301822612CA23 /* LuaCompletion */,
+				1994D26CA23D2EF3FACEE177 /* LuaInterface */,
 				A4E1B94EEF9A6B7B00839966 /* Runestone */,
 				55A3C2E8F90A6CB43AB772B0 /* TreeSitterLuaRunestone */,
 				27EC5888775A111E6F0A3C5B /* TreeSitterLuaQueries */,
@@ -296,6 +302,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				368065E1F543A4059211ADC2 /* CompletionUITests.swift in Sources */,
+				A5AF0A72DFCAC51A85160FF7 /* InterfaceUITests.swift in Sources */,
 				A66C031EBC88086C76200D85 /* LuaEditorUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -655,6 +662,10 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		1994D26CA23D2EF3FACEE177 /* LuaInterface */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LuaInterface;
+		};
 		27EC5888775A111E6F0A3C5B /* TreeSitterLuaQueries */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 7191CEDBBC0E69B435C86094 /* XCRemoteSwiftPackageReference "TreeSitterLanguages" */;
