@@ -72,4 +72,22 @@ final class BlockMarkersTests: XCTestCase {
         XCTAssertEqual(editor.textView.text, "if a then\n  x()\nend")
         XCTAssertEqual(editor.textView.selectedRange.location, 13)
     }
+
+    func testIndentationPlacementFallsBackForWrappedLines() {
+        let editor = EditorController()
+        editor.textView.frame = CGRect(x: 0, y: 0, width: 320, height: 600)
+        let long = String(repeating: "x", count: 200)
+        let text = "do\n  if a then\n    y = 1\n  end\n  if b then\n    s = '\(long)'\n  end\nend"
+        editor.textView.text = text
+        editor.blockMarkers.textDidChange()
+        let columns = editor.blockMarkers.indentColumns
+        let string = text as NSString
+        let first = string.range(of: "if a").location
+        let second = string.range(of: "if b").location
+        XCTAssertEqual(columns[first], .some(2))
+        // Its long line wraps and would cross the marker.
+        XCTAssertEqual(columns[second], .some(nil))
+        // An unindented block's marker is left of every line: wrapping is fine.
+        XCTAssertEqual(columns[0], .some(0))
+    }
 }
