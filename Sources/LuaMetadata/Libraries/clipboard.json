@@ -1,0 +1,107 @@
+{
+  "format": 1,
+  "name": "clipboard",
+  "origin": "bundled",
+  "summary": "The clipboard's text.",
+  "description": "Reads and changes the text on the system clipboard, shared with other apps. On iPhone, reading text another app copied may show a \"pasted from\" notice; `clipboard.has_text` does not.",
+  "entries": [
+    {
+      "name": "clipboard.get",
+      "kind": "function",
+      "category": "Clipboard",
+      "summary": "Returns the text on the clipboard.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "string?",
+              "description": "The text, or nil when the clipboard holds no text."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local text = clipboard.get()\nif text then print(#text .. \" characters\") end"
+        }
+      ],
+      "seeAlso": [
+        "clipboard.set",
+        "clipboard.has_text"
+      ]
+    },
+    {
+      "name": "clipboard.set",
+      "kind": "function",
+      "category": "Clipboard",
+      "summary": "Puts text on the clipboard, replacing what was there.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "text",
+              "type": "string",
+              "description": "The text, which must be valid UTF-8. Numbers are converted."
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "clipboard.set(\"Copied from Lua\")"
+        }
+      ],
+      "seeAlso": [
+        "clipboard.get",
+        "clipboard.clear"
+      ]
+    },
+    {
+      "name": "clipboard.clear",
+      "kind": "function",
+      "category": "Clipboard",
+      "summary": "Empties the clipboard.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "clipboard.clear()\nprint(clipboard.has_text())"
+        }
+      ],
+      "seeAlso": [
+        "clipboard.set"
+      ]
+    },
+    {
+      "name": "clipboard.has_text",
+      "kind": "function",
+      "category": "Clipboard",
+      "summary": "Tells whether the clipboard holds text, without reading it.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "boolean",
+              "description": "True when there is text."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "if clipboard.has_text() then print(clipboard.get():upper()) end"
+        }
+      ],
+      "seeAlso": [
+        "clipboard.get"
+      ]
+    }
+  ]
+}

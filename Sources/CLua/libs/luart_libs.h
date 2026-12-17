@@ -16,12 +16,45 @@ int luart_open_storage (lua_State *L);
 int luart_open_date (lua_State *L);
 int luart_open_regex (lua_State *L);
 int luart_open_crypto (lua_State *L);
+int luart_open_http (lua_State *L);
+int luart_open_sqlite (lua_State *L);
+int luart_open_clipboard (lua_State *L);
+int luart_open_notifications (lua_State *L);
 
 /* Configuration, read from the runtime that owns 'L'. */
 int luart_file_root_count (lua_State *L);
 const char *luart_file_root (lua_State *L, int i, int *writable);
 const char *luart_storage_file (lua_State *L);
 luart_regex_fn luart_regex_engine (void);
+
+/*
+** Resolves a path the way 'files' does: relative paths start in the first
+** permitted directory, and paths outside the permitted directories (or,
+** when 'writing', in read-only ones) are refused. Pushes and returns the
+** resolved path, or returns NULL, pushing nothing, with '*why' set.
+*/
+const char *luart_resolve_path (lua_State *L, const char *given, int writing,
+                                const char **why);
+
+/*
+** Execution limits for long native calls. luart_keep_going returns zero
+** once the running script has been cancelled or has run out of time ('L'
+** is any thread of the runtime's state, passed as void * so that it can
+** serve as a luart_continue_fn token). luart_check_stop raises the error
+** that stops the script in that case, and returns otherwise.
+*/
+int luart_keep_going (void *L);
+void luart_check_stop (lua_State *L);
+
+/*
+** Calls the host (luart_set_host) with the request table on top of the
+** stack, which is popped, and optional bytes. On success pushes the
+** answer's value (nil when absent), then the answer's bytes as a string
+** (nil when there are none), and returns 1. On failure pushes the error
+** message and returns 0. Raises the stopping error when the script was
+** cancelled or ran out of time while the host was working.
+*/
+int luart_host_request (lua_State *L, const char *payload, size_t length);
 
 /*
 ** JSON, shared with 'storage'. luart_json_encode encodes the value at

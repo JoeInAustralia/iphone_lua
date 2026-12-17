@@ -61,6 +61,7 @@ struct luart_runtime {
   luart_output_fn output;
   void *context;
   luart_module_fn module_provider;
+  luart_host_fn host;
 
   /* warnings (lua_setwarnf) */
   int warn_on;
@@ -184,6 +185,31 @@ static void rt_hook (lua_State *L, lua_Debug *ar) {
   }
   else if (count != LUART_HOOK_INTERVAL)
     lua_sethook(L, rt_hook, LUA_MASKCOUNT, LUART_HOOK_INTERVAL);
+}
+
+
+int luart_keep_going (void *token) {
+  luart_runtime *rt = getrt((lua_State *)token);
+  if (!rt->active) return 1;
+  if (rt->abort_reason != 0 || atomic_load(&rt->cancel_requested)) return 0;
+  return !(rt->deadline != 0 && now_seconds() > rt->deadline);
+}
+
+
+void luart_check_stop (lua_State *L) {
+  luart_runtime *rt = getrt(L);
+  if (!rt->active) return;
+  if (rt->abort_reason == 0) {
+    if (atomic_load(&rt->cancel_requested))
+      rt->abort_reason = LUART_CANCELLED;
+    else if (rt->deadline != 0 && now_seconds() > rt->deadline)
+      rt->abort_reason = LUART_TIME_LIMIT;
+  }
+  if (rt->abort_reason != 0) {
+    lua_sethook(L, rt_hook, LUA_MASKCOUNT, 1);
+    lua_pushstring(L, abort_message(rt->abort_reason));
+    lua_error(L);
+  }
 }
 
 /* }====================================================== */
@@ -521,6 +547,10 @@ static int rt_open (lua_State *L) {
     {LUART_LIB_REGEX, "regex", luart_open_regex},
     {LUART_LIB_DATE, "date", luart_open_date},
     {LUART_LIB_CRYPTO, "crypto", luart_open_crypto},
+    {LUART_LIB_HTTP, "http", luart_open_http},
+    {LUART_LIB_SQLITE, "sqlite", luart_open_sqlite},
+    {LUART_LIB_CLIPBOARD, "clipboard", luart_open_clipboard},
+    {LUART_LIB_NOTIFICATIONS, "notifications", luart_open_notifications},
   };
   open_args *args = (open_args *)lua_touserdata(L, 1);
   unsigned libraries = args->libraries | LUART_LIB_BASE;
@@ -683,6 +713,77 @@ const char *luart_file_root (lua_State *L, int i, int *writable) {
 
 const char *luart_storage_file (lua_State *L) {
   return getrt(L)->storage_path;
+}
+
+
+void luart_set_host (luart_runtime *rt, luart_host_fn host) {
+  rt->host = host;
+}
+
+
+/* Moves the host's answer into Lua strings, so that nothing leaks when a
+   later step raises an error. */
+static int host_answer (lua_State *L) {
+  luart_host_call *call = (luart_host_call *)lua_touserdata(L, 1);
+  lua_pushlstring(L, call->result != NULL ? call->result : "", call->result_length);
+  if (call->result_payload != NULL)
+    lua_pushlstring(L, call->result_payload, call->result_payload_length);
+  else
+    lua_pushnil(L);
+  return 2;
+}
+
+
+int luart_host_request (lua_State *L, const char *payload, size_t length) {
+  luart_runtime *rt = getrt(L);
+  luart_host_call call;
+  int status, request;
+  if (rt->host == NULL) {
+    lua_pop(L, 1);
+    lua_pushliteral(L, "not available in this app");
+    return 0;
+  }
+  /* encode the request */
+  request = lua_gettop(L);
+  lua_pushcfunction(L, luart_json_encode);
+  lua_pushvalue(L, request);
+  lua_call(L, 1, 1);
+  lua_remove(L, request);
+  memset(&call, 0, sizeof(call));
+  call.request = lua_tolstring(L, -1, &call.request_length);
+  call.payload = payload;
+  call.payload_length = length;
+  call.keep_going = luart_keep_going;
+  call.token = L;
+  rt->host(rt->context, &call);
+  lua_pop(L, 1);  /* request text */
+  lua_pushcfunction(L, host_answer);
+  lua_pushlightuserdata(L, &call);
+  status = lua_pcall(L, 1, 2, 0);
+  free(call.result);
+  free(call.result_payload);
+  if (status != LUA_OK) lua_error(L);
+  luart_check_stop(L);
+  /* stack: answer text, payload */
+  lua_pushcfunction(L, luart_json_decode);
+  lua_pushvalue(L, -3);
+  if (lua_pcall(L, 1, 1, 0) != LUA_OK || lua_type(L, -1) != LUA_TTABLE) {
+    lua_pop(L, 3);
+    lua_pushliteral(L, "the app gave an unreadable answer");
+    return 0;
+  }
+  lua_remove(L, -3);  /* answer text */
+  /* stack: payload, answer */
+  if (lua_getfield(L, -1, "error") == LUA_TSTRING) {
+    lua_replace(L, -3);
+    lua_pop(L, 1);
+    return 0;
+  }
+  lua_pop(L, 1);
+  lua_getfield(L, -1, "value");
+  lua_replace(L, -2);  /* value replaces answer */
+  lua_insert(L, -2);   /* value, payload */
+  return 1;
 }
 
 /* }====================================================== */

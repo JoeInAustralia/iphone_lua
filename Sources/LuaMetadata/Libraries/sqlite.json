@@ -1,0 +1,380 @@
+{
+  "format": 1,
+  "name": "sqlite",
+  "origin": "bundled",
+  "summary": "SQLite databases.",
+  "description": "Stores data in tables and finds it again with SQL. A database is one file, in the script's folder or one of its subfolders, or lives in memory while the script runs.\n\nPass values as parameters (`?` in the SQL) rather than joining them into the SQL text: parameters cannot break the statement, whatever they hold. Rows come back as tables of column names to values; a NULL column is missing from its row (nil). Errors in the SQL raise errors.",
+  "types": [
+    {
+      "name": "database",
+      "luaType": "userdata",
+      "summary": "An open SQLite database."
+    }
+  ],
+  "entries": [
+    {
+      "name": "sqlite.open",
+      "kind": "function",
+      "category": "Databases",
+      "summary": "Opens a database file, creating it if needed, or a database in memory.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "The file, relative to the script's folder or absolute; its folder must exist. `\":memory:\"` or nothing for a database that lasts only while it is open.",
+              "optional": true,
+              "default": "\":memory:\""
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`readonly = true` opens the file without changing it, which a read-only folder needs.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "database?",
+              "description": "The database, or nil when it cannot be opened."
+            },
+            {
+              "type": "string?",
+              "description": "The reason, when it fails."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local db = sqlite.open(\"notes.db\")\ndb:exec(\"create table if not exists notes (id integer primary key, text text)\")\ndb:exec(\"insert into notes (text) values (?)\", \"Buy milk\")\nprint(db:value(\"select count(*) from notes\"))\ndb:close()",
+          "output": "1\n"
+        },
+        {
+          "code": "local db = sqlite.open()\nprint(db)",
+          "output": "database (:memory:)\n",
+          "description": "A database in memory."
+        }
+      ],
+      "seeAlso": [
+        "database:exec",
+        "database:query",
+        "database:close"
+      ]
+    },
+    {
+      "name": "sqlite.version",
+      "kind": "value",
+      "category": "Databases",
+      "summary": "The SQLite version, such as \"3.45.1\".",
+      "type": "string",
+      "examples": [
+        {
+          "code": "print(sqlite.version:match(\"^3%.\"))",
+          "output": "3.\n"
+        }
+      ]
+    },
+    {
+      "name": "database:exec",
+      "kind": "method",
+      "category": "Statements",
+      "summary": "Runs SQL that changes the database: creates tables, inserts, updates, deletes.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "sql",
+              "type": "string",
+              "description": "The SQL. Without parameters it may hold several statements separated by `;`; with parameters, only one."
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Values for the `?` placeholders in the SQL, in order. Or one table: its list items fill `?` placeholders, and its fields fill named ones such as `:name`. Strings, numbers, booleans (stored as 1 and 0) and nil (NULL) can be stored.",
+              "optional": true,
+              "variadic": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer",
+              "description": "The number of rows inserted, changed or deleted."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local db = sqlite.open()\ndb:exec([[\n  create table people (name text, age integer);\n  insert into people values ('Ada', 36), ('Alan', 41);\n]])\nprint(db:exec(\"update people set age = age + 1 where age > ?\", 40))",
+          "output": "1\n"
+        },
+        {
+          "code": "local db = sqlite.open()\ndb:exec(\"create table t (k, v)\")\ndb:exec(\"insert into t values (:key, :value)\", {key = \"colour\", value = \"blue\"})\nprint(db:value(\"select v from t where k = ?\", \"colour\"))",
+          "output": "blue\n",
+          "description": "Named parameters."
+        }
+      ],
+      "seeAlso": [
+        "database:query",
+        "database:transaction"
+      ]
+    },
+    {
+      "name": "database:query",
+      "kind": "method",
+      "category": "Queries",
+      "summary": "Runs a query and returns all its rows.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "sql",
+              "type": "string",
+              "description": "One SQL statement, with `?` or `:name` placeholders for values."
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Values for the `?` placeholders in the SQL, in order. Or one table: its list items fill `?` placeholders, and its fields fill named ones such as `:name`. Strings, numbers, booleans (stored as 1 and 0) and nil (NULL) can be stored.",
+              "optional": true,
+              "variadic": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "table[]",
+              "description": "The rows, in order; each maps column names to values."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local db = sqlite.open()\ndb:exec(\"create table fruit (name text, price real)\")\ndb:exec(\"insert into fruit values ('apple', 0.5), ('pear', 0.75)\")\nfor _, row in ipairs(db:query(\"select * from fruit where price < ? order by name\", 1)) do\n  print(row.name, row.price)\nend",
+          "output": "apple\t0.5\npear\t0.75\n"
+        }
+      ],
+      "seeAlso": [
+        "database:rows",
+        "database:first",
+        "database:value"
+      ]
+    },
+    {
+      "name": "database:rows",
+      "kind": "method",
+      "category": "Queries",
+      "summary": "Runs a query and returns its rows one at a time, for a `for` loop.",
+      "description": "Reads rows as the loop asks for them, so a large result is never all in memory. Leaving the loop early (with `break`) finishes the query.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "sql",
+              "type": "string",
+              "description": "One SQL statement, with `?` or `:name` placeholders for values."
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Values for the `?` placeholders in the SQL, in order. Or one table: its list items fill `?` placeholders, and its fields fill named ones such as `:name`. Strings, numbers, booleans (stored as 1 and 0) and nil (NULL) can be stored.",
+              "optional": true,
+              "variadic": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "function",
+              "description": "The iterator: each call returns the next row, then nil."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local db = sqlite.open()\ndb:exec(\"create table n (x)\")\nfor i = 1, 3 do db:exec(\"insert into n values (?)\", i * i) end\nfor row in db:rows(\"select x from n\") do print(row.x) end",
+          "output": "1\n4\n9\n"
+        }
+      ],
+      "seeAlso": [
+        "database:query"
+      ]
+    },
+    {
+      "name": "database:first",
+      "kind": "method",
+      "category": "Queries",
+      "summary": "Runs a query and returns its first row.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "sql",
+              "type": "string",
+              "description": "One SQL statement, with `?` or `:name` placeholders for values."
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Values for the `?` placeholders in the SQL, in order. Or one table: its list items fill `?` placeholders, and its fields fill named ones such as `:name`. Strings, numbers, booleans (stored as 1 and 0) and nil (NULL) can be stored.",
+              "optional": true,
+              "variadic": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "table?",
+              "description": "The first row, or nil when there are none."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local db = sqlite.open()\ndb:exec(\"create table users (id integer primary key, name text)\")\ndb:exec(\"insert into users (name) values ('ada')\")\nlocal user = db:first(\"select * from users where name = ?\", \"ada\")\nprint(user.id, user.name)",
+          "output": "1\tada\n"
+        }
+      ],
+      "seeAlso": [
+        "database:value",
+        "database:query"
+      ]
+    },
+    {
+      "name": "database:value",
+      "kind": "method",
+      "category": "Queries",
+      "summary": "Runs a query and returns the first column of its first row.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "sql",
+              "type": "string",
+              "description": "One SQL statement, with `?` or `:name` placeholders for values."
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Values for the `?` placeholders in the SQL, in order. Or one table: its list items fill `?` placeholders, and its fields fill named ones such as `:name`. Strings, numbers, booleans (stored as 1 and 0) and nil (NULL) can be stored.",
+              "optional": true,
+              "variadic": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "any",
+              "description": "The value, or nil when there are no rows or it is NULL."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local db = sqlite.open()\ndb:exec(\"create table t (n)\")\ndb:exec(\"insert into t values (1), (2), (3)\")\nprint(db:value(\"select sum(n) from t\"))",
+          "output": "6\n"
+        }
+      ],
+      "seeAlso": [
+        "database:first"
+      ]
+    },
+    {
+      "name": "database:transaction",
+      "kind": "method",
+      "category": "Statements",
+      "summary": "Runs a function so that all its changes are kept, or none are.",
+      "description": "Transactions may be nested: an inner one that fails undoes only its own changes. Many inserts are also much faster inside one transaction.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "fn",
+              "type": "function",
+              "description": "Called with the database and the extra arguments. If it raises an error, its changes are undone and the error is raised again.",
+              "suggestions": [
+                {
+                  "insert": "function(db)\n\t$0\nend",
+                  "label": "function(db) ... end"
+                }
+              ]
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "description": "Passed on to `fn`.",
+              "optional": true,
+              "variadic": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "any",
+              "description": "What `fn` returns.",
+              "variadic": true
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local db = sqlite.open()\ndb:exec(\"create table accounts (name, balance)\")\ndb:exec(\"insert into accounts values ('a', 100), ('b', 0)\")\nlocal ok = pcall(db.transaction, db, function(db)\n  db:exec(\"update accounts set balance = balance - 50 where name = 'a'\")\n  error(\"transfer failed\")\nend)\nprint(ok, db:value(\"select balance from accounts where name = 'a'\"))",
+          "output": "false\t100\n"
+        }
+      ],
+      "seeAlso": [
+        "database:exec"
+      ]
+    },
+    {
+      "name": "database:last_insert_id",
+      "kind": "method",
+      "category": "Statements",
+      "summary": "Returns the id of the last row inserted.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "integer",
+              "description": "The row's `rowid` (its `integer primary key`), or 0 before any insert."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local db = sqlite.open()\ndb:exec(\"create table t (id integer primary key, v)\")\ndb:exec(\"insert into t (v) values ('x')\")\nprint(db:last_insert_id())",
+          "output": "1\n"
+        }
+      ],
+      "seeAlso": [
+        "database:exec"
+      ]
+    },
+    {
+      "name": "database:close",
+      "kind": "method",
+      "category": "Databases",
+      "summary": "Closes the database.",
+      "description": "Databases are also closed when no longer used, and at the end of a block when held in a `local db <close>` variable. Using a closed database raises an error.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "local db = sqlite.open()\ndb:close()\nprint(db)",
+          "output": "database (closed)\n"
+        }
+      ],
+      "seeAlso": [
+        "sqlite.open"
+      ]
+    }
+  ]
+}

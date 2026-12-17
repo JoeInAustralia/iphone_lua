@@ -581,3 +581,9 @@ int luart_open_files (lua_State *L) {
   luaL_newlib(L, funcs);
   return 1;
 }
+
+
+const char *luart_resolve_path (lua_State *L, const char *given, int writing,
+                                const char **why) {
+  return resolve(L, given, writing ? WRITE : 0, why);
+}

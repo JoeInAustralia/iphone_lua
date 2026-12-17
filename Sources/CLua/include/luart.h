@@ -61,8 +61,12 @@ enum {
   LUART_LIB_DATE      = 1 << 13,
   LUART_LIB_REGEX     = 1 << 14,
   LUART_LIB_CRYPTO    = 1 << 15,
-  LUART_LIB_BUNDLED   = 0xFC00,
-  LUART_LIB_ALL       = 0xFFFF
+  LUART_LIB_HTTP      = 1 << 16,
+  LUART_LIB_SQLITE    = 1 << 17,
+  LUART_LIB_CLIPBOARD = 1 << 18,
+  LUART_LIB_NOTIFICATIONS = 1 << 19,
+  LUART_LIB_BUNDLED   = 0xFFC00,
+  LUART_LIB_ALL       = 0xFFFFF
 };
 
 /* Receives text written by print, io.write, io.stdout and io.stderr. */
@@ -194,6 +198,44 @@ typedef void (*luart_regex_fn)(const char *pattern, size_t pattern_length,
 ** every runtime. Without one, 'regex' functions raise errors.
 */
 void luart_set_regex_engine(luart_regex_fn engine);
+
+/*
+** Services of the host (network, clipboard, notifications), reached
+** through one callback. The runtime fills in a request: JSON text naming
+** the service and the call, with its arguments, and optional bytes (such
+** as an HTTP body). The host answers with JSON text, {"value": ...} or
+** {"error": "message"}, and optional bytes, allocated with malloc; the
+** runtime frees them.
+**
+** The host may wait for an answer, for example from the network, but
+** should call 'keep_going' (with 'token') every few tenths of a second and
+** give up, answering anything, once it returns zero: the script has been
+** cancelled or has run out of time.
+*/
+typedef int (*luart_continue_fn)(void *token);
+
+typedef struct luart_host_call {
+  const char *request;          /* JSON */
+  size_t request_length;
+  const char *payload;          /* may be NULL */
+  size_t payload_length;
+  luart_continue_fn keep_going;
+  void *token;
+  /* answered by the host */
+  char *result;                 /* JSON */
+  size_t result_length;
+  char *result_payload;         /* may be NULL */
+  size_t result_payload_length;
+} luart_host_call;
+
+typedef void (*luart_host_fn)(void *context, luart_host_call *call);
+
+/*
+** Sets the host service callback, called with the runtime's context.
+** Without one, the 'http', 'clipboard' and 'notifications' functions fail
+** with "not available".
+*/
+void luart_set_host(luart_runtime *rt, luart_host_fn host);
 
 /* }====================================================== */
 

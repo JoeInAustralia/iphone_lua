@@ -1,0 +1,233 @@
+import CLua
+import Foundation
+
+/// The services that scripts reach through the runtime's host callback
+/// (luart_set_host): the `http`, `clipboard` and `notifications` libraries.
+struct HostServices: Sendable {
+    var http: (any LuaHTTPClient)?
+    var clipboard: (any LuaClipboard)?
+    var notifications: (any LuaNotificationScheduler)?
+
+    init(_ configuration: LuaConfiguration) {
+        http = configuration.http
+        clipboard = configuration.clipboard
+        notifications = configuration.notifications
+    }
+}
+
+/// An answer to the runtime: a JSON-compatible value, or an error.
+private struct Answer {
+    var value: Any?
+    var payload: Data?
+    var error: String?
+
+    static func failure(_ message: String) -> Answer { Answer(error: message) }
+}
+
+private struct Stopped: Error {}
+
+/// The result of an operation running on another task.
+private final class ResultBox<T>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: Result<T, Error>?
+
+    var result: Result<T, Error>? {
+        get { lock.lock(); defer { lock.unlock() }; return stored }
+        set { lock.lock(); stored = newValue; lock.unlock() }
+    }
+}
+
+enum HostBridge {
+    /// Runs an asynchronous operation and waits for it, giving up when
+    /// `keepGoing` says the script has been stopped.
+    static func wait<T>(keepGoing: () -> Bool, _ operation: @escaping @Sendable () async throws -> T) throws -> T {
+        let box = ResultBox<T>()
+        let semaphore = DispatchSemaphore(value: 0)
+        let task = Task {
+            do {
+                box.result = .success(try await operation())
+            } catch {
+                box.result = .failure(error)
+            }
+            semaphore.signal()
+        }
+        while semaphore.wait(timeout: .now() + .milliseconds(50)) == .timedOut {
+            if !keepGoing() {
+                task.cancel()
+                throw Stopped()
+            }
+        }
+        return try box.result!.get()
+    }
+
+    fileprivate static func handle(_ request: [String: Any], payload: Data?, services: HostServices,
+                                   keepGoing: () -> Bool) -> Answer {
+        let service = request["service"] as? String ?? ""
+        let call = request["call"] as? String ?? ""
+        do {
+            switch service {
+            case "http":
+                guard let client = services.http else { return .failure("network access is not available") }
+                return try http(request, payload: payload, client: client, keepGoing: keepGoing)
+            case "clipboard":
+                guard let clipboard = services.clipboard else { return .failure("the clipboard is not available") }
+                return try self.clipboard(call, payload: payload, clipboard: clipboard, keepGoing: keepGoing)
+            case "notifications":
+                guard let scheduler = services.notifications else {
+                    return .failure("notifications are not available")
+                }
+                return try notifications(call, request, scheduler: scheduler, keepGoing: keepGoing)
+            default:
+                return .failure("unknown service '\(service)'")
+            }
+        } catch is Stopped {
+            return .failure("stopped")
+        } catch {
+            return .failure(message(error))
+        }
+    }
+
+    private static func message(_ error: Error) -> String {
+        if let error = error as? LocalizedError, let description = error.errorDescription {
+            return description
+        }
+        return error.localizedDescription
+    }
+
+    // MARK: Services
+
+    private static func http(_ request: [String: Any], payload: Data?, client: any LuaHTTPClient,
+                             keepGoing: () -> Bool) throws -> Answer {
+        let address = request["url"] as? String ?? ""
+        guard let url = URL(string: address), url.host?.isEmpty == false else {
+            return .failure("\(address): not a valid address")
+        }
+        var headers: [String: String] = [:]
+        for (name, value) in request["headers"] as? [String: Any] ?? [:] {
+            headers[name] = value as? String ?? "\(value)"
+        }
+        let httpRequest = LuaHTTPRequest(method: request["method"] as? String ?? "GET", url: url,
+                                         headers: headers, body: payload,
+                                         timeout: number(request["timeout"]) ?? 60)
+        let response: LuaHTTPResponse
+        do {
+            response = try wait(keepGoing: keepGoing) { try await client.send(httpRequest) }
+        } catch is Stopped {
+            throw Stopped()
+        } catch {
+            return .failure("\(address): \(message(error))")
+        }
+        var value: [String: Any] = ["status": response.status, "headers": response.headers]
+        if let final = response.url { value["url"] = final.absoluteString }
+        return Answer(value: value, payload: response.body)
+    }
+
+    private static func clipboard(_ call: String, payload: Data?, clipboard: any LuaClipboard,
+                                  keepGoing: () -> Bool) throws -> Answer {
+        switch call {
+        case "get":
+            return Answer(value: try wait(keepGoing: keepGoing) { try await clipboard.text() })
+        case "set":
+            let text = String(decoding: payload ?? Data(), as: UTF8.self)
+            try wait(keepGoing: keepGoing) { try await clipboard.setText(text) }
+            return Answer()
+        case "clear":
+            try wait(keepGoing: keepGoing) { try await clipboard.clear() }
+            return Answer()
+        case "has_text":
+            return Answer(value: try wait(keepGoing: keepGoing) { try await clipboard.hasText() })
+        default:
+            return .failure("unknown clipboard call '\(call)'")
+        }
+    }
+
+    private static func notifications(_ call: String, _ request: [String: Any],
+                                      scheduler: any LuaNotificationScheduler,
+                                      keepGoing: () -> Bool) throws -> Answer {
+        switch call {
+        case "authorize":
+            return Answer(value: try wait(keepGoing: keepGoing) { try await scheduler.requestAuthorization() })
+        case "schedule":
+            var date: Date?
+            if let at = number(request["at"]) {
+                date = Date(timeIntervalSince1970: at)
+            } else if let after = number(request["after"]) {
+                date = Date().addingTimeInterval(after)
+            }
+            let notification = LuaNotification(id: request["id"] as? String ?? UUID().uuidString,
+                                                title: request["title"] as? String ?? "",
+                                                subtitle: request["subtitle"] as? String ?? "",
+                                                body: request["body"] as? String ?? "",
+                                                date: date,
+                                                sound: request["sound"] as? Bool ?? true)
+            try wait(keepGoing: keepGoing) { try await scheduler.schedule(notification) }
+            return Answer(value: notification.id)
+        case "cancel":
+            let id = request["id"] as? String ?? ""
+            try wait(keepGoing: keepGoing) { try await scheduler.cancel(id: id) }
+            return Answer()
+        case "cancel_all":
+            try wait(keepGoing: keepGoing) { try await scheduler.cancelAll() }
+            return Answer()
+        case "pending":
+            let pending = try wait(keepGoing: keepGoing) { try await scheduler.pending() }
+            let list: [[String: Any]] = pending.map { notification in
+                var item: [String: Any] = ["id": notification.id, "title": notification.title,
+                                           "subtitle": notification.subtitle, "body": notification.body,
+                                           "sound": notification.sound]
+                if let date = notification.date { item["at"] = date.timeIntervalSince1970 }
+                return item
+            }
+            return Answer(value: list)
+        default:
+            return .failure("unknown notifications call '\(call)'")
+        }
+    }
+
+    private static func number(_ value: Any?) -> Double? {
+        switch value {
+        case let value as Double: return value
+        case let value as Int: return Double(value)
+        case let value as NSNumber: return value.doubleValue
+        default: return nil
+        }
+    }
+
+    // MARK: Callback
+
+    static func answer(_ call: UnsafeMutablePointer<luart_host_call>, services: HostServices) {
+        let requestData = Data(bytes: call.pointee.request, count: call.pointee.request_length)
+        let payload = call.pointee.payload.map { Data(bytes: $0, count: call.pointee.payload_length) }
+        let keepGoing = call.pointee.keep_going
+        let token = call.pointee.token
+        let result: Answer
+        if let request = (try? JSONSerialization.jsonObject(with: requestData)) as? [String: Any] {
+            result = handle(request, payload: payload, services: services) {
+                keepGoing?(token) != 0
+            }
+        } else {
+            result = .failure("unreadable request")
+        }
+        var object: [String: Any] = [:]
+        if let error = result.error {
+            object["error"] = error
+        } else if let value = result.value {
+            object["value"] = value
+        }
+        let json = (try? JSONSerialization.data(withJSONObject: object)) ?? Data(#"{"error":"unreadable answer"}"#.utf8)
+        (call.pointee.result, call.pointee.result_length) = copy(json)
+        if let data = result.payload {
+            (call.pointee.result_payload, call.pointee.result_payload_length) = copy(data)
+        }
+    }
+
+    private static func copy(_ data: Data) -> (UnsafeMutablePointer<CChar>?, Int) {
+        guard let buffer = malloc(max(data.count, 1)) else { return (nil, 0) }
+        data.withUnsafeBytes { bytes in
+            if let address = bytes.baseAddress {
+                buffer.copyMemory(from: address, byteCount: bytes.count)
+            }
+        }
+        return (buffer.assumingMemoryBound(to: CChar.self), data.count)
+    }
+}

@@ -1,0 +1,242 @@
+{
+  "format": 1,
+  "name": "http",
+  "origin": "bundled",
+  "summary": "Web requests.",
+  "description": "Sends requests to web servers and returns their responses. A request waits for the response, but stopping the script, or its time limit, ends the wait.\n\nEvery request returns a response table, whatever its status: check `response.ok` (true for statuses 200 to 299) or `response.status`. When no response arrives at all, for example with no internet connection, a request returns nil and the reason, as `io.open` does.\n\nOn iPhone, only `https` addresses can be reached.",
+  "types": [
+    {
+      "name": "response",
+      "luaType": "table",
+      "summary": "A server's response: `status`, `ok`, `body`, `headers` and `url`."
+    }
+  ],
+  "entries": [
+    {
+      "name": "http.get",
+      "kind": "function",
+      "category": "Requests",
+      "summary": "Fetches an address.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "url",
+              "type": "string",
+              "description": "The address, starting with `https://` or `http://`."
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "Optional settings: `headers` (a table of names to values), `query` (a table added to the address as `?name=value&...`), `timeout` (seconds to wait for the server, default 60).",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "response?",
+              "description": "The response, whatever its status; nil when no response arrived."
+            },
+            {
+              "type": "string?",
+              "description": "Why no response arrived, such as no connection or an unknown host."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local response, err = http.get(\"https://api.github.com/zen\")\nif response then print(response.status, response.body) else print(err) end"
+        },
+        {
+          "code": "local r = http.get(\"https://httpbin.org/get\", {query = {q = \"lua\"}, headers = {Accept = \"application/json\"}})\nprint(r:json().args.q)",
+          "description": "Adds a query and a header."
+        }
+      ],
+      "seeAlso": [
+        "http.post",
+        "http.request",
+        "response:json"
+      ]
+    },
+    {
+      "name": "http.post",
+      "kind": "function",
+      "category": "Requests",
+      "summary": "Sends data to an address.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "url",
+              "type": "string",
+              "description": "The address, starting with `https://` or `http://`."
+            },
+            {
+              "name": "body",
+              "type": "string|table",
+              "description": "What to send. A table is sent as JSON, with the header `Content-Type: application/json` unless `headers` gives one."
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "Optional settings: `headers` (a table of names to values), `query` (a table added to the address as `?name=value&...`), `timeout` (seconds to wait for the server, default 60).",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "response?",
+              "description": "The response, whatever its status; nil when no response arrived."
+            },
+            {
+              "type": "string?",
+              "description": "Why no response arrived, such as no connection or an unknown host."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local r = http.post(\"https://httpbin.org/post\", {name = \"Ada\", score = 42})\nprint(r.status, r:json().json.name)"
+        }
+      ],
+      "seeAlso": [
+        "http.get",
+        "http.request"
+      ]
+    },
+    {
+      "name": "http.request",
+      "kind": "function",
+      "category": "Requests",
+      "summary": "Sends a request with any method, headers and body.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "options",
+              "type": "table",
+              "description": "The request: `url` (required); `method` (default `\"GET\"`, or `\"POST\"` with a body); `headers`; `query`; `body` (a string, or a table sent as JSON); `form` (a table sent as a web form, `name=value&...`); `timeout` (seconds, default 60)."
+            }
+          ],
+          "returns": [
+            {
+              "type": "response?",
+              "description": "The response, whatever its status; nil when no response arrived."
+            },
+            {
+              "type": "string?",
+              "description": "Why no response arrived, such as no connection or an unknown host."
+            }
+          ]
+        },
+        {
+          "summary": "The address first, with the other settings in a table.",
+          "parameters": [
+            {
+              "name": "url",
+              "type": "string",
+              "description": "The address."
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "The other settings, as above.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "response?",
+              "description": "The response, whatever its status; nil when no response arrived."
+            },
+            {
+              "type": "string?",
+              "description": "Why no response arrived, such as no connection or an unknown host."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local r = http.request{\n  url = \"https://httpbin.org/anything\",\n  method = \"PUT\",\n  headers = {Authorization = \"Bearer \" .. token},\n  body = {done = true},\n}\nprint(r.ok, r.status)"
+        },
+        {
+          "code": "local r = http.request{url = \"https://httpbin.org/post\", form = {user = \"ada\", note = \"hello there\"}}\nprint(r:json().form.note)",
+          "description": "Sends a web form."
+        }
+      ],
+      "seeAlso": [
+        "http.get",
+        "http.post",
+        "http.urlencode"
+      ]
+    },
+    {
+      "name": "http.urlencode",
+      "kind": "function",
+      "category": "Addresses",
+      "summary": "Encodes text, or a table of fields, for use in an address.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "value",
+              "type": "string|table",
+              "description": "Text to escape, or a table of names to values (strings, numbers or booleans; a list gives the name once for each item). Names are sorted."
+            }
+          ],
+          "returns": [
+            {
+              "type": "string",
+              "description": "Text with every character other than letters, digits and `-._~` written as `%XX`; for a table, `name=value` pairs joined with `&`."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(http.urlencode(\"fish & chips\"))",
+          "output": "fish%20%26%20chips\n"
+        },
+        {
+          "code": "print(http.urlencode({q = \"lua\", page = 2}))",
+          "output": "page=2&q=lua\n"
+        }
+      ],
+      "seeAlso": [
+        "http.get"
+      ]
+    },
+    {
+      "name": "response:json",
+      "kind": "method",
+      "category": "Responses",
+      "summary": "Decodes the response body as JSON.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "any",
+              "description": "The decoded value, or nil when the body is not JSON."
+            },
+            {
+              "type": "string?",
+              "description": "Why the body could not be decoded."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local r = http.get(\"https://api.github.com/repos/lua/lua\")\nlocal info = r:json()\nprint(info.stargazers_count)"
+        }
+      ],
+      "seeAlso": [
+        "json.decode"
+      ]
+    }
+  ]
+}
