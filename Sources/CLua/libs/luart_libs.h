@@ -20,6 +20,15 @@ int luart_open_http (lua_State *L);
 int luart_open_sqlite (lua_State *L);
 int luart_open_clipboard (lua_State *L);
 int luart_open_notifications (lua_State *L);
+int luart_open_ui (lua_State *L);
+
+/*
+** Registry keys of functions that libraries register with the runtime:
+** the event dispatcher called by luart_dispatch, and a function called at
+** the end of every successful execution.
+*/
+#define LUART_DISPATCH_KEY "luart.dispatch"
+#define LUART_IDLE_KEY "luart.idle"
 
 /* Configuration, read from the runtime that owns 'L'. */
 int luart_file_root_count (lua_State *L);

@@ -36,6 +36,8 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     public static let clipboard = LuaLibraries(rawValue: 1 << 18)
     /// Local notifications, through `LuaConfiguration.notifications`.
     public static let notifications = LuaLibraries(rawValue: 1 << 19)
+    /// Native interface controls, drawn by `LuaConfiguration.interface`.
+    public static let ui = LuaLibraries(rawValue: 1 << 20)
 
     /// Every Lua standard library.
     public static let standard: LuaLibraries = [
@@ -43,7 +45,7 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     ]
     /// Every library bundled with the app.
     public static let bundled: LuaLibraries = [
-        .json, .crypto, .date, .regex, .files, .storage, .http, .sqlite, .clipboard, .notifications,
+        .json, .crypto, .date, .regex, .files, .storage, .http, .sqlite, .clipboard, .notifications, .ui,
     ]
     /// Every library.
     public static let all: LuaLibraries = [.standard, .bundled]
@@ -95,6 +97,10 @@ public struct LuaConfiguration: Sendable {
     /// "not available".
     public var notifications: (any LuaNotificationScheduler)?
 
+    /// Draws the `ui` library's screens and dialogs. `nil` (the default)
+    /// makes showing them fail with "not available".
+    public var interface: (any LuaInterfaceHost)?
+
     /// Directories searched by `require` for `name.lua` and
     /// `name/init.lua` (dots in module names become directory separators).
     public var moduleDirectories: [URL]
@@ -108,7 +114,8 @@ public struct LuaConfiguration: Sendable {
                 storageURL: URL? = nil,
                 http: (any LuaHTTPClient)? = LuaURLSessionClient.shared,
                 clipboard: (any LuaClipboard)? = LuaSystemClipboard.available,
-                notifications: (any LuaNotificationScheduler)? = LuaSystemNotifications.available) {
+                notifications: (any LuaNotificationScheduler)? = LuaSystemNotifications.available,
+                interface: (any LuaInterfaceHost)? = nil) {
         self.libraries = libraries
         self.memoryLimit = memoryLimit
         self.instructionLimit = instructionLimit
@@ -119,6 +126,7 @@ public struct LuaConfiguration: Sendable {
         self.http = http
         self.clipboard = clipboard
         self.notifications = notifications
+        self.interface = interface
     }
 
     /// The `package.path` for `moduleDirectories`.

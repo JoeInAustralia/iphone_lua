@@ -143,6 +143,43 @@ public final class LuaInterpreter: @unchecked Sendable {
         return try await execute(code, chunkName: name)
     }
 
+    // MARK: - Interface events
+
+    /// Whether the last execution ended because the script called
+    /// `os.exit`. Such an execution counts as successful.
+    public var didExit: Bool {
+        withLock { luart_exited(runtime) != 0 }
+    }
+
+    /// Delivers an event from the `ui` library's interface, running the
+    /// callback it names; errors in the callback are thrown like those of
+    /// `execute`. Changes the callback makes to the widgets reach
+    /// `LuaConfiguration.interface` before this returns.
+    public func send(_ event: LuaInterfaceEvent) throws {
+        lock.lock()
+        defer { lock.unlock() }
+        luart_reset_cancel(runtime)
+        let data = event.json
+        let status = data.withUnsafeBytes { bytes in
+            luart_dispatch(runtime, bytes.baseAddress?.assumingMemoryBound(to: CChar.self), bytes.count)
+        }
+        guard status == LUART_OK else {
+            throw makeError(status)
+        }
+    }
+
+    /// Delivers an event on the interpreter's queue. Cancelling the task
+    /// cancels the callback.
+    public func send(_ event: LuaInterfaceEvent) async throws {
+        _ = try await runAsync { token in
+            if token.isCancelled {
+                throw LuaError(kind: .cancelled, message: "execution cancelled")
+            }
+            try self.send(event)
+            return []
+        }
+    }
+
     // MARK: - Implementation
 
     private func withLock<T>(_ body: () throws -> T) rethrows -> T {

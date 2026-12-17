@@ -54,6 +54,7 @@ struct luart_runtime {
   double time_limit;
   double deadline;
   int active;                 /* an execution is in progress */
+  int exited;                 /* the last one ended with os.exit */
   luart_status abort_reason;  /* non-zero once a limit stopped execution */
   atomic_int cancel_requested;
 
@@ -551,6 +552,7 @@ static int rt_open (lua_State *L) {
     {LUART_LIB_SQLITE, "sqlite", luart_open_sqlite},
     {LUART_LIB_CLIPBOARD, "clipboard", luart_open_clipboard},
     {LUART_LIB_NOTIFICATIONS, "notifications", luart_open_notifications},
+    {LUART_LIB_UI, "ui", luart_open_ui},
   };
   open_args *args = (open_args *)lua_touserdata(L, 1);
   unsigned libraries = args->libraries | LUART_LIB_BASE;
@@ -1023,6 +1025,61 @@ static void finish (luart_runtime *rt) {
 }
 
 
+/* Starts an execution: clears the last error and starts the limits. */
+static void begin (luart_runtime *rt) {
+  clear_error(rt);
+  rt->instr_count = 0;
+  rt->mem_limit_hit = 0;
+  rt->abort_reason = 0;
+  rt->exited = 0;
+  rt->deadline = rt->time_limit > 0 ? now_seconds() + rt->time_limit : 0;
+  rt->active = 1;
+  lua_sethook(rt->L, rt_hook, LUA_MASKCOUNT, LUART_HOOK_INTERVAL);
+}
+
+
+/*
+** Calls the libraries' idle function (LUART_IDLE_KEY), if any, with the
+** message handler at 'msgh'. Returns a lua_pcall status.
+*/
+static int run_idle (luart_runtime *rt, int msgh) {
+  lua_State *L = rt->L;
+  if (lua_getfield(L, LUA_REGISTRYINDEX, LUART_IDLE_KEY) != LUA_TFUNCTION) {
+    lua_pop(L, 1);
+    return LUA_OK;
+  }
+  return lua_pcall(L, 0, 0, msgh);
+}
+
+
+/*
+** Ends an execution whose code failed with 'status' (or called os.exit),
+** recording the error details, and empties the stack down to 'base'.
+*/
+static luart_status failed (luart_runtime *rt, int status, int base) {
+  lua_State *L = rt->L;
+  luart_status result;
+  if (rt->abort_reason == LUART_EXITED) {  /* os.exit: not an error */
+    clear_error(rt);
+    lua_settop(L, base);
+    finish(rt);
+    rt->exited = 1;
+    return LUART_OK;
+  }
+  result = status_from(rt, status);
+  if (result == LUART_MEMORY_LIMIT)
+    set_error_message(rt, "memory limit exceeded");
+  else if (result == LUART_CANCELLED || result == LUART_INSTRUCTION_LIMIT ||
+           result == LUART_TIME_LIMIT)
+    set_error_message(rt, abort_message(result));
+  else if (status != LUA_ERRRUN || rt->err_message == NULL)
+    set_error_message(rt, lua_tostring(L, -1));
+  lua_settop(L, base);
+  finish(rt);
+  return result;
+}
+
+
 luart_status luart_execute (luart_runtime *rt, const char *code,
                             size_t length, const char *chunkname, int repl,
                             int *nresults) {
@@ -1035,16 +1092,12 @@ luart_status luart_execute (luart_runtime *rt, const char *code,
 
   *nresults = 0;
   clear_error(rt);
+  rt->exited = 0;
   if (!lua_checkstack(L, 8)) {
     set_error_message(rt, "stack overflow");
     return LUART_OUT_OF_MEMORY;
   }
-  rt->instr_count = 0;
-  rt->mem_limit_hit = 0;
-  rt->abort_reason = 0;
-  rt->deadline = rt->time_limit > 0 ? now_seconds() + rt->time_limit : 0;
-  rt->active = 1;
-  lua_sethook(L, rt_hook, LUA_MASKCOUNT, LUART_HOOK_INTERVAL);
+  begin(rt);
 
   /* compile */
   args.code = code;
@@ -1074,25 +1127,10 @@ luart_status luart_execute (luart_runtime *rt, const char *code,
 
   /* run */
   status = lua_pcall(L, 0, LUA_MULTRET, base + 1);
-  if (rt->abort_reason == LUART_EXITED) {  /* os.exit: not an error */
-    clear_error(rt);
-    lua_settop(L, base);
-    finish(rt);
-    return LUART_OK;
-  }
-  if (status != LUA_OK) {
-    result = status_from(rt, status);
-    if (result == LUART_MEMORY_LIMIT)
-      set_error_message(rt, "memory limit exceeded");
-    else if (result == LUART_CANCELLED || result == LUART_INSTRUCTION_LIMIT ||
-             result == LUART_TIME_LIMIT)
-      set_error_message(rt, abort_message(result));
-    else if (status != LUA_ERRRUN || rt->err_message == NULL)
-      set_error_message(rt, lua_tostring(L, -1));
-    lua_settop(L, base);
-    finish(rt);
-    return result;
-  }
+  if (status == LUA_OK && rt->abort_reason == 0)
+    status = run_idle(rt, base + 1);
+  if (rt->abort_reason == LUART_EXITED || status != LUA_OK)
+    return failed(rt, status, base);
   lua_remove(L, base + 1);  /* message handler */
   nres = lua_gettop(L) - base;
   if (nres > LUART_MAX_RESULTS) {
@@ -1125,6 +1163,40 @@ luart_status luart_execute (luart_runtime *rt, const char *code,
   finish(rt);
   return LUART_OK;
 }
+
+
+luart_status luart_dispatch (luart_runtime *rt, const char *event,
+                             size_t length) {
+  lua_State *L = rt->L;
+  int base = lua_gettop(L);
+  int status;
+  clear_error(rt);
+  rt->exited = 0;
+  if (!lua_checkstack(L, 8)) {
+    set_error_message(rt, "stack overflow");
+    return LUART_OUT_OF_MEMORY;
+  }
+  if (lua_getfield(L, LUA_REGISTRYINDEX, LUART_DISPATCH_KEY) != LUA_TFUNCTION) {
+    lua_settop(L, base);
+    set_error_message(rt, "the 'ui' library is not open");
+    return LUART_RUNTIME_ERROR;
+  }
+  begin(rt);
+  lua_pushcfunction(L, rt_msgh);
+  lua_insert(L, base + 1);  /* stack: message handler, dispatcher */
+  lua_pushlstring(L, event, length);
+  status = lua_pcall(L, 1, 0, base + 1);
+  if (status == LUA_OK && rt->abort_reason == 0)
+    status = run_idle(rt, base + 1);
+  if (rt->abort_reason == LUART_EXITED || status != LUA_OK)
+    return failed(rt, status, base);
+  lua_settop(L, base);
+  finish(rt);
+  return LUART_OK;
+}
+
+
+int luart_exited (luart_runtime *rt) { return rt->exited; }
 
 
 const char *luart_error_message (luart_runtime *rt) {
