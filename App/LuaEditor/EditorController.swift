@@ -1,3 +1,4 @@
+import LuaMetadata
 import Runestone
 import SwiftUI
 import TreeSitterLuaRunestone
@@ -7,8 +8,10 @@ import UIKit
 /// folder as `main.lua`, which the Files app can see.
 @MainActor
 final class EditorController: NSObject {
-    let textView = TextView()
+    let textView = LuaTextView()
     let fileName = "main.lua"
+    private(set) lazy var accessory = KeyboardAccessoryView(textView: textView)
+    private(set) lazy var completion = CompletionController(textView: textView, accessory: accessory)
 
     /// Called when the user starts editing.
     var onBeginEditing: (() -> Void)?
@@ -22,8 +25,12 @@ final class EditorController: NSObject {
     override init() {
         super.init()
         configureTextView()
-        let text = (try? String(contentsOf: fileURL, encoding: .utf8)) ?? Self.sampleProgram
-        textView.setState(TextViewState(text: text, theme: LuaTheme(), language: .lua))
+        // UI tests start from a known program.
+        let testSource = ProcessInfo.processInfo.environment["LUA_EDITOR_SOURCE"]
+        let text = testSource ?? (try? String(contentsOf: fileURL, encoding: .utf8)) ?? Self.sampleProgram
+        textView.setState(TextViewState(text: text, theme: LuaTheme(), language: .luaEditor))
+        textView.completion = completion
+        completion.reset()
     }
 
     var text: String { textView.text }
@@ -36,8 +43,39 @@ final class EditorController: NSObject {
 
     /// Selects a line, counted from 1.
     func showLine(_ line: Int) {
+        guard let range = Self.range(ofLine: line, in: textView.text) else { return }
         textView.becomeFirstResponder()
-        textView.goToLine(line - 1, select: .line)
+        // Runestone's goToLine(_:select:) moves the selection without telling
+        // UIKit, so the caret stays drawn where it was. Setting the selection
+        // through the public property updates it, once the text view has
+        // finished becoming first responder.
+        DispatchQueue.main.async { [textView] in
+            textView.selectedRange = range
+            textView.scrollRangeToVisible(range)
+        }
+    }
+
+    /// The range of a line, counted from 1, without its line break.
+    nonisolated static func range(ofLine line: Int, in text: String) -> NSRange? {
+        let string = text as NSString
+        var start = 0
+        for _ in 1..<max(line, 1) {
+            let found = string.range(of: "\n", range: NSRange(location: start, length: string.length - start))
+            guard found.location != NSNotFound else { return nil }
+            start = found.upperBound
+        }
+        let rest = NSRange(location: start, length: string.length - start)
+        let end = string.range(of: "\n", range: rest).location
+        return NSRange(location: start, length: (end == NSNotFound ? string.length : end) - start)
+    }
+
+    /// Inserts a catalogue entry at the caret, or in place of the word
+    /// there, and selects its first placeholder.
+    func insert(_ entry: Entry, replacingWord: Bool) {
+        textView.becomeFirstResponder()
+        DispatchQueue.main.async { [completion] in
+            completion.insert(entry: entry, replacingWord: replacingWord)
+        }
     }
 
     func endEditing() {
@@ -71,7 +109,7 @@ final class EditorController: NSObject {
         textView.gutterLeadingPadding = 6
         textView.gutterTrailingPadding = 6
         textView.isFindInteractionEnabled = true
-        textView.inputAccessoryView = KeyboardAccessoryView(textView: textView)
+        textView.inputAccessoryView = accessory
     }
 
     private func scheduleSave() {
@@ -109,7 +147,14 @@ private struct BracketPair: CharacterPair {
 // Runestone calls its delegate on the main thread.
 extension EditorController: TextViewDelegate {
     nonisolated func textViewDidChange(_ textView: TextView) {
-        MainActor.assumeIsolated { scheduleSave() }
+        MainActor.assumeIsolated {
+            completion.textDidChange()
+            scheduleSave()
+        }
+    }
+
+    nonisolated func textViewDidChangeSelection(_ textView: TextView) {
+        MainActor.assumeIsolated { completion.selectionDidChange() }
     }
 
     nonisolated func textViewDidBeginEditing(_ textView: TextView) {
@@ -119,10 +164,11 @@ extension EditorController: TextViewDelegate {
     nonisolated func textView(_ textView: TextView, shouldChangeTextIn range: NSRange,
                               replacementText text: String) -> Bool {
         MainActor.assumeIsolated {
+            if let answer = completion.shouldChange(range, replacementText: text) { return answer }
             guard text == "\n", !isApplyingIndentation else { return true }
             let edit = LuaIndenter.lineBreak(in: textView.text, selection: range)
             isApplyingIndentation = true
-            textView.replace(edit.range, withText: edit.text)
+            textView.replaceWithoutScrolling(edit.range, withText: edit.text)
             isApplyingIndentation = false
             textView.selectedRange = NSRange(location: edit.caretLocation, length: 0)
             textView.scrollRangeToVisible(textView.selectedRange)
