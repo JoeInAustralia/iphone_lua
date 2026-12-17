@@ -65,8 +65,9 @@ enum {
   LUART_LIB_SQLITE    = 1 << 17,
   LUART_LIB_CLIPBOARD = 1 << 18,
   LUART_LIB_NOTIFICATIONS = 1 << 19,
-  LUART_LIB_BUNDLED   = 0xFFC00,
-  LUART_LIB_ALL       = 0xFFFFF
+  LUART_LIB_UI        = 1 << 20,
+  LUART_LIB_BUNDLED   = 0x1FFC00,
+  LUART_LIB_ALL       = 0x1FFFFF
 };
 
 /* Receives text written by print, io.write, io.stdout and io.stderr. */
@@ -141,6 +142,22 @@ luart_status luart_execute(luart_runtime *rt, const char *code,
                            int *nresults);
 
 /*
+** Delivers an event from the app's interface (JSON text, see the 'ui'
+** library) to the script, which runs the callback it names. Limits,
+** cancellation and error details work as for luart_execute; nothing is
+** left on the stack. Fails with LUART_RUNTIME_ERROR when the 'ui' library
+** is not open.
+*/
+luart_status luart_dispatch(luart_runtime *rt, const char *event,
+                            size_t length);
+
+/*
+** Non-zero when the last execution (or dispatch) ended because the script
+** called os.exit, which counts as success.
+*/
+int luart_exited(luart_runtime *rt);
+
+/*
 ** {======================================================
 ** Configuration of the bundled libraries
 ** =======================================================
@@ -200,7 +217,7 @@ typedef void (*luart_regex_fn)(const char *pattern, size_t pattern_length,
 void luart_set_regex_engine(luart_regex_fn engine);
 
 /*
-** Services of the host (network, clipboard, notifications), reached
+** Services of the host (network, clipboard, notifications, interface), reached
 ** through one callback. The runtime fills in a request: JSON text naming
 ** the service and the call, with its arguments, and optional bytes (such
 ** as an HTTP body). The host answers with JSON text, {"value": ...} or

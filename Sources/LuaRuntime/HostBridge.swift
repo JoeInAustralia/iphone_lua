@@ -2,16 +2,19 @@ import CLua
 import Foundation
 
 /// The services that scripts reach through the runtime's host callback
-/// (luart_set_host): the `http`, `clipboard` and `notifications` libraries.
+/// (luart_set_host): the `http`, `clipboard`, `notifications` and `ui`
+/// libraries.
 struct HostServices: Sendable {
     var http: (any LuaHTTPClient)?
     var clipboard: (any LuaClipboard)?
     var notifications: (any LuaNotificationScheduler)?
+    var interface: (any LuaInterfaceHost)?
 
     init(_ configuration: LuaConfiguration) {
         http = configuration.http
         clipboard = configuration.clipboard
         notifications = configuration.notifications
+        interface = configuration.interface
     }
 }
 
@@ -77,6 +80,11 @@ enum HostBridge {
                     return .failure("notifications are not available")
                 }
                 return try notifications(call, request, scheduler: scheduler, keepGoing: keepGoing)
+            case "ui":
+                guard let host = services.interface else {
+                    return .failure("the interface is not available here")
+                }
+                return try interface(call, request, payload: payload, host: host, keepGoing: keepGoing)
             default:
                 return .failure("unknown service '\(service)'")
             }
@@ -181,6 +189,47 @@ enum HostBridge {
             return Answer(value: list)
         default:
             return .failure("unknown notifications call '\(call)'")
+        }
+    }
+
+    private static func interface(_ call: String, _ request: [String: Any], payload: Data?,
+                                  host: any LuaInterfaceHost, keepGoing: () -> Bool) throws -> Answer {
+        switch call {
+        case "render":
+            let screens: [LuaWidget]
+            do {
+                screens = try LuaWidget.screens(fromJSON: payload ?? Data())
+            } catch {
+                return .failure("could not read the screens: \(message(error))")
+            }
+            host.show(screens)
+            return Answer()
+        case "dialog":
+            let kind = LuaDialog.Kind(rawValue: request["kind"] as? String ?? "") ?? .alert
+            let dialog = LuaDialog(kind: kind,
+                                   title: request["title"] as? String ?? "",
+                                   message: request["message"] as? String,
+                                   buttons: request["buttons"] as? [String] ?? ["OK"],
+                                   text: request["text"] as? String ?? "",
+                                   placeholder: request["placeholder"] as? String ?? "")
+            let response = try wait(keepGoing: keepGoing) { await host.present(dialog) }
+            if kind == .prompt {
+                return Answer(value: response.button == 2 ? (response.text ?? "") : nil)
+            }
+            return Answer(value: response.button)
+        case "timer":
+            host.startTimer(id: Int(number(request["id"]) ?? 0),
+                            interval: number(request["seconds"]) ?? 0,
+                            repeats: request["repeats"] as? Bool ?? false)
+            return Answer()
+        case "cancel_timer":
+            host.cancelTimer(id: Int(number(request["id"]) ?? 0))
+            return Answer()
+        case "close":
+            host.close()
+            return Answer()
+        default:
+            return .failure("unknown ui call '\(call)'")
         }
     }
 

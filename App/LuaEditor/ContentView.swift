@@ -1,3 +1,4 @@
+import LuaInterface
 import SwiftUI
 
 struct ContentView: View {
@@ -71,6 +72,16 @@ struct ContentView: View {
                 }
             }
         }
+        .fullScreenCover(isPresented: Binding {
+            runner.isShowingInterface
+        } set: { presented in
+            if !presented { runner.stop() }
+        }) {
+            if let session = runner.session {
+                LuaInterfaceView(session: session, onClose: runner.stop)
+            }
+        }
+        .modifier(ScriptDialogs(session: runner.isShowingInterface ? nil : runner.session))
         .sheet(isPresented: $isShowingSettings) {
             SettingsView(settings: settings)
                 .presentationDetents([.medium, .large])
@@ -104,6 +115,20 @@ struct ContentView: View {
         editor.save()
         withAnimation(.snappy) { isConsoleExpanded = true }
         runner.run(editor.text, chunkName: editor.fileName)
+    }
+}
+
+/// Questions a script asks (`ui.alert` and the rest) while it has no screen
+/// of its own showing; its interface presents them otherwise.
+private struct ScriptDialogs: ViewModifier {
+    let session: LuaInterfaceSession?
+
+    func body(content: Content) -> some View {
+        if let session {
+            content.luaDialogs(session)
+        } else {
+            content
+        }
     }
 }
 

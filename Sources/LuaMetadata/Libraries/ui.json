@@ -1,0 +1,1246 @@
+{
+  "format": 1,
+  "name": "ui",
+  "origin": "bundled",
+  "summary": "Native interface controls: screens of labels, buttons, fields and lists tied to Lua functions.",
+  "description": "Build widgets with `ui.label{...}`, `ui.button{...}` and the rest, put them on a screen and show it with `ui.show`. The app draws them with its own controls. When the person taps a button or changes a field, the widget's callback (`on_tap`, `on_change`...) runs; changing a widget's properties, as in `label.text = \"Done\"`, updates the screen when the callback finishes.\n\nEvery widget has `id`, `type` and `parent`, which cannot be changed. Assigning a property a widget does not have is an error.\n\nThe interface stays open after the script ends, until it is closed.",
+  "types": [
+    {
+      "name": "widget",
+      "luaType": "table",
+      "summary": "A widget of the interface. Read and assign its properties as fields."
+    },
+    {
+      "name": "timer",
+      "luaType": "table",
+      "summary": "A timer started by ui.after or ui.every."
+    }
+  ],
+  "entries": [
+    {
+      "name": "ui.screen",
+      "kind": "function",
+      "category": "Layout",
+      "summary": "Makes a screen: a page of the app with a title.",
+      "description": "Properties: `title`, `spacing` and `align` (`\"leading\"`, `\"center\"`, `\"trailing\"`) for the widgets inside, which are laid out top to bottom and scroll when they do not fit. A screen holding a single `form` or `list` shows it full size.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties and, in its list part, the widgets inside it."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.screen{\n\ttitle = \"${1:Title}\",\n\t$0\n}",
+      "examples": [
+        {
+          "code": "local screen = ui.screen{title = \"Hello\", ui.label{text = \"Hello, world\"}}\nprint(screen.title)",
+          "output": "Hello\n"
+        }
+      ],
+      "seeAlso": [
+        "ui.show",
+        "ui.push"
+      ]
+    },
+    {
+      "name": "ui.vstack",
+      "kind": "function",
+      "category": "Layout",
+      "summary": "Lays widgets out from top to bottom.",
+      "description": "Properties: `spacing` between widgets, `align` (`\"leading\"`, `\"center\"`, `\"trailing\"`).\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties and, in its list part, the widgets inside it."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.vstack{\n\t$0\n}",
+      "examples": [
+        {
+          "code": "local column = ui.vstack{spacing = 12, ui.label{text = \"One\"}, ui.label{text = \"Two\"}}\nprint(#column:children())",
+          "output": "2\n"
+        }
+      ],
+      "seeAlso": [
+        "ui.hstack"
+      ]
+    },
+    {
+      "name": "ui.hstack",
+      "kind": "function",
+      "category": "Layout",
+      "summary": "Lays widgets out side by side.",
+      "description": "Properties: `spacing` between widgets, `align` (`\"top\"`, `\"center\"`, `\"bottom\"`). A `ui.spacer` pushes the widgets after it to the far side.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties and, in its list part, the widgets inside it."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.hstack{\n\t$0\n}",
+      "examples": [
+        {
+          "code": "local row = ui.hstack{ui.label{text = \"Name\"}, ui.spacer{}, ui.button{title = \"Edit\"}}"
+        }
+      ],
+      "seeAlso": [
+        "ui.vstack",
+        "ui.spacer"
+      ]
+    },
+    {
+      "name": "ui.scroll",
+      "kind": "function",
+      "category": "Layout",
+      "summary": "Lays widgets out in a column (or a row) that scrolls.",
+      "description": "Properties: `spacing`, `align`, and `horizontal = true` for a row that scrolls sideways. Screens already scroll, so this is for part of a screen.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties and, in its list part, the widgets inside it."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.scroll{\n\t$0\n}",
+      "examples": [
+        {
+          "code": "local strip = ui.scroll{horizontal = true, ui.label{text = \"A\"}, ui.label{text = \"B\"}}"
+        }
+      ]
+    },
+    {
+      "name": "ui.form",
+      "kind": "function",
+      "category": "Layout",
+      "summary": "Groups controls the way Settings does, in sections on a grey background.",
+      "description": "Properties: None of its own. Put `ui.section`s inside, or controls directly.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties and, in its list part, the widgets inside it."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.form{\n\tui.section{\n\t\ttitle = \"${1:Section}\",\n\t\t$0\n\t},\n}",
+      "examples": [
+        {
+          "code": "local settings = ui.form{\n  ui.section{title = \"Sound\", ui.switch{title = \"Vibrate\"}},\n}"
+        }
+      ],
+      "seeAlso": [
+        "ui.section"
+      ]
+    },
+    {
+      "name": "ui.section",
+      "kind": "function",
+      "category": "Layout",
+      "summary": "A group of controls in a form, with a heading.",
+      "description": "Properties: `title` above the group, `footer` below it in small type.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties and, in its list part, the widgets inside it."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.section{\n\ttitle = \"${1:Title}\",\n\t$0\n}",
+      "examples": [
+        {
+          "code": "local account = ui.section{title = \"Account\", footer = \"Signed in\", ui.label{text = \"ada@example.com\"}}"
+        }
+      ],
+      "seeAlso": [
+        "ui.form"
+      ]
+    },
+    {
+      "name": "ui.label",
+      "kind": "function",
+      "category": "Text",
+      "summary": "Shows text: a heading, a paragraph or a caption.",
+      "description": "Properties: `text`, `style` (`\"large_title\"`, `\"title\"`, `\"title2\"`, `\"title3\"`, `\"headline\"`, `\"subheadline\"`, `\"body\"`, `\"callout\"`, `\"footnote\"`, `\"caption\"`), `bold`, `italic`, `monospaced`, `align` and `lines` (the most lines shown). Numbers are converted to text.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.label{text = \"${1:text}\"}",
+      "examples": [
+        {
+          "code": "local heading = ui.label{text = \"Welcome\", style = \"title\", bold = true}\nheading.text = \"Welcome back\"\nprint(heading.text)",
+          "output": "Welcome back\n"
+        }
+      ]
+    },
+    {
+      "name": "ui.button",
+      "kind": "function",
+      "category": "Controls",
+      "summary": "A button that calls a function when tapped.",
+      "description": "Properties: `title`, `icon` (an SF Symbol name such as `\"plus\"`), `style` (`\"plain\"`, `\"bordered\"`, `\"prominent\"`, `\"destructive\"`) and `on_tap`, called with the button.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.button{\n\ttitle = \"${1:Title}\",\n\ton_tap = function(button)\n\t\t$0\n\tend,\n}",
+      "examples": [
+        {
+          "code": "local count = 0\nlocal label = ui.label{text = \"0\"}\nlocal add = ui.button{title = \"Add one\", on_tap = function()\n  count = count + 1\n  label.text = count\nend}"
+        }
+      ]
+    },
+    {
+      "name": "ui.textfield",
+      "kind": "function",
+      "category": "Controls",
+      "summary": "A box for typing text.",
+      "description": "Properties: `value` (the text), `title` (shown beside it in a form), `placeholder`, `secure` (hides the text, for passwords), `keyboard` (`\"default\"`, `\"email\"`, `\"url\"`, `\"number\"`, `\"decimal\"`, `\"phone\"`), `on_change`, called with the text and the field after each change, and `on_submit`, called the same way when Return is pressed.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.textfield{\n\tplaceholder = \"${1:placeholder}\",\n\ton_change = function(text)\n\t\t$0\n\tend,\n}",
+      "examples": [
+        {
+          "code": "local name = ui.textfield{placeholder = \"Your name\"}\nlocal greet = ui.button{title = \"Greet\", on_tap = function()\n  ui.alert(\"Hello, \" .. name.value)\nend}"
+        }
+      ]
+    },
+    {
+      "name": "ui.numberfield",
+      "kind": "function",
+      "category": "Controls",
+      "summary": "A box for typing a number.",
+      "description": "Properties: `value` (a number, or nil when empty), `title`, `placeholder`, `min`, `max`, `integer` (whole numbers only), `on_change` and `on_submit`, called with the number (or nil) and the field.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.numberfield{\n\tvalue = ${1:0},\n\ton_change = function(number)\n\t\t$0\n\tend,\n}",
+      "examples": [
+        {
+          "code": "local age = ui.numberfield{title = \"Age\", integer = true, min = 0}"
+        }
+      ]
+    },
+    {
+      "name": "ui.slider",
+      "kind": "function",
+      "category": "Controls",
+      "summary": "A slider for choosing a number in a range.",
+      "description": "Properties: `value`, `min` (default 0), `max` (default 1), `step`, `title`, and `on_change`, called with the number and the slider as it moves.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.slider{\n\tmin = ${1:0}, max = ${2:100},\n\ton_change = function(value)\n\t\t$0\n\tend,\n}",
+      "examples": [
+        {
+          "code": "local volume = ui.slider{min = 0, max = 10, step = 1, value = 5}\nprint(volume.value)",
+          "output": "5\n"
+        }
+      ]
+    },
+    {
+      "name": "ui.switch",
+      "kind": "function",
+      "category": "Controls",
+      "summary": "An on-off switch.",
+      "description": "Properties: `title`, `value` (true when on), and `on_change`, called with the new value and the switch.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.switch{\n\ttitle = \"${1:Title}\",\n\ton_change = function(on)\n\t\t$0\n\tend,\n}",
+      "examples": [
+        {
+          "code": "local wifi = ui.switch{title = \"Wi-Fi\", value = true}\nprint(wifi.value)",
+          "output": "true\n"
+        }
+      ],
+      "seeAlso": [
+        "ui.checkbox"
+      ]
+    },
+    {
+      "name": "ui.checkbox",
+      "kind": "function",
+      "category": "Controls",
+      "summary": "A box to tick, with a title beside it.",
+      "description": "Properties: `title`, `value` (true when ticked), and `on_change`, called with the new value and the checkbox.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.checkbox{\n\ttitle = \"${1:Title}\",\n\ton_change = function(checked)\n\t\t$0\n\tend,\n}",
+      "examples": [
+        {
+          "code": "local agree = ui.checkbox{title = \"I agree\"}"
+        }
+      ],
+      "seeAlso": [
+        "ui.switch"
+      ]
+    },
+    {
+      "name": "ui.stepper",
+      "kind": "function",
+      "category": "Controls",
+      "summary": "Minus and plus buttons that change a number.",
+      "description": "Properties: `title`, `value` (default 0), `min`, `max`, `step` (default 1), and `on_change`, called with the number and the stepper. Use the value in the title to show it.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.stepper{\n\ttitle = \"${1:Title}\",\n\ton_change = function(value, stepper)\n\t\t$0\n\tend,\n}",
+      "examples": [
+        {
+          "code": "local guests = ui.stepper{title = \"Guests: 2\", value = 2, min = 1, max = 10,\n  on_change = function(n, s) s.title = \"Guests: \" .. n end}"
+        }
+      ]
+    },
+    {
+      "name": "ui.picker",
+      "kind": "function",
+      "category": "Controls",
+      "summary": "Chooses one of several items.",
+      "description": "Properties: `items` (a list of strings), `value` (the index of the chosen item, from 1), `title`, `style` (`\"menu\"`, `\"segmented\"`, `\"wheel\"`, `\"inline\"`), and `on_change`, called with the index and the picker.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.picker{\n\titems = {${1:\"One\", \"Two\"}},\n\ton_change = function(index)\n\t\t$0\n\tend,\n}",
+      "examples": [
+        {
+          "code": "local size = ui.picker{title = \"Size\", items = {\"Small\", \"Medium\", \"Large\"}, value = 2}\nprint(size.items[size.value])",
+          "output": "Medium\n"
+        }
+      ]
+    },
+    {
+      "name": "ui.list",
+      "kind": "function",
+      "category": "Controls",
+      "summary": "A list of rows that can be tapped, like Mail's mailboxes.",
+      "description": "Properties: `items`: strings, or tables with `title` and optional `subtitle`, `detail` (shown at the right), `icon` (an SF Symbol name) and `colour`. `on_select` is called with the index, the item and the list when a row is tapped; with `on_delete` rows can be swiped away, and it is called the same way (remove the item from `items` to delete it). Reading `items` gives a copy: assign a new list to change it.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.list{\n\titems = ${1:items},\n\ton_select = function(index, item)\n\t\t$0\n\tend,\n}",
+      "examples": [
+        {
+          "code": "local notes = {\"Shopping\", \"Ideas\"}\nlocal list = ui.list{items = notes, on_select = function(i, title)\n  print(\"open\", title)\nend}\nprint(#list.items)",
+          "output": "2\n"
+        }
+      ]
+    },
+    {
+      "name": "ui.image",
+      "kind": "function",
+      "category": "Media",
+      "summary": "Shows an SF Symbol or an image file.",
+      "description": "Properties: `symbol` (an SF Symbol name such as `\"star.fill\"`) or `file` (a PNG or JPEG, relative to the script's folder), and `fit` (`\"fit\"` or `\"fill\"`). `colour` tints symbols; `width` and `height` size it.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.image{symbol = \"${1:star.fill}\"}",
+      "examples": [
+        {
+          "code": "local logo = ui.image{symbol = \"leaf.fill\", colour = \"green\", width = 60, height = 60}"
+        }
+      ]
+    },
+    {
+      "name": "ui.progress",
+      "kind": "function",
+      "category": "Media",
+      "summary": "A progress bar, or a spinner.",
+      "description": "Properties: `value` from 0 to 1 for a bar, nil for a spinner; `title`.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.progress{value = ${1:0.5}}",
+      "examples": [
+        {
+          "code": "local loading = ui.progress{title = \"Downloading\", value = 0.25}"
+        }
+      ]
+    },
+    {
+      "name": "ui.spacer",
+      "kind": "function",
+      "category": "Layout",
+      "summary": "Takes up the free space in a stack.",
+      "description": "Properties: None of its own.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties and, in its list part, the widgets inside it."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.spacer{}",
+      "examples": [
+        {
+          "code": "local row = ui.hstack{ui.label{text = \"Left\"}, ui.spacer{}, ui.label{text = \"Right\"}}"
+        }
+      ],
+      "seeAlso": [
+        "ui.hstack"
+      ]
+    },
+    {
+      "name": "ui.divider",
+      "kind": "function",
+      "category": "Layout",
+      "summary": "A thin line between widgets.",
+      "description": "Properties: None of its own.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties and, in its list part, the widgets inside it."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.divider{}",
+      "examples": [
+        {
+          "code": "local column = ui.vstack{ui.label{text = \"Above\"}, ui.divider{}, ui.label{text = \"Below\"}}"
+        }
+      ]
+    },
+    {
+      "name": "ui.show",
+      "kind": "function",
+      "category": "Screens",
+      "summary": "Shows a screen, in place of any others.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "screen",
+              "type": "widget",
+              "description": "A screen, or another widget, which is put on a new screen."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The screen shown."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "ui.show(ui.screen{\n  title = \"Counter\",\n  ui.label{text = \"Hello\"},\n})"
+        }
+      ],
+      "description": "The interface opens over the editor and stays open after the script ends, until the person closes it or the script calls `ui.close`. Changes to widgets appear when the script, or the callback that made them, finishes.",
+      "seeAlso": [
+        "ui.push",
+        "ui.close"
+      ]
+    },
+    {
+      "name": "ui.push",
+      "kind": "function",
+      "category": "Screens",
+      "summary": "Shows a screen on top of the current one, with a back button.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "screen",
+              "type": "widget",
+              "description": "A screen, or another widget, which is put on a new screen."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The screen shown."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local function open(title)\n  ui.push(ui.screen{title = title, ui.label{text = title}})\nend"
+        }
+      ],
+      "seeAlso": [
+        "ui.pop",
+        "ui.show"
+      ]
+    },
+    {
+      "name": "ui.pop",
+      "kind": "function",
+      "category": "Screens",
+      "summary": "Goes back to the screen below.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "widget?",
+              "description": "The screen removed, or nil on the first screen."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local done = ui.button{title = \"Done\", on_tap = function() ui.pop() end}"
+        }
+      ],
+      "seeAlso": [
+        "ui.push"
+      ]
+    },
+    {
+      "name": "ui.screens",
+      "kind": "function",
+      "category": "Screens",
+      "summary": "Returns the screens shown, the first one first.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "widget[]",
+              "description": "The screens."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(#ui.screens())",
+          "output": "0\n"
+        }
+      ]
+    },
+    {
+      "name": "ui.close",
+      "kind": "function",
+      "category": "Screens",
+      "summary": "Closes the interface and ends the program.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "local quit = ui.button{title = \"Quit\", on_tap = function() ui.close() end}"
+        }
+      ]
+    },
+    {
+      "name": "ui.find",
+      "kind": "function",
+      "category": "Screens",
+      "summary": "Returns the widget with an id.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "id",
+              "type": "integer",
+              "description": "A widget's `id`."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget?",
+              "description": "The widget, or nil if it no longer exists."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local label = ui.label{text = \"Hi\"}\nprint(ui.find(label.id) == label)",
+          "output": "true\n"
+        }
+      ]
+    },
+    {
+      "name": "ui.alert",
+      "kind": "function",
+      "category": "Dialogs",
+      "summary": "Shows a message and waits for a button.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "title",
+              "type": "string",
+              "description": "The title."
+            },
+            {
+              "name": "message",
+              "type": "string",
+              "optional": true,
+              "description": "More text under the title."
+            },
+            {
+              "name": "buttons",
+              "type": "string|string[]",
+              "optional": true,
+              "default": "\"OK\"",
+              "description": "The buttons' titles."
+            }
+          ],
+          "returns": [
+            {
+              "type": "string",
+              "description": "The title of the button chosen."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local choice = ui.alert(\"Save changes?\", nil, {\"Discard\", \"Save\"})\nif choice == \"Save\" then print(\"saving\") end"
+        }
+      ],
+      "description": "The script waits until a button is tapped. Works in console scripts as well as interfaces.",
+      "seeAlso": [
+        "ui.confirm",
+        "ui.prompt"
+      ],
+      "snippet": "ui.alert(\"${1:title}\")"
+    },
+    {
+      "name": "ui.confirm",
+      "kind": "function",
+      "category": "Dialogs",
+      "summary": "Asks a yes-or-no question, with Cancel and another button.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "title",
+              "type": "string",
+              "description": "The question."
+            },
+            {
+              "name": "message",
+              "type": "string",
+              "optional": true,
+              "description": "More text under it."
+            },
+            {
+              "name": "action",
+              "type": "string",
+              "optional": true,
+              "default": "\"OK\"",
+              "description": "The title of the button that says yes, such as `\"Delete\"`."
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "description": "True if the person chose the action, false for Cancel."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "if ui.confirm(\"Delete all notes?\", \"This cannot be undone.\", \"Delete\") then\n  print(\"deleted\")\nend"
+        }
+      ],
+      "seeAlso": [
+        "ui.alert"
+      ],
+      "snippet": "ui.confirm(\"${1:question}\")"
+    },
+    {
+      "name": "ui.prompt",
+      "kind": "function",
+      "category": "Dialogs",
+      "summary": "Asks for a line of text.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "title",
+              "type": "string",
+              "description": "The question."
+            },
+            {
+              "name": "message",
+              "type": "string",
+              "optional": true,
+              "description": "More text under it."
+            },
+            {
+              "name": "text",
+              "type": "string",
+              "optional": true,
+              "default": "\"\"",
+              "description": "Text to start with."
+            },
+            {
+              "name": "placeholder",
+              "type": "string",
+              "optional": true,
+              "description": "Shown in the empty field."
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?",
+              "description": "The text, or nil if the person cancelled."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local name = ui.prompt(\"What is your name?\")\nif name then print(\"Hello, \" .. name) end"
+        }
+      ],
+      "seeAlso": [
+        "ui.alert"
+      ],
+      "snippet": "ui.prompt(\"${1:question}\")"
+    },
+    {
+      "name": "ui.after",
+      "kind": "function",
+      "category": "Timers",
+      "summary": "Calls a function once, after a delay, while the interface is open.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "seconds",
+              "type": "number",
+              "description": "The delay."
+            },
+            {
+              "name": "callback",
+              "type": "function",
+              "description": "Called with the timer.",
+              "suggestions": [
+                {
+                  "insert": "function()\n\t$0\nend",
+                  "label": "function() ... end"
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "timer",
+              "description": "The timer, which `timer:cancel` stops."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local status = ui.label{text = \"Saved\"}\nui.after(2, function() status.text = \"\" end)"
+        }
+      ],
+      "seeAlso": [
+        "ui.every"
+      ]
+    },
+    {
+      "name": "ui.every",
+      "kind": "function",
+      "category": "Timers",
+      "summary": "Calls a function repeatedly while the interface is open.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "seconds",
+              "type": "number",
+              "description": "The time between calls (at least 0.01)."
+            },
+            {
+              "name": "callback",
+              "type": "function",
+              "description": "Called with the timer.",
+              "suggestions": [
+                {
+                  "insert": "function()\n\t$0\nend",
+                  "label": "function() ... end"
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "timer",
+              "description": "The timer, which `timer:cancel` stops."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local seconds = 0\nlocal clock = ui.label{text = \"0\"}\nui.every(1, function()\n  seconds = seconds + 1\n  clock.text = seconds\nend)"
+        }
+      ],
+      "seeAlso": [
+        "ui.after",
+        "timer:cancel"
+      ]
+    },
+    {
+      "name": "widget:add",
+      "kind": "method",
+      "category": "Widgets",
+      "summary": "Adds widgets at the end of a stack, screen, form or section.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "widget",
+              "type": "widget",
+              "variadic": true,
+              "description": "The widgets. A widget already somewhere else moves."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The widget itself."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local list = ui.vstack{}\nlist:add(ui.label{text = \"One\"}, ui.label{text = \"Two\"})\nprint(#list:children())",
+          "output": "2\n"
+        }
+      ]
+    },
+    {
+      "name": "widget:insert",
+      "kind": "method",
+      "category": "Widgets",
+      "summary": "Inserts a widget at a position.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "index",
+              "type": "integer",
+              "description": "The position, from 1."
+            },
+            {
+              "name": "widget",
+              "type": "widget",
+              "description": "The widget."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The widget itself."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local column = ui.vstack{ui.label{text = \"Last\"}}\ncolumn:insert(1, ui.label{text = \"First\"})\nprint(column:children()[1].text)",
+          "output": "First\n"
+        }
+      ]
+    },
+    {
+      "name": "widget:remove",
+      "kind": "method",
+      "category": "Widgets",
+      "summary": "Takes a widget out.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "widget",
+              "type": "widget|integer",
+              "description": "The widget, or its position."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget?",
+              "description": "The widget removed, or nil."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local label = ui.label{text = \"Gone\"}\nlocal column = ui.vstack{label}\ncolumn:remove(label)\nprint(#column:children())",
+          "output": "0\n"
+        }
+      ]
+    },
+    {
+      "name": "widget:clear",
+      "kind": "method",
+      "category": "Widgets",
+      "summary": "Takes every widget out.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The widget itself."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local column = ui.vstack{ui.label{}, ui.label{}}\ncolumn:clear()\nprint(#column:children())",
+          "output": "0\n"
+        }
+      ]
+    },
+    {
+      "name": "widget:children",
+      "kind": "method",
+      "category": "Widgets",
+      "summary": "Returns the widgets inside.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "widget[]",
+              "description": "A new list of the widgets."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local row = ui.hstack{ui.label{text = \"A\"}, ui.label{text = \"B\"}}\nfor _, w in ipairs(row:children()) do print(w.text) end",
+          "output": "A\nB\n"
+        }
+      ]
+    },
+    {
+      "name": "widget:set",
+      "kind": "method",
+      "category": "Widgets",
+      "summary": "Changes several properties at once.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "description": "Names and new values."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The widget itself."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local label = ui.label{text = \"Hi\"}\nlabel:set{text = \"Bye\", bold = true}\nprint(label.text, label.bold)",
+          "output": "Bye\ttrue\n"
+        }
+      ]
+    },
+    {
+      "name": "timer:cancel",
+      "kind": "method",
+      "category": "Timers",
+      "summary": "Stops a timer.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "local timer = ui.every(1, function() end)\ntimer:cancel()"
+        }
+      ]
+    }
+  ]
+}

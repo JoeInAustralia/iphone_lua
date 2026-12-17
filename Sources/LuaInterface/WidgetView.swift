@@ -1,0 +1,661 @@
+#if canImport(SwiftUI)
+import LuaRuntime
+import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#elseif canImport(AppKit)
+import AppKit
+#endif
+
+/// Draws one widget, and the widgets inside it.
+struct WidgetView: View {
+    let widget: LuaWidget
+    let session: LuaInterfaceSession
+
+    var body: some View {
+        if widget.boolean("hidden") != true {
+            content
+                .modifier(CommonModifiers(widget: widget, session: session))
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch widget.type {
+        case "vstack":
+            VStack(alignment: horizontalAlignment(widget.string("align")), spacing: spacing) {
+                children
+            }
+            .environment(\.luaInStack, true)
+        case "hstack":
+            HStack(alignment: verticalAlignment(widget.string("align")), spacing: spacing) {
+                children
+            }
+            .environment(\.luaInStack, true)
+        case "scroll":
+            if widget.boolean("horizontal") == true {
+                ScrollView(.horizontal) {
+                    HStack(spacing: spacing) { children }
+                }
+            } else {
+                ScrollView {
+                    VStack(alignment: horizontalAlignment(widget.string("align")), spacing: spacing) {
+                        children
+                    }
+                    .frame(maxWidth: .infinity,
+                           alignment: Alignment(horizontal: horizontalAlignment(widget.string("align")), vertical: .top))
+                }
+            }
+        case "form":
+            Form { children }
+                .environment(\.luaInForm, true)
+        case "section":
+            Section {
+                children
+            } header: {
+                if let title = widget.string("title") { Text(title) }
+            } footer: {
+                if let footer = widget.string("footer") { Text(footer) }
+            }
+        case "label":
+            LabelWidget(widget: widget)
+        case "button":
+            ButtonWidget(widget: widget, session: session)
+        case "textfield":
+            TextFieldWidget(widget: widget, session: session)
+        case "numberfield":
+            NumberFieldWidget(widget: widget, session: session)
+        case "slider":
+            SliderWidget(widget: widget, session: session)
+        case "switch":
+            ToggleWidget(widget: widget, session: session, isCheckbox: false)
+        case "checkbox":
+            ToggleWidget(widget: widget, session: session, isCheckbox: true)
+        case "stepper":
+            StepperWidget(widget: widget, session: session)
+        case "picker":
+            PickerWidget(widget: widget, session: session)
+        case "list":
+            ListWidget(widget: widget, session: session)
+        case "image":
+            ImageWidget(widget: widget, session: session)
+        case "progress":
+            if let value = widget.number("value") {
+                ProgressView(value: min(max(value, 0), 1)) {
+                    if let title = widget.string("title") { Text(title) }
+                }
+            } else {
+                ProgressView {
+                    if let title = widget.string("title") { Text(title) }
+                }
+            }
+        case "spacer":
+            Spacer(minLength: 0)
+        case "divider":
+            Divider()
+        default:
+            Text("Unknown widget \(widget.type)")
+                .foregroundStyle(.red)
+        }
+    }
+
+    private var spacing: CGFloat? {
+        widget.number("spacing").map { CGFloat($0) }
+    }
+
+    private var children: some View {
+        ForEach(widget.children) { child in
+            WidgetView(widget: child, session: session)
+        }
+    }
+}
+
+// MARK: - Common properties
+
+struct CommonModifiers: ViewModifier {
+    let widget: LuaWidget
+    let session: LuaInterfaceSession
+
+    func body(content: Content) -> some View {
+        content
+            .disabled(widget.boolean("enabled") == false)
+            .padding(widget.number("padding").map { CGFloat($0) } ?? 0)
+            .frame(width: widget.number("width").map { CGFloat($0) },
+                   height: widget.number("height").map { CGFloat($0) })
+            .modifier(Foreground(colour: colour(widget.string("colour"))))
+            .background(colour(widget.string("background")) ?? .clear)
+    }
+}
+
+/// A colour for text and symbols, only when the script chose one, so that
+/// controls keep their own colours otherwise.
+private struct Foreground: ViewModifier {
+    let colour: Color?
+
+    func body(content: Content) -> some View {
+        if let colour {
+            content.foregroundStyle(colour).tint(colour)
+        } else {
+            content
+        }
+    }
+}
+
+func horizontalAlignment(_ name: String?) -> HorizontalAlignment {
+    switch name {
+    case "center": return .center
+    case "trailing": return .trailing
+    default: return .leading
+    }
+}
+
+func verticalAlignment(_ name: String?) -> VerticalAlignment {
+    switch name {
+    case "top": return .top
+    case "bottom": return .bottom
+    default: return .center
+    }
+}
+
+/// A named colour (`"red"`) or a hex colour (`"#F80"`, `"#FF8800"`,
+/// `"#FF8800CC"`).
+func colour(_ name: String?) -> Color? {
+    guard let name else { return nil }
+    switch name {
+    case "red": return .red
+    case "orange": return .orange
+    case "yellow": return .yellow
+    case "green": return .green
+    case "mint": return .mint
+    case "teal": return .teal
+    case "cyan": return .cyan
+    case "blue": return .blue
+    case "indigo": return .indigo
+    case "purple": return .purple
+    case "pink": return .pink
+    case "brown": return .brown
+    case "white": return .white
+    case "gray", "grey": return .gray
+    case "black": return .black
+    case "clear": return .clear
+    case "primary": return .primary
+    case "secondary": return .secondary
+    case "accent": return .accentColor
+    default: break
+    }
+    guard name.hasPrefix("#") else { return nil }
+    var hex = String(name.dropFirst())
+    if hex.count == 3 || hex.count == 4 {
+        hex = hex.map { "\($0)\($0)" }.joined()
+    }
+    guard hex.count == 6 || hex.count == 8, let value = UInt64(hex, radix: 16) else { return nil }
+    let hasAlpha = hex.count == 8
+    let r = Double((value >> (hasAlpha ? 24 : 16)) & 0xFF) / 255
+    let g = Double((value >> (hasAlpha ? 16 : 8)) & 0xFF) / 255
+    let b = Double((value >> (hasAlpha ? 8 : 0)) & 0xFF) / 255
+    let a = hasAlpha ? Double(value & 0xFF) / 255 : 1
+    return Color(.sRGB, red: r, green: g, blue: b, opacity: a)
+}
+
+// MARK: - Text
+
+private struct LabelWidget: View {
+    let widget: LuaWidget
+
+    var body: some View {
+        var text = Text(widget.string("text") ?? "")
+            .font(font)
+        if widget.boolean("bold") == true { text = text.bold() }
+        if widget.boolean("italic") == true { text = text.italic() }
+        if widget.boolean("monospaced") == true { text = text.monospaced() }
+        return text
+            .lineLimit(widget.number("lines").map { max(1, Int($0)) })
+            .multilineTextAlignment(textAlignment)
+            .frame(maxWidth: widget.string("align") == nil ? nil : .infinity,
+                   alignment: Alignment(horizontal: horizontalAlignment(widget.string("align")), vertical: .center))
+    }
+
+    private var font: Font {
+        switch widget.string("style") {
+        case "large_title": return .largeTitle
+        case "title": return .title
+        case "title2": return .title2
+        case "title3": return .title3
+        case "headline": return .headline
+        case "subheadline": return .subheadline
+        case "callout": return .callout
+        case "footnote": return .footnote
+        case "caption": return .caption
+        default: return .body
+        }
+    }
+
+    private var textAlignment: TextAlignment {
+        switch widget.string("align") {
+        case "center": return .center
+        case "trailing": return .trailing
+        default: return .leading
+        }
+    }
+}
+
+// MARK: - Controls
+
+private struct ButtonWidget: View {
+    let widget: LuaWidget
+    let session: LuaInterfaceSession
+    @Environment(\.luaInForm) private var inForm
+    @Environment(\.luaInStack) private var inStack
+
+    var body: some View {
+        let style = widget.string("style")
+        let button = Button(role: style == "destructive" ? .destructive : nil) {
+            session.send(.tap(widget.id))
+        } label: {
+            if let icon = widget.string("icon") {
+                if let title = widget.string("title") {
+                    Label(title, systemImage: icon)
+                } else {
+                    Image(systemName: icon)
+                }
+            } else {
+                Text(widget.string("title") ?? "")
+            }
+        }
+        switch style {
+        case "bordered", "destructive": button.buttonStyle(.bordered)
+        case "prominent": button.buttonStyle(.borderedProminent)
+        case "plain": button.buttonStyle(.borderless)
+        default:
+            // A form row with several plain buttons would tap them all.
+            if inForm && inStack {
+                button.buttonStyle(.borderless)
+            } else {
+                button
+            }
+        }
+    }
+}
+
+private struct TextFieldWidget: View {
+    let widget: LuaWidget
+    let session: LuaInterfaceSession
+    @State private var text: String
+    @Environment(\.luaInForm) private var inForm
+
+    init(widget: LuaWidget, session: LuaInterfaceSession) {
+        self.widget = widget
+        self.session = session
+        _text = State(initialValue: widget.string("value") ?? "")
+    }
+
+    var body: some View {
+        let title = widget.string("title")
+        let placeholder = widget.string("placeholder") ?? title ?? ""
+        LabeledField(title: title) {
+            Group {
+                if widget.boolean("secure") == true {
+                    SecureField(placeholder, text: $text)
+                } else {
+                    TextField(placeholder, text: $text)
+                }
+            }
+            .modifier(FieldStyle(inForm: inForm))
+            .onSubmit { session.send(.submit(widget.id, .string(text))) }
+            #if os(iOS)
+            .keyboardType(keyboardType)
+            .textInputAutocapitalization(autocapitalization)
+            .autocorrectionDisabled(widget.string("keyboard").map { $0 != "default" } ?? false)
+            #endif
+        }
+        .onChange(of: text) { _, text in
+            if text != (widget.string("value") ?? "") {
+                session.send(.change(widget.id, .string(text)))
+            }
+        }
+        .onChange(of: widget.revision) { _, _ in
+            text = widget.string("value") ?? ""
+        }
+    }
+
+    #if os(iOS)
+    private var keyboardType: UIKeyboardType {
+        switch widget.string("keyboard") {
+        case "email": return .emailAddress
+        case "url": return .URL
+        case "number": return .numberPad
+        case "decimal": return .decimalPad
+        case "phone": return .phonePad
+        default: return .default
+        }
+    }
+
+    private var autocapitalization: TextInputAutocapitalization {
+        widget.string("keyboard").map { $0 == "default" ? .sentences : .never } ?? .sentences
+    }
+    #endif
+}
+
+/// Fields have borders, except in forms, whose rows are their borders.
+private struct FieldStyle: ViewModifier {
+    let inForm: Bool
+
+    func body(content: Content) -> some View {
+        if inForm {
+            content
+        } else {
+            content.textFieldStyle(.roundedBorder)
+        }
+    }
+}
+
+private struct InFormKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+private struct InStackKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var luaInForm: Bool {
+        get { self[InFormKey.self] }
+        set { self[InFormKey.self] = newValue }
+    }
+
+    var luaInStack: Bool {
+        get { self[InStackKey.self] }
+        set { self[InStackKey.self] = newValue }
+    }
+}
+
+/// A field with its title beside it, as in Settings, when it has one.
+private struct LabeledField<Content: View>: View {
+    let title: String?
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        if let title {
+            LabeledContent(title) { content }
+        } else {
+            content
+        }
+    }
+}
+
+private struct NumberFieldWidget: View {
+    let widget: LuaWidget
+    let session: LuaInterfaceSession
+    @State private var text: String
+    @Environment(\.luaInForm) private var inForm
+
+    init(widget: LuaWidget, session: LuaInterfaceSession) {
+        self.widget = widget
+        self.session = session
+        _text = State(initialValue: Self.format(widget.number("value"), integer: widget.boolean("integer") == true))
+    }
+
+    var body: some View {
+        LabeledField(title: widget.string("title")) {
+            TextField(widget.string("placeholder") ?? "", text: $text)
+                .modifier(FieldStyle(inForm: inForm))
+                .multilineTextAlignment(widget.string("title") == nil ? .leading : .trailing)
+                #if os(iOS)
+                .keyboardType(widget.boolean("integer") == true && (widget.number("min") ?? -1) >= 0
+                              ? .numberPad : .decimalPad)
+                #endif
+                .onSubmit { session.send(.submit(widget.id, value)) }
+        }
+        .onChange(of: text) { _, _ in
+            session.send(.change(widget.id, value))
+        }
+        .onChange(of: widget.revision) { _, _ in
+            text = Self.format(widget.number("value"), integer: widget.boolean("integer") == true)
+        }
+    }
+
+    /// The number typed, kept within min and max, or null.
+    private var value: LuaWidgetValue {
+        let cleaned = text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
+        guard var number = Double(cleaned), number.isFinite else { return .null }
+        if widget.boolean("integer") == true { number = number.rounded(.towardZero) }
+        if let min = widget.number("min") { number = Swift.max(number, min) }
+        if let max = widget.number("max") { number = Swift.min(number, max) }
+        return .number(number)
+    }
+
+    static func format(_ number: Double?, integer: Bool) -> String {
+        guard let number else { return "" }
+        if number.rounded() == number, abs(number) < 1e15 { return String(Int(number)) }
+        return String(number)
+    }
+}
+
+private struct SliderWidget: View {
+    let widget: LuaWidget
+    let session: LuaInterfaceSession
+    @State private var value: Double
+
+    init(widget: LuaWidget, session: LuaInterfaceSession) {
+        self.widget = widget
+        self.session = session
+        _value = State(initialValue: widget.number("value") ?? 0)
+    }
+
+    var body: some View {
+        let low = widget.number("min") ?? 0
+        let high = Swift.max(widget.number("max") ?? 1, low)
+        VStack(alignment: .leading, spacing: 4) {
+            if let title = widget.string("title") {
+                Text(title)
+            }
+            if let step = widget.number("step"), step > 0, high > low {
+                Slider(value: $value, in: low...high, step: step)
+            } else {
+                Slider(value: $value, in: low...(high > low ? high : low + 1))
+            }
+        }
+        .onChange(of: value) { _, value in
+            if value != widget.number("value") {
+                session.send(.change(widget.id, .number(value)))
+            }
+        }
+        .onChange(of: widget.revision) { _, _ in
+            value = widget.number("value") ?? 0
+        }
+    }
+}
+
+private struct ToggleWidget: View {
+    let widget: LuaWidget
+    let session: LuaInterfaceSession
+    let isCheckbox: Bool
+
+    var body: some View {
+        let isOn = Binding {
+            widget.boolean("value") ?? false
+        } set: { value in
+            session.send(.change(widget.id, .boolean(value)))
+        }
+        if isCheckbox {
+            Button {
+                isOn.wrappedValue.toggle()
+            } label: {
+                Label {
+                    Text(widget.string("title") ?? "")
+                        .foregroundStyle(.primary)
+                } icon: {
+                    Image(systemName: isOn.wrappedValue ? "checkmark.square.fill" : "square")
+                        .foregroundStyle(Color.accentColor)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(isOn.wrappedValue ? .isSelected : [])
+        } else {
+            Toggle(widget.string("title") ?? "", isOn: isOn)
+        }
+    }
+}
+
+private struct StepperWidget: View {
+    let widget: LuaWidget
+    let session: LuaInterfaceSession
+
+    var body: some View {
+        let low = widget.number("min") ?? -Double.greatestFiniteMagnitude
+        let high = Swift.max(widget.number("max") ?? Double.greatestFiniteMagnitude, low)
+        let step = widget.number("step").flatMap { $0 > 0 ? $0 : nil } ?? 1
+        let current = widget.number("value") ?? 0
+        Stepper(widget.string("title") ?? "") {
+            send(Swift.min(current + step, high))
+        } onDecrement: {
+            send(Swift.max(current - step, low))
+        }
+    }
+
+    private func send(_ value: Double) {
+        if value != widget.number("value") {
+            session.send(.change(widget.id, .number(value)))
+        }
+    }
+}
+
+private struct PickerWidget: View {
+    let widget: LuaWidget
+    let session: LuaInterfaceSession
+
+    var body: some View {
+        let items = widget.items
+        let selection = Binding {
+            Int(widget.number("value") ?? 1)
+        } set: { index in
+            session.send(.change(widget.id, .number(Double(index))))
+        }
+        let picker = Picker(widget.string("title") ?? "", selection: selection) {
+            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                if let icon = item.icon {
+                    Label(item.title, systemImage: icon).tag(index + 1)
+                } else {
+                    Text(item.title).tag(index + 1)
+                }
+            }
+        }
+        switch widget.string("style") {
+        case "segmented": picker.pickerStyle(.segmented)
+        #if os(iOS)
+        case "wheel": picker.pickerStyle(.wheel)
+        #endif
+        case "inline": picker.pickerStyle(.inline)
+        default: picker.pickerStyle(.menu)
+        }
+    }
+}
+
+private struct ListWidget: View {
+    let widget: LuaWidget
+    let session: LuaInterfaceSession
+
+    var body: some View {
+        let items = widget.items
+        List {
+            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                row(item, index: index + 1)
+            }
+            .onDelete(perform: widget.has("on_delete") ? { offsets in
+                for offset in offsets.sorted(by: >) {
+                    session.send(.delete(widget.id, index: offset + 1))
+                }
+            } : nil)
+        }
+    }
+
+    @ViewBuilder
+    private func row(_ item: LuaWidgetItem, index: Int) -> some View {
+        let content = HStack(spacing: 12) {
+            if let icon = item.icon {
+                Image(systemName: icon)
+                    .foregroundStyle(colour(item.colour) ?? .accentColor)
+                    .frame(width: 28)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.title)
+                    .foregroundStyle(.primary)
+                if let subtitle = item.subtitle {
+                    Text(subtitle)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: 8)
+            if let detail = item.detail {
+                Text(detail)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        if widget.has("on_select") {
+            Button {
+                session.send(.select(widget.id, index: index))
+            } label: {
+                HStack {
+                    content
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        } else {
+            content
+        }
+    }
+}
+
+private struct ImageWidget: View {
+    let widget: LuaWidget
+    let session: LuaInterfaceSession
+
+    var body: some View {
+        if let symbol = widget.string("symbol") {
+            Image(systemName: symbol)
+                .resizable()
+                .aspectRatio(contentMode: widget.string("fit") == "fill" ? .fill : .fit)
+                .frame(maxWidth: widget.number("width") == nil ? 44 : nil,
+                       maxHeight: widget.number("height") == nil ? 44 : nil)
+        } else if let image = loadImage() {
+            image
+                .resizable()
+                .aspectRatio(contentMode: widget.string("fit") == "fill" ? .fill : .fit)
+                .clipped()
+        } else {
+            Image(systemName: "photo")
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    /// The image file, if it is inside the session's file directory.
+    private func loadImage() -> Image? {
+        guard let file = widget.string("file") else { return nil }
+        let url: URL
+        if file.hasPrefix("/") {
+            url = URL(fileURLWithPath: file)
+        } else if let base = session.fileDirectory {
+            url = base.appendingPathComponent(file)
+        } else {
+            return nil
+        }
+        let path = url.standardizedFileURL.resolvingSymlinksInPath().path
+        guard let base = session.fileDirectory?.standardizedFileURL.resolvingSymlinksInPath().path,
+              path == base || path.hasPrefix(base.hasSuffix("/") ? base : base + "/") else { return nil }
+        #if canImport(UIKit)
+        return UIImage(contentsOfFile: path).map { Image(uiImage: $0) }
+        #elseif canImport(AppKit)
+        return NSImage(contentsOfFile: path).map { Image(nsImage: $0) }
+        #else
+        return nil
+        #endif
+    }
+}
+#endif

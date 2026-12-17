@@ -31,6 +31,8 @@ targets:
         product: LuaMetadata
       - package: LuaRuntime
         product: LuaCompletion
+      - package: LuaRuntime
+        product: LuaInterface
       - package: Runestone
       - package: TreeSitterLanguages
         product: TreeSitterLuaRunestone

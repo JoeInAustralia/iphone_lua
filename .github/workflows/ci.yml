@@ -24,6 +24,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Toolchain
         run: xcodebuild -version && swift --version
+      - name: Embedded Lua sources up to date
+        run: python3 Scripts/embed-lua.py --check
       - name: macOS tests
         run: swift test
       - name: iOS device build

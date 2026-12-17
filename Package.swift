@@ -11,6 +11,7 @@ let package = Package(
         .library(name: "LuaRuntime", targets: ["LuaRuntime"]),
         .library(name: "LuaMetadata", targets: ["LuaMetadata"]),
         .library(name: "LuaCompletion", targets: ["LuaCompletion"]),
+        .library(name: "LuaInterface", targets: ["LuaInterface"]),
     ],
     targets: [
         // Official Lua 5.4 C sources (unmodified, see Sources/CLua/lua) plus
@@ -18,6 +19,8 @@ let package = Package(
         .target(
             name: "CLua",
             path: "Sources/CLua",
+            // Compiled in through the generated libs/*_script.h headers.
+            exclude: ["libs/ui.lua"],
             cSettings: [
                 .define("LUA_USE_POSIX", .when(platforms: [.macOS, .linux, .macCatalyst])),
                 // LUA_USE_IOS implies LUA_USE_POSIX and stubs out system().
@@ -35,6 +38,16 @@ let package = Package(
         .testTarget(
             name: "LuaRuntimeTests",
             dependencies: ["LuaRuntime"]
+        ),
+        // Draws the 'ui' library's screens with SwiftUI (empty where there
+        // is no SwiftUI, such as Linux).
+        .target(
+            name: "LuaInterface",
+            dependencies: ["LuaRuntime"]
+        ),
+        .testTarget(
+            name: "LuaInterfaceTests",
+            dependencies: ["LuaInterface", "LuaRuntime"]
         ),
         // Function metadata: the format, its loader and the descriptions of
         // the Lua language and standard library. Foundation only.
