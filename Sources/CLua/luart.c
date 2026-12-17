@@ -363,8 +363,27 @@ static int rt_provider_searcher (lua_State *L) {
 ** =======================================================
 */
 
+/*
+** Makes a relative path absolute by prefixing the first permitted
+** directory (luart_add_file_root), so that 'io' and 'os' agree with
+** 'files'. Absolute paths, and every path when no directory is
+** permitted, are returned unchanged.
+*/
+static int rt_abspath (lua_State *L) {
+  luart_runtime *rt = getrt(L);
+  size_t len;
+  const char *path = luaL_checklstring(L, 1, &len);
+  if (rt->nroots == 0 || len == 0 || path[0] == '/') {
+    lua_settop(L, 1);
+    return 1;
+  }
+  lua_pushfstring(L, "%s/%s", rt->roots[0].path, path);
+  return 1;
+}
+
+
 static const char sandbox_script[] =
-  "local provider_searcher = ...\n"
+  "local provider_searcher, abspath = ...\n"
   "local error, select, rawload, rawloadfile = error, select, load, loadfile\n"
   "local function unsupported(name)\n"
   "  return function() error(\"'\" .. name .. \"' is not supported\", 2) end\n"
@@ -374,7 +393,12 @@ static const char sandbox_script[] =
   "  if select('#', ...) > 0 then return rawload(chunk, chunkname, 't', (...)) end\n"
   "  return rawload(chunk, chunkname, 't')\n"
   "end\n"
+  "local function path(p)\n"
+  "  if type(p) == 'string' then return abspath(p) end\n"
+  "  return p\n"
+  "end\n"
   "loadfile = function(filename, mode, ...)\n"
+  "  filename = path(filename)\n"
   "  if select('#', ...) > 0 then return rawloadfile(filename, 't', (...)) end\n"
   "  return rawloadfile(filename, 't')\n"
   "end\n"
@@ -385,8 +409,18 @@ static const char sandbox_script[] =
   "if os then\n"
   "  os.exit = unsupported('os.exit')\n"
   "  os.execute = unsupported('os.execute')\n"
+  "  local remove, rename = os.remove, os.rename\n"
+  "  os.remove = function(name) return remove(path(name)) end\n"
+  "  os.rename = function(a, b) return rename(path(a), path(b)) end\n"
   "end\n"
-  "if io then io.popen = unsupported('io.popen') end\n"
+  "if io then\n"
+  "  io.popen = unsupported('io.popen')\n"
+  "  local open, lines, input, output = io.open, io.lines, io.input, io.output\n"
+  "  io.open = function(name, ...) return open(path(name), ...) end\n"
+  "  io.lines = function(name, ...) return lines(path(name), ...) end\n"
+  "  io.input = function(f) return input(path(f)) end\n"
+  "  io.output = function(f) return output(path(f)) end\n"
+  "end\n"
   "if debug then debug.sethook = unsupported('debug.sethook') end\n"
   "if package then\n"
   "  local searchpath, loadfile = package.searchpath, loadfile\n"
@@ -464,7 +498,8 @@ static int rt_open (lua_State *L) {
                        "=sandbox", "t") != LUA_OK)
     return lua_error(L);
   lua_pushcfunction(L, rt_provider_searcher);
-  lua_call(L, 1, 0);
+  lua_pushcfunction(L, rt_abspath);
+  lua_call(L, 2, 0);
   return 0;
 }
 

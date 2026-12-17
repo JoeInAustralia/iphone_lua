@@ -170,3 +170,34 @@ final class FilesLibraryTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: outside.url.appendingPathComponent("o.txt").path))
     }
 }
+
+final class RelativeStandardPathTests: XCTestCase {
+    func testIOAndOSPathsStartInTheFirstPermittedDirectory() throws {
+        let home = try TemporaryDirectory()
+        let lua = try LuaInterpreter(configuration: LuaConfiguration(fileAccess: [LuaFileAccess(home.url)]))
+        XCTAssertEqual(try lua.execute("""
+            local f = assert(io.open('a.txt', 'w')) f:write('one\\ntwo\\n') f:close()
+            local lines = {}
+            for line in io.lines('a.txt') do lines[#lines + 1] = line end
+            assert(os.rename('a.txt', 'b.txt'))
+            local seen = files.read('b.txt')
+            local old = io.output() io.output('c.txt') io.output():write('x') io.close() io.output(old)
+            local f2 = assert(io.open('mod.lua', 'w')) f2:write('return 7') f2:close()
+            local loaded = loadfile('mod.lua')() + dofile('mod.lua')
+            assert(os.remove('b.txt'))
+            return table.concat(lines, ','), seen, files.read('c.txt'), loaded, files.exists('b.txt')
+            """), ["one,two", "one\ntwo\n", "x", 14, false])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: home.url.appendingPathComponent("c.txt").path))
+        // Absolute paths are unchanged.
+        let other = try TemporaryDirectory()
+        let path = other.url.appendingPathComponent("abs.txt").path
+        try lua.execute("local f = assert(io.open('\(path)', 'w')) f:write('a') f:close()")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: path))
+    }
+
+    func testWithoutPermittedDirectoriesPathsAreUnchanged() throws {
+        let lua = try LuaInterpreter()
+        XCTAssertEqual(try lua.execute("local _, message = io.open('no-such-file.txt') return message"),
+                       ["no-such-file.txt: No such file or directory"])
+    }
+}

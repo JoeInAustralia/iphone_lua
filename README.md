@@ -94,7 +94,7 @@ Opened by default alongside the standard libraries; choose with `LuaConfiguratio
 | Library | What it does | Configuration |
 |---|---|---|
 | `json` | `encode` (sorted keys, optional indent) and `decode`; `json.null`, `json.array`, `json.object` | |
-| `files` | read, write, append, lines, list, info, mkdir, remove, move, copy, path helpers | `fileAccess`: the permitted directories, each writable or read-only. Relative paths start in the first. Paths are resolved, symbolic links included, and refused outside them |
+| `files` | read, write, append, lines, list, info, mkdir, remove, move, copy, path helpers | `fileAccess`: the permitted directories, each writable or read-only. Relative paths start in the first. Paths are resolved, symbolic links included, and refused outside them. Relative paths given to `io`, `os`, `loadfile` and `dofile` also start in the first, though those are not confined |
 | `storage` | Persistent key-value store: `get`, `set`, `remove`, `keys`, `clear` | `storageURL`: a JSON file, shared by interpreters and processes that name it (file lock, atomic replace). In memory when `nil` |
 | `date` | ISO 8601 and strftime formatting and parsing, components, calendar arithmetic, local time or UTC | |
 | `regex` | ICU regular expressions with `string.find` conventions: `find`, `match`, `test`, `gmatch`, `gsub`, `split`, `escape` | |
