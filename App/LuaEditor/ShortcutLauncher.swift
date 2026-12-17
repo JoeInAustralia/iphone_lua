@@ -13,7 +13,7 @@ final class ShortcutLauncher {
     static let shared = ShortcutLauncher()
 
     /// The URL scheme Shortcuts calls back on (Info.plist, CFBundleURLTypes).
-    static let scheme = "luaeditor"
+    nonisolated static let scheme = "luaeditor"
 
     private var waiting: [String: CheckedContinuation<String?, Error>] = [:]
 
@@ -67,7 +67,7 @@ final class ShortcutLauncher {
 
     /// shortcuts://x-callback-url/run-shortcut?name=...&input=text&text=...
     /// with x-success, x-cancel and x-error leading back here.
-    static func runURL(name: String, input: String?, id: String) -> URL {
+    nonisolated static func runURL(name: String, input: String?, id: String) -> URL {
         var query = [("name", name)]
         if let input {
             query += [("input", "text"), ("text", input)]
@@ -81,7 +81,7 @@ final class ShortcutLauncher {
 
     /// Percent-encodes everything but unreserved characters, so values may
     /// hold `&`, `=`, `?` and URLs of their own.
-    private static func encode(_ value: String) -> String {
+    private nonisolated static func encode(_ value: String) -> String {
         let allowed = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
         return value.addingPercentEncoding(withAllowedCharacters: allowed) ?? value
     }

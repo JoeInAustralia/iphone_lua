@@ -54,7 +54,7 @@ final class ShortcutsTests: XCTestCase {
 
     func testValues() async throws {
         let key = "ShortcutsTests-\(UUID().uuidString)"
-        var set = SetLuaValueIntent()
+        let set = SetLuaValueIntent()
         set.key = key
         set.value = "Jerusalem"
         _ = try await set.perform()
