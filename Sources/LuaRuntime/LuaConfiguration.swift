@@ -38,6 +38,9 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     public static let notifications = LuaLibraries(rawValue: 1 << 19)
     /// Native interface controls, drawn by `LuaConfiguration.interface`.
     public static let ui = LuaLibraries(rawValue: 1 << 20)
+    /// The input from a shortcut (`LuaConfiguration.shortcutInput`) and
+    /// running shortcuts, through `LuaConfiguration.shortcuts`.
+    public static let shortcuts = LuaLibraries(rawValue: 1 << 21)
 
     /// Every Lua standard library.
     public static let standard: LuaLibraries = [
@@ -46,6 +49,7 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     /// Every library bundled with the app.
     public static let bundled: LuaLibraries = [
         .json, .crypto, .date, .regex, .files, .storage, .http, .sqlite, .clipboard, .notifications, .ui,
+        .shortcuts,
     ]
     /// Every library.
     public static let all: LuaLibraries = [.standard, .bundled]
@@ -101,6 +105,15 @@ public struct LuaConfiguration: Sendable {
     /// makes showing them fail with "not available".
     public var interface: (any LuaInterfaceHost)?
 
+    /// The input a shortcut passed to the script, which `shortcuts.input`
+    /// returns: text, with dictionaries and lists as JSON. `nil` when the
+    /// script was not run by a shortcut.
+    public var shortcutInput: String?
+
+    /// Runs shortcuts for `shortcuts.run`. `nil` (the default) makes it fail
+    /// with "not available".
+    public var shortcuts: (any LuaShortcutRunner)?
+
     /// Directories searched by `require` for `name.lua` and
     /// `name/init.lua` (dots in module names become directory separators).
     public var moduleDirectories: [URL]
@@ -115,7 +128,9 @@ public struct LuaConfiguration: Sendable {
                 http: (any LuaHTTPClient)? = LuaURLSessionClient.shared,
                 clipboard: (any LuaClipboard)? = LuaSystemClipboard.available,
                 notifications: (any LuaNotificationScheduler)? = LuaSystemNotifications.available,
-                interface: (any LuaInterfaceHost)? = nil) {
+                interface: (any LuaInterfaceHost)? = nil,
+                shortcutInput: String? = nil,
+                shortcuts: (any LuaShortcutRunner)? = nil) {
         self.libraries = libraries
         self.memoryLimit = memoryLimit
         self.instructionLimit = instructionLimit
@@ -127,6 +142,8 @@ public struct LuaConfiguration: Sendable {
         self.clipboard = clipboard
         self.notifications = notifications
         self.interface = interface
+        self.shortcutInput = shortcutInput
+        self.shortcuts = shortcuts
     }
 
     /// The `package.path` for `moduleDirectories`.

@@ -1,0 +1,105 @@
+import XCTest
+@testable import LuaEditor
+import LuaRuntime
+
+/// The Shortcuts actions' script runs, the script list and the x-callback
+/// URLs of `shortcuts.run`.
+final class ShortcutsTests: XCTestCase {
+    func testReturnsTextAndJSON() async throws {
+        let text = try await ShortcutScriptRun.run("return 'hello'", chunkName: "code", input: nil)
+        XCTAssertEqual(text, "hello")
+        let number = try await ShortcutScriptRun.run("return 6 * 7", chunkName: "code", input: nil)
+        XCTAssertEqual(number, "42")
+        let table = try await ShortcutScriptRun.run("return {weekday = 'Friday', shabbat = true}",
+                                                    chunkName: "code", input: nil)
+        let decoded = try JSONSerialization.jsonObject(with: Data(table.utf8)) as? [String: Any]
+        XCTAssertEqual(decoded?["weekday"] as? String, "Friday")
+        XCTAssertEqual(decoded?["shabbat"] as? Bool, true)
+    }
+
+    func testGivesPrintedTextWhenNothingIsReturned() async throws {
+        let text = try await ShortcutScriptRun.run("print('one') print('two')", chunkName: "code", input: nil)
+        XCTAssertEqual(text, "one\ntwo")
+    }
+
+    func testInput() async throws {
+        let input = #"{"latitude": 31.78, "longitude": 35.22}"#
+        let text = try await ShortcutScriptRun.run("""
+            local place = shortcuts.input_json()
+            return place.latitude + place.longitude
+            """, chunkName: "code", input: input)
+        XCTAssertEqual(text, "67.0")
+        let plain = try await ShortcutScriptRun.run("return shortcuts.input():upper()", chunkName: "code", input: "abc")
+        XCTAssertEqual(plain, "ABC")
+    }
+
+    func testErrorsName() async {
+        do {
+            _ = try await ShortcutScriptRun.run("local x = 1\nerror('boom')", chunkName: "sunset.lua", input: nil)
+            XCTFail("expected an error")
+        } catch {
+            XCTAssertEqual(error.localizedDescription, "sunset.lua:2: boom")
+        }
+    }
+
+    func testTimeLimit() async throws {
+        do {
+            _ = try await ShortcutScriptRun.run("while true do end", chunkName: "loop.lua", input: nil, timeLimit: 0.2)
+            XCTFail("expected an error")
+        } catch {
+            XCTAssertTrue(error.localizedDescription.hasPrefix("loop.lua did not finish within"),
+                          error.localizedDescription)
+        }
+    }
+
+    func testValues() async throws {
+        let key = "ShortcutsTests-\(UUID().uuidString)"
+        var set = SetLuaValueIntent()
+        set.key = key
+        set.value = "Jerusalem"
+        _ = try await set.perform()
+        let read = try await ShortcutScriptRun.run("return storage.get(shortcuts.input())", chunkName: "code", input: key)
+        XCTAssertEqual(read, "Jerusalem")
+        set.value = nil
+        _ = try await set.perform()
+        let removed = try await ShortcutScriptRun.run("return storage.get(shortcuts.input())", chunkName: "code", input: key)
+        XCTAssertEqual(removed, "")
+    }
+
+    func testScriptLibrary() throws {
+        let folder = "ShortcutsTests-\(UUID().uuidString)"
+        defer { try? FileManager.default.removeItem(at: ScriptLibrary.directory.appending(path: folder)) }
+        let name = try ScriptLibrary.newName(" \(folder)/sunset ")
+        XCTAssertEqual(name, "\(folder)/sunset.lua")
+        try ScriptLibrary.create(name, text: "return 1")
+        XCTAssertTrue(ScriptLibrary.scripts().contains(name))
+        XCTAssertEqual(try ScriptLibrary.source(of: name), "return 1")
+        XCTAssertThrowsError(try ScriptLibrary.newName(name))
+        XCTAssertThrowsError(try ScriptLibrary.newName("../outside"))
+        XCTAssertNil(ScriptLibrary.url(for: "a/../../b.lua"))
+        try ScriptLibrary.delete(name)
+        XCTAssertFalse(ScriptLibrary.exists(name))
+    }
+
+    func testRunURL() throws {
+        let url = ShortcutLauncher.runURL(name: "Get Weather & Time", input: "a=b&c", id: "ID")
+        let components = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false))
+        XCTAssertEqual(components.scheme, "shortcuts")
+        XCTAssertEqual(components.host, "x-callback-url")
+        XCTAssertEqual(components.path, "/run-shortcut")
+        let items = Dictionary(uniqueKeysWithValues: (components.queryItems ?? []).map { ($0.name, $0.value ?? "") })
+        XCTAssertEqual(items["name"], "Get Weather & Time")
+        XCTAssertEqual(items["input"], "text")
+        XCTAssertEqual(items["text"], "a=b&c")
+        XCTAssertEqual(items["x-success"], "luaeditor://x-callback/success/ID")
+        XCTAssertEqual(items["x-error"], "luaeditor://x-callback/error/ID")
+        let noInput = ShortcutLauncher.runURL(name: "N", input: nil, id: "ID")
+        XCTAssertFalse(noInput.absoluteString.contains("input="))
+    }
+
+    @MainActor
+    func testHandlesOnlyItsCallbacks() {
+        XCTAssertFalse(ShortcutLauncher.shared.handle(URL(string: "https://example.com/x-callback/success/ID")!))
+        XCTAssertTrue(ShortcutLauncher.shared.handle(URL(string: "luaeditor://x-callback/success/unknown?result=1")!))
+    }
+}

@@ -2,19 +2,21 @@ import CLua
 import Foundation
 
 /// The services that scripts reach through the runtime's host callback
-/// (luart_set_host): the `http`, `clipboard`, `notifications` and `ui`
-/// libraries.
+/// (luart_set_host): the `http`, `clipboard`, `notifications`, `ui` and
+/// `shortcuts` libraries.
 struct HostServices: Sendable {
     var http: (any LuaHTTPClient)?
     var clipboard: (any LuaClipboard)?
     var notifications: (any LuaNotificationScheduler)?
     var interface: (any LuaInterfaceHost)?
+    var shortcuts: (any LuaShortcutRunner)?
 
     init(_ configuration: LuaConfiguration) {
         http = configuration.http
         clipboard = configuration.clipboard
         notifications = configuration.notifications
         interface = configuration.interface
+        shortcuts = configuration.shortcuts
     }
 }
 
@@ -85,6 +87,17 @@ enum HostBridge {
                     return .failure("the interface is not available here")
                 }
                 return try interface(call, request, payload: payload, host: host, keepGoing: keepGoing)
+            case "shortcuts":
+                guard let runner = services.shortcuts else {
+                    return .failure("running shortcuts is not available here")
+                }
+                guard call == "run" else { return .failure("unknown shortcuts call '\(call)'") }
+                let name = request["name"] as? String ?? ""
+                let input = request["has_input"] as? Bool == true
+                    ? String(decoding: payload ?? Data(), as: UTF8.self) : nil
+                return Answer(value: try wait(keepGoing: keepGoing) {
+                    try await runner.runShortcut(named: name, input: input)
+                })
             default:
                 return .failure("unknown service '\(service)'")
             }

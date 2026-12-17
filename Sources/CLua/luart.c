@@ -72,6 +72,8 @@ struct luart_runtime {
   struct { char *path; int writable; } *roots;
   int nroots;
   char *storage_path;
+  char *shortcut_input;       /* NULL when there is none */
+  size_t shortcut_input_len;
 
   /* details of the last error */
   char *err_message;
@@ -553,6 +555,7 @@ static int rt_open (lua_State *L) {
     {LUART_LIB_CLIPBOARD, "clipboard", luart_open_clipboard},
     {LUART_LIB_NOTIFICATIONS, "notifications", luart_open_notifications},
     {LUART_LIB_UI, "ui", luart_open_ui},
+    {LUART_LIB_SHORTCUTS, "shortcuts", luart_open_shortcuts},
   };
   open_args *args = (open_args *)lua_touserdata(L, 1);
   unsigned libraries = args->libraries | LUART_LIB_BASE;
@@ -638,6 +641,7 @@ void luart_close (luart_runtime *rt) {
   free(rt->err_source);
   luart_clear_file_roots(rt);
   free(rt->storage_path);
+  free(rt->shortcut_input);
   free(rt);
 }
 
@@ -689,6 +693,22 @@ void luart_set_storage_path (luart_runtime *rt, const char *path) {
 }
 
 
+int luart_set_shortcut_input (luart_runtime *rt, const char *text,
+                               size_t length) {
+  char *copy = NULL;
+  if (text != NULL) {
+    copy = (char *)malloc(length + 1);
+    if (copy == NULL) return 0;
+    memcpy(copy, text, length);
+    copy[length] = '\0';
+  }
+  free(rt->shortcut_input);
+  rt->shortcut_input = copy;
+  rt->shortcut_input_len = length;
+  return 1;
+}
+
+
 static _Atomic(luart_regex_fn) regex_engine = NULL;
 
 void luart_set_regex_engine (luart_regex_fn engine) {
@@ -715,6 +735,13 @@ const char *luart_file_root (lua_State *L, int i, int *writable) {
 
 const char *luart_storage_file (lua_State *L) {
   return getrt(L)->storage_path;
+}
+
+
+const char *luart_shortcut_input (lua_State *L, size_t *length) {
+  luart_runtime *rt = getrt(L);
+  *length = rt->shortcut_input_len;
+  return rt->shortcut_input;
 }
 
 
@@ -1197,6 +1224,28 @@ luart_status luart_dispatch (luart_runtime *rt, const char *event,
 
 
 int luart_exited (luart_runtime *rt) { return rt->exited; }
+
+
+static int rt_json_text (lua_State *L) {
+  lua_settop(L, 1);
+  return luart_json_encode(L);
+}
+
+
+const char *luart_json_text (luart_runtime *rt, int index, size_t *length) {
+  lua_State *L = rt->L;
+  int base = lua_gettop(L);
+  index = lua_absindex(L, index);
+  *length = 0;
+  if (!lua_checkstack(L, 4)) return NULL;
+  lua_pushcfunction(L, rt_json_text);
+  lua_pushvalue(L, index);
+  if (lua_pcall(L, 1, 1, 0) != LUA_OK || lua_type(L, -1) != LUA_TSTRING) {
+    lua_settop(L, base);
+    return NULL;
+  }
+  return lua_tolstring(L, -1, length);
+}
 
 
 const char *luart_error_message (luart_runtime *rt) {

@@ -1,0 +1,105 @@
+{
+  "format": 1,
+  "name": "shortcuts",
+  "origin": "bundled",
+  "summary": "Input from Shortcuts, and running other shortcuts.",
+  "description": "A script run by the Run Lua Script or Run Lua Code action gets the action's input from `shortcuts.input`. Dictionaries and lists arrive as JSON, which `shortcuts.input_json` decodes. What the script returns goes back to the shortcut as the action's result: text as it is, numbers and booleans as text, and tables as JSON, which the Get Dictionary from Input action reads. A script that returns nothing gives back what it printed instead. Scripts run from Shortcuts stay out of sight, have 25 seconds to finish, and cannot show `ui` screens.",
+  "entries": [
+    {
+      "name": "shortcuts.input",
+      "kind": "function",
+      "category": "Input",
+      "summary": "Returns the input the shortcut passed to the script.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "string?",
+              "description": "The input as text, with dictionaries and lists as JSON, or nil when the script was not run by a shortcut or the action had no input."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local name = shortcuts.input() or \"world\"\nprint(\"Hello, \" .. name)",
+          "output": "Hello, world\n"
+        }
+      ],
+      "seeAlso": [
+        "shortcuts.input_json"
+      ]
+    },
+    {
+      "name": "shortcuts.input_json",
+      "kind": "function",
+      "category": "Input",
+      "summary": "Returns the shortcut's input decoded from JSON, for dictionaries and lists.",
+      "description": "In Shortcuts, pass a Dictionary action's result (or a list) as the input. Raises an error when the input is not JSON.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "any",
+              "description": "The decoded value, usually a table, or nil when there is no input."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "-- In Shortcuts: a Dictionary with latitude and longitude as the input.\nlocal place = shortcuts.input_json() or {latitude = -33.87, longitude = 151.21}\nprint(place.latitude, place.longitude)",
+          "output": "-33.87\t151.21\n"
+        }
+      ],
+      "seeAlso": [
+        "shortcuts.input",
+        "json.decode"
+      ]
+    },
+    {
+      "name": "shortcuts.run",
+      "kind": "function",
+      "category": "Running Shortcuts",
+      "summary": "Runs a shortcut and returns its result.",
+      "description": "The Shortcuts app opens to run the shortcut, then comes back to this app with the result, so this only works while the app is on screen, not from a script that a shortcut is running. The script waits meanwhile.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "The shortcut's name, as in the Shortcuts app."
+            },
+            {
+              "name": "input",
+              "type": "string|number|boolean|table",
+              "description": "Input for the shortcut. Tables are sent as JSON.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?",
+              "description": "The shortcut's result as text, or nil when it gives none."
+            },
+            {
+              "type": "string?",
+              "description": "Why the shortcut could not run or failed, after a nil result."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local result, err = shortcuts.run(\"Get Battery Level\")\nprint(result or err)"
+        }
+      ],
+      "seeAlso": [
+        "shortcuts.input"
+      ]
+    }
+  ]
+}

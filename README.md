@@ -4,7 +4,7 @@ A self-contained Lua programming environment for macOS and iPhone. This reposito
 
 ## iPhone editor prototype
 
-`App/` holds a minimal iOS 17 app: a code editor for one script, `main.lua`, with a Run button and an output console.
+`App/` holds a minimal iOS 17 app: a code editor for Lua scripts, with a Run button, an output console and actions for the Shortcuts app.
 
 - Editor: [Runestone](https://github.com/simonbs/Runestone) with tree-sitter Lua syntax highlighting, line numbers, bracket and quote pairing, Lua auto-indentation and find and replace (Command-F with a hardware keyboard). Light and dark appearance.
 - Completion bar, above the keyboard keys: completions for the word being typed (keywords, templates, standard library functions, local and global variables, your functions, table fields, string and file methods, modules), best first, with the signature and summary of the top one. Tap one to insert it. Tab accepts the highlighted one with a hardware keyboard. Hold one to see its documentation.
@@ -13,7 +13,30 @@ A self-contained Lua programming environment for macOS and iPhone. This reposito
 - Keyboard bar: previous and next placeholder, catalogue, outdent, indent, cursor arrows, common Lua punctuation, undo, redo and hide keyboard.
 - Run and Stop: each run gets a fresh `LuaInterpreter`; Stop cancels it. Command-R runs on a hardware keyboard.
 - Console: standard output, standard error (orange) and errors (red). Tap an error to jump to its line. The console folds away while you type and opens again on Run.
-- The script is saved as you type, to the app's Documents folder, which the Files app shows.
+- Scripts (the folder button): the `.lua` files in the app's Documents folder, which the Files app shows. Tap one to open it, + to make a new one, swipe to delete. The open script is saved as you type. `require` finds modules in the same folder.
+
+### Shortcuts
+
+The app adds four actions to the Shortcuts app. They run without opening the app.
+
+| Action | What it does |
+|---|---|
+| Run Lua Script | Runs one of your scripts with an optional input and gives back its result |
+| Run Lua Code | The same for code typed into the action |
+| Get Lua Value | Reads a value kept with `storage.set` (text as it is, other values as JSON) |
+| Set Lua Value | Keeps text under a name for `storage.get`; without a value, removes it |
+
+Input and result, with the `shortcuts` library:
+
+- `shortcuts.input()` is the action's input as text. Pass a Dictionary (or a list) and it arrives as JSON, which `shortcuts.input_json()` decodes into a table. Outside Shortcuts both return `nil`, so a script can fall back to test values: `local place = shortcuts.input_json() or {latitude = 31.78, longitude = 35.22}`.
+- What the script returns is the action's result: text as it is, numbers and booleans as text, and tables as JSON. Get Dictionary from Input turns JSON into a Shortcuts dictionary, and Get Dictionary Value reads its fields. A script that returns nothing gives back what it printed.
+- Scripts run from Shortcuts have 25 seconds and 128 MB, since Shortcuts gives an action about 30 seconds in the background. They cannot show `ui` screens or dialogs. Errors stop the shortcut with the Lua error message, such as `sunset.lua:12: attempt to index a nil value`.
+
+For example, to pass the current location to a script: Get Current Location; Dictionary with `latitude` set to the location's Latitude and `longitude` to its Longitude; Run Lua Script with the Dictionary as input; Get Dictionary from Input; Get Dictionary Value.
+
+`shortcuts.run(name, input)` runs a shortcut from a script and returns its result. It uses the Shortcuts app's documented `x-callback-url` interface: Shortcuts comes to the front, runs the shortcut, then reopens this app (URL scheme `luaeditor`) with the result. So it works only while the app is on screen, not from a script a shortcut is running, and the script waits until Shortcuts returns.
+
+The actions need no paid developer account: they work in the Simulator and on an iPhone with a free Personal Team. After installing a new build, open the app once so that Shortcuts sees the actions.
 
 ### Run it in the iOS Simulator
 
@@ -85,7 +108,7 @@ lua.cancel()                                   // from any thread
 | Limits | Memory (custom allocator), instructions and wall-clock time per execution. All three can be changed between executions |
 | Modules | `require` searches `moduleDirectories` (`name.lua`, `name/init.lua`) and an optional `moduleProvider` closure, for example for unsaved editor buffers |
 | Isolation | Each `LuaInterpreter` is a separate Lua state |
-| Bundled libraries | `json`, `files`, `storage`, `date`, `regex`, `crypto`, `http`, `sqlite`, `clipboard` and `notifications` (below) |
+| Bundled libraries | `json`, `files`, `storage`, `date`, `regex`, `crypto`, `http`, `sqlite`, `clipboard`, `notifications`, `ui` and `shortcuts` (below) |
 
 ### Bundled libraries
 
@@ -103,8 +126,9 @@ Opened by default alongside the standard libraries; choose with `LuaConfiguratio
 | `sqlite` | `open` (file or memory); `exec`, `query`, `rows`, `first`, `value`, `transaction`, `last_insert_id`, `close` with `?` and `:name` parameters | Files are confined like `files` (`fileAccess`); `ATTACH` is refused. Uses the system SQLite |
 | `clipboard` | `get`, `set`, `clear`, `has_text` | `clipboard`: a `LuaClipboard`. By default the system's (`UIPasteboard`, `NSPasteboard`); none on Linux. `LuaMemoryClipboard` for tests |
 | `notifications` | `notify`, `schedule` (after seconds or at a time, with ids), `cancel`, `cancel_all`, `pending`, `authorize` | `notifications`: a `LuaNotificationScheduler`. By default the system's in an app (`UNUserNotificationCenter`); none on Linux or in test processes |
+| `shortcuts` | `input`, `input_json` (the input from a shortcut) and `run` (run a shortcut) | `shortcutInput`: the input text. `shortcuts`: a `LuaShortcutRunner` for `run`; none by default. `executeReturningText` gives returned values as a shortcut takes them (tables as JSON) |
 
-They are written in C (`Sources/CLua/libs`) so that Lua errors never unwind through Swift frames. The one exception is matching in `regex`, which calls NSRegularExpression through a C callback that does not touch the Lua state, so patterns behave the same on Apple platforms and Linux. `http`, `clipboard` and `notifications` reach Swift through one host callback that exchanges JSON (and raw bytes for HTTP bodies); while the host waits, stopping the script or its time limit ends the wait. Long SQLite queries are stopped the same way.
+They are written in C (`Sources/CLua/libs`) so that Lua errors never unwind through Swift frames. The one exception is matching in `regex`, which calls NSRegularExpression through a C callback that does not touch the Lua state, so patterns behave the same on Apple platforms and Linux. `http`, `clipboard`, `notifications`, `ui` and `shortcuts.run` reach Swift through one host callback that exchanges JSON (and raw bytes for HTTP bodies); while the host waits, stopping the script or its time limit ends the wait. Long SQLite queries are stopped the same way.
 
 ### Restrictions
 

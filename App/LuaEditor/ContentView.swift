@@ -8,6 +8,9 @@ struct ContentView: View {
     @State private var catalogueRequest: CatalogueRequest?
     @State private var settings = EditorSettings()
     @State private var isShowingSettings = false
+    @State private var isShowingScripts = false
+    @State private var scriptName = ""
+    @State private var openProblem: String?
 
     var body: some View {
         NavigationStack {
@@ -20,7 +23,7 @@ struct ContentView: View {
                                 onSelectLine: { editor.showLine($0) })
                 }
             }
-            .navigationTitle(editor.fileName)
+            .navigationTitle(scriptName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -30,6 +33,17 @@ struct ContentView: View {
                         Label("Catalogue", systemImage: "book")
                     }
                     .accessibilityIdentifier("catalogueButton")
+                }
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        editor.endEditing()
+                        editor.save()
+                        isShowingScripts = true
+                    } label: {
+                        Label("Scripts", systemImage: "folder")
+                    }
+                    .accessibilityIdentifier("scriptsButton")
+                    .disabled(runner.isRunning)
                 }
                 ToolbarItem(placement: .topBarLeading) {
                     Menu {
@@ -82,6 +96,23 @@ struct ContentView: View {
             }
         }
         .modifier(ScriptDialogs(session: runner.isShowingInterface ? nil : runner.session))
+        .sheet(isPresented: $isShowingScripts) {
+            ScriptsView(current: scriptName) { name in
+                do {
+                    try editor.open(name)
+                    scriptName = editor.fileName
+                } catch {
+                    openProblem = error.localizedDescription
+                }
+            }
+        }
+        .alert("Could Not Open the Script", isPresented: Binding {
+            openProblem != nil
+        } set: { if !$0 { openProblem = nil } }) {
+            Button("OK") {}
+        } message: {
+            Text(openProblem ?? "")
+        }
         .sheet(isPresented: $isShowingSettings) {
             SettingsView(settings: settings)
                 .presentationDetents([.medium, .large])
@@ -95,7 +126,11 @@ struct ContentView: View {
             }
             .presentationDetents([.medium, .large])
         }
+        .onOpenURL { url in
+            ShortcutLauncher.shared.handle(url)
+        }
         .onAppear {
+            scriptName = editor.fileName
             editor.completion.onShowCatalogue = { query in
                 catalogueRequest = CatalogueRequest(query: query ?? "", replacesWord: query != nil)
             }

@@ -21,6 +21,7 @@ int luart_open_sqlite (lua_State *L);
 int luart_open_clipboard (lua_State *L);
 int luart_open_notifications (lua_State *L);
 int luart_open_ui (lua_State *L);
+int luart_open_shortcuts (lua_State *L);
 
 /*
 ** Registry keys of functions that libraries register with the runtime:
@@ -34,6 +35,7 @@ int luart_open_ui (lua_State *L);
 int luart_file_root_count (lua_State *L);
 const char *luart_file_root (lua_State *L, int i, int *writable);
 const char *luart_storage_file (lua_State *L);
+const char *luart_shortcut_input (lua_State *L, size_t *length);
 luart_regex_fn luart_regex_engine (void);
 
 /*
