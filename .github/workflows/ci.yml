@@ -62,7 +62,18 @@ jobs:
           # Shows the app's own warnings and the test summary, not the full log.
           xcodebuild test -project App/LuaEditor.xcodeproj -scheme LuaEditor -destination "id=$udid" \
             -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" 2>&1 \
-            | { grep -E "App/LuaEditor.*(warning|error):|Executed [0-9]+ test|Test Case .* (passed|failed)|\*\* TEST" || true; }
+            | { grep -E "App/LuaEditor.*(warning|error):|[Aa]pp ?[Ii]ntents|Metadata extraction|Executed [0-9]+ test|Test Case .* (passed|failed)|\*\* TEST" || true; }
+      - name: Shortcuts actions exported
+        run: |
+          set -euo pipefail
+          # Shortcuts only lists actions found in the app's App Intents metadata.
+          app=$(find ~/Library/Developer/Xcode/DerivedData -type d -path "*/Debug-iphonesimulator/LuaEditor.app" | head -1)
+          echo "App: $app"
+          ls "$app/Metadata.appintents"
+          for intent in RunLuaScriptIntent RunLuaCodeIntent GetLuaValueIntent SetLuaValueIntent; do
+            grep -q "$intent" "$app/Metadata.appintents/extract.actionsdata" || { echo "missing $intent"; exit 1; }
+          done
+          echo "All four actions are in the metadata"
       - name: Screenshots
         if: always()
         run: |

@@ -6,7 +6,7 @@ import LuaRuntime
 
 /// A Lua script in the app's Documents folder.
 struct LuaScriptEntity: AppEntity {
-    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Lua Script"
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Lua Script")
     static var defaultQuery = LuaScriptQuery()
 
     /// The script's name in the Documents folder, such as `tools/sunset.lua`.
@@ -36,12 +36,7 @@ struct LuaScriptQuery: EntityStringQuery {
 struct RunLuaScriptIntent: AppIntent {
     static var title: LocalizedStringResource = "Run Lua Script"
     static var description = IntentDescription(
-        """
-        Runs one of your Lua scripts. The script gets the input from shortcuts.input() \
-        (dictionaries and lists as JSON, which shortcuts.input_json() decodes). \
-        What it returns is the result: tables as JSON, which Get Dictionary from Input reads. \
-        A script that returns nothing gives what it printed. Scripts have 25 seconds.
-        """,
+        "Runs one of your Lua scripts. The script gets the input from shortcuts.input() (dictionaries and lists as JSON, which shortcuts.input_json() decodes). What it returns is the result: tables as JSON, which Get Dictionary from Input reads. A script that returns nothing gives what it printed. Scripts have 25 seconds.",
         categoryName: "Scripts")
     static var openAppWhenRun = false
 
@@ -70,10 +65,7 @@ struct RunLuaScriptIntent: AppIntent {
 struct RunLuaCodeIntent: AppIntent {
     static var title: LocalizedStringResource = "Run Lua Code"
     static var description = IntentDescription(
-        """
-        Runs Lua code typed into the action. It gets the input from shortcuts.input() \
-        and gives back what it returns, or else what it prints, as Run Lua Script does.
-        """,
+        "Runs Lua code typed into the action. It gets the input from shortcuts.input() and gives back what it returns, or else what it prints, as Run Lua Script does.",
         categoryName: "Scripts")
     static var openAppWhenRun = false
 
@@ -99,10 +91,7 @@ struct RunLuaCodeIntent: AppIntent {
 struct GetLuaValueIntent: AppIntent {
     static var title: LocalizedStringResource = "Get Lua Value"
     static var description = IntentDescription(
-        """
-        Gets a value that scripts keep with storage.set. Text comes back as it is; \
-        numbers, booleans and tables as JSON. Nothing is stored under a name that was never set.
-        """,
+        "Gets a value that scripts keep with storage.set. Text comes back as it is; numbers, booleans and tables as JSON. Nothing is stored under a name that was never set.",
         categoryName: "Values")
     static var openAppWhenRun = false
 
@@ -122,10 +111,7 @@ struct GetLuaValueIntent: AppIntent {
 struct SetLuaValueIntent: AppIntent {
     static var title: LocalizedStringResource = "Set Lua Value"
     static var description = IntentDescription(
-        """
-        Keeps text under a name, for scripts to read with storage.get. \
-        Without a value, removes the name.
-        """,
+        "Keeps text under a name, for scripts to read with storage.get. Without a value, removes the name.",
         categoryName: "Values")
     static var openAppWhenRun = false
 
