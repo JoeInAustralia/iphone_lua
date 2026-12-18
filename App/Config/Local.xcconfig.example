@@ -1,0 +1,10 @@
+// Copy this file to Local.xcconfig in this folder and fill in your own values.
+// Local.xcconfig is ignored by git, so pulls never touch it.
+
+// Your 10-character Team ID. If Xcode already signs the app for you, run
+//   grep DEVELOPMENT_TEAM App/LuaEditor.xcodeproj/project.pbxproj
+// before you discard your local changes to the project file to find it.
+DEVELOPMENT_TEAM = ABCDE12345
+
+// A reverse-DNS prefix that is yours. The app becomes <prefix>.LuaEditor.
+BUNDLE_ID_PREFIX = com.yourname

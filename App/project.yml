@@ -2,10 +2,14 @@
 # so XcodeGen is only needed to change the project: run `xcodegen` in App/.
 name: LuaEditor
 options:
-  bundleIdPrefix: com.example
   deploymentTarget:
     iOS: "17.0"
   createIntermediateGroups: true
+# Team and bundle identifier prefix come from Config/Signing.xcconfig, which reads
+# the gitignored Local.xcconfig when it exists.
+configFiles:
+  Debug: Config/Signing.xcconfig
+  Release: Config/Signing.xcconfig
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -40,7 +44,7 @@ targets:
         product: TreeSitterLuaQueries
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.LuaEditor
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).LuaEditor
         PRODUCT_NAME: LuaEditor
         INFOPLIST_KEY_CFBundleDisplayName: Lua
         GENERATE_INFOPLIST_FILE: YES
@@ -68,7 +72,7 @@ targets:
       - target: LuaEditor
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.LuaEditorTests
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).LuaEditorTests
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGN_STYLE: Automatic
   LuaEditorUITests:
@@ -79,7 +83,7 @@ targets:
       - target: LuaEditor
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.LuaEditorUITests
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).LuaEditorUITests
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGN_STYLE: Automatic
         TEST_TARGET_NAME: LuaEditor
