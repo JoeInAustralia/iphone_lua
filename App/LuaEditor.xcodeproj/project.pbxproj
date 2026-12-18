@@ -84,6 +84,7 @@
 		966733822CD9C7FCA20EEB40 /* CatalogueView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogueView.swift; sourceTree = "<group>"; };
 		A5A320AB3ED281A8B0F2BA40 /* ShortcutLauncher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutLauncher.swift; sourceTree = "<group>"; };
 		AE0FE60F3AEE2E198D2A79F5 /* LuaTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LuaTheme.swift; sourceTree = "<group>"; };
+		B90E5BCC4715E485F18969E7 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
 		B9ED800ED5BD7A7B8BF0E347 /* LuaIndenterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LuaIndenterTests.swift; sourceTree = "<group>"; };
 		CD3D0D246EDFC3F408F500A5 /* CompletionBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletionBarView.swift; sourceTree = "<group>"; };
 		D1A1F1CBE2E8B443D72133A5 /* EditorSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorSettings.swift; sourceTree = "<group>"; };
@@ -173,6 +174,14 @@
 			path = LuaEditorTests;
 			sourceTree = "<group>";
 		};
+		C07E0058FDF3B1B6E79D8728 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				B90E5BCC4715E485F18969E7 /* Signing.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
 		EF69CDBF7D230C6EA01A0D37 /* Products */ = {
 			isa = PBXGroup;
 			children = (
@@ -186,6 +195,7 @@
 		F6987A9EF4680EEA234D4247 = {
 			isa = PBXGroup;
 			children = (
+				C07E0058FDF3B1B6E79D8728 /* Config */,
 				903DCA79FCF71BD5CC8552E0 /* LuaEditor */,
 				AF4BF9DD4EEE439FA25DB816 /* LuaEditorTests */,
 				73EC7A2977813BB7197DCD7A /* LuaEditorUITests */,
@@ -382,7 +392,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.LuaEditorTests;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID_PREFIX).LuaEditorTests";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LuaEditor.app/LuaEditor";
@@ -400,7 +410,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.LuaEditorTests;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID_PREFIX).LuaEditorTests";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LuaEditor.app/LuaEditor";
@@ -428,7 +438,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.LuaEditor;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID_PREFIX).LuaEditor";
 				PRODUCT_NAME = LuaEditor;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -446,7 +456,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.LuaEditorUITests;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID_PREFIX).LuaEditorUITests";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = LuaEditor;
@@ -464,7 +474,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.LuaEditorUITests;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID_PREFIX).LuaEditorUITests";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = LuaEditor;
@@ -473,6 +483,7 @@
 		};
 		7DA23E56EEDEC4C11C615087 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = B90E5BCC4715E485F18969E7 /* Signing.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -538,6 +549,7 @@
 		};
 		A537EEB9DA9E5FAB6A523279 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = B90E5BCC4715E485F18969E7 /* Signing.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -615,7 +627,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.LuaEditor;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID_PREFIX).LuaEditor";
 				PRODUCT_NAME = LuaEditor;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";

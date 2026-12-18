@@ -50,9 +50,19 @@ You need a Mac with Xcode 16 or later. A paid Apple developer account is not nee
 
 In the Simulator the Mac keyboard types into the editor and the on-screen keyboard is hidden. To see the on-screen keyboard and the keyboard bar, choose **I/O > Keyboard > Toggle Software Keyboard** (Command-K).
 
-If Xcode reports a package error, choose **File > Packages > Reset Package Caches**. If it asks for a development team, select the **LuaEditor** target, open **Signing & Capabilities**, and choose your Personal Team (any Apple ID can be added in **Xcode > Settings > Accounts**). The same Personal Team lets the app run on your own iPhone, for 7 days at a time, after you change the bundle identifier to one of your own.
+If Xcode reports a package error, choose **File > Packages > Reset Package Caches**. The Simulator needs no development team.
 
 Run the app's tests with **Command-U**.
+
+### Run it on your iPhone
+
+Any Apple ID works, as a free Personal Team (add it in **Xcode > Settings > Accounts**); the app then runs for 7 days at a time. Put your team and bundle identifier in a local file that git ignores, so pulls never conflict with them:
+
+1. Copy `App/Config/Local.xcconfig.example` to `App/Config/Local.xcconfig`.
+2. Set `DEVELOPMENT_TEAM` to your 10-character Team ID and `BUNDLE_ID_PREFIX` to a prefix of your own, such as `com.yourname` (the app becomes `com.yourname.LuaEditor`).
+3. Reopen the project in Xcode, choose your iPhone as the run destination and press Command-R.
+
+Don't change the team or bundle identifier under **Signing & Capabilities**: Xcode writes those into the project file, which git tracks.
 
 ### Changing the Xcode project
 

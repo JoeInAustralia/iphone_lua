@@ -1,0 +1,13 @@
+// Signing settings for every target. Your own values go in Local.xcconfig,
+// which git ignores: copy Local.xcconfig.example to Local.xcconfig and edit it.
+// Set the team and bundle identifier there, not under Signing & Capabilities,
+// or Xcode writes them into the project file and git pulls conflict again.
+
+// The app is <prefix>.LuaEditor; the test bundles are <prefix>.LuaEditorTests
+// and <prefix>.LuaEditorUITests.
+BUNDLE_ID_PREFIX = com.example
+
+// DEVELOPMENT_TEAM is left unset here, so a fresh clone builds for the
+// Simulator without signing, as CI does.
+
+#include? "Local.xcconfig"
