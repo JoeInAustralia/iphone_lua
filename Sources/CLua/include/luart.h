@@ -66,8 +66,9 @@ enum {
   LUART_LIB_CLIPBOARD = 1 << 18,
   LUART_LIB_NOTIFICATIONS = 1 << 19,
   LUART_LIB_UI        = 1 << 20,
-  LUART_LIB_BUNDLED   = 0x1FFC00,
-  LUART_LIB_ALL       = 0x1FFFFF
+  LUART_LIB_SHORTCUTS = 1 << 21,
+  LUART_LIB_BUNDLED   = 0x3FFC00,
+  LUART_LIB_ALL       = 0x3FFFFF
 };
 
 /* Receives text written by print, io.write, io.stdout and io.stderr. */
@@ -158,6 +159,14 @@ luart_status luart_dispatch(luart_runtime *rt, const char *event,
 int luart_exited(luart_runtime *rt);
 
 /*
+** Pushes the JSON text of the value at 'index' (on the stack left by
+** luart_execute) and returns it, with its length in '*length'. Returns NULL,
+** pushing nothing, when the value cannot be encoded (a function, or a table
+** holding one, for example).
+*/
+const char *luart_json_text(luart_runtime *rt, int index, size_t *length);
+
+/*
 ** {======================================================
 ** Configuration of the bundled libraries
 ** =======================================================
@@ -176,6 +185,13 @@ int luart_add_file_root(luart_runtime *rt, const char *path, int writable);
 ** the values in memory for the life of the runtime.
 */
 void luart_set_storage_path(luart_runtime *rt, const char *path);
+
+/*
+** The input that a shortcut passed to the script, which 'shortcuts.input'
+** returns. NULL for none. Returns zero when out of memory.
+*/
+int luart_set_shortcut_input(luart_runtime *rt, const char *text,
+                             size_t length);
 
 /* Flags for regular expressions. */
 enum {
@@ -217,8 +233,8 @@ typedef void (*luart_regex_fn)(const char *pattern, size_t pattern_length,
 void luart_set_regex_engine(luart_regex_fn engine);
 
 /*
-** Services of the host (network, clipboard, notifications, interface), reached
-** through one callback. The runtime fills in a request: JSON text naming
+** Services of the host (network, clipboard, notifications, interface,
+** shortcuts), reached through one callback. The runtime fills in a request: JSON text naming
 ** the service and the call, with its arguments, and optional bytes (such
 ** as an HTTP body). The host answers with JSON text, {"value": ...} or
 ** {"error": "message"}, and optional bytes, allocated with malloc; the

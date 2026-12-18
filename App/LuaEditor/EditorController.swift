@@ -5,12 +5,14 @@ import SwiftUI
 import TreeSitterLuaRunestone
 import UIKit
 
-/// Owns the code editor and keeps the script saved in the app's Documents
-/// folder as `main.lua`, which the Files app can see.
+/// Owns the code editor and keeps the open script saved in the app's
+/// Documents folder, which the Files app can see. `main.lua` is open at
+/// first; afterwards the last script opened.
 @MainActor
 final class EditorController: NSObject {
     let textView = LuaTextView()
-    let fileName = "main.lua"
+    /// The open script's name in the Documents folder (see `ScriptLibrary`).
+    private(set) var fileName = "main.lua"
     private(set) lazy var accessory = KeyboardAccessoryView(textView: textView)
     private(set) lazy var completion = CompletionController(textView: textView, accessory: accessory)
     private(set) lazy var blockMarkers = BlockMarkersController(textView: textView)
@@ -25,8 +27,9 @@ final class EditorController: NSObject {
     var onBeginEditing: (() -> Void)?
 
     private var fileURL: URL {
-        URL.documentsDirectory.appending(path: fileName)
+        ScriptLibrary.url(for: fileName) ?? URL.documentsDirectory.appending(path: "main.lua")
     }
+    private static let openScriptKey = "openScript"
     private var pendingSave: DispatchWorkItem?
     private var isApplyingIndentation = false
 
@@ -35,6 +38,10 @@ final class EditorController: NSObject {
         configureTextView()
         // UI tests start from a known program.
         let testSource = ProcessInfo.processInfo.environment["LUA_EDITOR_SOURCE"]
+        if testSource == nil, let name = UserDefaults.standard.string(forKey: Self.openScriptKey),
+           ScriptLibrary.exists(name) {
+            fileName = name
+        }
         let text = testSource ?? (try? String(contentsOf: fileURL, encoding: .utf8)) ?? Self.sampleProgram
         textView.setState(TextViewState(text: text, theme: LuaTheme(), language: .luaEditor))
         textView.completion = completion
@@ -44,6 +51,18 @@ final class EditorController: NSObject {
     }
 
     var text: String { textView.text }
+
+    /// Saves the open script and opens the script `name`.
+    func open(_ name: String) throws {
+        let text = try ScriptLibrary.source(of: name)
+        textView.resignFirstResponder()
+        save()
+        fileName = name
+        UserDefaults.standard.set(name, forKey: Self.openScriptKey)
+        textView.setState(TextViewState(text: text, theme: LuaTheme(), language: .luaEditor))
+        completion.reset()
+        blockMarkers.textDidChange()
+    }
 
     func save() {
         pendingSave?.cancel()

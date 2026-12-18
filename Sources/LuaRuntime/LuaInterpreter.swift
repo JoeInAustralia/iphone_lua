@@ -143,6 +143,19 @@ public final class LuaInterpreter: @unchecked Sendable {
         return try await execute(code, chunkName: name)
     }
 
+    /// Runs a chunk on the interpreter's queue and returns the values it
+    /// returns as text, the form Shortcuts takes them in: strings as they
+    /// are, tables as JSON (an error if they hold functions or other values
+    /// JSON cannot show), `nil` as `nil`, and other values as `tostring`
+    /// shows them. Cancelling the task cancels the execution.
+    public func executeReturningText(_ code: String, chunkName: String = "main") async throws -> [String?] {
+        try await runAsync { token in
+            try self.run(code, chunkName: chunkName, repl: false, token: token) { L, index, display in
+                try self.text(L, at: index, display: display)
+            }
+        }
+    }
+
     // MARK: - Interface events
 
     /// Whether the last execution ended because the script called
@@ -198,6 +211,18 @@ public final class LuaInterpreter: @unchecked Sendable {
         for access in configuration.fileAccess {
             luart_add_file_root(runtime, access.directory.standardizedFileURL.path, access.isWritable ? 1 : 0)
         }
+        if let input = configuration.shortcutInput {
+            var bytes = Array(input.utf8)
+            let count = bytes.count
+            bytes.append(0)
+            _ = bytes.withUnsafeBufferPointer { buffer in
+                buffer.baseAddress!.withMemoryRebound(to: CChar.self, capacity: buffer.count) {
+                    luart_set_shortcut_input(runtime, $0, count)
+                }
+            }
+        } else {
+            _ = luart_set_shortcut_input(runtime, nil, 0)
+        }
         if let storageURL = configuration.storageURL?.standardizedFileURL {
             try? FileManager.default.createDirectory(at: storageURL.deletingLastPathComponent(),
                                                      withIntermediateDirectories: true)
@@ -215,8 +240,8 @@ public final class LuaInterpreter: @unchecked Sendable {
         return (code, url.lastPathComponent)
     }
 
-    private func runAsync(_ body: @escaping @Sendable (CancellationToken) throws -> [LuaValue])
-        async throws -> [LuaValue]
+    private func runAsync<T: Sendable>(_ body: @escaping @Sendable (CancellationToken) throws -> T)
+        async throws -> T
     {
         let token = CancellationToken()
         return try await withTaskCancellationHandler {
@@ -233,6 +258,15 @@ public final class LuaInterpreter: @unchecked Sendable {
 
     private func run(_ code: String, chunkName: String, repl: Bool,
                      token: CancellationToken?) throws -> [LuaValue] {
+        try run(code, chunkName: chunkName, repl: repl, token: token) { L, index, display in
+            value(L, at: index, display: display)
+        }
+    }
+
+    /// Runs code and converts each returned value with `convert`, which
+    /// gets the state, the value's stack index and its display string's.
+    private func run<T>(_ code: String, chunkName: String, repl: Bool, token: CancellationToken?,
+                        convert: (OpaquePointer?, Int32, Int32) throws -> T) throws -> [T] {
         lock.lock()
         defer { lock.unlock() }
         // Reset before checking the token: a cancel that lands after the
@@ -259,8 +293,29 @@ public final class LuaInterpreter: @unchecked Sendable {
         let n = Int32(count)
         let base = lua_gettop(L) - 2 * n
         defer { lua_settop(L, base) }
-        return (1..<(n + 1)).map { i in
-            value(L, at: base + i, display: base + n + i)
+        return try (1..<(n + 1)).map { i in
+            try convert(L, base + i, base + n + i)
+        }
+    }
+
+    /// The text of a returned value for `executeReturningText`.
+    private func text(_ L: OpaquePointer?, at index: Int32, display: Int32) throws -> String? {
+        switch lua_type(L, index) {
+        case LUA_TNIL:
+            return nil
+        case LUA_TSTRING:
+            return string(L, at: index)
+        case LUA_TTABLE:
+            let top = lua_gettop(L)
+            defer { lua_settop(L, top) }
+            var length = 0
+            guard let json = luart_json_text(runtime, index, &length) else {
+                throw LuaError(kind: .runtime,
+                               message: "the script returned a table that cannot be converted to JSON (\(string(L, at: display)))")
+            }
+            return String(decoding: UnsafeRawBufferPointer(start: json, count: length), as: UTF8.self)
+        default:
+            return string(L, at: display)
         }
     }
 

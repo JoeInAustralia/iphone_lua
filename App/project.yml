@@ -44,6 +44,8 @@ targets:
         PRODUCT_NAME: LuaEditor
         INFOPLIST_KEY_CFBundleDisplayName: Lua
         GENERATE_INFOPLIST_FILE: YES
+        # Adds the URL scheme that the Shortcuts app calls back on.
+        INFOPLIST_FILE: LuaEditor/Info.plist
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES

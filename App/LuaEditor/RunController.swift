@@ -40,13 +40,23 @@ final class RunController {
     /// The console keeps at most this many characters, dropping the oldest.
     var maximumCharacters = 200_000
     /// Scripts see the app's Documents folder (shown in the Files app) as
-    /// their folder: relative paths in `files`, `io` and `os` start there.
-    /// `storage` values are kept out of sight, in Application Support.
-    var configuration = LuaConfiguration(
-        memoryLimit: 256 * 1024 * 1024,
-        fileAccess: [LuaFileAccess(URL.documentsDirectory)],
-        storageURL: URL.applicationSupportDirectory.appending(path: "storage.json")
-    )
+    /// their folder: relative paths in `files`, `io` and `os` start there,
+    /// and `require` finds modules there. `storage` values are kept out of
+    /// sight, in Application Support. `shortcuts.run` runs shortcuts through
+    /// the Shortcuts app.
+    var configuration = RunController.standardConfiguration
+
+    /// The settings for scripts run in the editor; scripts that shortcuts
+    /// run start from them too.
+    nonisolated static var standardConfiguration: LuaConfiguration {
+        LuaConfiguration(
+            memoryLimit: 256 * 1024 * 1024,
+            moduleDirectories: [URL.documentsDirectory],
+            fileAccess: [LuaFileAccess(URL.documentsDirectory)],
+            storageURL: URL.applicationSupportDirectory.appending(path: "storage.json"),
+            shortcuts: AppShortcutRunner()
+        )
+    }
 
     /// The interface of the running script. It has screens once the script
     /// calls `ui.show`; its dialogs may appear before that.

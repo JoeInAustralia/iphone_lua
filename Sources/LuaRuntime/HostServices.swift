@@ -325,3 +325,13 @@ private struct SystemNotifications: LuaNotificationScheduler {
     }
 }
 #endif
+
+// MARK: - Shortcuts
+
+/// Runs shortcuts for the `shortcuts` library's `shortcuts.run`.
+public protocol LuaShortcutRunner: Sendable {
+    /// Runs the shortcut named `name`, giving it `input` (`nil` for none),
+    /// and returns its result as text, or `nil` when it gives none. Throws
+    /// `LuaServiceError` when the shortcut fails or cannot be run.
+    func runShortcut(named name: String, input: String?) async throws -> String?
+}

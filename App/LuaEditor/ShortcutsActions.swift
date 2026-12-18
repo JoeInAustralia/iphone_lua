@@ -1,0 +1,224 @@
+import AppIntents
+import Foundation
+import LuaRuntime
+
+// The app's actions in the Shortcuts app. They run without opening the app.
+
+/// A Lua script in the app's Documents folder.
+struct LuaScriptEntity: AppEntity {
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Lua Script"
+    static var defaultQuery = LuaScriptQuery()
+
+    /// The script's name in the Documents folder, such as `tools/sunset.lua`.
+    var id: String
+
+    var displayRepresentation: DisplayRepresentation {
+        DisplayRepresentation(title: "\(id)")
+    }
+}
+
+struct LuaScriptQuery: EntityStringQuery {
+    func entities(for identifiers: [String]) async throws -> [LuaScriptEntity] {
+        identifiers.filter(ScriptLibrary.exists).map(LuaScriptEntity.init)
+    }
+
+    func suggestedEntities() async throws -> [LuaScriptEntity] {
+        ScriptLibrary.scripts().map(LuaScriptEntity.init)
+    }
+
+    func entities(matching string: String) async throws -> [LuaScriptEntity] {
+        ScriptLibrary.scripts()
+            .filter { $0.localizedCaseInsensitiveContains(string) }
+            .map(LuaScriptEntity.init)
+    }
+}
+
+struct RunLuaScriptIntent: AppIntent {
+    static var title: LocalizedStringResource = "Run Lua Script"
+    static var description = IntentDescription(
+        """
+        Runs one of your Lua scripts. The script gets the input from shortcuts.input() \
+        (dictionaries and lists as JSON, which shortcuts.input_json() decodes). \
+        What it returns is the result: tables as JSON, which Get Dictionary from Input reads. \
+        A script that returns nothing gives what it printed. Scripts have 25 seconds.
+        """,
+        categoryName: "Scripts")
+    static var openAppWhenRun = false
+
+    @Parameter(title: "Script")
+    var script: LuaScriptEntity
+
+    @Parameter(title: "Input", inputOptions: String.IntentInputOptions(multiline: true))
+    var input: String?
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Run \(\.$script) with \(\.$input)")
+    }
+
+    func perform() async throws -> some IntentResult & ReturnsValue<String> {
+        let code: String
+        do {
+            code = try ScriptLibrary.source(of: script.id)
+        } catch {
+            throw ShortcutActionError(error.localizedDescription)
+        }
+        let name = (script.id as NSString).lastPathComponent
+        return .result(value: try await ShortcutScriptRun.run(code, chunkName: name, input: input))
+    }
+}
+
+struct RunLuaCodeIntent: AppIntent {
+    static var title: LocalizedStringResource = "Run Lua Code"
+    static var description = IntentDescription(
+        """
+        Runs Lua code typed into the action. It gets the input from shortcuts.input() \
+        and gives back what it returns, or else what it prints, as Run Lua Script does.
+        """,
+        categoryName: "Scripts")
+    static var openAppWhenRun = false
+
+    @Parameter(title: "Code", inputOptions: String.IntentInputOptions(capitalizationType: .none,
+                                                                       multiline: true,
+                                                                       autocorrect: false,
+                                                                       smartQuotes: false,
+                                                                       smartDashes: false))
+    var code: String
+
+    @Parameter(title: "Input", inputOptions: String.IntentInputOptions(multiline: true))
+    var input: String?
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Run \(\.$code) with \(\.$input)")
+    }
+
+    func perform() async throws -> some IntentResult & ReturnsValue<String> {
+        .result(value: try await ShortcutScriptRun.run(code, chunkName: "code", input: input))
+    }
+}
+
+struct GetLuaValueIntent: AppIntent {
+    static var title: LocalizedStringResource = "Get Lua Value"
+    static var description = IntentDescription(
+        """
+        Gets a value that scripts keep with storage.set. Text comes back as it is; \
+        numbers, booleans and tables as JSON. Nothing is stored under a name that was never set.
+        """,
+        categoryName: "Values")
+    static var openAppWhenRun = false
+
+    @Parameter(title: "Name")
+    var key: String
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Get the Lua value named \(\.$key)")
+    }
+
+    func perform() async throws -> some IntentResult & ReturnsValue<String> {
+        .result(value: try await ShortcutScriptRun.run("return storage.get(shortcuts.input())",
+                                                       chunkName: "Get Lua Value", input: key))
+    }
+}
+
+struct SetLuaValueIntent: AppIntent {
+    static var title: LocalizedStringResource = "Set Lua Value"
+    static var description = IntentDescription(
+        """
+        Keeps text under a name, for scripts to read with storage.get. \
+        Without a value, removes the name.
+        """,
+        categoryName: "Values")
+    static var openAppWhenRun = false
+
+    @Parameter(title: "Name")
+    var key: String
+
+    @Parameter(title: "Value", inputOptions: String.IntentInputOptions(multiline: true))
+    var value: String?
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Set the Lua value named \(\.$key) to \(\.$value)")
+    }
+
+    func perform() async throws -> some IntentResult {
+        var arguments: [String: Any] = ["key": key]
+        if let value { arguments["value"] = value }
+        let input = String(decoding: try JSONSerialization.data(withJSONObject: arguments), as: UTF8.self)
+        _ = try await ShortcutScriptRun.run("""
+            local arguments = shortcuts.input_json()
+            storage.set(arguments.key, arguments.value)
+            """, chunkName: "Set Lua Value", input: input)
+        return .result()
+    }
+}
+
+struct LuaShortcuts: AppShortcutsProvider {
+    static var appShortcuts: [AppShortcut] {
+        AppShortcut(intent: RunLuaScriptIntent(),
+                    phrases: ["Run a script in \(.applicationName)"],
+                    shortTitle: "Run Lua Script",
+                    systemImageName: "play")
+    }
+}
+
+/// Runs scripts for the actions: out of sight, with a time limit, and with
+/// the result as text.
+enum ShortcutScriptRun {
+    /// Shortcuts gives an action about 30 seconds in the background.
+    static let timeLimit: TimeInterval = 25
+
+    static func run(_ code: String, chunkName: String, input: String?,
+                    timeLimit: TimeInterval = timeLimit) async throws -> String {
+        var configuration = RunController.standardConfiguration
+        configuration.timeLimit = timeLimit
+        configuration.memoryLimit = 128 * 1024 * 1024
+        configuration.shortcutInput = input
+        let printed = PrintedText()
+        do {
+            let lua = try LuaInterpreter(configuration: configuration) { stream, text in
+                if stream == .standardOutput { printed.append(text) }
+            }
+            let values = try await lua.executeReturningText(code, chunkName: chunkName)
+            if let first = values.first {
+                return first ?? ""
+            }
+            var text = printed.text
+            if text.hasSuffix("\n") { text.removeLast() }
+            return text
+        } catch let error as LuaError {
+            switch error.kind {
+            case .timeLimit:
+                throw ShortcutActionError("\(chunkName) did not finish within \(Int(timeLimit.rounded(.up))) seconds, the time Shortcuts allows.")
+            case .memoryLimit:
+                throw ShortcutActionError("\(chunkName) used more memory than a shortcut may (128 MB).")
+            default:
+                throw ShortcutActionError(error.message)
+            }
+        }
+    }
+}
+
+/// What a script printed.
+private final class PrintedText: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored = ""
+
+    var text: String {
+        lock.lock()
+        defer { lock.unlock() }
+        return stored
+    }
+
+    func append(_ chunk: String) {
+        lock.lock()
+        stored += chunk
+        lock.unlock()
+    }
+}
+
+/// An error that Shortcuts shows as it is.
+struct ShortcutActionError: Error, CustomLocalizedStringResourceConvertible, LocalizedError {
+    let message: String
+    init(_ message: String) { self.message = message }
+    var localizedStringResource: LocalizedStringResource { "\(message)" }
+    var errorDescription: String? { message }
+}
