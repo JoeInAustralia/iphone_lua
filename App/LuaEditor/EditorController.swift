@@ -31,11 +31,13 @@ final class EditorController: NSObject {
     }
     private static let openScriptKey = "openScript"
     private var pendingSave: DispatchWorkItem?
-    private var isApplyingIndentation = false
+    /// Set while this controller changes the text itself.
+    private var isApplyingEdit = false
 
     override init() {
         super.init()
         configureTextView()
+        scrollAfterUndo()
         // UI tests start from a known program.
         let testSource = ProcessInfo.processInfo.environment["LUA_EDITOR_SOURCE"]
         if testSource == nil, let name = UserDefaults.standard.string(forKey: Self.openScriptKey),
@@ -169,6 +171,36 @@ final class EditorController: NSObject {
         textView.inputAccessoryView = accessory
     }
 
+    /// Whether inserting `text`, as by pasting, can put the caret on a line
+    /// that is not laid out as far as the caret. Runestone's automatic scroll
+    /// must not measure it then (see `replaceWithoutScrolling`).
+    private nonisolated static func needsLayoutBeforeScrolling(_ text: String) -> Bool {
+        text.utf16.count > 40 || text.contains(where: \.isNewline)
+    }
+
+    /// Undo and redo can also put back long text, without asking the
+    /// delegate first: scroll after them instead of during them.
+    private func scrollAfterUndo() {
+        let center = NotificationCenter.default
+        for name in [Notification.Name.NSUndoManagerWillUndoChange, .NSUndoManagerWillRedoChange] {
+            center.addObserver(self, selector: #selector(willUndo), name: name, object: nil)
+        }
+        for name in [Notification.Name.NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange] {
+            center.addObserver(self, selector: #selector(didUndo), name: name, object: nil)
+        }
+    }
+
+    @objc private func willUndo(_ notification: Notification) {
+        guard notification.object as? UndoManager === textView.undoManager else { return }
+        textView.isAutomaticScrollEnabled = false
+    }
+
+    @objc private func didUndo(_ notification: Notification) {
+        guard notification.object as? UndoManager === textView.undoManager else { return }
+        textView.isAutomaticScrollEnabled = true
+        textView.scrollToCaret()
+    }
+
     private func scheduleSave() {
         pendingSave?.cancel()
         let work = DispatchWorkItem { [weak self] in self?.save() }
@@ -226,11 +258,20 @@ extension EditorController: TextViewDelegate {
                               replacementText text: String) -> Bool {
         MainActor.assumeIsolated {
             if let answer = completion.shouldChange(range, replacementText: text) { return answer }
-            guard text == "\n", !isApplyingIndentation else { return true }
+            guard !isApplyingEdit else { return true }
+            guard text == "\n" else {
+                guard Self.needsLayoutBeforeScrolling(text) else { return true }
+                isApplyingEdit = true
+                textView.replaceWithoutScrolling(range, withText: text)
+                isApplyingEdit = false
+                textView.selectedRange = NSRange(location: range.location + text.utf16.count, length: 0)
+                textView.scrollToCaret()
+                return false
+            }
             let edit = LuaIndenter.lineBreak(in: textView.text, selection: range)
-            isApplyingIndentation = true
+            isApplyingEdit = true
             textView.replaceWithoutScrolling(edit.range, withText: edit.text)
-            isApplyingIndentation = false
+            isApplyingEdit = false
             textView.selectedRange = NSRange(location: edit.caretLocation, length: 0)
             textView.scrollRangeToVisible(textView.selectedRange)
             return false

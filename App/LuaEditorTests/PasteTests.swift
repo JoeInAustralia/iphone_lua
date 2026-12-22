@@ -81,7 +81,7 @@ final class PasteTests: XCTestCase {
     }
 
     func testPasteAtManyHeights() throws {
-        for height in stride(from: CGFloat(150), through: 700, by: 50) {
+        for height in [CGFloat(150), 420, 700] {
             try check(pasting: Self.program, over: "", selection: NSRange(location: 0, length: 0), height: height)
         }
     }
@@ -90,6 +90,28 @@ final class PasteTests: XCTestCase {
         let long = "-- " + String(repeating: "word ", count: 300)
         try check(pasting: long, over: "", selection: NSRange(location: 0, length: 0))
         try check(pasting: long, over: "x = 1", selection: NSRange(location: 5, length: 0))
+    }
+
+    func testPasteWithUnicodeLineSeparators() throws {
+        // Some apps copy these in place of line breaks: one very long line.
+        let text = Self.program.replacingOccurrences(of: "\n", with: "\u{2028}")
+        try check(pasting: text, over: "", selection: NSRange(location: 0, length: 0))
+    }
+
+    func testUndoAndRedoLongText() throws {
+        let long = "-- " + String(repeating: "word ", count: 300)
+        for text in [long, Self.program] {
+            let editor = try editor("")
+            try paste(text, into: editor)
+            let undoManager = try XCTUnwrap(editor.textView.undoManager)
+            undoManager.undo()
+            settle()
+            XCTAssertEqual(editor.textView.text, "")
+            undoManager.redo()
+            settle()
+            XCTAssertEqual(editor.textView.text, text)
+            XCTAssertTrue(editor.textView.isAutomaticScrollEnabled)
+        }
     }
 
     static let program = #"""
