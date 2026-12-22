@@ -208,9 +208,16 @@ final class InterfaceUITests: XCTestCase {
         XCTAssertFalse(app.buttons["closeInterface"].exists)
         app.buttons["Open"].tap()
         XCTAssertTrue(app.staticTexts["Inside"].waitForExistence(timeout: 5))
-        app.navigationBars["Sheet"].swipeDown(velocity: .fast)
+        attachScreenshot("sheet-open")
+        // From the sheet's bar to the bottom of the screen: swipeDown() on the
+        // bar moves only its own height, too little to close a sheet.
+        app.navigationBars["Sheet"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+        XCTAssertTrue(app.staticTexts["Inside"].waitForNonExistence(timeout: 5), "the sheet did not close")
         let alert = app.alerts["Keep it?"]
-        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        let asked = alert.waitForExistence(timeout: 5)
+        attachScreenshot("sheet-swiped")
+        XCTAssertTrue(asked, "the script's question did not appear")
         alert.buttons["OK"].tap()
         XCTAssertTrue(app.staticTexts["kept"].waitForExistence(timeout: 5))
         app.buttons["Quit"].tap()

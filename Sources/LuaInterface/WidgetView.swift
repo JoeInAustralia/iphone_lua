@@ -411,6 +411,8 @@ private struct MenuItem: View {
             } label: {
                 ButtonLabel(widget: widget)
             }
+            // The script's tint would colour the icon but not the title.
+            .modifier(Tint(name: widget.string("style") == "destructive" ? "red" : nil))
         case "switch", "checkbox":
             ToggleWidget(widget: widget, session: session, isCheckbox: false)
         case "picker":
