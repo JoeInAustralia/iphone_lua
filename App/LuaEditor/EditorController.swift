@@ -239,6 +239,9 @@ extension EditorController: TextViewDelegate {
         MainActor.assumeIsolated {
             completion.textDidChange()
             blockMarkers.textDidChange()
+            // The keyboard measures the caret as soon as the change is over,
+            // which needs its line laid out just as scrolling does.
+            if !textView.isAutomaticScrollEnabled { textView.scrollToCaret() }
             scheduleSave()
         }
     }

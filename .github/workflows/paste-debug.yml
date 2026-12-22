@@ -18,7 +18,7 @@ jobs:
           print(ios[-1][1]["udid"])')
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           xcodebuild test -project App/LuaEditor.xcodeproj -scheme LuaEditor -destination "id=$udid" \
-            -only-testing:LuaEditorTests/PasteTests -only-testing:LuaEditorUITests/CompletionUITests/testPasteWithMenu > log.txt 2>&1
+            -only-testing:LuaEditorTests/PasteTests > log.txt 2>&1
           status=$?
           grep -nE "error:|atal error|out of bounds|Restarting|Test Case .*(passed|failed|started)|Executed|\*\* TEST|crash" log.txt | cut -c1-600 | head -120
           sleep 5
