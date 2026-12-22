@@ -1,0 +1,37 @@
+name: Paste debug
+on:
+  push:
+    branches: ['claude/project-thread-rlwcjd']
+jobs:
+  paste:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        run: |
+          set -uo pipefail
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          ios = [(runtime, d) for runtime, ds in devices.items() if "iOS" in runtime for d in ds if d["name"].startswith("iPhone")]
+          ios.sort(key=lambda item: item[0])
+          print(ios[-1][1]["udid"])')
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          xcodebuild test -project App/LuaEditor.xcodeproj -scheme LuaEditor -destination "id=$udid" \
+            -only-testing:LuaEditorTests/PasteTests -only-testing:LuaEditorUITests/CompletionUITests/testPasteWithMenu > log.txt 2>&1
+          status=$?
+          grep -nE "error:|atal error|out of bounds|Restarting|Test Case .*(passed|failed|started)|Executed|\*\* TEST|crash" log.txt | cut -c1-600 | head -120
+          sleep 5
+          for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -6); do
+            echo "=== $f"
+            python3 - "$f" <<'PY'
+          import json, sys
+          body = open(sys.argv[1]).read().split("\n", 1)[1]
+          r = json.loads(body)
+          print(r.get("exception"), r.get("asi"))
+          t = r["threads"][r.get("faultingThread", 0)]
+          for fr in t["frames"][:45]:
+              print("  ", r["usedImages"][fr["imageIndex"]].get("name"), fr.get("symbol"), fr.get("sourceFile"), fr.get("sourceLine"))
+          PY
+          done
+          exit $status
