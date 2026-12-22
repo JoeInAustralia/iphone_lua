@@ -1,0 +1,2614 @@
+{
+  "format": 1,
+  "name": "graphics",
+  "origin": "bundled",
+  "summary": "Drawing: shapes, text and images, animation and touch, on the screen or into image and PDF files.",
+  "description": "Call `graphics.show` to fill the screen with a canvas, then draw on it. To make a picture without showing it, draw into an image from `graphics.new_image`.\n\nPositions are in points from the top left corner: x goes right and y goes down. Angles are in radians, clockwise; `math.rad` converts degrees.\n\nColours are names (`\"red\"`, `\"orange\"`, `\"yellow\"`, `\"green\"`, `\"mint\"`, `\"teal\"`, `\"cyan\"`, `\"blue\"`, `\"indigo\"`, `\"purple\"`, `\"pink\"`, `\"brown\"`, `\"white\"`, `\"gray\"`, `\"black\"`, `\"clear\"`), hex colours such as `\"#FF8800\"`, or made with `graphics.rgb` and `graphics.hsb`.\n\nShapes are filled, or outlined when they are given a line width.",
+  "types": [
+    {
+      "name": "image",
+      "luaType": "userdata",
+      "summary": "A picture in memory. Its fields width, height and scale, pixel_width and pixel_height can be read."
+    }
+  ],
+  "entries": [
+    {
+      "name": "graphics.show",
+      "kind": "function",
+      "category": "Canvas",
+      "summary": "Fills the screen with an empty canvas to draw on.",
+      "description": "Call it before drawing. Afterwards `graphics.width()` and `graphics.height()` give the size of the canvas. What you draw stays until you draw over it or call `graphics.clear`. The canvas stays open after the script ends, until it is closed.\n\nOptions, all optional:\n\n- `title`: text in the title bar.\n- `background`: the colour the canvas starts with, `\"white\"` if left out.\n- `fullscreen`: `true` to cover the whole screen, without the title bar. The person closes it with a small button at the top left.\n- `frame_rate`: at most this many frames a second, 60 if left out.\n- `on_draw(dt)`: called for each frame of an animation. `dt` is the time since the last one, in seconds: move things by speed × `dt`.\n- `on_touch(touch)`: called when a finger touches the canvas, moves or leaves. `touch` has `phase` (`\"began\"`, `\"moved\"`, `\"ended\"` or `\"cancelled\"`), `x`, `y`, `dx` and `dy` (movement since the last call) and `id`, which tells fingers apart.\n- `on_key(key)`: called for keys of a hardware keyboard. `key` has `phase` (`\"began\"` or `\"ended\"`), `key` (such as `\"a\"`, `\"left\"`, `\"space\"` or `\"return\"`), `text` (what it types), `shift`, `control`, `option` and `command`.\n- `on_resize(width, height)`: called when the canvas changes size, as when the phone is turned.\n\nTransformations and clipping are undone after each callback; colours, line widths and fonts stay. Calling `graphics.show` again starts afresh with new options.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "options",
+              "type": "table",
+              "description": "Settings and callbacks of the canvas: `title`, `background`, `fullscreen`, `frame_rate`, `on_draw`, `on_touch`, `on_key`, `on_resize`.",
+              "optional": true
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "snippet": "graphics.show{\n\ttitle = \"${1:Title}\",\n\ton_draw = function(dt)\n\t\tgraphics.clear()\n\t\t$0\n\tend,\n}",
+      "examples": [
+        {
+          "code": "graphics.show()\ngraphics.circle(graphics.width() / 2, graphics.height() / 2, 80, \"orange\")",
+          "description": "A picture."
+        },
+        {
+          "code": "local x, speed = 0, 120\ngraphics.show{\n  title = \"Moving\",\n  on_draw = function(dt)\n    x = (x + speed * dt) % graphics.width()\n    graphics.clear()\n    graphics.circle(x, 200, 30, \"blue\")\n  end,\n}",
+          "description": "An animation."
+        },
+        {
+          "code": "graphics.show{\n  title = \"Paint\",\n  on_touch = function(touch)\n    graphics.set_line_cap(\"round\")\n    graphics.line(touch.x - touch.dx, touch.y - touch.dy, touch.x, touch.y, \"purple\", 8)\n  end,\n}",
+          "description": "Drawing with a finger."
+        }
+      ],
+      "seeAlso": [
+        "graphics.clear",
+        "graphics.width",
+        "graphics.close"
+      ]
+    },
+    {
+      "name": "graphics.close",
+      "kind": "function",
+      "category": "Canvas",
+      "summary": "Closes the canvas.",
+      "description": "This ends the program, unless a `ui` screen is shown: then the person is back at that screen.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show{\n  on_touch = function(touch)\n    if touch.phase == \"ended\" then graphics.close() end\n  end,\n}"
+        }
+      ],
+      "seeAlso": [
+        "graphics.show"
+      ]
+    },
+    {
+      "name": "graphics.update",
+      "kind": "function",
+      "category": "Canvas",
+      "summary": "Shows what has been drawn so far.",
+      "description": "Drawing normally appears when the script or callback finishes. Call this now and then during a drawing that takes long.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\nfor i = 1, 2000 do\n  graphics.circle(math.random(300), math.random(600), 4, graphics.hsb(i / 6, 1, 1))\n  if i % 100 == 0 then graphics.update() end\nend"
+        }
+      ],
+      "seeAlso": [
+        "graphics.show"
+      ]
+    },
+    {
+      "name": "graphics.width",
+      "kind": "function",
+      "category": "Canvas",
+      "summary": "The width of the canvas, in points.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "number",
+              "description": "Width in points; an image's width while drawing into one."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\ngraphics.line(0, 100, graphics.width(), 100)"
+        }
+      ],
+      "seeAlso": [
+        "graphics.height"
+      ]
+    },
+    {
+      "name": "graphics.height",
+      "kind": "function",
+      "category": "Canvas",
+      "summary": "The height of the canvas, in points.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "number",
+              "description": "Height in points; an image's height while drawing into one."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\ngraphics.line(100, 0, 100, graphics.height())"
+        }
+      ],
+      "seeAlso": [
+        "graphics.width"
+      ]
+    },
+    {
+      "name": "graphics.time",
+      "kind": "function",
+      "category": "Canvas",
+      "summary": "Seconds since the canvas was shown.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "number",
+              "description": "Seconds, with fractions. 0 without a canvas."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show{\n  on_draw = function()\n    graphics.clear()\n    graphics.circle(150 + 100 * math.cos(graphics.time()), 200, 20, \"red\")\n  end,\n}"
+        }
+      ],
+      "seeAlso": [
+        "graphics.show"
+      ]
+    },
+    {
+      "name": "graphics.touches",
+      "kind": "function",
+      "category": "Input",
+      "summary": "The fingers on the canvas now.",
+      "description": "Useful in `on_draw`, for controls that work as long as they are held. `on_touch` tells of each change.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "table[]",
+              "description": "One table for each finger, with `id`, `x` and `y`, in the order they came down."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show{\n  on_draw = function()\n    graphics.clear()\n    for _, touch in ipairs(graphics.touches()) do\n      graphics.circle(touch.x, touch.y, 50, \"teal\")\n    end\n  end,\n}"
+        },
+        {
+          "code": "print(#graphics.touches())",
+          "output": "0\n"
+        }
+      ],
+      "seeAlso": [
+        "graphics.show",
+        "graphics.is_key_down"
+      ]
+    },
+    {
+      "name": "graphics.is_key_down",
+      "kind": "function",
+      "category": "Input",
+      "summary": "Tells whether a key is held down.",
+      "description": "Works with a hardware keyboard while the canvas is shown.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "key",
+              "type": "string",
+              "description": "Key name, such as `\"a\"`, `\"left\"` or `\"space\"`.",
+              "suggestions": [
+                {
+                  "insert": "\"left\""
+                },
+                {
+                  "insert": "\"right\""
+                },
+                {
+                  "insert": "\"up\""
+                },
+                {
+                  "insert": "\"down\""
+                },
+                {
+                  "insert": "\"space\""
+                },
+                {
+                  "insert": "\"return\""
+                },
+                {
+                  "insert": "\"escape\""
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "description": "true while the key is down."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local x = 100\ngraphics.show{\n  on_draw = function(dt)\n    if graphics.is_key_down(\"left\") then x = x - 200 * dt end\n    if graphics.is_key_down(\"right\") then x = x + 200 * dt end\n    graphics.clear()\n    graphics.rect(x, 300, 40, 40, \"green\")\n  end,\n}"
+        }
+      ],
+      "seeAlso": [
+        "graphics.touches",
+        "graphics.show"
+      ]
+    },
+    {
+      "name": "graphics.clear",
+      "kind": "function",
+      "category": "Shapes",
+      "summary": "Fills the whole canvas with one colour.",
+      "description": "Replaces everything drawn before. Call it at the start of `on_draw` to draw each frame afresh.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "colour",
+              "type": "string",
+              "description": "Colour to fill with. The canvas's `background` when left out; an image becomes transparent.",
+              "optional": true,
+              "suggestions": [
+                {
+                  "insert": "\"black\""
+                },
+                {
+                  "insert": "\"white\""
+                },
+                {
+                  "insert": "\"red\""
+                },
+                {
+                  "insert": "\"orange\""
+                },
+                {
+                  "insert": "\"yellow\""
+                },
+                {
+                  "insert": "\"green\""
+                },
+                {
+                  "insert": "\"blue\""
+                },
+                {
+                  "insert": "\"purple\""
+                },
+                {
+                  "insert": "\"gray\""
+                },
+                {
+                  "insert": "graphics.rgb(${1:red}, ${2:green}, ${3:blue})",
+                  "label": "graphics.rgb(...)",
+                  "description": "Mix a colour."
+                }
+              ]
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\ngraphics.clear(\"black\")"
+        }
+      ],
+      "seeAlso": [
+        "graphics.show",
+        "graphics.rect"
+      ]
+    },
+    {
+      "name": "graphics.line",
+      "kind": "function",
+      "category": "Shapes",
+      "summary": "Draws a straight line.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x1",
+              "type": "number",
+              "description": "Start of the line, from the left edge."
+            },
+            {
+              "name": "y1",
+              "type": "number",
+              "description": "Start of the line, from the top edge."
+            },
+            {
+              "name": "x2",
+              "type": "number",
+              "description": "End of the line, from the left edge."
+            },
+            {
+              "name": "y2",
+              "type": "number",
+              "description": "End of the line, from the top edge."
+            },
+            {
+              "name": "colour",
+              "type": "string",
+              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`. The colour from `graphics.set_colour` (black at first) when left out.",
+              "optional": true,
+              "suggestions": [
+                {
+                  "insert": "\"black\""
+                },
+                {
+                  "insert": "\"white\""
+                },
+                {
+                  "insert": "\"red\""
+                },
+                {
+                  "insert": "\"orange\""
+                },
+                {
+                  "insert": "\"yellow\""
+                },
+                {
+                  "insert": "\"green\""
+                },
+                {
+                  "insert": "\"blue\""
+                },
+                {
+                  "insert": "\"purple\""
+                },
+                {
+                  "insert": "\"gray\""
+                },
+                {
+                  "insert": "graphics.rgb(${1:red}, ${2:green}, ${3:blue})",
+                  "label": "graphics.rgb(...)",
+                  "description": "Mix a colour."
+                }
+              ]
+            },
+            {
+              "name": "width",
+              "type": "number",
+              "description": "Line thickness, in points. The width from `graphics.set_line_width` (1 at first) when left out.",
+              "optional": true
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\ngraphics.line(20, 20, 200, 120, \"red\", 4)"
+        }
+      ],
+      "seeAlso": [
+        "graphics.polyline",
+        "graphics.set_line_width",
+        "graphics.set_dash"
+      ]
+    },
+    {
+      "name": "graphics.polyline",
+      "kind": "function",
+      "category": "Shapes",
+      "summary": "Draws a line through several points.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "points",
+              "type": "table",
+              "description": "Corner coordinates in order: `{x1, y1, x2, y2, ...}` or `{{x1, y1}, {x2, y2}, ...}`. At least two points."
+            },
+            {
+              "name": "colour",
+              "type": "string",
+              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`. The colour from `graphics.set_colour` (black at first) when left out.",
+              "optional": true,
+              "suggestions": [
+                {
+                  "insert": "\"black\""
+                },
+                {
+                  "insert": "\"white\""
+                },
+                {
+                  "insert": "\"red\""
+                },
+                {
+                  "insert": "\"orange\""
+                },
+                {
+                  "insert": "\"yellow\""
+                },
+                {
+                  "insert": "\"green\""
+                },
+                {
+                  "insert": "\"blue\""
+                },
+                {
+                  "insert": "\"purple\""
+                },
+                {
+                  "insert": "\"gray\""
+                },
+                {
+                  "insert": "graphics.rgb(${1:red}, ${2:green}, ${3:blue})",
+                  "label": "graphics.rgb(...)",
+                  "description": "Mix a colour."
+                }
+              ]
+            },
+            {
+              "name": "width",
+              "type": "number",
+              "description": "Line thickness, in points. The width from `graphics.set_line_width` (1 at first) when left out.",
+              "optional": true
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\nlocal points = {}\nfor x = 0, 300, 5 do\n  points[#points + 1] = {x, 200 + 50 * math.sin(x / 20)}\nend\ngraphics.polyline(points, \"blue\", 3)"
+        }
+      ],
+      "seeAlso": [
+        "graphics.line",
+        "graphics.polygon",
+        "graphics.set_line_join"
+      ]
+    },
+    {
+      "name": "graphics.polygon",
+      "kind": "function",
+      "category": "Shapes",
+      "summary": "Draws a shape with straight sides, filled or outlined.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "points",
+              "type": "table",
+              "description": "Corner coordinates in order: `{x1, y1, x2, y2, ...}` or `{{x1, y1}, {x2, y2}, ...}`. At least three points."
+            },
+            {
+              "name": "colour",
+              "type": "string",
+              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`. The colour from `graphics.set_colour` (black at first) when left out.",
+              "optional": true,
+              "suggestions": [
+                {
+                  "insert": "\"black\""
+                },
+                {
+                  "insert": "\"white\""
+                },
+                {
+                  "insert": "\"red\""
+                },
+                {
+                  "insert": "\"orange\""
+                },
+                {
+                  "insert": "\"yellow\""
+                },
+                {
+                  "insert": "\"green\""
+                },
+                {
+                  "insert": "\"blue\""
+                },
+                {
+                  "insert": "\"purple\""
+                },
+                {
+                  "insert": "\"gray\""
+                },
+                {
+                  "insert": "graphics.rgb(${1:red}, ${2:green}, ${3:blue})",
+                  "label": "graphics.rgb(...)",
+                  "description": "Mix a colour."
+                }
+              ]
+            },
+            {
+              "name": "line_width",
+              "type": "number",
+              "description": "Outline thickness, in points. Leave it out to fill the shape.",
+              "optional": true
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\ngraphics.polygon({150, 50, 250, 220, 50, 220}, \"orange\")"
+        }
+      ],
+      "seeAlso": [
+        "graphics.polyline"
+      ]
+    },
+    {
+      "name": "graphics.rect",
+      "kind": "function",
+      "category": "Shapes",
+      "summary": "Draws a rectangle, filled or outlined.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x",
+              "type": "number",
+              "description": "Left edge of the shape."
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "description": "Top edge of the shape."
+            },
+            {
+              "name": "width",
+              "type": "number",
+              "description": "Width of the shape, in points."
+            },
+            {
+              "name": "height",
+              "type": "number",
+              "description": "Height of the shape, in points."
+            },
+            {
+              "name": "colour",
+              "type": "string",
+              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`. The colour from `graphics.set_colour` (black at first) when left out.",
+              "optional": true,
+              "suggestions": [
+                {
+                  "insert": "\"black\""
+                },
+                {
+                  "insert": "\"white\""
+                },
+                {
+                  "insert": "\"red\""
+                },
+                {
+                  "insert": "\"orange\""
+                },
+                {
+                  "insert": "\"yellow\""
+                },
+                {
+                  "insert": "\"green\""
+                },
+                {
+                  "insert": "\"blue\""
+                },
+                {
+                  "insert": "\"purple\""
+                },
+                {
+                  "insert": "\"gray\""
+                },
+                {
+                  "insert": "graphics.rgb(${1:red}, ${2:green}, ${3:blue})",
+                  "label": "graphics.rgb(...)",
+                  "description": "Mix a colour."
+                }
+              ]
+            },
+            {
+              "name": "line_width",
+              "type": "number",
+              "description": "Outline thickness, in points. Leave it out to fill the shape.",
+              "optional": true
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\ngraphics.rect(40, 40, 200, 100, \"green\")\ngraphics.rect(40, 40, 200, 100, \"black\", 2)"
+        }
+      ],
+      "seeAlso": [
+        "graphics.rounded_rect"
+      ]
+    },
+    {
+      "name": "graphics.rounded_rect",
+      "kind": "function",
+      "category": "Shapes",
+      "summary": "Draws a rectangle with round corners, filled or outlined.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x",
+              "type": "number",
+              "description": "Left edge of the shape."
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "description": "Top edge of the shape."
+            },
+            {
+              "name": "width",
+              "type": "number",
+              "description": "Width of the shape, in points."
+            },
+            {
+              "name": "height",
+              "type": "number",
+              "description": "Height of the shape, in points."
+            },
+            {
+              "name": "radius",
+              "type": "number",
+              "description": "Radius of the corners, in points."
+            },
+            {
+              "name": "colour",
+              "type": "string",
+              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`. The colour from `graphics.set_colour` (black at first) when left out.",
+              "optional": true,
+              "suggestions": [
+                {
+                  "insert": "\"black\""
+                },
+                {
+                  "insert": "\"white\""
+                },
+                {
+                  "insert": "\"red\""
+                },
+                {
+                  "insert": "\"orange\""
+                },
+                {
+                  "insert": "\"yellow\""
+                },
+                {
+                  "insert": "\"green\""
+                },
+                {
+                  "insert": "\"blue\""
+                },
+                {
+                  "insert": "\"purple\""
+                },
+                {
+                  "insert": "\"gray\""
+                },
+                {
+                  "insert": "graphics.rgb(${1:red}, ${2:green}, ${3:blue})",
+                  "label": "graphics.rgb(...)",
+                  "description": "Mix a colour."
+                }
+              ]
+            },
+            {
+              "name": "line_width",
+              "type": "number",
+              "description": "Outline thickness, in points. Leave it out to fill the shape.",
+              "optional": true
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\ngraphics.rounded_rect(40, 40, 200, 60, 16, \"indigo\")"
+        }
+      ],
+      "seeAlso": [
+        "graphics.rect"
+      ]
+    },
+    {
+      "name": "graphics.circle",
+      "kind": "function",
+      "category": "Shapes",
+      "summary": "Draws a circle, filled or outlined.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x",
+              "type": "number",
+              "description": "Centre of the circle, from the left edge."
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "description": "Centre of the circle, from the top edge."
+            },
+            {
+              "name": "radius",
+              "type": "number",
+              "description": "Distance from the centre to the edge, in points."
+            },
+            {
+              "name": "colour",
+              "type": "string",
+              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`. The colour from `graphics.set_colour` (black at first) when left out.",
+              "optional": true,
+              "suggestions": [
+                {
+                  "insert": "\"black\""
+                },
+                {
+                  "insert": "\"white\""
+                },
+                {
+                  "insert": "\"red\""
+                },
+                {
+                  "insert": "\"orange\""
+                },
+                {
+                  "insert": "\"yellow\""
+                },
+                {
+                  "insert": "\"green\""
+                },
+                {
+                  "insert": "\"blue\""
+                },
+                {
+                  "insert": "\"purple\""
+                },
+                {
+                  "insert": "\"gray\""
+                },
+                {
+                  "insert": "graphics.rgb(${1:red}, ${2:green}, ${3:blue})",
+                  "label": "graphics.rgb(...)",
+                  "description": "Mix a colour."
+                }
+              ]
+            },
+            {
+              "name": "line_width",
+              "type": "number",
+              "description": "Outline thickness, in points. Leave it out to fill the shape.",
+              "optional": true
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\ngraphics.circle(150, 150, 80, \"yellow\")\ngraphics.circle(150, 150, 80, \"black\", 3)"
+        }
+      ],
+      "seeAlso": [
+        "graphics.ellipse",
+        "graphics.arc"
+      ]
+    },
+    {
+      "name": "graphics.ellipse",
+      "kind": "function",
+      "category": "Shapes",
+      "summary": "Draws an ellipse, filled or outlined.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x",
+              "type": "number",
+              "description": "Centre of the ellipse, from the left edge."
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "description": "Centre of the ellipse, from the top edge."
+            },
+            {
+              "name": "radius_x",
+              "type": "number",
+              "description": "Half its width, in points."
+            },
+            {
+              "name": "radius_y",
+              "type": "number",
+              "description": "Half its height, in points."
+            },
+            {
+              "name": "colour",
+              "type": "string",
+              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`. The colour from `graphics.set_colour` (black at first) when left out.",
+              "optional": true,
+              "suggestions": [
+                {
+                  "insert": "\"black\""
+                },
+                {
+                  "insert": "\"white\""
+                },
+                {
+                  "insert": "\"red\""
+                },
+                {
+                  "insert": "\"orange\""
+                },
+                {
+                  "insert": "\"yellow\""
+                },
+                {
+                  "insert": "\"green\""
+                },
+                {
+                  "insert": "\"blue\""
+                },
+                {
+                  "insert": "\"purple\""
+                },
+                {
+                  "insert": "\"gray\""
+                },
+                {
+                  "insert": "graphics.rgb(${1:red}, ${2:green}, ${3:blue})",
+                  "label": "graphics.rgb(...)",
+                  "description": "Mix a colour."
+                }
+              ]
+            },
+            {
+              "name": "line_width",
+              "type": "number",
+              "description": "Outline thickness, in points. Leave it out to fill the shape.",
+              "optional": true
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\ngraphics.ellipse(150, 150, 120, 60, \"mint\")"
+        }
+      ],
+      "seeAlso": [
+        "graphics.circle"
+      ]
+    },
+    {
+      "name": "graphics.arc",
+      "kind": "function",
+      "category": "Shapes",
+      "summary": "Draws a part of a circle's edge.",
+      "description": "`math.rad` turns degrees into radians.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x",
+              "type": "number",
+              "description": "Centre of the circle, from the left edge."
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "description": "Centre of the circle, from the top edge."
+            },
+            {
+              "name": "radius",
+              "type": "number",
+              "description": "Distance from the centre to the line, in points."
+            },
+            {
+              "name": "from",
+              "type": "number",
+              "description": "Starting angle, in radians: 0 points right, `math.pi / 2` down."
+            },
+            {
+              "name": "to",
+              "type": "number",
+              "description": "Ending angle, in radians. Larger than `from` goes clockwise."
+            },
+            {
+              "name": "colour",
+              "type": "string",
+              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`. The colour from `graphics.set_colour` (black at first) when left out.",
+              "optional": true,
+              "suggestions": [
+                {
+                  "insert": "\"black\""
+                },
+                {
+                  "insert": "\"white\""
+                },
+                {
+                  "insert": "\"red\""
+                },
+                {
+                  "insert": "\"orange\""
+                },
+                {
+                  "insert": "\"yellow\""
+                },
+                {
+                  "insert": "\"green\""
+                },
+                {
+                  "insert": "\"blue\""
+                },
+                {
+                  "insert": "\"purple\""
+                },
+                {
+                  "insert": "\"gray\""
+                },
+                {
+                  "insert": "graphics.rgb(${1:red}, ${2:green}, ${3:blue})",
+                  "label": "graphics.rgb(...)",
+                  "description": "Mix a colour."
+                }
+              ]
+            },
+            {
+              "name": "width",
+              "type": "number",
+              "description": "Line thickness, in points. The width from `graphics.set_line_width` (1 at first) when left out.",
+              "optional": true
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\ngraphics.arc(150, 150, 80, math.rad(-90), math.rad(180), \"red\", 10)"
+        }
+      ],
+      "seeAlso": [
+        "graphics.sector",
+        "graphics.circle"
+      ]
+    },
+    {
+      "name": "graphics.sector",
+      "kind": "function",
+      "category": "Shapes",
+      "summary": "Draws a slice of a circle, filled or outlined.",
+      "description": "`math.rad` turns degrees into radians.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x",
+              "type": "number",
+              "description": "Centre of the circle, from the left edge."
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "description": "Centre of the circle, from the top edge."
+            },
+            {
+              "name": "radius",
+              "type": "number",
+              "description": "Distance from the centre to the edge, in points."
+            },
+            {
+              "name": "from",
+              "type": "number",
+              "description": "Starting angle, in radians: 0 points right, `math.pi / 2` down."
+            },
+            {
+              "name": "to",
+              "type": "number",
+              "description": "Ending angle, in radians. Larger than `from` goes clockwise."
+            },
+            {
+              "name": "colour",
+              "type": "string",
+              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`. The colour from `graphics.set_colour` (black at first) when left out.",
+              "optional": true,
+              "suggestions": [
+                {
+                  "insert": "\"black\""
+                },
+                {
+                  "insert": "\"white\""
+                },
+                {
+                  "insert": "\"red\""
+                },
+                {
+                  "insert": "\"orange\""
+                },
+                {
+                  "insert": "\"yellow\""
+                },
+                {
+                  "insert": "\"green\""
+                },
+                {
+                  "insert": "\"blue\""
+                },
+                {
+                  "insert": "\"purple\""
+                },
+                {
+                  "insert": "\"gray\""
+                },
+                {
+                  "insert": "graphics.rgb(${1:red}, ${2:green}, ${3:blue})",
+                  "label": "graphics.rgb(...)",
+                  "description": "Mix a colour."
+                }
+              ]
+            },
+            {
+              "name": "line_width",
+              "type": "number",
+              "description": "Outline thickness, in points. Leave it out to fill the shape.",
+              "optional": true
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\ngraphics.sector(150, 150, 100, 0, math.rad(120), \"pink\")\ngraphics.sector(150, 150, 100, math.rad(120), math.rad(360), \"cyan\")"
+        }
+      ],
+      "seeAlso": [
+        "graphics.arc"
+      ]
+    },
+    {
+      "name": "graphics.text",
+      "kind": "function",
+      "category": "Text",
+      "summary": "Draws text.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "text",
+              "type": "any",
+              "description": "Text to draw. Numbers and other values are converted as by `tostring`; `\\n` starts a new line."
+            },
+            {
+              "name": "x",
+              "type": "number",
+              "description": "Left edge of the text, or its centre or right edge after `graphics.set_text_align`."
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "description": "Top edge of the text, or another line of it after `graphics.set_text_align`."
+            },
+            {
+              "name": "colour",
+              "type": "string",
+              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`. The colour from `graphics.set_colour` (black at first) when left out.",
+              "optional": true,
+              "suggestions": [
+                {
+                  "insert": "\"black\""
+                },
+                {
+                  "insert": "\"white\""
+                },
+                {
+                  "insert": "\"red\""
+                },
+                {
+                  "insert": "\"orange\""
+                },
+                {
+                  "insert": "\"yellow\""
+                },
+                {
+                  "insert": "\"green\""
+                },
+                {
+                  "insert": "\"blue\""
+                },
+                {
+                  "insert": "\"purple\""
+                },
+                {
+                  "insert": "\"gray\""
+                },
+                {
+                  "insert": "graphics.rgb(${1:red}, ${2:green}, ${3:blue})",
+                  "label": "graphics.rgb(...)",
+                  "description": "Mix a colour."
+                }
+              ]
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\ngraphics.set_font(28, \"system\", \"bold\")\ngraphics.text(\"Hello!\", 40, 60, \"blue\")"
+        }
+      ],
+      "seeAlso": [
+        "graphics.set_font",
+        "graphics.set_text_align",
+        "graphics.text_size"
+      ]
+    },
+    {
+      "name": "graphics.text_size",
+      "kind": "function",
+      "category": "Text",
+      "summary": "Measures text in the current font.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "text",
+              "type": "any",
+              "description": "Text to measure. `\\n` starts a new line."
+            }
+          ],
+          "returns": [
+            {
+              "type": "number",
+              "name": "width",
+              "description": "Width in points."
+            },
+            {
+              "type": "number",
+              "name": "height",
+              "description": "Height in points."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\nlocal width, height = graphics.text_size(\"Boxed\")\ngraphics.rounded_rect(40, 40, width + 20, height + 20, 8, \"yellow\")\ngraphics.text(\"Boxed\", 50, 50)"
+        }
+      ],
+      "seeAlso": [
+        "graphics.text",
+        "graphics.set_font"
+      ]
+    },
+    {
+      "name": "graphics.set_font",
+      "kind": "function",
+      "category": "Text",
+      "summary": "Chooses the font for text that follows.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "size",
+              "type": "number",
+              "description": "Height of the letters, in points. 17 at first."
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Font name: `\"system\"`, `\"monospaced\"`, or a font of the phone such as `\"Georgia\"`. An unknown one is an error.",
+              "optional": true,
+              "default": "\"system\"",
+              "suggestions": [
+                {
+                  "insert": "\"system\"",
+                  "description": "The font of the system."
+                },
+                {
+                  "insert": "\"monospaced\"",
+                  "description": "All letters equally wide."
+                },
+                {
+                  "insert": "\"Georgia\""
+                },
+                {
+                  "insert": "\"Futura\""
+                },
+                {
+                  "insert": "\"Noteworthy\"",
+                  "description": "Handwriting."
+                }
+              ]
+            },
+            {
+              "name": "style",
+              "type": "string",
+              "description": "Weight and slant: `\"regular\"`, `\"bold\"`, `\"italic\"` or `\"bold italic\"`.",
+              "optional": true,
+              "default": "\"regular\"",
+              "suggestions": [
+                {
+                  "insert": "\"regular\""
+                },
+                {
+                  "insert": "\"bold\""
+                },
+                {
+                  "insert": "\"italic\""
+                },
+                {
+                  "insert": "\"bold italic\""
+                }
+              ]
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\ngraphics.set_font(40, \"Georgia\", \"italic\")\ngraphics.text(\"Elegant\", 30, 30)"
+        }
+      ],
+      "seeAlso": [
+        "graphics.text"
+      ]
+    },
+    {
+      "name": "graphics.set_text_align",
+      "kind": "function",
+      "category": "Text",
+      "summary": "Chooses which point of the text x and y mean.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "horizontal",
+              "type": "string",
+              "description": "What x is: the `\"left\"` edge, `\"center\"` or `\"right\"` edge of the text.",
+              "suggestions": [
+                {
+                  "insert": "\"left\""
+                },
+                {
+                  "insert": "\"center\""
+                },
+                {
+                  "insert": "\"right\""
+                }
+              ]
+            },
+            {
+              "name": "vertical",
+              "type": "string",
+              "description": "What y is: the `\"top\"`, `\"middle\"` or `\"bottom\"` of the text, or the `\"baseline\"` its first line stands on.",
+              "optional": true,
+              "default": "\"top\"",
+              "suggestions": [
+                {
+                  "insert": "\"top\""
+                },
+                {
+                  "insert": "\"middle\""
+                },
+                {
+                  "insert": "\"baseline\""
+                },
+                {
+                  "insert": "\"bottom\""
+                }
+              ]
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\ngraphics.set_text_align(\"center\", \"middle\")\ngraphics.text(\"In the middle\", graphics.width() / 2, graphics.height() / 2)"
+        }
+      ],
+      "seeAlso": [
+        "graphics.text"
+      ]
+    },
+    {
+      "name": "graphics.rgb",
+      "kind": "function",
+      "category": "Style",
+      "summary": "Mixes a colour from red, green and blue.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "red",
+              "type": "number",
+              "description": "Amount of red, 0 to 255."
+            },
+            {
+              "name": "green",
+              "type": "number",
+              "description": "Amount of green, 0 to 255."
+            },
+            {
+              "name": "blue",
+              "type": "number",
+              "description": "Amount of blue, 0 to 255."
+            },
+            {
+              "name": "alpha",
+              "type": "number",
+              "description": "Opacity, from 0 (invisible) to 1 (solid).",
+              "optional": true,
+              "default": "1"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string",
+              "description": "The colour, as `\"#RRGGBB\"`, with two more digits when not solid. `ui` widgets take it too."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(graphics.rgb(255, 136, 0))\nprint(graphics.rgb(255, 0, 0, 0.5))",
+          "output": "#FF8800\n#FF000080\n"
+        }
+      ],
+      "seeAlso": [
+        "graphics.hsb"
+      ]
+    },
+    {
+      "name": "graphics.hsb",
+      "kind": "function",
+      "category": "Style",
+      "summary": "Mixes a colour from hue, saturation and brightness.",
+      "description": "Changing only the hue gives a rainbow.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "hue",
+              "type": "number",
+              "description": "Place on the colour wheel, in degrees: 0 red, 120 green, 240 blue."
+            },
+            {
+              "name": "saturation",
+              "type": "number",
+              "description": "Strength of the colour, from 0 (grey) to 1 (vivid)."
+            },
+            {
+              "name": "brightness",
+              "type": "number",
+              "description": "Lightness, from 0 (black) to 1 (bright)."
+            },
+            {
+              "name": "alpha",
+              "type": "number",
+              "description": "Opacity, from 0 (invisible) to 1 (solid).",
+              "optional": true,
+              "default": "1"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string",
+              "description": "The colour, as for `graphics.rgb`."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(graphics.hsb(0, 1, 1), graphics.hsb(120, 1, 1), graphics.hsb(240, 1, 0.5))",
+          "output": "#FF0000\t#00FF00\t#000080\n"
+        }
+      ],
+      "seeAlso": [
+        "graphics.rgb"
+      ]
+    },
+    {
+      "name": "graphics.set_colour",
+      "kind": "function",
+      "category": "Style",
+      "summary": "Sets the colour of drawing that names none.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "colour",
+              "type": "string",
+              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`.",
+              "suggestions": [
+                {
+                  "insert": "\"black\""
+                },
+                {
+                  "insert": "\"white\""
+                },
+                {
+                  "insert": "\"red\""
+                },
+                {
+                  "insert": "\"orange\""
+                },
+                {
+                  "insert": "\"yellow\""
+                },
+                {
+                  "insert": "\"green\""
+                },
+                {
+                  "insert": "\"blue\""
+                },
+                {
+                  "insert": "\"purple\""
+                },
+                {
+                  "insert": "\"gray\""
+                },
+                {
+                  "insert": "graphics.rgb(${1:red}, ${2:green}, ${3:blue})",
+                  "label": "graphics.rgb(...)",
+                  "description": "Mix a colour."
+                }
+              ]
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\ngraphics.set_colour(\"red\")\ngraphics.circle(100, 100, 40)\ngraphics.rect(160, 60, 80, 80)"
+        }
+      ],
+      "seeAlso": [
+        "graphics.rgb",
+        "graphics.set_alpha"
+      ]
+    },
+    {
+      "name": "graphics.set_line_width",
+      "kind": "function",
+      "category": "Style",
+      "summary": "Sets the thickness of lines that name none.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "width",
+              "type": "number",
+              "description": "Thickness in points. 1 at first."
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\ngraphics.set_line_width(6)\ngraphics.line(20, 20, 200, 20)"
+        }
+      ],
+      "seeAlso": [
+        "graphics.line"
+      ]
+    },
+    {
+      "name": "graphics.set_line_cap",
+      "kind": "function",
+      "category": "Style",
+      "summary": "Sets how the ends of lines look.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "cap",
+              "type": "string",
+              "description": "Shape of the ends: `\"butt\"` (cut off, as at first), `\"round\"` or `\"square\"` (longer by half the width).",
+              "suggestions": [
+                {
+                  "insert": "\"butt\""
+                },
+                {
+                  "insert": "\"round\""
+                },
+                {
+                  "insert": "\"square\""
+                }
+              ]
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\ngraphics.set_line_cap(\"round\")\ngraphics.line(40, 40, 200, 40, \"blue\", 20)"
+        }
+      ],
+      "seeAlso": [
+        "graphics.set_line_join"
+      ]
+    },
+    {
+      "name": "graphics.set_line_join",
+      "kind": "function",
+      "category": "Style",
+      "summary": "Sets how the corners of lines look.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "join",
+              "type": "string",
+              "description": "Shape of the corners: `\"miter\"` (pointed, as at first), `\"round\"` or `\"bevel\"` (cut off).",
+              "suggestions": [
+                {
+                  "insert": "\"miter\""
+                },
+                {
+                  "insert": "\"round\""
+                },
+                {
+                  "insert": "\"bevel\""
+                }
+              ]
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\ngraphics.set_line_join(\"round\")\ngraphics.polyline({40, 40, 140, 160, 240, 40}, \"blue\", 20)"
+        }
+      ],
+      "seeAlso": [
+        "graphics.set_line_cap"
+      ]
+    },
+    {
+      "name": "graphics.set_dash",
+      "kind": "function",
+      "category": "Style",
+      "summary": "Makes lines dashed, or solid again.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "...",
+              "type": "number",
+              "description": "Lengths of dash and gap in turn, in points. None for a solid line.",
+              "optional": true,
+              "variadic": true
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\ngraphics.set_dash(12, 6)\ngraphics.line(20, 40, 300, 40, \"black\", 2)\ngraphics.set_dash()"
+        }
+      ],
+      "seeAlso": [
+        "graphics.line"
+      ]
+    },
+    {
+      "name": "graphics.set_alpha",
+      "kind": "function",
+      "category": "Style",
+      "summary": "Makes everything drawn next see-through.",
+      "description": "Applies to images and text too, on top of the alpha of the colours.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "alpha",
+              "type": "number",
+              "description": "Opacity, from 0 (invisible) to 1 (solid, as at first)."
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\ngraphics.set_alpha(0.5)\ngraphics.circle(120, 120, 80, \"red\")\ngraphics.circle(180, 120, 80, \"blue\")"
+        }
+      ],
+      "seeAlso": [
+        "graphics.set_blend",
+        "graphics.rgb"
+      ]
+    },
+    {
+      "name": "graphics.set_blend",
+      "kind": "function",
+      "category": "Style",
+      "summary": "Sets how drawing mixes with what is below it.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "mode",
+              "type": "string",
+              "description": "Way of mixing: `\"normal\"`, `\"add\"`, `\"multiply\"`, `\"screen\"`, `\"overlay\"`, `\"darken\"`, `\"lighten\"`, `\"difference\"`, `\"erase\"` or `\"copy\"`.",
+              "suggestions": [
+                {
+                  "insert": "\"normal\"",
+                  "description": "Covers what is below."
+                },
+                {
+                  "insert": "\"add\"",
+                  "description": "Adds light, for glows."
+                },
+                {
+                  "insert": "\"multiply\"",
+                  "description": "Darkens, as ink does."
+                },
+                {
+                  "insert": "\"screen\"",
+                  "description": "Lightens."
+                },
+                {
+                  "insert": "\"overlay\"",
+                  "description": "Raises contrast."
+                },
+                {
+                  "insert": "\"darken\"",
+                  "description": "Keeps the darker."
+                },
+                {
+                  "insert": "\"lighten\"",
+                  "description": "Keeps the lighter."
+                },
+                {
+                  "insert": "\"difference\"",
+                  "description": "Subtracts."
+                },
+                {
+                  "insert": "\"erase\"",
+                  "description": "Makes what is below transparent."
+                },
+                {
+                  "insert": "\"copy\"",
+                  "description": "Replaces, transparency included."
+                }
+              ]
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\ngraphics.clear(\"black\")\ngraphics.set_blend(\"add\")\ngraphics.circle(120, 120, 70, \"#FF0000\")\ngraphics.circle(190, 120, 70, \"#00FF00\")\ngraphics.circle(155, 180, 70, \"#0000FF\")"
+        }
+      ],
+      "seeAlso": [
+        "graphics.set_alpha"
+      ]
+    },
+    {
+      "name": "graphics.set_smoothing",
+      "kind": "function",
+      "category": "Style",
+      "summary": "Turns smooth edges and smooth enlarging on or off.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "smooth",
+              "type": "boolean",
+              "description": "Smooth edges, as at first. false keeps pixels sharp, for pixel art.",
+              "suggestions": [
+                {
+                  "insert": "true"
+                },
+                {
+                  "insert": "false"
+                }
+              ]
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\nlocal sprite = graphics.new_image(8, 8)\nsprite:set_pixel(3, 3, \"red\")\ngraphics.set_smoothing(false)\ngraphics.draw_image(sprite, 20, 20, 160)"
+        }
+      ],
+      "seeAlso": [
+        "graphics.draw_image"
+      ]
+    },
+    {
+      "name": "graphics.push",
+      "kind": "function",
+      "category": "Transformations",
+      "summary": "Remembers the style, transformations and clipping.",
+      "description": "`graphics.pop` brings them back. Pairs may be nested.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\ngraphics.push()\ngraphics.translate(150, 150)\ngraphics.rotate(math.rad(45))\ngraphics.rect(-40, -40, 80, 80, \"purple\")\ngraphics.pop()\ngraphics.rect(20, 20, 40, 40)"
+        }
+      ],
+      "seeAlso": [
+        "graphics.pop"
+      ]
+    },
+    {
+      "name": "graphics.pop",
+      "kind": "function",
+      "category": "Transformations",
+      "summary": "Goes back to what graphics.push remembered.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\ngraphics.push()\ngraphics.scale(3)\ngraphics.text(\"Big\", 10, 10)\ngraphics.pop()\ngraphics.text(\"Normal\", 10, 100)"
+        }
+      ],
+      "seeAlso": [
+        "graphics.push"
+      ]
+    },
+    {
+      "name": "graphics.translate",
+      "kind": "function",
+      "category": "Transformations",
+      "summary": "Moves everything drawn next.",
+      "description": "The point 0, 0 moves there, so shapes drawn around it turn and grow in place. Lasts until `graphics.pop` or the end of the callback.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "dx",
+              "type": "number",
+              "description": "Distance to the right, in points."
+            },
+            {
+              "name": "dy",
+              "type": "number",
+              "description": "Distance down, in points."
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\ngraphics.translate(150, 200)\ngraphics.circle(0, 0, 10, \"red\")"
+        }
+      ],
+      "seeAlso": [
+        "graphics.rotate",
+        "graphics.scale",
+        "graphics.push"
+      ]
+    },
+    {
+      "name": "graphics.rotate",
+      "kind": "function",
+      "category": "Transformations",
+      "summary": "Turns everything drawn next.",
+      "description": "Lasts until `graphics.pop` or the end of the callback.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "angle",
+              "type": "number",
+              "description": "Angle in radians, clockwise. `math.rad(90)` is a quarter turn."
+            },
+            {
+              "name": "x",
+              "type": "number",
+              "description": "Point to turn around, from the left edge. The point 0, 0 when left out.",
+              "optional": true
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "description": "Point to turn around, from the top edge.",
+              "optional": true
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\ngraphics.rotate(math.rad(30), 150, 150)\ngraphics.rect(100, 100, 100, 100, \"orange\")"
+        }
+      ],
+      "seeAlso": [
+        "graphics.translate",
+        "graphics.scale",
+        "graphics.push"
+      ]
+    },
+    {
+      "name": "graphics.scale",
+      "kind": "function",
+      "category": "Transformations",
+      "summary": "Enlarges or shrinks everything drawn next.",
+      "description": "Lasts until `graphics.pop` or the end of the callback.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x",
+              "type": "number",
+              "description": "Factor for widths: 2 doubles them, -1 mirrors."
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "description": "Factor for heights. The same as x when left out.",
+              "optional": true
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\ngraphics.scale(2)\ngraphics.circle(60, 60, 30, \"teal\")"
+        }
+      ],
+      "seeAlso": [
+        "graphics.translate",
+        "graphics.rotate",
+        "graphics.push"
+      ]
+    },
+    {
+      "name": "graphics.clip",
+      "kind": "function",
+      "category": "Transformations",
+      "summary": "Limits drawing to a rectangle.",
+      "description": "Nothing is drawn outside it until `graphics.pop` or the end of the callback. A second area leaves only what is inside both.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x",
+              "type": "number",
+              "description": "Left edge of the area."
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "description": "Top edge of the area."
+            },
+            {
+              "name": "width",
+              "type": "number",
+              "description": "Width of the area, in points."
+            },
+            {
+              "name": "height",
+              "type": "number",
+              "description": "Height of the area, in points."
+            },
+            {
+              "name": "radius",
+              "type": "number",
+              "description": "Radius of round corners. Half the width of a square area makes a circle.",
+              "optional": true,
+              "default": "0"
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\ngraphics.push()\ngraphics.clip(50, 50, 200, 200, 100)\nfor y = 0, 300, 20 do graphics.rect(0, y, 300, 10, \"blue\") end\ngraphics.pop()"
+        }
+      ],
+      "seeAlso": [
+        "graphics.push",
+        "graphics.pop"
+      ]
+    },
+    {
+      "name": "graphics.new_image",
+      "kind": "function",
+      "category": "Images",
+      "summary": "Makes an empty image to draw into.",
+      "description": "Images are pictures in memory. They need no canvas, so scripts run by Shortcuts can make and save them.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "width",
+              "type": "number",
+              "description": "Width in points."
+            },
+            {
+              "name": "height",
+              "type": "number",
+              "description": "Height in points."
+            },
+            {
+              "name": "scale",
+              "type": "number",
+              "description": "Pixels in a point: 2 or 3 for sharp pictures on a phone's screen.",
+              "optional": true,
+              "default": "1"
+            }
+          ],
+          "returns": [
+            {
+              "type": "image",
+              "description": "A transparent image."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local badge = graphics.new_image(200, 200)\nbadge:draw(function()\n  graphics.circle(100, 100, 100, \"red\")\n  graphics.set_text_align(\"center\", \"middle\")\n  graphics.set_font(90, \"system\", \"bold\")\n  graphics.text(\"7\", 100, 100, \"white\")\nend)\nbadge:save(\"badge.png\")"
+        }
+      ],
+      "seeAlso": [
+        "image:draw",
+        "image:save",
+        "graphics.draw_image"
+      ]
+    },
+    {
+      "name": "graphics.load_image",
+      "kind": "function",
+      "category": "Images",
+      "summary": "Loads a picture from a file.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "Path of a PNG, JPEG, HEIC or other image file, relative to the scripts' folder."
+            },
+            {
+              "name": "scale",
+              "type": "number",
+              "description": "Pixels in a point: 2 or 3 for sharp pictures on a phone's screen.",
+              "optional": true,
+              "default": "1"
+            }
+          ],
+          "returns": [
+            {
+              "type": "image?",
+              "description": "The image, or nil on failure."
+            },
+            {
+              "type": "string?",
+              "description": "The reason, when it fails."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local photo, problem = graphics.load_image(\"photo.jpg\")\nif photo then\n  graphics.show()\n  graphics.draw_image(photo, 0, 0, graphics.width())\nelse\n  print(problem)\nend"
+        }
+      ],
+      "seeAlso": [
+        "graphics.draw_image",
+        "graphics.decode_image"
+      ]
+    },
+    {
+      "name": "graphics.decode_image",
+      "kind": "function",
+      "category": "Images",
+      "summary": "Makes an image from the contents of an image file.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "data",
+              "type": "string",
+              "description": "Contents of an image file, such as the `body` of an `http` response."
+            },
+            {
+              "name": "scale",
+              "type": "number",
+              "description": "Pixels in a point: 2 or 3 for sharp pictures on a phone's screen.",
+              "optional": true,
+              "default": "1"
+            }
+          ],
+          "returns": [
+            {
+              "type": "image?",
+              "description": "The image, or nil on failure."
+            },
+            {
+              "type": "string?",
+              "description": "The reason, when it fails."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local response = http.get(\"https://www.lua.org/images/lua.gif\")\nlocal logo = response and graphics.decode_image(response.body)\nif logo then print(logo.width, logo.height) end"
+        }
+      ],
+      "seeAlso": [
+        "graphics.load_image",
+        "image:encode"
+      ]
+    },
+    {
+      "name": "graphics.snapshot",
+      "kind": "function",
+      "category": "Images",
+      "summary": "Copies the canvas into an image.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "image",
+              "description": "A copy of the canvas, or of the image being drawn into."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\ngraphics.circle(150, 150, 100, \"green\")\ngraphics.snapshot():save(\"drawing.png\")"
+        }
+      ],
+      "seeAlso": [
+        "image:save",
+        "image:pixel"
+      ]
+    },
+    {
+      "name": "graphics.draw_image",
+      "kind": "function",
+      "category": "Images",
+      "summary": "Draws an image.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "image",
+              "type": "image",
+              "description": "Image to draw."
+            },
+            {
+              "name": "x",
+              "type": "number",
+              "description": "Left edge of the picture."
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "description": "Top edge of the picture."
+            },
+            {
+              "name": "width",
+              "type": "number",
+              "description": "Width to draw it at. Its own when left out; negative mirrors it.",
+              "optional": true
+            },
+            {
+              "name": "height",
+              "type": "number",
+              "description": "Height to draw it at. In proportion to the width when left out.",
+              "optional": true
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\nlocal tile = graphics.new_image(20, 20)\ntile:draw(function() graphics.circle(10, 10, 9, \"blue\") end)\nfor x = 0, 200, 20 do graphics.draw_image(tile, x, 100) end"
+        }
+      ],
+      "seeAlso": [
+        "graphics.draw_image_part",
+        "graphics.load_image"
+      ]
+    },
+    {
+      "name": "graphics.draw_image_part",
+      "kind": "function",
+      "category": "Images",
+      "summary": "Draws a rectangle cut from an image.",
+      "description": "For pictures that hold many small ones, such as the steps of a walking figure.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "image",
+              "type": "image",
+              "description": "Image to cut from."
+            },
+            {
+              "name": "from_x",
+              "type": "number",
+              "description": "Left edge of the part, inside the image."
+            },
+            {
+              "name": "from_y",
+              "type": "number",
+              "description": "Top edge of the part, inside the image."
+            },
+            {
+              "name": "from_width",
+              "type": "number",
+              "description": "Width of the part."
+            },
+            {
+              "name": "from_height",
+              "type": "number",
+              "description": "Height of the part."
+            },
+            {
+              "name": "x",
+              "type": "number",
+              "description": "Left edge of where to draw it."
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "description": "Top edge of where to draw it."
+            },
+            {
+              "name": "width",
+              "type": "number",
+              "description": "Width to draw it at. Its own when left out; negative mirrors it.",
+              "optional": true
+            },
+            {
+              "name": "height",
+              "type": "number",
+              "description": "Height to draw it at. In proportion to the width when left out.",
+              "optional": true
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.show()\nlocal sheet = graphics.new_image(64, 32)\nsheet:draw(function()\n  graphics.rect(0, 0, 32, 32, \"red\")\n  graphics.rect(32, 0, 32, 32, \"blue\")\nend)\ngraphics.draw_image_part(sheet, 32, 0, 32, 32, 100, 100)"
+        }
+      ],
+      "seeAlso": [
+        "graphics.draw_image"
+      ]
+    },
+    {
+      "name": "image:draw",
+      "kind": "method",
+      "category": "Images",
+      "summary": "Draws into the image.",
+      "description": "0, 0 is the top left corner of the image, and the style starts afresh. What was drawn before stays.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "draw",
+              "type": "function",
+              "description": "Function that draws. `graphics` functions draw into the image while it runs; it is called with the image.",
+              "suggestions": [
+                {
+                  "insert": "function()\n\t$0\nend",
+                  "label": "function() ... end"
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "image",
+              "description": "The same image."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local image = graphics.new_image(100, 100)\nimage:draw(function()\n  graphics.clear(\"yellow\")\n  graphics.line(0, 0, 100, 100, \"black\", 5)\nend)"
+        }
+      ],
+      "seeAlso": [
+        "graphics.new_image"
+      ]
+    },
+    {
+      "name": "image:save",
+      "kind": "method",
+      "category": "Images",
+      "summary": "Saves the image as a PNG or JPEG file.",
+      "description": "The file appears in the Files app, where it can be shared. JPEG has no transparency: it becomes white.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "Path of the file, ending in `.png` or `.jpg`, relative to the scripts' folder."
+            },
+            {
+              "name": "quality",
+              "type": "number",
+              "description": "JPEG quality, from 0 (small file) to 1 (best).",
+              "optional": true,
+              "default": "0.9"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "true, or nil on failure."
+            },
+            {
+              "type": "string?",
+              "description": "The reason, when it fails."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local image = graphics.new_image(64, 64)\nimage:draw(function() graphics.circle(32, 32, 30, \"orange\") end)\nassert(image:save(\"dot.png\"))"
+        }
+      ],
+      "seeAlso": [
+        "image:encode",
+        "graphics.save_pdf"
+      ]
+    },
+    {
+      "name": "image:encode",
+      "kind": "method",
+      "category": "Images",
+      "summary": "Returns the image as the contents of a PNG or JPEG file.",
+      "description": "To send an image with `http`, or to put it into JSON with `crypto.base64encode`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "format",
+              "type": "string",
+              "description": "File format: `\"png\"` or `\"jpeg\"`.",
+              "optional": true,
+              "default": "\"png\"",
+              "suggestions": [
+                {
+                  "insert": "\"png\""
+                },
+                {
+                  "insert": "\"jpeg\""
+                }
+              ]
+            },
+            {
+              "name": "quality",
+              "type": "number",
+              "description": "JPEG quality, from 0 (small) to 1 (best).",
+              "optional": true,
+              "default": "0.9"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string",
+              "description": "The bytes of the file."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local image = graphics.new_image(10, 10)\nprint(#image:encode(\"png\") > 0)"
+        }
+      ],
+      "seeAlso": [
+        "image:save",
+        "graphics.decode_image"
+      ]
+    },
+    {
+      "name": "image:pixel",
+      "kind": "method",
+      "category": "Images",
+      "summary": "Reads the colour of one pixel.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x",
+              "type": "integer",
+              "description": "Column, from 0 at the left to `image.pixel_width - 1`."
+            },
+            {
+              "name": "y",
+              "type": "integer",
+              "description": "Row, from 0 at the top to `image.pixel_height - 1`."
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer",
+              "name": "red",
+              "description": "0 to 255."
+            },
+            {
+              "type": "integer",
+              "name": "green",
+              "description": "0 to 255."
+            },
+            {
+              "type": "integer",
+              "name": "blue",
+              "description": "0 to 255."
+            },
+            {
+              "type": "number",
+              "name": "alpha",
+              "description": "0 (invisible) to 1 (solid)."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local image = graphics.new_image(10, 10)\nimage:draw(function() graphics.clear(\"#FF8000\") end)\nprint(image:pixel(5, 5))"
+        }
+      ],
+      "seeAlso": [
+        "image:set_pixel",
+        "image:map_pixels"
+      ]
+    },
+    {
+      "name": "image:set_pixel",
+      "kind": "method",
+      "category": "Images",
+      "summary": "Changes the colour of one pixel.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "x",
+              "type": "integer",
+              "description": "Column, from 0 at the left to `image.pixel_width - 1`."
+            },
+            {
+              "name": "y",
+              "type": "integer",
+              "description": "Row, from 0 at the top to `image.pixel_height - 1`."
+            },
+            {
+              "name": "colour",
+              "type": "string|number",
+              "description": "Colour of the pixel; or its red, 0 to 255, followed by green, blue and alpha.",
+              "suggestions": [
+                {
+                  "insert": "\"black\""
+                },
+                {
+                  "insert": "\"white\""
+                },
+                {
+                  "insert": "\"red\""
+                },
+                {
+                  "insert": "\"orange\""
+                },
+                {
+                  "insert": "\"yellow\""
+                },
+                {
+                  "insert": "\"green\""
+                },
+                {
+                  "insert": "\"blue\""
+                },
+                {
+                  "insert": "\"purple\""
+                },
+                {
+                  "insert": "\"gray\""
+                },
+                {
+                  "insert": "graphics.rgb(${1:red}, ${2:green}, ${3:blue})",
+                  "label": "graphics.rgb(...)",
+                  "description": "Mix a colour."
+                }
+              ]
+            },
+            {
+              "name": "green",
+              "type": "number",
+              "description": "Amount of green, 0 to 255, when red was given.",
+              "optional": true
+            },
+            {
+              "name": "blue",
+              "type": "number",
+              "description": "Amount of blue, 0 to 255.",
+              "optional": true
+            },
+            {
+              "name": "alpha",
+              "type": "number",
+              "description": "Opacity, from 0 to 1. 1 when left out.",
+              "optional": true
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "snippet": "image:set_pixel(${1:x}, ${2:y}, ${3:colour})",
+      "examples": [
+        {
+          "code": "local image = graphics.new_image(256, 256)\nfor y = 0, 255 do\n  for x = 0, 255 do\n    image:set_pixel(x, y, x, y, 128)\n  end\nend\nimage:save(\"gradient.png\")"
+        }
+      ],
+      "seeAlso": [
+        "image:pixel",
+        "image:map_pixels"
+      ]
+    },
+    {
+      "name": "image:map_pixels",
+      "kind": "method",
+      "category": "Images",
+      "summary": "Changes every pixel with a function.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "change",
+              "type": "function",
+              "description": "Function called as `change(red, green, blue, alpha, x, y)`. Returns the new red, green, blue and, if it changes, alpha; nil leaves the pixel alone.",
+              "suggestions": [
+                {
+                  "insert": "function(r, g, b, a, x, y)\n\treturn ${1:r}, ${2:g}, ${3:b}\nend",
+                  "label": "function(r, g, b, a, x, y) ... end"
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "image",
+              "description": "The same image."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local photo = graphics.load_image(\"photo.jpg\")\nif photo then\n  photo:map_pixels(function(r, g, b)\n    local grey = 0.3 * r + 0.6 * g + 0.1 * b\n    return grey, grey, grey\n  end)\n  photo:save(\"grey.jpg\")\nend"
+        }
+      ],
+      "seeAlso": [
+        "image:pixel",
+        "image:set_pixel"
+      ]
+    },
+    {
+      "name": "graphics.save_pdf",
+      "kind": "function",
+      "category": "Documents",
+      "summary": "Makes a PDF document.",
+      "description": "Text and shapes stay sharp at any size. Each page starts with a fresh style. There are 72 points in an inch.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "Path of the file, relative to the scripts' folder."
+            },
+            {
+              "name": "width",
+              "type": "number",
+              "description": "Width of the pages, in points. 595 for A4."
+            },
+            {
+              "name": "height",
+              "type": "number",
+              "description": "Height of the pages, in points. 842 for A4."
+            },
+            {
+              "name": "draw",
+              "type": "function",
+              "description": "Function that draws a page. It is called with the page's number.",
+              "suggestions": [
+                {
+                  "insert": "function(page)\n\t$0\nend",
+                  "label": "function(page) ... end"
+                }
+              ]
+            },
+            {
+              "name": "pages",
+              "type": "integer",
+              "description": "Number of pages.",
+              "optional": true,
+              "default": "1"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "true, or nil on failure."
+            },
+            {
+              "type": "string?",
+              "description": "The reason, when it fails."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "graphics.save_pdf(\"report.pdf\", 595, 842, function(page)\n  graphics.set_font(24, \"system\", \"bold\")\n  graphics.text(\"Page \" .. page, 60, 60)\nend, 2)"
+        }
+      ],
+      "seeAlso": [
+        "image:save"
+      ]
+    }
+  ]
+}

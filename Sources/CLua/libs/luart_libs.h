@@ -22,14 +22,14 @@ int luart_open_clipboard (lua_State *L);
 int luart_open_notifications (lua_State *L);
 int luart_open_ui (lua_State *L);
 int luart_open_shortcuts (lua_State *L);
+int luart_open_graphics (lua_State *L);
 
 /*
-** Registry keys of functions that libraries register with the runtime:
-** the event dispatcher called by luart_dispatch, and a function called at
-** the end of every successful execution.
+** Registers a library that receives events with the runtime: pops its idle
+** function, called at the end of every successful execution, and below it
+** its event dispatcher, called by luart_dispatch with the event's text.
 */
-#define LUART_DISPATCH_KEY "luart.dispatch"
-#define LUART_IDLE_KEY "luart.idle"
+void luart_set_events (lua_State *L, const char *library);
 
 /* Configuration, read from the runtime that owns 'L'. */
 int luart_file_root_count (lua_State *L);

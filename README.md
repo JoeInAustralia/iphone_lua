@@ -13,6 +13,7 @@ A self-contained Lua programming environment for macOS and iPhone. This reposito
 - Keyboard bar: previous and next placeholder, catalogue, outdent, indent, cursor arrows, common Lua punctuation, undo, redo and hide keyboard.
 - Run and Stop: each run gets a fresh `LuaInterpreter`; Stop cancels it. Command-R runs on a hardware keyboard.
 - Console: standard output, standard error (orange) and errors (red). Tap an error to jump to its line. The console folds away while you type and opens again on Run.
+- Interfaces and canvases: a script that shows a `ui` screen or a `graphics` canvas opens over the editor and keeps running until it is closed.
 - Scripts (the folder button): the `.lua` files in the app's Documents folder, which the Files app shows. Tap one to open it, + to make a new one, swipe to delete. The open script is saved as you type. `require` finds modules in the same folder.
 
 ### Shortcuts
@@ -30,7 +31,7 @@ Input and result, with the `shortcuts` library:
 
 - `shortcuts.input()` is the action's input as text. Pass a Dictionary (or a list) and it arrives as JSON, which `shortcuts.input_json()` decodes into a table. Outside Shortcuts both return `nil`, so a script can fall back to test values: `local place = shortcuts.input_json() or {latitude = 31.78, longitude = 35.22}`.
 - What the script returns is the action's result: text as it is, numbers and booleans as text, and tables as JSON. Get Dictionary from Input turns JSON into a Shortcuts dictionary, and Get Dictionary Value reads its fields. A script that returns nothing gives back what it printed.
-- Scripts run from Shortcuts have 25 seconds and 128 MB, since Shortcuts gives an action about 30 seconds in the background. They cannot show `ui` screens or dialogs. Errors stop the shortcut with the Lua error message, such as `sunset.lua:12: attempt to index a nil value`.
+- Scripts run from Shortcuts have 25 seconds and 128 MB, since Shortcuts gives an action about 30 seconds in the background. They cannot show `ui` screens, dialogs or a `graphics` canvas, but can draw into images and save them. Errors stop the shortcut with the Lua error message, such as `sunset.lua:12: attempt to index a nil value`.
 
 For example, to pass the current location to a script: Get Current Location; Dictionary with `latitude` set to the location's Latitude and `longitude` to its Longitude; Run Lua Script with the Dictionary as input; Get Dictionary from Input; Get Dictionary Value.
 
@@ -118,7 +119,7 @@ lua.cancel()                                   // from any thread
 | Limits | Memory (custom allocator), instructions and wall-clock time per execution. All three can be changed between executions |
 | Modules | `require` searches `moduleDirectories` (`name.lua`, `name/init.lua`) and an optional `moduleProvider` closure, for example for unsaved editor buffers |
 | Isolation | Each `LuaInterpreter` is a separate Lua state |
-| Bundled libraries | `json`, `files`, `storage`, `date`, `regex`, `crypto`, `http`, `sqlite`, `clipboard`, `notifications`, `ui` and `shortcuts` (below) |
+| Bundled libraries | `json`, `files`, `storage`, `date`, `regex`, `crypto`, `http`, `sqlite`, `clipboard`, `notifications`, `ui`, `shortcuts` and `graphics` (below) |
 
 ### Bundled libraries
 
@@ -138,7 +139,29 @@ Opened by default alongside the standard libraries; choose with `LuaConfiguratio
 | `notifications` | `notify`, `schedule` (after seconds or at a time, with ids), `cancel`, `cancel_all`, `pending`, `authorize` | `notifications`: a `LuaNotificationScheduler`. By default the system's in an app (`UNUserNotificationCenter`); none on Linux or in test processes |
 | `shortcuts` | `input`, `input_json` (the input from a shortcut) and `run` (run a shortcut) | `shortcutInput`: the input text. `shortcuts`: a `LuaShortcutRunner` for `run`; none by default. `executeReturningText` gives returned values as a shortcut takes them (tables as JSON) |
 
-They are written in C (`Sources/CLua/libs`) so that Lua errors never unwind through Swift frames. The one exception is matching in `regex`, which calls NSRegularExpression through a C callback that does not touch the Lua state, so patterns behave the same on Apple platforms and Linux. `http`, `clipboard`, `notifications`, `ui` and `shortcuts.run` reach Swift through one host callback that exchanges JSON (and raw bytes for HTTP bodies); while the host waits, stopping the script or its time limit ends the wait. Long SQLite queries are stopped the same way.
+| `graphics` | Shapes, text, images, transformations, clipping, blending and pixels, on a full-screen canvas with frames, touches and keys, or into images (PNG, JPEG) and PDF documents | `graphics`: makes a `LuaGraphicsRenderer`, by default Core Graphics; none on Linux. `canvas`: a `LuaCanvasHost`, none by default. In a SwiftUI app use `LuaInterfaceSession.canvasHost` |
+
+They are written in C (`Sources/CLua/libs`) so that Lua errors never unwind through Swift frames. The one exception is matching in `regex`, which calls NSRegularExpression through a C callback that does not touch the Lua state, so patterns behave the same on Apple platforms and Linux. `http`, `clipboard`, `notifications`, `ui`, `graphics` and `shortcuts.run` reach Swift through one host callback that exchanges JSON (and raw bytes for HTTP bodies); while the host waits, stopping the script or its time limit ends the wait. Long SQLite queries are stopped the same way.
+
+### Drawing
+
+```lua
+local x = 0
+graphics.show{
+  title = "Moving",
+  on_draw = function(dt)
+    x = (x + 120 * dt) % graphics.width()
+    graphics.clear()
+    graphics.circle(x, 200, 30, "blue")
+  end,
+}
+```
+
+- Coordinates are in points from the top left, y downwards. Angles are in radians, clockwise, as `math.sin` and `math.cos` take them.
+- Shapes end with an optional colour and line width: `graphics.circle(x, y, radius, colour, line_width)`. With a line width they are outlined, otherwise filled.
+- The canvas keeps what is drawn until `graphics.clear`. Transformations and clipping end with each callback.
+- `graphics.new_image(w, h):draw(function() ... end)` draws into memory. It needs no canvas, so it works in scripts that shortcuts run.
+- Drawing functions append binary commands to a buffer (`graphics.c`), which goes to the renderer in one piece at the end of each callback. The renderer (`CoreGraphicsRenderer`) draws on the script's thread and hands the finished picture to the main thread. A frame that is late is skipped, not queued.
 
 ### Restrictions
 

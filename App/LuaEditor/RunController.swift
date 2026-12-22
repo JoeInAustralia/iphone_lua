@@ -26,7 +26,8 @@ struct ConsoleEntry: Identifiable, Equatable {
 /// Runs scripts and collects their output for the console.
 ///
 /// Every run gets a fresh interpreter, so nothing carries over from one run
-/// to the next. A script that shows a screen with the `ui` library keeps
+/// to the next. A script that shows a screen with the `ui` library, or a
+/// canvas with `graphics`, keeps
 /// running after its last line, handling the interface's events, until the
 /// interface is closed.
 @MainActor
@@ -59,12 +60,12 @@ final class RunController {
     }
 
     /// The interface of the running script. It has screens once the script
-    /// calls `ui.show`; its dialogs may appear before that.
+    /// calls `ui.show`, or a canvas; its dialogs may appear before that.
     private(set) var session: LuaInterfaceSession?
 
     /// Whether the running script's interface is on screen.
     var isShowingInterface: Bool {
-        session?.screens.isEmpty == false
+        session?.screens.isEmpty == false || session?.canvas.options != nil
     }
 
     @ObservationIgnored private var task: Task<Void, Never>?
@@ -84,6 +85,7 @@ final class RunController {
         self.session = session
         var configuration = configuration
         configuration.interface = session.host
+        configuration.canvas = session.canvasHost
         started = Date()
         task = Task {
             let result: Result<[LuaValue], Error>

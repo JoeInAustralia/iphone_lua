@@ -33,3 +33,39 @@ final class BundledLibraryTests: XCTestCase {
         }
     }
 }
+
+#if canImport(CoreGraphics)
+/// A canvas that nobody sees.
+private struct HiddenCanvas: LuaCanvasHost {
+    func openCanvas(_ options: LuaCanvasOptions) async -> LuaCanvasSize {
+        LuaCanvasSize(width: 300, height: 600, scale: 2)
+    }
+    func presentFrame(_ frame: LuaCanvasFrame) {}
+    func closeCanvas() {}
+}
+
+extension BundledLibraryTests {
+    /// The examples of the graphics library really draw, frames included.
+    func testGraphicsExamplesRun() throws {
+        let catalog = try Catalog.standard()
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("graphics-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        for entry in catalog.library(named: "graphics")!.entries {
+            for example in entry.examples where !example.code.contains("http.") {
+                let lua = try LuaInterpreter(configuration: LuaConfiguration(
+                    timeLimit: 20, fileAccess: [LuaFileAccess(directory)], canvas: HiddenCanvas()))
+                do {
+                    try lua.execute(example.code, chunkName: entry.name)
+                    try lua.send(.touch(1, .began, x: 10, y: 10))
+                    try lua.send(.touch(1, .moved, x: 20, y: 20))
+                    try lua.send(.frame(time: 0))
+                    try lua.send(.frame(time: 0.1))
+                } catch {
+                    XCTFail("\(entry.name): \(example.code)\n\(error)")
+                }
+            }
+        }
+    }
+}
+#endif

@@ -149,13 +149,16 @@ public struct LuaWidget: Sendable, Equatable, Identifiable, Decodable {
 /// Something the person did in the interface, delivered to the script with
 /// `LuaInterpreter.send(_:)`, which calls the widget's callback.
 public struct LuaInterfaceEvent: Sendable, Equatable {
+    /// The library that takes the event: `ui` or `graphics`.
+    var library = "ui"
     var fields: [String: LuaWidgetValue]
 
     init(_ fields: [String: LuaWidgetValue]) {
         self.fields = fields
     }
 
-    /// `tap`, `change`, `submit`, `select`, `delete`, `pop` or `timer`.
+    /// `tap`, `change`, `submit`, `select`, `delete`, `pop` or `timer`; for
+    /// the canvas, `frame`, `touch`, `key` or `resize`.
     public var name: String { fields["event"]?.string ?? "" }
     /// The widget (or timer) the event is for.
     public var widgetID: Int? { fields["id"]?.number.map { Int($0) } }

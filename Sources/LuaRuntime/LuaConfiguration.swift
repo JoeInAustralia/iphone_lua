@@ -41,6 +41,9 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     /// The input from a shortcut (`LuaConfiguration.shortcutInput`) and
     /// running shortcuts, through `LuaConfiguration.shortcuts`.
     public static let shortcuts = LuaLibraries(rawValue: 1 << 21)
+    /// Drawing: on a canvas shown by `LuaConfiguration.canvas`, and into
+    /// images and PDF documents, by `LuaConfiguration.graphics`.
+    public static let graphics = LuaLibraries(rawValue: 1 << 22)
 
     /// Every Lua standard library.
     public static let standard: LuaLibraries = [
@@ -49,7 +52,7 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     /// Every library bundled with the app.
     public static let bundled: LuaLibraries = [
         .json, .crypto, .date, .regex, .files, .storage, .http, .sqlite, .clipboard, .notifications, .ui,
-        .shortcuts,
+        .shortcuts, .graphics,
     ]
     /// Every library.
     public static let all: LuaLibraries = [.standard, .bundled]
@@ -114,6 +117,15 @@ public struct LuaConfiguration: Sendable {
     /// with "not available".
     public var shortcuts: (any LuaShortcutRunner)?
 
+    /// Makes the renderer that the `graphics` library draws with, one for
+    /// each interpreter: by default Core Graphics, where there is one (not
+    /// on Linux). `nil` makes drawing fail with "not available".
+    public var graphics: LuaGraphicsFactory?
+
+    /// Shows the `graphics` library's canvas. `nil` (the default) makes
+    /// `graphics.show` fail with "not available"; images can still be made.
+    public var canvas: (any LuaCanvasHost)?
+
     /// Directories searched by `require` for `name.lua` and
     /// `name/init.lua` (dots in module names become directory separators).
     public var moduleDirectories: [URL]
@@ -130,7 +142,9 @@ public struct LuaConfiguration: Sendable {
                 notifications: (any LuaNotificationScheduler)? = LuaSystemNotifications.available,
                 interface: (any LuaInterfaceHost)? = nil,
                 shortcutInput: String? = nil,
-                shortcuts: (any LuaShortcutRunner)? = nil) {
+                shortcuts: (any LuaShortcutRunner)? = nil,
+                graphics: LuaGraphicsFactory? = LuaSystemGraphics.factory,
+                canvas: (any LuaCanvasHost)? = nil) {
         self.libraries = libraries
         self.memoryLimit = memoryLimit
         self.instructionLimit = instructionLimit
@@ -144,6 +158,8 @@ public struct LuaConfiguration: Sendable {
         self.interface = interface
         self.shortcutInput = shortcutInput
         self.shortcuts = shortcuts
+        self.graphics = graphics
+        self.canvas = canvas
     }
 
     /// The `package.path` for `moduleDirectories`.
