@@ -13,7 +13,7 @@ public final class LuaCanvasController {
     public private(set) var options: LuaCanvasOptions?
 
     /// The size used when no view shows the canvas, in tests for example.
-    static let fallbackSize = LuaCanvasSize(width: 390, height: 700, scale: 2)
+    nonisolated static let fallbackSize = LuaCanvasSize(width: 390, height: 700, scale: 2)
     /// How long a script waits for its canvas to appear, in seconds.
     @ObservationIgnored var patience = 3.0
 

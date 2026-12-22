@@ -151,8 +151,8 @@ final class CanvasUIView: UIView, CanvasDisplaying {
             link.add(to: .main, forMode: .common)
             displayLink = link
         }
-        let rate = Float(rate)
-        displayLink?.preferredFrameRateRange = CAFrameRateRange(minimum: min(rate, 30), maximum: rate, preferred: rate)
+        let wanted = Float(rate)
+        displayLink?.preferredFrameRateRange = CAFrameRateRange(minimum: min(wanted, 30), maximum: wanted, preferred: wanted)
     }
 
     /// Display links keep their target alive, which must not be the view.
@@ -317,8 +317,8 @@ final class CanvasNSView: NSView, CanvasDisplaying {
             new.add(to: .main, forMode: .common)
             link = new
         }
-        let rate = Float(rate)
-        link?.preferredFrameRateRange = CAFrameRateRange(minimum: min(rate, 30), maximum: rate, preferred: rate)
+        let wanted = Float(rate)
+        link?.preferredFrameRateRange = CAFrameRateRange(minimum: min(wanted, 30), maximum: wanted, preferred: wanted)
     }
 
     @objc private func tick(_ link: CADisplayLink) {
