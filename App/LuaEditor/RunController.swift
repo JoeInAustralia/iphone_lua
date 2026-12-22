@@ -64,7 +64,7 @@ final class RunController {
 
     /// Whether the running script's interface is on screen.
     var isShowingInterface: Bool {
-        session?.screens.isEmpty == false
+        session?.layers.isEmpty == false
     }
 
     @ObservationIgnored private var task: Task<Void, Never>?

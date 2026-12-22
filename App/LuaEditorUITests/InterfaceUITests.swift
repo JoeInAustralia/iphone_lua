@@ -117,6 +117,107 @@ final class InterfaceUITests: XCTestCase {
             .firstMatch.waitForExistence(timeout: 5))
     }
 
+    /// The sample app: tabs, a sheet, a menu with a dialog, search.
+    func testTasksExample() throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Examples/tasks.lua")
+        let app = XCUIApplication()
+        app.launchEnvironment["LUA_EDITOR_SOURCE"] = """
+            storage.set("tasks", {
+              {title = "Water the garden", notes = "Tomatoes first", done = false, due = 1798700000},
+              {title = "Call Grandma", notes = "", done = false},
+              {title = "Book the dentist", notes = "", done = true},
+            })
+            storage.remove("task_settings")
+
+            """ + (try String(contentsOf: file, encoding: .utf8))
+        app.launch()
+        app.buttons["Run"].tap()
+
+        XCTAssertTrue(app.staticTexts["Water the garden"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Tasks"].exists)
+        attachScreenshot("tasks-list")
+
+        // Add a task in the sheet.
+        app.buttons["Add Task"].tap()
+        let title = app.textFields["What needs doing?"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        let add = app.navigationBars["New Task"].buttons["Add"]
+        XCTAssertFalse(add.isEnabled)
+        title.tap()
+        let onboarding = app.buttons["Continue"]
+        if onboarding.waitForExistence(timeout: 2) {
+            onboarding.tap()
+        }
+        title.typeText("Buy milk")
+        attachScreenshot("tasks-sheet")
+        expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: add)
+        waitForExpectations(timeout: 5)
+        add.tap()
+        XCTAssertTrue(app.staticTexts["Buy milk"].waitForExistence(timeout: 5))
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5))
+
+        // Its page, and its menu, whose Delete asks first.
+        app.staticTexts["Buy milk"].tap()
+        XCTAssertTrue(app.buttons["Mark as Done"].waitForExistence(timeout: 5))
+        attachScreenshot("tasks-detail")
+        app.navigationBars["Task"].buttons["More"].tap()
+        let delete = app.buttons["Delete"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 5))
+        attachScreenshot("tasks-menu")
+        delete.tap()
+        let alert = app.alerts["Delete this task?"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["Delete"].tap()
+        XCTAssertTrue(app.staticTexts["Call Grandma"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Buy milk"].waitForNonExistence(timeout: 5))
+
+        app.tabBars.buttons["Summary"].tap()
+        XCTAssertTrue(app.staticTexts["1 of 3 done"].waitForExistence(timeout: 5))
+        attachScreenshot("tasks-summary")
+        app.tabBars.buttons["Settings"].tap()
+        XCTAssertTrue(app.staticTexts["Remove finished tasks"].waitForExistence(timeout: 5))
+        attachScreenshot("tasks-settings")
+
+        app.tabBars.buttons["Tasks"].tap()
+        let search = app.searchFields["Search tasks"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("zebra")
+        XCTAssertTrue(app.staticTexts["No Results"].waitForExistence(timeout: 5))
+        attachScreenshot("tasks-search")
+    }
+
+    /// A swiped-away sheet tells the script, which can then ask something.
+    func testSwipingASheetAway() {
+        let app = XCUIApplication()
+        app.launchEnvironment["LUA_EDITOR_SOURCE"] = """
+            local state = ui.label{text = "waiting"}
+            ui.show(ui.screen{title = "Home", close_button = false, state,
+              ui.button{title = "Open", on_tap = function()
+                ui.sheet(ui.screen{title = "Sheet", ui.label{text = "Inside"}}, {on_dismiss = function()
+                  state.text = ui.confirm("Keep it?") and "kept" or "dropped"
+                end})
+              end},
+              ui.button{title = "Quit", on_tap = function() ui.close() end},
+            })
+            """
+        app.launch()
+        app.buttons["Run"].tap()
+        XCTAssertTrue(app.buttons["Open"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["closeInterface"].exists)
+        app.buttons["Open"].tap()
+        XCTAssertTrue(app.staticTexts["Inside"].waitForExistence(timeout: 5))
+        app.navigationBars["Sheet"].swipeDown(velocity: .fast)
+        let alert = app.alerts["Keep it?"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["OK"].tap()
+        XCTAssertTrue(app.staticTexts["kept"].waitForExistence(timeout: 5))
+        app.buttons["Quit"].tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Finished in'"))
+            .firstMatch.waitForExistence(timeout: 5))
+    }
+
     func testCallbackErrorReturnsToTheEditor() {
         let app = XCUIApplication()
         app.launchEnvironment["LUA_EDITOR_SOURCE"] = """

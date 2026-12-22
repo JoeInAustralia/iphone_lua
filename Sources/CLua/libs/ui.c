@@ -6,6 +6,8 @@
 ** function with the runtime (see luart_dispatch).
 */
 
+#include <time.h>
+
 #include "luart_libs.h"
 #include "ui_script.h"
 
@@ -46,6 +48,12 @@ static int ui_request (lua_State *L) {
 }
 
 
+static int ui_now (lua_State *L) {
+  lua_pushinteger(L, (lua_Integer)time(NULL));
+  return 1;
+}
+
+
 int luart_open_ui (lua_State *L) {
   if (luaL_loadbufferx(L, ui_script, sizeof(ui_script) - 1, "=ui", "t")
       != LUA_OK)
@@ -53,7 +61,8 @@ int luart_open_ui (lua_State *L) {
   lua_pushcfunction(L, ui_request);
   lua_pushcfunction(L, luart_json_encode);
   lua_pushcfunction(L, luart_json_decode);
-  lua_call(L, 3, 3);  /* ui, dispatch, idle */
+  lua_pushcfunction(L, ui_now);
+  lua_call(L, 4, 3);  /* ui, dispatch, idle */
   lua_setfield(L, LUA_REGISTRYINDEX, LUART_IDLE_KEY);
   lua_setfield(L, LUA_REGISTRYINDEX, LUART_DISPATCH_KEY);
   return 1;

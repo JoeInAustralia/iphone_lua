@@ -46,6 +46,30 @@ struct WidgetView: View {
                            alignment: Alignment(horizontal: horizontalAlignment(widget.string("align")), vertical: .top))
                 }
             }
+        case "card":
+            VStack(alignment: horizontalAlignment(widget.string("align")), spacing: spacing ?? 8) {
+                children
+            }
+            .frame(maxWidth: .infinity, alignment: Alignment(horizontal: horizontalAlignment(widget.string("align")),
+                                                             vertical: .center))
+            .padding(16)
+            .background(colour(widget.string("background")) ?? Self.cardColour,
+                        in: RoundedRectangle(cornerRadius: widget.number("corner_radius").map { CGFloat($0) } ?? 14))
+            .environment(\.luaInStack, true)
+        case "empty":
+            ContentUnavailableView {
+                if let icon = widget.string("icon") {
+                    Label(widget.string("title") ?? "", systemImage: icon)
+                } else {
+                    Text(widget.string("title") ?? "")
+                }
+            } description: {
+                if let message = widget.string("message") { Text(message) }
+            } actions: {
+                children
+            }
+        case "toolbar", "tabs", "screen":
+            EmptyView()  // drawn by the screen or the interface
         case "form":
             Form { children }
                 .environment(\.luaInForm, true)
@@ -61,6 +85,10 @@ struct WidgetView: View {
             LabelWidget(widget: widget)
         case "button":
             ButtonWidget(widget: widget, session: session)
+        case "menu":
+            MenuWidget(widget: widget, session: session)
+        case "row":
+            RowWidget(widget: widget, session: session)
         case "textfield":
             TextFieldWidget(widget: widget, session: session)
         case "numberfield":
@@ -75,6 +103,8 @@ struct WidgetView: View {
             StepperWidget(widget: widget, session: session)
         case "picker":
             PickerWidget(widget: widget, session: session)
+        case "datepicker":
+            DatePickerWidget(widget: widget, session: session)
         case "list":
             ListWidget(widget: widget, session: session)
         case "image":
@@ -97,6 +127,14 @@ struct WidgetView: View {
             Text("Unknown widget \(widget.type)")
                 .foregroundStyle(.red)
         }
+    }
+
+    private static var cardColour: Color {
+        #if canImport(UIKit)
+        Color(uiColor: .secondarySystemBackground)
+        #else
+        Color(nsColor: .controlBackgroundColor)
+        #endif
     }
 
     private var spacing: CGFloat? {
@@ -122,18 +160,53 @@ struct CommonModifiers: ViewModifier {
             .padding(widget.number("padding").map { CGFloat($0) } ?? 0)
             .frame(width: widget.number("width").map { CGFloat($0) },
                    height: widget.number("height").map { CGFloat($0) })
-            .modifier(Foreground(colour: colour(widget.string("colour"))))
-            .background(colour(widget.string("background")) ?? .clear)
+            .frame(maxWidth: widget.boolean("grow") == true ? .infinity : nil,
+                   alignment: Alignment(horizontal: horizontalAlignment(widget.string("align")), vertical: .center))
+            // A row's colour is its icon's.
+            .modifier(Foreground(name: widget.type == "row" ? nil : widget.string("colour")))
+            .modifier(Background(widget: widget))
+    }
+}
+
+/// A widget's `background` and `corner_radius`. Cards draw their own.
+private struct Background: ViewModifier {
+    let widget: LuaWidget
+
+    func body(content: Content) -> some View {
+        let fill = colour(widget.string("background")) ?? .clear
+        if widget.type == "card" {
+            content
+        } else if let radius = widget.number("corner_radius") {
+            content
+                .background(fill)
+                .clipShape(RoundedRectangle(cornerRadius: CGFloat(max(radius, 0))))
+        } else {
+            content.background(fill)
+        }
+    }
+}
+
+/// Colours the controls inside, when `name` is a colour.
+struct Tint: ViewModifier {
+    let name: String?
+
+    func body(content: Content) -> some View {
+        if let colour = colour(name) {
+            content.tint(colour).environment(\.luaTint, colour)
+        } else {
+            content
+        }
     }
 }
 
 /// A colour for text and symbols, only when the script chose one, so that
 /// controls keep their own colours otherwise.
 private struct Foreground: ViewModifier {
-    let colour: Color?
+    let name: String?
+    @Environment(\.luaTint) private var tint
 
     func body(content: Content) -> some View {
-        if let colour {
+        if let colour = name == "accent" ? tint ?? .accentColor : colour(name) {
             content.foregroundStyle(colour).tint(colour)
         } else {
             content
@@ -244,6 +317,15 @@ private struct LabelWidget: View {
 private struct ButtonWidget: View {
     let widget: LuaWidget
     let session: LuaInterfaceSession
+
+    private var controlSize: ControlSize {
+        switch widget.string("size") {
+        case "small": return .small
+        case "large": return .large
+        default: return .regular
+        }
+    }
+
     @Environment(\.luaInForm) private var inForm
     @Environment(\.luaInStack) private var inStack
 
@@ -252,16 +334,10 @@ private struct ButtonWidget: View {
         let button = Button(role: style == "destructive" ? .destructive : nil) {
             session.send(.tap(widget.id))
         } label: {
-            if let icon = widget.string("icon") {
-                if let title = widget.string("title") {
-                    Label(title, systemImage: icon)
-                } else {
-                    Image(systemName: icon)
-                }
-            } else {
-                Text(widget.string("title") ?? "")
-            }
+            ButtonLabel(widget: widget)
+                .frame(maxWidth: widget.boolean("grow") == true ? .infinity : nil)
         }
+        .controlSize(controlSize)
         switch style {
         case "bordered", "destructive": button.buttonStyle(.bordered)
         case "prominent": button.buttonStyle(.borderedProminent)
@@ -272,6 +348,150 @@ private struct ButtonWidget: View {
                 button.buttonStyle(.borderless)
             } else {
                 button
+            }
+        }
+    }
+}
+
+/// A button's title, icon or both.
+struct ButtonLabel: View {
+    let widget: LuaWidget
+
+    var body: some View {
+        if let icon = widget.string("icon") {
+            if let title = widget.string("title") {
+                Label(title, systemImage: icon)
+            } else {
+                Image(systemName: icon)
+            }
+        } else {
+            Text(widget.string("title") ?? "")
+        }
+    }
+}
+
+/// A button that opens a menu.
+private struct MenuWidget: View {
+    let widget: LuaWidget
+    let session: LuaInterfaceSession
+
+    var body: some View {
+        Menu {
+            ForEach(widget.children) { MenuItem(widget: $0, session: session) }
+        } label: {
+            if widget.string("title") == nil, widget.string("icon") == nil {
+                Label("More", systemImage: "ellipsis.circle")
+                    .labelStyle(.iconOnly)
+            } else {
+                ButtonLabel(widget: widget)
+            }
+        }
+    }
+}
+
+/// A line of a menu. Menus lay out their own contents, so the properties
+/// for size and colour do not apply.
+private struct MenuItem: View {
+    let widget: LuaWidget
+    let session: LuaInterfaceSession
+
+    var body: some View {
+        if widget.boolean("hidden") != true {
+            content
+                .disabled(widget.boolean("enabled") == false)
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch widget.type {
+        case "button":
+            Button(role: widget.string("style") == "destructive" ? .destructive : nil) {
+                session.send(.tap(widget.id))
+            } label: {
+                ButtonLabel(widget: widget)
+            }
+        case "switch", "checkbox":
+            ToggleWidget(widget: widget, session: session, isCheckbox: false)
+        case "picker":
+            PickerWidget(widget: widget, session: session)
+        case "divider":
+            Divider()
+        case "section":
+            Section(widget.string("title") ?? "") {
+                ForEach(widget.children) { MenuItem(widget: $0, session: session) }
+            }
+        case "menu":
+            MenuWidget(widget: widget, session: session)
+        default:
+            EmptyView()
+        }
+    }
+}
+
+/// A line of a form, as in Settings: an icon, a title, a detail at the
+/// right and a chevron.
+private struct RowWidget: View {
+    let widget: LuaWidget
+    let session: LuaInterfaceSession
+
+    var body: some View {
+        let item = LuaWidgetItem(title: widget.string("title") ?? "", subtitle: widget.string("subtitle"),
+                                 detail: widget.string("detail"), icon: widget.string("icon"),
+                                 colour: widget.string("colour"))
+        RowView(item: item, chevron: widget.boolean("chevron") ?? widget.has("on_tap"),
+                onTap: widget.has("on_tap") ? { session.send(.tap(widget.id)) } : nil)
+    }
+}
+
+/// A row of a list or form.
+private struct RowView: View {
+    let item: LuaWidgetItem
+    let chevron: Bool
+    let onTap: (() -> Void)?
+    @Environment(\.luaTint) private var tint
+
+    var body: some View {
+        if let onTap {
+            Button(action: onTap) {
+                content.contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        } else {
+            content
+        }
+    }
+
+    private var iconColour: Color {
+        (item.colour == "accent" ? nil : colour(item.colour)) ?? tint ?? .accentColor
+    }
+
+    private var content: some View {
+        HStack(spacing: 12) {
+            if let icon = item.icon {
+                Image(systemName: icon)
+                    .foregroundStyle(iconColour)
+                    .frame(width: 28)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.title)
+                    .foregroundStyle(.primary)
+                if let subtitle = item.subtitle {
+                    Text(subtitle)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: 8)
+            if let detail = item.detail {
+                Text(detail)
+                    .foregroundStyle(.secondary)
+            }
+            if chevron {
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
             }
         }
     }
@@ -296,12 +516,17 @@ private struct TextFieldWidget: View {
             Group {
                 if widget.boolean("secure") == true {
                     SecureField(placeholder, text: $text)
+                } else if let lines = widget.number("lines"), lines > 1 {
+                    TextField(placeholder, text: $text, axis: .vertical)
+                        .lineLimit(Int(min(lines, 100))...)
                 } else {
                     TextField(placeholder, text: $text)
                 }
             }
             .modifier(FieldStyle(inForm: inForm))
             .onSubmit { session.send(.submit(widget.id, .string(text))) }
+            .modifier(DoneButton(isNeeded: (widget.number("lines") ?? 1) > 1
+                                 || ["number", "decimal", "phone"].contains(widget.string("keyboard"))))
             #if os(iOS)
             .keyboardType(keyboardType)
             .textInputAutocapitalization(autocapitalization)
@@ -336,6 +561,29 @@ private struct TextFieldWidget: View {
     #endif
 }
 
+/// A Done button over keyboards that have no key to put them away.
+private struct DoneButton: ViewModifier {
+    let isNeeded: Bool
+    @FocusState private var isFocused: Bool
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content
+            .focused($isFocused)
+            .toolbar {
+                if isNeeded, isFocused {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Spacer()
+                        Button("Done") { isFocused = false }
+                    }
+                }
+            }
+        #else
+        content
+        #endif
+    }
+}
+
 /// Fields have borders, except in forms, whose rows are their borders.
 private struct FieldStyle: ViewModifier {
     let inForm: Bool
@@ -357,10 +605,20 @@ private struct InStackKey: EnvironmentKey {
     static let defaultValue = false
 }
 
+private struct TintKey: EnvironmentKey {
+    static let defaultValue: Color? = nil
+}
+
 extension EnvironmentValues {
     var luaInForm: Bool {
         get { self[InFormKey.self] }
         set { self[InFormKey.self] = newValue }
+    }
+
+    /// The script's `tint`, if it chose one: what "accent" means.
+    var luaTint: Color? {
+        get { self[TintKey.self] }
+        set { self[TintKey.self] = newValue }
     }
 
     var luaInStack: Bool {
@@ -405,6 +663,7 @@ private struct NumberFieldWidget: View {
                               ? .numberPad : .decimalPad)
                 #endif
                 .onSubmit { session.send(.submit(widget.id, value)) }
+                .modifier(DoneButton(isNeeded: true))
         }
         .onChange(of: text) { _, _ in
             session.send(.change(widget.id, value))
@@ -470,6 +729,7 @@ private struct ToggleWidget: View {
     let widget: LuaWidget
     let session: LuaInterfaceSession
     let isCheckbox: Bool
+    @Environment(\.luaTint) private var tint
 
     var body: some View {
         let isOn = Binding {
@@ -486,7 +746,7 @@ private struct ToggleWidget: View {
                         .foregroundStyle(.primary)
                 } icon: {
                     Image(systemName: isOn.wrappedValue ? "checkmark.square.fill" : "square")
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(tint ?? .accentColor)
                 }
                 .contentShape(Rectangle())
             }
@@ -552,64 +812,125 @@ private struct PickerWidget: View {
     }
 }
 
+private struct DatePickerWidget: View {
+    let widget: LuaWidget
+    let session: LuaInterfaceSession
+    @State private var date: Date
+
+    init(widget: LuaWidget, session: LuaInterfaceSession) {
+        self.widget = widget
+        self.session = session
+        _date = State(initialValue: Self.date(widget))
+    }
+
+    var body: some View {
+        let low = widget.number("min").map { Date(timeIntervalSince1970: $0) } ?? .distantPast
+        let high = Swift.max(widget.number("max").map { Date(timeIntervalSince1970: $0) } ?? .distantFuture, low)
+        let picker = DatePicker(widget.string("title") ?? "", selection: $date, in: low...high,
+                                displayedComponents: components)
+        Group {
+            switch widget.string("style") {
+            case "graphical": picker.datePickerStyle(.graphical)
+            #if os(iOS)
+            case "wheel": picker.datePickerStyle(.wheel)
+            #endif
+            default: picker.datePickerStyle(.compact)
+            }
+        }
+        .onChange(of: date) { _, date in
+            // Whole seconds, as os.time has.
+            let time = date.timeIntervalSince1970.rounded(.down)
+            if time != widget.number("value")?.rounded(.down) {
+                session.send(.change(widget.id, .number(time)))
+            }
+        }
+        .onChange(of: widget.revision) { _, _ in
+            date = Self.date(widget)
+        }
+    }
+
+    private var components: DatePickerComponents {
+        switch widget.string("mode") {
+        case "time": return .hourAndMinute
+        case "datetime": return [.date, .hourAndMinute]
+        default: return .date
+        }
+    }
+
+    private static func date(_ widget: LuaWidget) -> Date {
+        widget.number("value").map { Date(timeIntervalSince1970: $0) } ?? Date()
+    }
+}
+
 private struct ListWidget: View {
     let widget: LuaWidget
     let session: LuaInterfaceSession
 
-    var body: some View {
-        let items = widget.items
-        List {
-            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
-                row(item, index: index + 1)
+    /// An item with its place in `items`, from 1, and an identity that
+    /// stays with it when others come and go, so that they move smoothly.
+    private struct Row: Identifiable {
+        struct ID: Hashable {
+            var title: String
+            var occurrence: Int
+        }
+        var id: ID
+        var index: Int
+        var item: LuaWidgetItem
+    }
+
+    /// Neighbouring rows with the same `section`.
+    private struct Group: Identifiable {
+        var id: Int
+        var title: String?
+        var rows: [Row]
+    }
+
+    private var groups: [Group] {
+        var groups: [Group] = []
+        var seen: [String: Int] = [:]
+        for (offset, item) in widget.items.enumerated() {
+            let occurrence = seen[item.title, default: 0]
+            seen[item.title] = occurrence + 1
+            let row = Row(id: Row.ID(title: item.title, occurrence: occurrence), index: offset + 1, item: item)
+            if let last = groups.last, last.title == item.section {
+                groups[groups.count - 1].rows.append(row)
+            } else {
+                groups.append(Group(id: groups.count, title: item.section, rows: [row]))
             }
-            .onDelete(perform: widget.has("on_delete") ? { offsets in
-                for offset in offsets.sorted(by: >) {
-                    session.send(.delete(widget.id, index: offset + 1))
+        }
+        return groups
+    }
+
+    var body: some View {
+        let list = List {
+            ForEach(groups) { group in
+                Section {
+                    rows(group.rows)
+                } header: {
+                    if let title = group.title { Text(title) }
                 }
-            } : nil)
+            }
+        }
+        .animation(.default, value: widget.items)
+        if widget.string("style") == "plain" {
+            list.listStyle(.plain)
+        } else {
+            list
         }
     }
 
-    @ViewBuilder
-    private func row(_ item: LuaWidgetItem, index: Int) -> some View {
-        let content = HStack(spacing: 12) {
-            if let icon = item.icon {
-                Image(systemName: icon)
-                    .foregroundStyle(colour(item.colour) ?? .accentColor)
-                    .frame(width: 28)
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(item.title)
-                    .foregroundStyle(.primary)
-                if let subtitle = item.subtitle {
-                    Text(subtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            Spacer(minLength: 8)
-            if let detail = item.detail {
-                Text(detail)
-                    .foregroundStyle(.secondary)
-            }
+    private func rows(_ rows: [Row]) -> some View {
+        ForEach(rows) { row in
+            RowView(item: row.item, chevron: widget.has("on_select") && widget.boolean("chevron") != false,
+                    onTap: widget.has("on_select") ? {
+                        session.send(.select(widget.id, index: row.index))
+                    } : nil)
         }
-        if widget.has("on_select") {
-            Button {
-                session.send(.select(widget.id, index: index))
-            } label: {
-                HStack {
-                    content
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                        .accessibilityHidden(true)
-                }
-                .contentShape(Rectangle())
+        .onDelete(perform: widget.has("on_delete") ? { offsets in
+            for offset in offsets.sorted(by: >) {
+                session.send(.delete(widget.id, index: rows[offset].index))
             }
-            .buttonStyle(.plain)
-        } else {
-            content
-        }
+        } : nil)
     }
 }
 
