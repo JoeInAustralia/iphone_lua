@@ -136,7 +136,8 @@ final class LuaInterfaceSessionTests: XCTestCase {
             }
             size = graphics.width() .. "x" .. graphics.height()
             """)
-        XCTAssertEqual(try lua.execute("return size"), [.string("390x700")])
+        let size = try await lua.execute("return size")
+        XCTAssertEqual(size, [.string("390x700")])
         XCTAssertTrue(session.wasShown)
         XCTAssertEqual(session.canvas.options?.title, "Game")
         var ended: Result<Void, Error>?
