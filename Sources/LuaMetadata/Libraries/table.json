@@ -15,24 +15,26 @@
             {
               "name": "list",
               "type": "table",
-              "description": "A sequence."
+              "description": "The table whose items to join. They must be strings or numbers."
             },
             {
               "name": "sep",
               "type": "string",
-              "description": "Put between items.",
+              "description": "Text put between items, but not at the ends.",
               "optional": true,
               "default": "\"\""
             },
             {
               "name": "i",
               "type": "integer",
+              "description": "Index of the first item to join. If it is after `j` the result is an empty string.",
               "optional": true,
               "default": "1"
             },
             {
               "name": "j",
               "type": "integer",
+              "description": "Index of the last item to join, included. A missing item between `i` and `j`, as when `j` is past the end, is an error.",
               "optional": true,
               "default": "#list"
             }
@@ -48,6 +50,11 @@
         {
           "code": "print(table.concat({1, 2, 3}, \", \"))",
           "output": "1, 2, 3\n"
+        },
+        {
+          "description": "Joins only items 2 to 3.",
+          "code": "print(table.concat({\"a\", \"b\", \"c\", \"d\"}, \"-\", 2, 3))",
+          "output": "b-c\n"
         }
       ]
     },
@@ -62,11 +69,12 @@
             {
               "name": "list",
               "type": "table",
-              "description": "A sequence."
+              "description": "The table to add to. It is changed in place."
             },
             {
               "name": "value",
-              "type": "any"
+              "type": "any",
+              "description": "The value to add after the last item."
             }
           ],
           "summary": "Appends a value."
@@ -76,16 +84,17 @@
             {
               "name": "list",
               "type": "table",
-              "description": "A sequence."
+              "description": "The table to add to. It is changed in place."
             },
             {
               "name": "pos",
               "type": "integer",
-              "description": "Where to insert; later items move up."
+              "description": "Index the new item will have, from 1 to `#list + 1`. Items from there on move up by one. Other positions are errors."
             },
             {
               "name": "value",
-              "type": "any"
+              "type": "any",
+              "description": "The value to insert."
             }
           ],
           "summary": "Inserts at a position."
@@ -111,23 +120,28 @@
           "parameters": [
             {
               "name": "a1",
-              "type": "table"
+              "type": "table",
+              "description": "The table to copy from."
             },
             {
               "name": "f",
-              "type": "integer"
+              "type": "integer",
+              "description": "Index of the first item to copy."
             },
             {
               "name": "e",
-              "type": "integer"
+              "type": "integer",
+              "description": "Index of the last item to copy, included. If it is before `f`, nothing is copied."
             },
             {
               "name": "t",
-              "type": "integer"
+              "type": "integer",
+              "description": "Index in `a2` for the first copied item; the rest follow. Items already there are replaced."
             },
             {
               "name": "a2",
               "type": "table",
+              "description": "The table to copy into. Copying within one table is safe when the ranges overlap.",
               "optional": true,
               "default": "a1"
             }
@@ -158,6 +172,7 @@
             {
               "name": "...",
               "type": "any",
+              "description": "The values to put in the table, at 1, 2, 3 and so on. `nil`s are counted in `n`.",
               "variadic": true
             }
           ],
@@ -189,11 +204,12 @@
             {
               "name": "list",
               "type": "table",
-              "description": "A sequence."
+              "description": "The table to remove from. It is changed in place."
             },
             {
               "name": "pos",
               "type": "integer",
+              "description": "Index of the item to remove, from 1 to `#list`; later items move down by one. `#list + 1` is also allowed, and usually gives `nil`. Other positions are errors.",
               "optional": true,
               "default": "#list"
             }
@@ -226,12 +242,12 @@
             {
               "name": "list",
               "type": "table",
-              "description": "A sequence."
+              "description": "The table to sort. It is changed in place, and equal items may change order."
             },
             {
               "name": "comp",
               "type": "function",
-              "description": "Returns true when its first argument goes first.",
+              "description": "Called with two items; returns `true` when the first must come before the second, and `false` when they are equal. Smallest first (`<`) when omitted, which needs all numbers or all strings.",
               "optional": true,
               "suggestions": [
                 {
@@ -261,17 +277,19 @@
             {
               "name": "list",
               "type": "table",
-              "description": "A sequence."
+              "description": "The table to take items from."
             },
             {
               "name": "i",
               "type": "integer",
+              "description": "Index of the first item to return. If it is after `j` nothing is returned.",
               "optional": true,
               "default": "1"
             },
             {
               "name": "j",
               "type": "integer",
+              "description": "Index of the last item to return, included. Missing items are returned as `nil`. Give it when the list may contain `nil`s.",
               "optional": true,
               "default": "#list"
             }

@@ -41,11 +41,13 @@
           "parameters": [
             {
               "name": "libname",
-              "type": "string"
+              "type": "string",
+              "description": "The library file. In the app any library is an error."
             },
             {
               "name": "funcname",
-              "type": "string"
+              "type": "string",
+              "description": "The C function to find in it."
             }
           ],
           "returns": [
@@ -91,21 +93,25 @@
           "parameters": [
             {
               "name": "name",
-              "type": "string"
+              "type": "string",
+              "description": "The module's name, such as `\"lib.shapes\"`."
             },
             {
               "name": "path",
-              "type": "string"
+              "type": "string",
+              "description": "File names to try, separated by `;`, with `?` where the module's name goes, such as `\"./?.lua;./?/init.lua\"`."
             },
             {
               "name": "sep",
               "type": "string",
+              "description": "The text in `name` to replace with `rep`. `\"\"` replaces nothing.",
               "optional": true,
               "default": "\".\""
             },
             {
               "name": "rep",
               "type": "string",
+              "description": "What replaces `sep` in the name. `\"/\"` when omitted.",
               "optional": true
             }
           ],
