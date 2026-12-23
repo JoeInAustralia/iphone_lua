@@ -248,6 +248,12 @@ extension EditorController: TextViewDelegate {
 
     nonisolated func textViewDidChangeSelection(_ textView: TextView) {
         MainActor.assumeIsolated {
+            let selection = textView.selectedRange
+            if selection.length > 0, selection.length == (textView.text as NSString).length {
+                // Select All: the keyboard asks about the end of the text,
+                // so lay the lines out that far without moving the view.
+                textView.layOutLines(to: selection.upperBound)
+            }
             completion.selectionDidChange()
             blockMarkers.selectionDidChange()
         }

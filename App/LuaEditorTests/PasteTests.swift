@@ -133,8 +133,12 @@ final class PasteTests: XCTestCase {
 
     func testKeyboardQueriesAfterSelectAll() throws {
         let editor = try editor(Self.program)
-        editor.textView.selectAll(nil)
+        let offset = editor.textView.contentOffset
+        let input = try XCTUnwrap(editor.textView.subviews.first { $0 is UITextInput })
+        input.selectAll(nil)
         settle(0.1)
+        XCTAssertEqual(editor.textView.selectedRange, NSRange(location: 0, length: Self.program.utf16.count))
+        XCTAssertEqual(editor.textView.contentOffset.y, offset.y, accuracy: 1)
         try askLikeKeyboard(editor, at: Self.program.utf16.count)
     }
 

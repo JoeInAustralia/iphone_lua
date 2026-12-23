@@ -7,7 +7,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        base: [d9546f5, main]
+        base: [64b1426, main]
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -15,7 +15,7 @@ jobs:
       - name: Test
         run: |
           set +e -u
-          if [ "${{ matrix.base }}" != main ]; then git checkout ${{ matrix.base }} -- App/LuaEditor; sed -i '' '/isAutomaticScrollEnabled)/d' App/LuaEditorTests/PasteTests.swift; fi
+          if [ "${{ matrix.base }}" != main ]; then git checkout ${{ matrix.base }} -- App/LuaEditor; fi
           udid=$(xcrun simctl list devices available -j | python3 -c '
           import json, sys
           devices = json.load(sys.stdin)["devices"]
@@ -24,9 +24,7 @@ jobs:
           print(ios[-1][1]["udid"])')
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           xcodebuild test -project App/LuaEditor.xcodeproj -scheme LuaEditor -destination "id=$udid" \
-            -only-testing:LuaEditorTests/PasteTests/testKeyboardQueriesAfterPaste \
-            -only-testing:LuaEditorTests/PasteTests/testKeyboardQueriesAfterSelectAll \
-            -only-testing:LuaEditorTests/PasteTests/testKeyboardQueriesAfterShowingLine > log.txt 2>&1
+            -only-testing:LuaEditorTests/PasteTests/testKeyboardQueriesAfterSelectAll > log.txt 2>&1
           status=$?
           grep -E "error:|atal error|Restarting|Test Case .*(passed|failed|started)|\*\* TEST" log.txt | cut -c1-300 | head -60
           sleep 5
