@@ -323,13 +323,25 @@ extension TextView {
     /// again. When the text view has not been laid out recently, as after
     /// the catalogue sheet closes, the measurement asks for a location past
     /// the line's old layout, which stops debug builds with a fatal error in
-    /// `RedBlackTree.node(containingLocation:)`. Callers scroll afterwards
-    /// with `scrollRangeToVisible(_:)`, which lays the lines out first.
+    /// `RedBlackTree.node(containingLocation:)`. The same happens when long
+    /// text is pasted and the caret's line is only laid out as far as the
+    /// bottom of the screen. Callers scroll afterwards with
+    /// `scrollRangeToVisible(_:)`, which lays the lines out first.
     func replaceWithoutScrolling(_ range: NSRange, withText text: String) {
         let wasEnabled = isAutomaticScrollEnabled
         isAutomaticScrollEnabled = false
         defer { isAutomaticScrollEnabled = wasEnabled }
         replace(range, withText: text)
+    }
+
+    /// Scrolls to the caret, or the end of the selection, however far away.
+    func scrollToCaret() {
+        let caret = NSRange(location: selectedRange.upperBound, length: 0)
+        scrollRangeToVisible(caret)
+        // Laying out the lines on the way can change the height of the
+        // content, which limits how far the first scroll goes.
+        layoutIfNeeded()
+        scrollRangeToVisible(caret)
     }
 }
 
