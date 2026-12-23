@@ -1,6 +1,6 @@
 import XCTest
 
-/// The list of scripts that Shortcuts' Run Lua Script action offers.
+/// The list of scripts, which the app opens on.
 final class ScriptsUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -13,26 +13,33 @@ final class ScriptsUITests: XCTestCase {
         add(attachment)
     }
 
-    func testNewScriptOpensAndRuns() {
-        let app = XCUIApplication()
-        app.launchEnvironment["LUA_EDITOR_SOURCE"] = "print('from main')\n"
-        app.launch()
-        let name = "test-\(Int.random(in: 1000...9999))"
-
-        app.buttons["scriptsButton"].tap()
-        XCTAssertTrue(app.buttons["script-main.lua"].waitForExistence(timeout: 5))
-        app.buttons["newScriptButton"].tap()
-        let field = app.alerts.textFields.firstMatch
-        let appeared = field.waitForExistence(timeout: 5)
-        attachScreenshot("new-script")
-        XCTAssertTrue(appeared)
-        field.tap()
+    private func dismissKeyboardOnboarding(_ app: XCUIApplication) {
         // The first time the keyboard opens, iOS may explain swipe typing.
         let onboarding = app.buttons["Continue"]
         if onboarding.waitForExistence(timeout: 2) {
             onboarding.tap()
         }
+    }
+
+    private func goBack(_ app: XCUIApplication) {
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons["newScriptButton"].waitForExistence(timeout: 5))
+    }
+
+    func testScriptsFromCreatingToDeleting() {
+        let app = XCUIApplication()
+        app.launch()
+        let name = "test-\(Int.random(in: 1000...9999))"
+
+        // The app opens on the list.
+        XCTAssertTrue(app.navigationBars["Scripts"].waitForExistence(timeout: 10))
+        app.buttons["newScriptButton"].tap()
+        let field = app.alerts.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        dismissKeyboardOnboarding(app)
         field.typeText(name)
+        attachScreenshot("new-script")
         app.alerts.buttons["Create"].tap()
 
         // The new script is open, with its template.
@@ -40,19 +47,75 @@ final class ScriptsUITests: XCTestCase {
         app.buttons["Run"].tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Finished'")).firstMatch
             .waitForExistence(timeout: 10))
+        attachScreenshot("open-script")
 
-        app.buttons["scriptsButton"].tap()
-        XCTAssertTrue(app.buttons["script-\(name).lua"].waitForExistence(timeout: 5))
-        attachScreenshot("scripts")
-
-        // Back to main.lua, then delete the new script.
-        app.buttons["script-main.lua"].tap()
-        XCTAssertTrue(app.navigationBars["main.lua"].waitForExistence(timeout: 5))
-        app.buttons["scriptsButton"].tap()
+        // Edit it and go straight back, before autosave.
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.4)).tap()
+        dismissKeyboardOnboarding(app)
+        XCTAssertTrue(app.buttons["nextPlaceholder"].waitForExistence(timeout: 5))
+        app.typeText("print(6*7)")
+        goBack(app)
         let row = app.buttons["script-\(name).lua"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
-        row.swipeLeft()
+        sleep(1)
+        attachScreenshot("scripts")
+
+        // Duplicate it.
+        app.buttons["actions-\(name).lua"].tap()
+        XCTAssertTrue(app.buttons["Duplicate"].waitForExistence(timeout: 5))
+        sleep(1)
+        attachScreenshot("script-actions")
+        app.buttons["Duplicate"].tap()
+        let copy = app.buttons["script-\(name) copy.lua"]
+        XCTAssertTrue(copy.waitForExistence(timeout: 5))
+
+        // A name that is taken is refused.
+        app.buttons["newScriptButton"].tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.typeText(name)
+        app.alerts.buttons["Create"].tap()
+        let problem = app.alerts["Could Not Do That"]
+        XCTAssertTrue(problem.waitForExistence(timeout: 5))
+        problem.buttons["OK"].tap()
+        XCTAssertTrue(problem.waitForNonExistence(timeout: 5))
+
+        // Rename the original, by adding to its name.
+        app.buttons["actions-\(name).lua"].tap()
+        app.buttons["Rename"].tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        field.typeText("-new")
+        attachScreenshot("rename-script")
+        app.alerts.buttons["Rename"].tap()
+        let renamed = app.buttons["script-\(name)-new.lua"]
+        XCTAssertTrue(renamed.waitForExistence(timeout: 5))
+        XCTAssertFalse(row.exists)
+
+        // The edit was saved, and is in the renamed script.
+        renamed.tap()
+        XCTAssertTrue(app.navigationBars["\(name)-new.lua"].waitForExistence(timeout: 5))
+        app.buttons["Run"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '42'")).firstMatch
+            .waitForExistence(timeout: 10))
+        goBack(app)
+
+        // Deleting asks first.
+        copy.swipeLeft()
         app.buttons["Delete"].tap()
-        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.alerts.buttons["Cancel"].waitForExistence(timeout: 5))
+        attachScreenshot("delete-script")
+        app.alerts.buttons["Cancel"].tap()
+        XCTAssertTrue(copy.waitForExistence(timeout: 5))
+        for (script, button) in [(copy, "actions-\(name) copy.lua"), (renamed, "actions-\(name)-new.lua")] {
+            app.buttons[button].tap()
+            app.buttons["Delete"].tap()
+            XCTAssertTrue(app.alerts.buttons["Delete"].waitForExistence(timeout: 5))
+            app.alerts.buttons["Delete"].tap()
+            XCTAssertTrue(script.waitForNonExistence(timeout: 5))
+        }
+        // Autosave does not bring back a script that was open.
+        sleep(2)
+        XCTAssertFalse(renamed.exists)
+        XCTAssertFalse(row.exists)
     }
 }

@@ -1,110 +1,36 @@
-import LuaInterface
 import SwiftUI
 
+/// The app's screens: the list of scripts, which it opens on, and the editor
+/// of the script tapped there. Going back closes the script.
 struct ContentView: View {
-    @State private var editor = EditorController()
-    @State private var runner = RunController()
-    @State private var isConsoleExpanded = true
-    @State private var catalogueRequest: CatalogueRequest?
+    /// The open script, if any.
+    @State private var path = ContentView.initialPath()
+    @State private var scripts: [String] = []
     @State private var settings = EditorSettings()
-    @State private var isShowingSettings = false
-    @State private var isShowingScripts = false
-    @State private var scriptName = ""
     @State private var openProblem: String?
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        NavigationStack {
-            GeometryReader { geometry in
-                VStack(spacing: 0) {
-                    CodeEditorView(controller: editor)
-                    ConsoleView(runner: runner,
-                                isExpanded: $isConsoleExpanded,
-                                height: max(120, geometry.size.height * 0.4),
-                                onSelectLine: { editor.showLine($0) })
+        NavigationStack(path: $path) {
+            ScriptsView(scripts: scripts, onOpen: open, onChange: reload)
+                .navigationDestination(for: OpenScript.self) { script in
+                    EditorView(script: script, settings: settings)
                 }
-            }
-            .navigationTitle(scriptName)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        catalogueRequest = CatalogueRequest()
-                    } label: {
-                        Label("Catalogue", systemImage: "book")
-                    }
-                    .accessibilityIdentifier("catalogueButton")
-                }
-                ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        editor.endEditing()
-                        editor.save()
-                        isShowingScripts = true
-                    } label: {
-                        Label("Scripts", systemImage: "folder")
-                    }
-                    .accessibilityIdentifier("scriptsButton")
-                    .disabled(runner.isRunning)
-                }
-                ToolbarItem(placement: .topBarLeading) {
-                    Menu {
-                        Button {
-                            editor.fixIndentation()
-                        } label: {
-                            Label("Fix Indentation", systemImage: "text.alignleft")
-                        }
-                        .accessibilityIdentifier("fixIndentationButton")
-                        Button {
-                            isShowingSettings = true
-                        } label: {
-                            Label("Settings", systemImage: "gearshape")
-                        }
-                        .accessibilityIdentifier("settingsButton")
-                    } label: {
-                        Label("More", systemImage: "ellipsis.circle")
-                    }
-                    .accessibilityIdentifier("moreMenu")
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Toggle(isOn: $settings.blockDisplay.showsMarkers) {
-                        Label("Block Markers", systemImage: "curlybraces.square")
-                    }
-                    .toggleStyle(.button)
-                    .accessibilityIdentifier("blockMarkersToggle")
-                }
-                ToolbarItem(placement: .primaryAction) {
-                    if runner.isRunning {
-                        Button(action: runner.stop) {
-                            Label("Stop", systemImage: "stop.fill")
-                        }
-                        .tint(.red)
-                    } else {
-                        Button(action: run) {
-                            Label("Run", systemImage: "play.fill")
-                        }
-                        .keyboardShortcut("r", modifiers: .command)
-                    }
-                }
-            }
         }
-        .fullScreenCover(isPresented: Binding {
-            runner.isShowingInterface
-        } set: { presented in
-            if !presented { runner.stop() }
-        }) {
-            if let session = runner.session {
-                LuaInterfaceView(session: session, onClose: runner.stop)
-            }
+        .onChange(of: path) { old, new in
+            for script in old where !new.contains(script) { script.close() }
+            reload()
         }
-        .modifier(ScriptDialogs(session: runner.isShowingInterface ? nil : runner.session))
-        .sheet(isPresented: $isShowingScripts) {
-            ScriptsView(current: scriptName) { name in
-                do {
-                    try editor.open(name)
-                    scriptName = editor.fileName
-                } catch {
-                    openProblem = error.localizedDescription
-                }
-            }
+        // The Files app and shortcuts can change the folder meanwhile.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { reload() }
+        }
+        .onAppear {
+            ScriptLibrary.createSampleOnFirstLaunch()
+            reload()
+        }
+        .onOpenURL { url in
+            ShortcutLauncher.shared.handle(url)
         }
         .alert("Could Not Open the Script", isPresented: Binding {
             openProblem != nil
@@ -113,56 +39,25 @@ struct ContentView: View {
         } message: {
             Text(openProblem ?? "")
         }
-        .sheet(isPresented: $isShowingSettings) {
-            SettingsView(settings: settings)
-                .presentationDetents([.medium, .large])
-        }
-        .onChange(of: settings.blockDisplay, initial: true) { _, display in
-            editor.blockDisplay = display
-        }
-        .sheet(item: $catalogueRequest) { request in
-            CatalogueView(catalog: CompletionController.catalog, request: request) { entry in
-                editor.insert(entry, replacingWord: request.replacesWord)
-            }
-            .presentationDetents([.medium, .large])
-        }
-        .onOpenURL { url in
-            ShortcutLauncher.shared.handle(url)
-        }
-        .onAppear {
-            scriptName = editor.fileName
-            editor.completion.onShowCatalogue = { query in
-                catalogueRequest = CatalogueRequest(query: query ?? "", replacesWord: query != nil)
-            }
-            editor.completion.onShowDocumentation = { name in
-                catalogueRequest = CatalogueRequest(entryName: name)
-            }
-            // The keyboard leaves little room on an iPhone, so the console
-            // folds away while editing and opens again on Run.
-            editor.onBeginEditing = {
-                withAnimation(.snappy) { isConsoleExpanded = false }
-            }
-        }
     }
 
-    private func run() {
-        editor.endEditing()
-        editor.save()
-        withAnimation(.snappy) { isConsoleExpanded = true }
-        runner.run(editor.text, chunkName: editor.fileName)
+    /// UI tests start in the editor, with a known program.
+    private static func initialPath() -> [OpenScript] {
+        guard let source = ProcessInfo.processInfo.environment["LUA_EDITOR_SOURCE"] else { return [] }
+        return [OpenScript("main.lua", text: source)]
     }
-}
 
-/// Questions a script asks (`ui.alert` and the rest) while it has no screen
-/// of its own showing; its interface presents them otherwise.
-private struct ScriptDialogs: ViewModifier {
-    let session: LuaInterfaceSession?
+    private func reload() {
+        scripts = ScriptLibrary.scripts()
+    }
 
-    func body(content: Content) -> some View {
-        if let session {
-            content.luaDialogs(session)
-        } else {
-            content
+    private func open(_ name: String) {
+        guard path.isEmpty else { return }
+        do {
+            path = [try OpenScript(name)]
+        } catch {
+            openProblem = error.localizedDescription
+            reload()
         }
     }
 }

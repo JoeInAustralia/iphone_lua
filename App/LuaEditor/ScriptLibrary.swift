@@ -47,13 +47,21 @@ enum ScriptLibrary {
     /// The script name for what the user typed: `.lua` is added when
     /// missing. Throws when the name is unusable or taken.
     static func newName(_ typed: String) throws -> String {
-        var name = typed.trimmingCharacters(in: .whitespacesAndNewlines)
-        while name.hasPrefix("/") { name.removeFirst() }
-        guard !name.isEmpty else { throw ScriptLibraryError("Type a name for the script.") }
-        if name.lowercased().hasSuffix(".lua") == false { name += ".lua" }
-        guard url(for: name) != nil else { throw ScriptLibraryError("\(name) is not a usable name.") }
+        let name = try usableName(typed)
         guard !exists(name) else { throw ScriptLibraryError("There is already a script named \(name).") }
         return name
+    }
+
+    private static func usableName(_ typed: String) throws -> String {
+        let typed = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !typed.isEmpty else { throw ScriptLibraryError("Type a name for the script.") }
+        let full = typed.lowercased().hasSuffix(".lua") ? typed : typed + ".lua"
+        let parts = full.split(separator: "/", omittingEmptySubsequences: true)
+        // Names that start with a dot are hidden, so the script would seem lost.
+        guard !parts.isEmpty, !parts.contains(where: { $0.hasPrefix(".") }) else {
+            throw ScriptLibraryError("\(typed) is not a usable name.")
+        }
+        return parts.joined(separator: "/")
     }
 
     /// Creates the script `name` with `text`, and any folders it needs.
@@ -62,6 +70,56 @@ enum ScriptLibrary {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
                                                 withIntermediateDirectories: true)
         try text.write(to: url, atomically: true, encoding: .utf8)
+    }
+
+    /// Renames the script `name` to what the user typed, which may move it to
+    /// another folder, and returns its new name.
+    @discardableResult
+    static func rename(_ name: String, to typed: String) throws -> String {
+        var new = try usableName(typed)
+        guard new != name else { return name }
+        // Where capitals make no difference, the new name can be the same file.
+        if new.lowercased() != name.lowercased() { new = try newName(typed) }
+        guard let source = url(for: name), let destination = url(for: new) else {
+            throw ScriptLibraryError("\(typed) is not a usable name.")
+        }
+        try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(),
+                                                withIntermediateDirectories: true)
+        try FileManager.default.moveItem(at: source, to: destination)
+        return new
+    }
+
+    /// Copies the script `name` beside itself, as `main copy.lua`, then
+    /// `main copy 2.lua` and so on, and returns the copy's name.
+    @discardableResult
+    static func duplicate(_ name: String) throws -> String {
+        let base = displayName(name) + " copy"
+        var copy = base + ".lua"
+        var number = 2
+        while exists(copy) {
+            copy = "\(base) \(number).lua"
+            number += 1
+        }
+        guard let source = url(for: name), let destination = url(for: copy) else {
+            throw ScriptLibraryError("\(name) is not a usable name.")
+        }
+        try FileManager.default.copyItem(at: source, to: destination)
+        return copy
+    }
+
+    /// `name` without `.lua`.
+    static func displayName(_ name: String) -> String {
+        name.lowercased().hasSuffix(".lua") ? String(name.dropLast(4)) : name
+    }
+
+    /// Puts a sample `main.lua` in the folder the first time the app opens,
+    /// unless there are scripts already.
+    static func createSampleOnFirstLaunch(defaults: UserDefaults = .standard) {
+        let key = "createdSampleScript"
+        guard !defaults.bool(forKey: key) else { return }
+        defaults.set(true, forKey: key)
+        guard scripts().isEmpty else { return }
+        try? create("main.lua", text: EditorController.sampleProgram)
     }
 
     static func delete(_ name: String) throws {
