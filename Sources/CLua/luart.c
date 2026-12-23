@@ -266,14 +266,6 @@ static luart_stream *checkstream (lua_State *L, int idx) {
 }
 
 
-/* io.write(...) */
-static int rt_io_write (lua_State *L) {
-  write_args(L, 1, LUART_STDOUT);
-  lua_getfield(L, LUA_REGISTRYINDEX, "luart.stdout");
-  return 1;
-}
-
-
 /* stream:write(...) */
 static int stream_write (lua_State *L) {
   luart_stream *s = checkstream(L, 1);
@@ -302,6 +294,97 @@ static int stream_tostring (lua_State *L) {
   luart_stream *s = checkstream(L, 1);
   lua_pushstring(L, *s == LUART_STDOUT ? "file (stdout)" : "file (stderr)");
   return 1;
+}
+
+
+/*
+** io functions that use the default output or accept a file. The default
+** output is kept where liolib keeps it, but may also be a console stream,
+** which liolib cannot handle. So each function here deals with console
+** streams and leaves everything else to the original, its first upvalue.
+*/
+#define DEFAULT_OUTPUT "_IO_output"  /* IO_OUTPUT in liolib.c */
+
+
+/* runs the original in this frame, so its errors name the right function */
+static int original_io (lua_State *L) {
+  return lua_tocfunction(L, lua_upvalueindex(1))(L);
+}
+
+
+/* pushes the default output if it is a console stream, else nothing */
+static luart_stream *push_default_stream (lua_State *L) {
+  luart_stream *s;
+  lua_getfield(L, LUA_REGISTRYINDEX, DEFAULT_OUTPUT);
+  s = (luart_stream *)luaL_testudata(L, -1, STREAM_META);
+  if (s == NULL) lua_pop(L, 1);
+  return s;
+}
+
+
+/* io.write(...) */
+static int rt_io_write (lua_State *L) {
+  luart_stream *s = push_default_stream(L);
+  if (s == NULL) return original_io(L);
+  lua_pop(L, 1);  /* still held by the registry */
+  write_args(L, 1, *s);
+  push_default_stream(L);
+  return 1;
+}
+
+
+/* io.output([file]) */
+static int rt_io_output (lua_State *L) {
+  if (luaL_testudata(L, 1, STREAM_META) == NULL) return original_io(L);
+  lua_settop(L, 1);
+  lua_pushvalue(L, 1);
+  lua_setfield(L, LUA_REGISTRYINDEX, DEFAULT_OUTPUT);
+  return 1;
+}
+
+
+/* io.flush() */
+static int rt_io_flush (lua_State *L) {
+  if (push_default_stream(L) == NULL) return original_io(L);
+  lua_pushboolean(L, 1);
+  return 1;
+}
+
+
+/* io.close([file]) */
+static int rt_io_close (lua_State *L) {
+  if (lua_isnone(L, 1)) push_default_stream(L);
+  if (luaL_testudata(L, 1, STREAM_META) == NULL) return original_io(L);
+  return stream_unsupported(L);
+}
+
+
+/* io.type(value) */
+static int rt_io_type (lua_State *L) {
+  if (luaL_testudata(L, 1, STREAM_META) == NULL) return original_io(L);
+  lua_pushliteral(L, "file");
+  return 1;
+}
+
+
+/* makes the console the default output; expects the io table on top */
+static void redirect_io (lua_State *L) {
+  static const luaL_Reg functions[] = {
+    {"write", rt_io_write},
+    {"output", rt_io_output},
+    {"flush", rt_io_flush},
+    {"close", rt_io_close},
+    {"type", rt_io_type},
+    {NULL, NULL}
+  };
+  const luaL_Reg *f;
+  for (f = functions; f->name != NULL; f++) {
+    lua_getfield(L, -1, f->name);
+    lua_pushcclosure(L, f->func, 1);
+    lua_setfield(L, -2, f->name);
+  }
+  lua_getfield(L, LUA_REGISTRYINDEX, "luart.stdout");
+  lua_setfield(L, LUA_REGISTRYINDEX, DEFAULT_OUTPUT);
 }
 
 
@@ -575,8 +658,7 @@ static int rt_open (lua_State *L) {
   lua_setglobal(L, "print");
   if (libraries & LUART_LIB_IO) {
     lua_getglobal(L, LUA_IOLIBNAME);
-    lua_pushcfunction(L, rt_io_write);
-    lua_setfield(L, -2, "write");
+    redirect_io(L);
     lua_getfield(L, LUA_REGISTRYINDEX, "luart.stdout");
     lua_setfield(L, -2, "stdout");
     lua_getfield(L, LUA_REGISTRYINDEX, "luart.stderr");

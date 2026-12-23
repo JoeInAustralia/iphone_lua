@@ -145,7 +145,7 @@ lua.cancel()                                   // from any thread
 |---|---|
 | Execution | `execute(_:chunkName:)`, `execute(fileAt:)`, synchronous and `async` |
 | REPL | `evaluate(_:)` tries the entry as an expression first, as the `lua` program does. Globals persist between calls; `isIncompleteInput` on a syntax error means the entry needs more lines |
-| Output capture | `print`, `io.write`, `io.stdout`, `io.stderr` and `warn` go to the output handler |
+| Output capture | `print`, `io.write`, `io.stdout`, `io.stderr` and `warn` go to the output handler; `io.output(file)` sends `io.write` to a file instead, and `io.output(io.stdout)` switches back |
 | Errors | `LuaError` with kind (syntax, runtime, limits, cancelled), message, source, line and traceback. The line is the one the message names, so `error(msg, 2)` points at the caller |
 | Cancellation | `cancel()` or Task cancellation. A `pcall` in the script cannot swallow it |
 | Limits | Memory (custom allocator), instructions and wall-clock time per execution. All three can be changed between executions |
