@@ -2,26 +2,30 @@ import CLua
 import Foundation
 
 /// The services that scripts reach through the runtime's host callback
-/// (luart_set_host): the `http`, `clipboard`, `notifications`, `ui` and
-/// `shortcuts` libraries.
+/// (luart_set_host): the `http`, `clipboard`, `notifications`, `ui`,
+/// `shortcuts` and `graphics` libraries.
 struct HostServices: Sendable {
     var http: (any LuaHTTPClient)?
     var clipboard: (any LuaClipboard)?
     var notifications: (any LuaNotificationScheduler)?
     var interface: (any LuaInterfaceHost)?
     var shortcuts: (any LuaShortcutRunner)?
+    var graphics: GraphicsService
 
-    init(_ configuration: LuaConfiguration) {
+    init(_ configuration: LuaConfiguration, graphics: GraphicsService) {
         http = configuration.http
         clipboard = configuration.clipboard
         notifications = configuration.notifications
         interface = configuration.interface
         shortcuts = configuration.shortcuts
+        self.graphics = graphics
+        graphics.factory = configuration.graphics
+        graphics.canvas = configuration.canvas
     }
 }
 
 /// An answer to the runtime: a JSON-compatible value, or an error.
-private struct Answer {
+struct Answer {
     var value: Any?
     var payload: Data?
     var error: String?
@@ -98,6 +102,8 @@ enum HostBridge {
                 return Answer(value: try wait(keepGoing: keepGoing) {
                     try await runner.runShortcut(named: name, input: input)
                 })
+            case "graphics":
+                return try services.graphics.handle(call, request, payload: payload, keepGoing: keepGoing)
             default:
                 return .failure("unknown service '\(service)'")
             }
@@ -246,7 +252,7 @@ enum HostBridge {
         }
     }
 
-    private static func number(_ value: Any?) -> Double? {
+    static func number(_ value: Any?) -> Double? {
         switch value {
         case let value as Double: return value
         case let value as Int: return Double(value)

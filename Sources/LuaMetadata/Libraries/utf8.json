@@ -15,7 +15,7 @@
             {
               "name": "...",
               "type": "integer",
-              "description": "Code points.",
+              "description": "Code points, one per character, such as 233 or `0xE9` for é.",
               "variadic": true
             }
           ],
@@ -60,24 +60,26 @@
             {
               "name": "s",
               "type": "string",
-              "description": "UTF-8 text."
+              "description": "The UTF-8 text to read."
             },
             {
               "name": "i",
               "type": "integer",
+              "description": "Byte position of the first character, from 1. Negative counts from the end. It must be where a character starts.",
               "optional": true,
               "default": "1"
             },
             {
               "name": "j",
               "type": "integer",
+              "description": "Byte position up to which characters are read. Only the character at `i` when omitted. Positions outside the text are errors.",
               "optional": true,
               "default": "i"
             },
             {
               "name": "lax",
               "type": "boolean",
-              "description": "Accept invalid code points.",
+              "description": "`true` accepts code points above 10FFFF and surrogates, which are otherwise invalid.",
               "optional": true,
               "default": "false"
             }
@@ -108,11 +110,12 @@
             {
               "name": "s",
               "type": "string",
-              "description": "UTF-8 text."
+              "description": "The UTF-8 text to go through. Invalid UTF-8 is an error when the loop reaches it."
             },
             {
               "name": "lax",
               "type": "boolean",
+              "description": "`true` accepts code points above 10FFFF and surrogates, which are otherwise invalid.",
               "optional": true,
               "default": "false"
             }
@@ -148,23 +151,26 @@
             {
               "name": "s",
               "type": "string",
-              "description": "UTF-8 text."
+              "description": "The UTF-8 text to measure."
             },
             {
               "name": "i",
               "type": "integer",
+              "description": "Byte position to count from. It must be where a character starts. Negative counts from the end.",
               "optional": true,
               "default": "1"
             },
             {
               "name": "j",
               "type": "integer",
+              "description": "Byte position up to which characters starting there are counted. Negative counts from the end. Past the end is an error.",
               "optional": true,
               "default": "-1"
             },
             {
               "name": "lax",
               "type": "boolean",
+              "description": "`true` accepts code points above 10FFFF and surrogates, which are otherwise invalid.",
               "optional": true,
               "default": "false"
             }
@@ -201,15 +207,17 @@
             {
               "name": "s",
               "type": "string",
-              "description": "UTF-8 text."
+              "description": "The UTF-8 text to look in."
             },
             {
               "name": "n",
-              "type": "integer"
+              "type": "integer",
+              "description": "Which character, counting from byte `i`: 1 is the one at `i`, -1 the one before it. 0 finds the start of the character that byte `i` is part of."
             },
             {
               "name": "i",
               "type": "integer",
+              "description": "Byte position to count from. When omitted, the start of the text, or the end if `n` is negative. It must be where a character starts, unless `n` is 0.",
               "optional": true
             }
           ],

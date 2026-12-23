@@ -14,7 +14,8 @@
           "parameters": [
             {
               "name": "x",
-              "type": "number"
+              "type": "number",
+              "description": "The number whose sign to drop."
             }
           ],
           "returns": [
@@ -41,7 +42,8 @@
           "parameters": [
             {
               "name": "x",
-              "type": "number"
+              "type": "number",
+              "description": "The number to round up: 2.1 gives 3 and -2.1 gives -2."
             }
           ],
           "returns": [
@@ -71,7 +73,8 @@
           "parameters": [
             {
               "name": "x",
-              "type": "number"
+              "type": "number",
+              "description": "The number to round down: 2.9 gives 2 and -2.1 gives -3."
             }
           ],
           "returns": [
@@ -101,11 +104,13 @@
           "parameters": [
             {
               "name": "x",
-              "type": "number"
+              "type": "number",
+              "description": "The number to divide. The result has its sign, unlike with `%`."
             },
             {
               "name": "y",
-              "type": "number"
+              "type": "number",
+              "description": "The number to divide by. 0 is an error for integers and gives NaN for floats."
             }
           ],
           "returns": [
@@ -132,11 +137,13 @@
           "parameters": [
             {
               "name": "x",
-              "type": "number"
+              "type": "number",
+              "description": "The first number. At least one is required."
             },
             {
               "name": "...",
               "type": "number",
+              "description": "More numbers to compare.",
               "variadic": true
             }
           ],
@@ -167,11 +174,13 @@
           "parameters": [
             {
               "name": "x",
-              "type": "number"
+              "type": "number",
+              "description": "The first number. At least one is required."
             },
             {
               "name": "...",
               "type": "number",
+              "description": "More numbers to compare.",
               "variadic": true
             }
           ],
@@ -202,7 +211,8 @@
           "parameters": [
             {
               "name": "x",
-              "type": "number"
+              "type": "number",
+              "description": "The number to split: 3.7 gives 3 and 0.7. For a negative number both parts are negative."
             }
           ],
           "returns": [
@@ -232,7 +242,8 @@
           "parameters": [
             {
               "name": "x",
-              "type": "number"
+              "type": "number",
+              "description": "The number to take the root of. Negative numbers give NaN."
             }
           ],
           "returns": [
@@ -259,7 +270,8 @@
           "parameters": [
             {
               "name": "x",
-              "type": "number"
+              "type": "number",
+              "description": "The power to raise e to."
             }
           ],
           "returns": [
@@ -280,11 +292,13 @@
           "parameters": [
             {
               "name": "x",
-              "type": "number"
+              "type": "number",
+              "description": "The number to take the logarithm of. 0 gives minus infinity and negative numbers give NaN."
             },
             {
               "name": "base",
               "type": "number",
+              "description": "The base of the logarithm, such as 2 or 10. Natural (base e) when omitted.",
               "optional": true,
               "default": "math.exp(1)"
             }
@@ -313,7 +327,8 @@
           "parameters": [
             {
               "name": "x",
-              "type": "number"
+              "type": "number",
+              "description": "The angle in radians. Use `math.rad` to convert from degrees."
             }
           ],
           "returns": [
@@ -334,7 +349,8 @@
           "parameters": [
             {
               "name": "x",
-              "type": "number"
+              "type": "number",
+              "description": "The angle in radians. Use `math.rad` to convert from degrees."
             }
           ],
           "returns": [
@@ -361,7 +377,8 @@
           "parameters": [
             {
               "name": "x",
-              "type": "number"
+              "type": "number",
+              "description": "The angle in radians. Use `math.rad` to convert from degrees."
             }
           ],
           "returns": [
@@ -382,7 +399,8 @@
           "parameters": [
             {
               "name": "x",
-              "type": "number"
+              "type": "number",
+              "description": "The sine, from -1 to 1. Others give NaN."
             }
           ],
           "returns": [
@@ -403,7 +421,8 @@
           "parameters": [
             {
               "name": "x",
-              "type": "number"
+              "type": "number",
+              "description": "The cosine, from -1 to 1. Others give NaN."
             }
           ],
           "returns": [
@@ -424,11 +443,13 @@
           "parameters": [
             {
               "name": "y",
-              "type": "number"
+              "type": "number",
+              "description": "The vertical distance, or the tangent itself when `x` is omitted."
             },
             {
               "name": "x",
               "type": "number",
+              "description": "The horizontal distance. It may be 0 or negative; the signs of both choose the quadrant.",
               "optional": true,
               "default": "1"
             }
@@ -451,7 +472,8 @@
           "parameters": [
             {
               "name": "x",
-              "type": "number"
+              "type": "number",
+              "description": "The angle in radians."
             }
           ],
           "returns": [
@@ -481,7 +503,8 @@
           "parameters": [
             {
               "name": "x",
-              "type": "number"
+              "type": "number",
+              "description": "The angle in degrees."
             }
           ],
           "returns": [
@@ -513,7 +536,8 @@
           "parameters": [
             {
               "name": "m",
-              "type": "integer"
+              "type": "integer",
+              "description": "The largest result, at least 1. 0 gives an integer with all its bits random."
             }
           ],
           "returns": [
@@ -527,11 +551,13 @@
           "parameters": [
             {
               "name": "m",
-              "type": "integer"
+              "type": "integer",
+              "description": "The smallest possible result. Must be a whole number."
             },
             {
               "name": "n",
-              "type": "integer"
+              "type": "integer",
+              "description": "The largest possible result, included. Less than `m` is an error."
             }
           ],
           "returns": [
@@ -563,11 +589,13 @@
             {
               "name": "x",
               "type": "integer",
+              "description": "The seed, a whole number. The same seed gives the same random numbers each time. A random seed when omitted.",
               "optional": true
             },
             {
               "name": "y",
               "type": "integer",
+              "description": "A second seed, combined with `x`. 0 when omitted.",
               "optional": true
             }
           ],
@@ -590,7 +618,8 @@
           "parameters": [
             {
               "name": "x",
-              "type": "any"
+              "type": "any",
+              "description": "The value to convert: 3.0 gives 3. A number with a fraction, or anything else, gives `nil`."
             }
           ],
           "returns": [
@@ -617,7 +646,8 @@
           "parameters": [
             {
               "name": "x",
-              "type": "any"
+              "type": "any",
+              "description": "The value to examine, of any type. Text gives `nil`, even when it looks like a number."
             }
           ],
           "returns": [
@@ -644,11 +674,13 @@
           "parameters": [
             {
               "name": "m",
-              "type": "integer"
+              "type": "integer",
+              "description": "The number that may be smaller. Negative numbers count as very large."
             },
             {
               "name": "n",
-              "type": "integer"
+              "type": "integer",
+              "description": "The number to compare it with. Negative numbers count as very large."
             }
           ],
           "returns": [

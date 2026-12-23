@@ -24,7 +24,7 @@
             {
               "name": "thread",
               "type": "thread",
-              "description": "The coroutine to inspect; the running one if absent.",
+              "description": "The coroutine to inspect. The running one when omitted.",
               "optional": true
             }
           ],
@@ -53,12 +53,12 @@
             {
               "name": "f",
               "type": "integer|function",
-              "description": "A stack level or function."
+              "description": "A function, or a stack level: 1 is the function calling this, 2 its caller. A level with no function gives `nil`."
             },
             {
               "name": "what",
               "type": "string",
-              "description": "Which fields: \"n\", \"S\", \"l\", \"u\", \"t\", \"r\", \"f\", \"L\".",
+              "description": "Letters for the fields wanted: `n` name, `S` source, `l` current line, `u` upvalues and parameters, `t` tail call, `r` transferred values, `f` the function, `L` lines with code. All but `L` when omitted.",
               "optional": true
             }
           ],
@@ -86,11 +86,13 @@
           "parameters": [
             {
               "name": "f",
-              "type": "integer|function"
+              "type": "integer|function",
+              "description": "A function, or a stack level: 1 is the function calling this, 2 its caller. For a function, only its parameters' names are available. A level with no function is an error."
             },
             {
               "name": "local",
-              "type": "integer"
+              "type": "integer",
+              "description": "Which variable, from 1, in the order they are declared, parameters first. Negative numbers are extra (`...`) arguments. Past the last gives `nil`."
             }
           ],
           "returns": [
@@ -114,7 +116,8 @@
           "parameters": [
             {
               "name": "value",
-              "type": "any"
+              "type": "any",
+              "description": "The value to look at, of any type."
             }
           ],
           "returns": [
@@ -150,11 +153,13 @@
           "parameters": [
             {
               "name": "f",
-              "type": "function"
+              "type": "function",
+              "description": "The function to look in."
             },
             {
               "name": "up",
-              "type": "integer"
+              "type": "integer",
+              "description": "Which upvalue, from 1, in the order the function first uses them. Past the last returns nothing."
             }
           ],
           "returns": [
@@ -178,11 +183,13 @@
           "parameters": [
             {
               "name": "u",
-              "type": "userdata"
+              "type": "userdata",
+              "description": "The userdata to look in. Other values give `nil`."
             },
             {
               "name": "n",
               "type": "integer",
+              "description": "Which user value, from 1.",
               "optional": true,
               "default": "1"
             }
@@ -208,7 +215,8 @@
           "parameters": [
             {
               "name": "limit",
-              "type": "integer"
+              "type": "integer",
+              "description": "Ignored."
             }
           ],
           "returns": [
@@ -229,15 +237,18 @@
           "parameters": [
             {
               "name": "hook",
-              "type": "function"
+              "type": "function",
+              "description": "The function to call. In the app this is always an error."
             },
             {
               "name": "mask",
-              "type": "string"
+              "type": "string",
+              "description": "When to call it: any of `c` (calls), `r` (returns) and `l` (new lines)."
             },
             {
               "name": "count",
               "type": "integer",
+              "description": "Also call it after every `count` instructions.",
               "optional": true
             }
           ]
@@ -255,15 +266,18 @@
           "parameters": [
             {
               "name": "level",
-              "type": "integer"
+              "type": "integer",
+              "description": "The stack level: 1 is the function calling this, 2 its caller. A level with no function is an error."
             },
             {
               "name": "local",
-              "type": "integer"
+              "type": "integer",
+              "description": "Which variable, from 1, as for `debug.getlocal`. Past the last changes nothing and gives `nil`."
             },
             {
               "name": "value",
-              "type": "any"
+              "type": "any",
+              "description": "The variable's new value."
             }
           ],
           "returns": [
@@ -284,11 +298,13 @@
           "parameters": [
             {
               "name": "value",
-              "type": "any"
+              "type": "any",
+              "description": "The value to change. For types other than tables and userdata, all values of the type change."
             },
             {
               "name": "table",
-              "type": "table?"
+              "type": "table?",
+              "description": "The new metatable, or `nil` to remove it."
             }
           ],
           "returns": [
@@ -310,15 +326,18 @@
           "parameters": [
             {
               "name": "f",
-              "type": "function"
+              "type": "function",
+              "description": "The function whose upvalue to change."
             },
             {
               "name": "up",
-              "type": "integer"
+              "type": "integer",
+              "description": "Which upvalue, from 1, in the order the function first uses them. Past the last changes nothing."
             },
             {
               "name": "value",
-              "type": "any"
+              "type": "any",
+              "description": "The upvalue's new value. Other functions sharing the variable see it too."
             }
           ],
           "returns": [
@@ -339,15 +358,18 @@
           "parameters": [
             {
               "name": "udata",
-              "type": "userdata"
+              "type": "userdata",
+              "description": "The userdata to change."
             },
             {
               "name": "value",
-              "type": "any"
+              "type": "any",
+              "description": "The value to store with it."
             },
             {
               "name": "n",
               "type": "integer",
+              "description": "Which user value, from 1. One the userdata does not have gives `nil`.",
               "optional": true,
               "default": "1"
             }
@@ -371,11 +393,13 @@
             {
               "name": "message",
               "type": "any",
+              "description": "Text to put before the traceback. A value that is neither text nor `nil` is returned as it is, without a traceback.",
               "optional": true
             },
             {
               "name": "level",
               "type": "integer",
+              "description": "Where the traceback starts: 1 is the function calling this, 2 its caller.",
               "optional": true,
               "default": "1"
             }
@@ -401,11 +425,13 @@
           "parameters": [
             {
               "name": "f",
-              "type": "function"
+              "type": "function",
+              "description": "The function to look in."
             },
             {
               "name": "n",
-              "type": "integer"
+              "type": "integer",
+              "description": "Which upvalue, from 1, in the order the function first uses them. Past the last gives `nil`."
             }
           ],
           "returns": [
@@ -426,19 +452,23 @@
           "parameters": [
             {
               "name": "f1",
-              "type": "function"
+              "type": "function",
+              "description": "The function to change."
             },
             {
               "name": "n1",
-              "type": "integer"
+              "type": "integer",
+              "description": "Which upvalue of `f1` to replace, from 1. One it does not have is an error."
             },
             {
               "name": "f2",
-              "type": "function"
+              "type": "function",
+              "description": "The function to share an upvalue of."
             },
             {
               "name": "n2",
-              "type": "integer"
+              "type": "integer",
+              "description": "Which upvalue of `f2` to use, from 1. One it does not have is an error."
             }
           ]
         }

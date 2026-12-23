@@ -29,7 +29,7 @@ final class StandardLibraryTests: XCTestCase {
         let catalog = try Catalog.standard()
         XCTAssertEqual(catalog.libraries.map(\.name),
                        ["lua", "_G", "coroutine", "debug", "io", "math", "os", "package", "string", "table", "utf8",
-                        "clipboard", "crypto", "date", "files", "http", "json", "notifications", "regex", "shortcuts", "sqlite", "storage", "ui"])
+                        "clipboard", "crypto", "date", "files", "graphics", "http", "json", "notifications", "regex", "shortcuts", "sqlite", "storage", "ui"])
         let issues = catalog.validate()
         XCTAssertTrue(issues.isEmpty, issues.map(\.description).joined(separator: "\n"))
     }
@@ -62,6 +62,18 @@ final class StandardLibraryTests: XCTestCase {
 
         XCTAssertEqual(actual.subtracting(described).sorted(), [], "not described")
         XCTAssertEqual(described.subtracting(actual).sorted(), [], "described but missing")
+    }
+
+    /// Every parameter says what it is for.
+    func testEveryParameterIsDescribed() throws {
+        for entry in try Catalog.standard().entries {
+            for signature in entry.signatures {
+                for parameter in signature.parameters {
+                    XCTAssertFalse((parameter.description ?? "").isEmpty,
+                                   "\(entry.name): parameter \(parameter.name) has no description")
+                }
+            }
+        }
     }
 
     /// Examples that state their output print exactly that.

@@ -16,7 +16,7 @@
             {
               "name": "key",
               "type": "string",
-              "description": "The name of the value."
+              "description": "The name the value was stored under."
             },
             {
               "name": "default",
@@ -56,12 +56,12 @@
             {
               "name": "key",
               "type": "string",
-              "description": "The name of the value."
+              "description": "The name to store the value under."
             },
             {
               "name": "value",
               "type": "any",
-              "description": "The value; nil removes it."
+              "description": "The value: text, a number, a boolean or a table of these. Tables are copied, so set them again after changing them. `nil` removes the value."
             }
           ],
           "returns": []
@@ -89,7 +89,7 @@
             {
               "name": "key",
               "type": "string",
-              "description": "The name of the value."
+              "description": "The name of the value to remove. An unknown name is ignored."
             }
           ],
           "returns": []

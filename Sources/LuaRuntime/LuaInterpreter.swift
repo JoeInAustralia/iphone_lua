@@ -164,17 +164,18 @@ public final class LuaInterpreter: @unchecked Sendable {
         withLock { luart_exited(runtime) != 0 }
     }
 
-    /// Delivers an event from the `ui` library's interface, running the
-    /// callback it names; errors in the callback are thrown like those of
-    /// `execute`. Changes the callback makes to the widgets reach
-    /// `LuaConfiguration.interface` before this returns.
+    /// Delivers an event from the `ui` library's interface or the
+    /// `graphics` library's canvas, running the callback it names; errors in the callback are thrown like those of
+    /// `execute`. Changes the callback makes to the widgets, and what it
+    /// draws, reach `LuaConfiguration.interface` and `.canvas` before this
+    /// returns.
     public func send(_ event: LuaInterfaceEvent) throws {
         lock.lock()
         defer { lock.unlock() }
         luart_reset_cancel(runtime)
         let data = event.json
         let status = data.withUnsafeBytes { bytes in
-            luart_dispatch(runtime, bytes.baseAddress?.assumingMemoryBound(to: CChar.self), bytes.count)
+            luart_dispatch(runtime, event.library, bytes.baseAddress?.assumingMemoryBound(to: CChar.self), bytes.count)
         }
         guard status == LUART_OK else {
             throw makeError(status)
@@ -202,7 +203,7 @@ public final class LuaInterpreter: @unchecked Sendable {
     }
 
     private func applyConfiguration() {
-        callbacks.services = HostServices(configuration)
+        callbacks.services = HostServices(configuration, graphics: callbacks.graphics)
         luart_set_memory_limit(runtime, configuration.memoryLimit.map { max(1, $0) } ?? 0)
         luart_set_instruction_limit(runtime, configuration.instructionLimit ?? 0)
         luart_set_time_limit(runtime, configuration.timeLimit ?? 0)
@@ -375,9 +376,13 @@ public final class LuaInterpreter: @unchecked Sendable {
 private final class Callbacks: @unchecked Sendable {
     let output: LuaInterpreter.OutputHandler?
     var moduleProvider: LuaInterpreter.ModuleProvider?
-    var services = HostServices(LuaConfiguration(http: nil, clipboard: nil, notifications: nil))
+    /// The images made by scripts, which outlive configuration changes.
+    let graphics = GraphicsService()
+    var services: HostServices
 
     init(output: LuaInterpreter.OutputHandler?) {
+        services = HostServices(LuaConfiguration(http: nil, clipboard: nil, notifications: nil, graphics: nil),
+                                graphics: graphics)
         self.output = output
     }
 }

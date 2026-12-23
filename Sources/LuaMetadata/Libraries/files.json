@@ -57,12 +57,12 @@
             {
               "name": "path",
               "type": "string",
-              "description": "Relative to the first permitted directory, or absolute."
+              "description": "The file to write. Relative to the first permitted directory, or absolute. It is created if needed, but its directory must exist."
             },
             {
               "name": "data",
               "type": "string",
-              "description": "The new contents."
+              "description": "The new contents, replacing everything in the file."
             }
           ],
           "returns": [
@@ -99,12 +99,12 @@
             {
               "name": "path",
               "type": "string",
-              "description": "Relative to the first permitted directory, or absolute."
+              "description": "The file to write. Relative to the first permitted directory, or absolute. It is created if needed, but its directory must exist."
             },
             {
               "name": "data",
               "type": "string",
-              "description": "The text to add."
+              "description": "The text to add. Include `\"\\n\"` to end a line."
             }
           ],
           "returns": [
@@ -242,7 +242,7 @@
             {
               "name": "path",
               "type": "string",
-              "description": "The directory.",
+              "description": "The directory to list. Relative to the first permitted directory, or absolute.",
               "optional": true,
               "default": "\".\""
             }
@@ -353,12 +353,12 @@
             {
               "name": "from",
               "type": "string",
-              "description": "The current path."
+              "description": "The file or directory to move. Relative to the first permitted directory, or absolute."
             },
             {
               "name": "to",
               "type": "string",
-              "description": "The new path."
+              "description": "The new path, including the name. A file already there is replaced; the directory it goes in must exist."
             }
           ],
           "returns": [
@@ -394,12 +394,12 @@
             {
               "name": "from",
               "type": "string",
-              "description": "The file to copy."
+              "description": "The file to copy. Relative to the first permitted directory, or absolute. Directories cannot be copied."
             },
             {
               "name": "to",
               "type": "string",
-              "description": "The new file, which is replaced if it exists."
+              "description": "The path of the copy, including the name. A file already there is replaced; the directory it goes in must exist."
             }
           ],
           "returns": [
@@ -458,7 +458,7 @@
             {
               "name": "...",
               "type": "string",
-              "description": "Path parts. An absolute part starts the path again.",
+              "description": "Path parts, in order. Empty parts are skipped, and an absolute part starts the path again.",
               "variadic": true
             }
           ],
@@ -486,7 +486,8 @@
           "parameters": [
             {
               "name": "path",
-              "type": "string"
+              "type": "string",
+              "description": "The path to take apart. The file need not exist."
             }
           ],
           "returns": [
@@ -516,7 +517,8 @@
           "parameters": [
             {
               "name": "path",
-              "type": "string"
+              "type": "string",
+              "description": "The path to take apart. The file need not exist."
             }
           ],
           "returns": [
@@ -547,7 +549,8 @@
           "parameters": [
             {
               "name": "path",
-              "type": "string"
+              "type": "string",
+              "description": "The path to take apart. The file need not exist. Only the last extension counts: `a.tar.gz` gives `gz`."
             }
           ],
           "returns": [

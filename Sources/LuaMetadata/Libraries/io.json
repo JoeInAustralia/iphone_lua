@@ -22,6 +22,7 @@
             {
               "name": "file",
               "type": "file",
+              "description": "The file to close. The default output file when omitted.",
               "optional": true
             }
           ],
@@ -62,7 +63,7 @@
             {
               "name": "file",
               "type": "string|file",
-              "description": "A file name or handle.",
+              "description": "The path of a file to open for reading, or an open file, for `io.read` to use from now on. The current one is returned when omitted.",
               "optional": true
             }
           ],
@@ -85,13 +86,13 @@
             {
               "name": "filename",
               "type": "string",
-              "description": "Standard input if absent.",
+              "description": "The file to read. Relative to the first permitted directory, or absolute. A file that cannot be opened is an error. The default input file when omitted.",
               "optional": true
             },
             {
               "name": "...",
               "type": "string|integer",
-              "description": "Read formats.",
+              "description": "What to read, one result for each format: `\"l\"` a line without its line break, `\"L\"` a line with it, `\"n\"` a number, `\"a\"` everything left, or a number of bytes. Lines without breaks when omitted.",
               "variadic": true,
               "suggestions": [
                 {
@@ -145,11 +146,13 @@
           "parameters": [
             {
               "name": "filename",
-              "type": "string"
+              "type": "string",
+              "description": "The file to open. Relative to the first permitted directory, or absolute."
             },
             {
               "name": "mode",
               "type": "string",
+              "description": "`\"r\"` reads, `\"w\"` writes after emptying the file, `\"a\"` adds to the end. `\"w\"` and `\"a\"` create the file if needed. With `+` (`\"r+\"`) it both reads and writes. An added `b` makes no difference here.",
               "optional": true,
               "default": "\"r\"",
               "suggestions": [
@@ -215,6 +218,7 @@
             {
               "name": "file",
               "type": "string|file",
+              "description": "The path of a file to open and empty for writing, or an open file. Write to it with `io.output():write(...)`: in the app, `io.write` always writes to the console. The current one is returned when omitted.",
               "optional": true
             }
           ],
@@ -236,11 +240,13 @@
           "parameters": [
             {
               "name": "prog",
-              "type": "string"
+              "type": "string",
+              "description": "The program to run. In the app any program is an error."
             },
             {
               "name": "mode",
               "type": "string",
+              "description": "`\"r\"` to read the program's output, `\"w\"` to write its input.",
               "optional": true,
               "default": "\"r\""
             }
@@ -268,7 +274,7 @@
             {
               "name": "...",
               "type": "string|integer",
-              "description": "Read formats.",
+              "description": "What to read, one result for each format: `\"l\"` a line without its line break, `\"L\"` a line with it, `\"n\"` a number, `\"a\"` everything left, or a number of bytes. A line when omitted.",
               "variadic": true,
               "suggestions": [
                 {
@@ -329,7 +335,8 @@
           "parameters": [
             {
               "name": "obj",
-              "type": "any"
+              "type": "any",
+              "description": "The value to examine, of any type."
             }
           ],
           "returns": [
@@ -357,6 +364,7 @@
             {
               "name": "...",
               "type": "string|number",
+              "description": "The strings and numbers to write, one after another. Add `\"\\n\"` to end a line. Other types are errors; use `tostring`.",
               "variadic": true
             }
           ],
@@ -442,6 +450,7 @@
             {
               "name": "...",
               "type": "string|integer",
+              "description": "What to read, one result for each format: `\"l\"` a line without its line break, `\"L\"` a line with it, `\"n\"` a number, `\"a\"` everything left, or a number of bytes. Lines without breaks when omitted.",
               "variadic": true,
               "suggestions": [
                 {
@@ -487,7 +496,7 @@
             {
               "name": "...",
               "type": "string|integer",
-              "description": "Formats; \"l\" by default.",
+              "description": "What to read, one result for each format: `\"l\"` a line without its line break, `\"L\"` a line with it, `\"n\"` a number, `\"a\"` everything left, or a number of bytes. A line when omitted.",
               "variadic": true,
               "suggestions": [
                 {
@@ -535,6 +544,7 @@
             {
               "name": "whence",
               "type": "string",
+              "description": "Where `offset` counts from: `\"set\"` the start of the file, `\"cur\"` the current position, `\"end\"` the end.",
               "optional": true,
               "default": "\"cur\"",
               "suggestions": [
@@ -555,6 +565,7 @@
             {
               "name": "offset",
               "type": "integer",
+              "description": "How many bytes to move from there; negative moves back. Before the start of the file fails, giving `nil` and a message.",
               "optional": true,
               "default": "0"
             }
@@ -582,6 +593,7 @@
             {
               "name": "mode",
               "type": "string",
+              "description": "When written data reaches the file: `\"no\"` at once, `\"line\"` after each line, `\"full\"` when the buffer is full or flushed.",
               "suggestions": [
                 {
                   "insert": "\"no\""
@@ -597,6 +609,7 @@
             {
               "name": "size",
               "type": "integer",
+              "description": "The buffer's size in bytes. A suitable size is chosen when omitted.",
               "optional": true
             }
           ],
@@ -619,6 +632,7 @@
             {
               "name": "...",
               "type": "string|number",
+              "description": "The strings and numbers to write, one after another. Add `\"\\n\"` to end a line. Other types are errors; use `tostring`.",
               "variadic": true
             }
           ],

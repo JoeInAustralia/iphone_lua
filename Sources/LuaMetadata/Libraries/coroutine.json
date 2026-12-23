@@ -15,7 +15,7 @@
             {
               "name": "co",
               "type": "thread",
-              "description": "A coroutine."
+              "description": "The coroutine to close. It must not be running."
             }
           ],
           "returns": [
@@ -42,6 +42,7 @@
             {
               "name": "f",
               "type": "function",
+              "description": "The function the coroutine will run. It does not start until `coroutine.resume`.",
               "suggestions": [
                 {
                   "insert": "function(${1})\n\t$0\nend",
@@ -79,7 +80,7 @@
             {
               "name": "co",
               "type": "thread",
-              "description": "Defaults to the running coroutine.",
+              "description": "The coroutine to ask about. The running one when omitted.",
               "optional": true
             }
           ],
@@ -102,11 +103,12 @@
             {
               "name": "co",
               "type": "thread",
-              "description": "A coroutine."
+              "description": "The coroutine to run, from `coroutine.create`. A finished one gives `false` and an error message."
             },
             {
               "name": "...",
               "type": "any",
+              "description": "Values to pass in: the function's arguments the first time, and after that the results of the `coroutine.yield` it stopped at.",
               "variadic": true
             }
           ],
@@ -157,7 +159,7 @@
             {
               "name": "co",
               "type": "thread",
-              "description": "A coroutine."
+              "description": "The coroutine to ask about."
             }
           ],
           "returns": [
@@ -184,7 +186,8 @@
           "parameters": [
             {
               "name": "f",
-              "type": "function"
+              "type": "function",
+              "description": "The function the coroutine will run. It starts at the first call of the function returned."
             }
           ],
           "returns": [
@@ -212,6 +215,7 @@
             {
               "name": "...",
               "type": "any",
+              "description": "Values for the `coroutine.resume` that ran this coroutine to return, after `true`.",
               "variadic": true
             }
           ],

@@ -15,17 +15,18 @@
             {
               "name": "v",
               "type": "any",
-              "description": "The value to test."
+              "description": "The value to test. Only `false` and `nil` fail."
             },
             {
               "name": "message",
               "type": "any",
-              "description": "The error value; \"assertion failed!\" by default.",
+              "description": "The error when the test fails. Text gets the script's name and line in front; other values are raised as they are. \"assertion failed!\" when omitted.",
               "optional": true
             },
             {
               "name": "...",
               "type": "any",
+              "description": "More values, returned after `v` and `message` when the test passes.",
               "variadic": true
             }
           ],
@@ -60,7 +61,7 @@
             {
               "name": "opt",
               "type": "string",
-              "description": "What to do.",
+              "description": "What to do: `\"collect\"` frees all unused memory now, `\"count\"` returns the kilobytes in use, `\"step\"` does part of a collection, `\"stop\"` and `\"restart\"` turn automatic collection off and on.",
               "optional": true,
               "default": "\"collect\"",
               "suggestions": [
@@ -101,7 +102,7 @@
             {
               "name": "...",
               "type": "any",
-              "description": "Options for \"step\", \"incremental\" and \"generational\".",
+              "description": "Numbers that tune some options: a size for `\"step\"`; pause, speed and step size for `\"incremental\"`; minor and major multipliers for `\"generational\"`.",
               "variadic": true
             }
           ],
@@ -131,7 +132,7 @@
             {
               "name": "filename",
               "type": "string",
-              "description": "The file to run; standard input if absent.",
+              "description": "The file to run. Relative to the first permitted directory, or absolute. Standard input when omitted.",
               "optional": true
             }
           ],
@@ -160,12 +161,12 @@
             {
               "name": "message",
               "type": "any",
-              "description": "The error value, usually a string."
+              "description": "The error value: usually text, but any value can be raised and is what `pcall` returns."
             },
             {
               "name": "level",
               "type": "integer",
-              "description": "Which function the position refers to: 1 (default) is the caller of error, 2 its caller, 0 adds no position.",
+              "description": "Whose line is put in front of a text message: 1 is the function calling `error`, 2 is that function's caller, 0 adds no line.",
               "optional": true,
               "default": "1"
             }
@@ -193,7 +194,8 @@
           "parameters": [
             {
               "name": "object",
-              "type": "any"
+              "type": "any",
+              "description": "The value to look at. Strings have a metatable too."
             }
           ],
           "returns": [
@@ -223,7 +225,8 @@
           "parameters": [
             {
               "name": "t",
-              "type": "table"
+              "type": "table",
+              "description": "The table to go through, from item 1. Items after a missing (`nil`) one are not reached."
             }
           ],
           "returns": [
@@ -264,18 +267,18 @@
             {
               "name": "chunk",
               "type": "string|function",
-              "description": "The source, or a function returning its pieces."
+              "description": "The source code, or a function called repeatedly for the next piece until it returns `nil` or an empty string."
             },
             {
               "name": "chunkname",
               "type": "string",
-              "description": "The name used in error messages.",
+              "description": "The name shown in error messages. Start it with `=` to show it as it is, as in `\"=config\"`. The source itself when omitted.",
               "optional": true
             },
             {
               "name": "mode",
               "type": "string",
-              "description": "\"t\" for text only.",
+              "description": "Has no effect in the app, which always reads the chunk as source text.",
               "optional": true,
               "default": "\"bt\"",
               "suggestions": [
@@ -292,7 +295,7 @@
             {
               "name": "env",
               "type": "table",
-              "description": "The environment of the chunk.",
+              "description": "The table the chunk uses for its global variables. The normal globals when omitted.",
               "optional": true
             }
           ],
@@ -331,12 +334,13 @@
             {
               "name": "filename",
               "type": "string",
-              "description": "The file; standard input if absent.",
+              "description": "The file to compile. Relative to the first permitted directory, or absolute. Standard input when omitted.",
               "optional": true
             },
             {
               "name": "mode",
               "type": "string",
+              "description": "Has no effect in the app, which always reads the file as source text.",
               "optional": true,
               "default": "\"bt\"",
               "suggestions": [
@@ -353,6 +357,7 @@
             {
               "name": "env",
               "type": "table",
+              "description": "The table the code uses for its global variables. The normal globals when omitted.",
               "optional": true
             }
           ],
@@ -382,12 +387,13 @@
           "parameters": [
             {
               "name": "t",
-              "type": "table"
+              "type": "table",
+              "description": "The table to go through."
             },
             {
               "name": "index",
               "type": "any",
-              "description": "The previous key; nil for the first.",
+              "description": "The key to continue after. `nil` or nothing gives the first key; a key that is not in the table is an error.",
               "optional": true
             }
           ],
@@ -424,7 +430,8 @@
           "parameters": [
             {
               "name": "t",
-              "type": "table"
+              "type": "table",
+              "description": "The table to go through. Existing fields may be changed or set to `nil` during the loop, but not added."
             }
           ],
           "returns": [
@@ -466,7 +473,7 @@
             {
               "name": "f",
               "type": "function",
-              "description": "The function to call.",
+              "description": "The function to call. Pass the function itself, without `()`.",
               "suggestions": [
                 {
                   "insert": "function()\n\t$0\nend",
@@ -477,7 +484,7 @@
             {
               "name": "...",
               "type": "any",
-              "description": "Its arguments.",
+              "description": "The arguments to call `f` with.",
               "variadic": true
             }
           ],
@@ -517,7 +524,7 @@
             {
               "name": "...",
               "type": "any",
-              "description": "The values, converted with tostring.",
+              "description": "The values to write, of any type. Each is converted with `tostring`.",
               "variadic": true
             }
           ]
@@ -544,11 +551,13 @@
           "parameters": [
             {
               "name": "v1",
-              "type": "any"
+              "type": "any",
+              "description": "The first value to compare."
             },
             {
               "name": "v2",
-              "type": "any"
+              "type": "any",
+              "description": "The second value to compare."
             }
           ],
           "returns": [
@@ -575,11 +584,13 @@
           "parameters": [
             {
               "name": "t",
-              "type": "table"
+              "type": "table",
+              "description": "The table to read."
             },
             {
               "name": "index",
-              "type": "any"
+              "type": "any",
+              "description": "The key to look up. A missing key gives `nil`."
             }
           ],
           "returns": [
@@ -606,7 +617,8 @@
           "parameters": [
             {
               "name": "v",
-              "type": "table|string"
+              "type": "table|string",
+              "description": "The table or string to measure."
             }
           ],
           "returns": [
@@ -633,15 +645,18 @@
           "parameters": [
             {
               "name": "t",
-              "type": "table"
+              "type": "table",
+              "description": "The table to change."
             },
             {
               "name": "index",
-              "type": "any"
+              "type": "any",
+              "description": "The key to set. `nil` and NaN are errors."
             },
             {
               "name": "value",
-              "type": "any"
+              "type": "any",
+              "description": "The new value. `nil` removes the key."
             }
           ],
           "returns": [
@@ -664,7 +679,7 @@
             {
               "name": "modname",
               "type": "string",
-              "description": "The module name; dots separate directories."
+              "description": "The module's name, without `.lua`. Dots separate directories: `\"lib.shapes\"` is `lib/shapes.lua`."
             }
           ],
           "returns": [
@@ -702,11 +717,12 @@
             {
               "name": "index",
               "type": "integer",
-              "description": "A position; negative counts from the end."
+              "description": "Position of the first argument to return, from 1. Negative counts from the end, so -1 is the last. Past the end returns nothing; 0 is an error."
             },
             {
               "name": "...",
               "type": "any",
+              "description": "The arguments to choose from.",
               "variadic": true
             }
           ],
@@ -722,7 +738,7 @@
             {
               "name": "index",
               "type": "string",
-              "description": "\"#\".",
+              "description": "The text `\"#\"`, which asks for the count.",
               "suggestions": [
                 {
                   "insert": "\"#\"",
@@ -733,6 +749,7 @@
             {
               "name": "...",
               "type": "any",
+              "description": "The arguments to count. `nil`s are included.",
               "variadic": true
             }
           ],
@@ -762,12 +779,13 @@
           "parameters": [
             {
               "name": "t",
-              "type": "table"
+              "type": "table",
+              "description": "The table to change. A table whose metatable has a `__metatable` field is protected and gives an error."
             },
             {
               "name": "metatable",
               "type": "table?",
-              "description": "The new metatable, or nil to remove it."
+              "description": "The table of metamethods such as `__index`, or `nil` to remove the metatable."
             }
           ],
           "returns": [
@@ -798,7 +816,8 @@
           "parameters": [
             {
               "name": "e",
-              "type": "any"
+              "type": "any",
+              "description": "The value to convert. Text may have spaces around the number and may be hexadecimal (`\"0x1F\"`). Anything that is not a number gives `nil`."
             }
           ],
           "returns": [
@@ -812,12 +831,12 @@
             {
               "name": "e",
               "type": "string",
-              "description": "Digits in the given base."
+              "description": "The digits, as text. Letters stand for digits above 9, in either case. A digit too big for the base gives `nil`."
             },
             {
               "name": "base",
               "type": "integer",
-              "description": "Between 2 and 36."
+              "description": "The base of the digits, from 2 to 36: 2 for binary, 16 for hexadecimal."
             }
           ],
           "returns": [
@@ -849,7 +868,8 @@
           "parameters": [
             {
               "name": "v",
-              "type": "any"
+              "type": "any",
+              "description": "The value to convert, of any type."
             }
           ],
           "returns": [
@@ -881,7 +901,8 @@
           "parameters": [
             {
               "name": "v",
-              "type": "any"
+              "type": "any",
+              "description": "The value to examine. `nil` is allowed, but leaving it out is an error."
             }
           ],
           "returns": [
@@ -913,12 +934,13 @@
           "parameters": [
             {
               "name": "f",
-              "type": "function"
+              "type": "function",
+              "description": "The function to call. Pass the function itself, without `()`."
             },
             {
               "name": "msgh",
               "type": "function",
-              "description": "Called with the error value; its result becomes the error.",
+              "description": "Called with the error value if `f` fails, before the stack unwinds. What it returns is the second result of `xpcall`.",
               "suggestions": [
                 {
                   "insert": "debug.traceback",
@@ -929,7 +951,7 @@
             {
               "name": "...",
               "type": "any",
-              "description": "Arguments for f.",
+              "description": "The arguments to call `f` with.",
               "variadic": true
             }
           ],
@@ -966,11 +988,13 @@
           "parameters": [
             {
               "name": "msg1",
-              "type": "string"
+              "type": "string",
+              "description": "The text of the warning, or `\"@on\"` or `\"@off\"` alone to turn warnings on or off."
             },
             {
               "name": "...",
               "type": "string",
+              "description": "More text, joined on without separators.",
               "variadic": true
             }
           ]
