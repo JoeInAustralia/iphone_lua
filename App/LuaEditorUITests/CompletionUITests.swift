@@ -34,6 +34,27 @@ final class CompletionUITests: XCTestCase {
         app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch.waitForExistence(timeout: 10)
     }
 
+    /// Pastes a program longer than the screen with the edit menu.
+    func testPasteWithMenu() {
+        let lines = (1...80).map { "local value\($0) = \($0) -- a comment that is long enough to wrap on a phone screen" }
+        UIPasteboard.general.string = (lines + ["print('pasted', value80)", "return value80"]).joined(separator: "\n")
+        let app = launch(source: "")
+        startEditing(app)
+        let paste = app.menuItems["Paste"]
+        let text = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.14))
+        text.press(forDuration: 1.2)
+        if !paste.waitForExistence(timeout: 3) { text.tap() }
+        XCTAssertTrue(paste.waitForExistence(timeout: 5))
+        paste.tap()
+        // In case iOS asks before letting the app read another app's text.
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow Paste"]
+        if allow.waitForExistence(timeout: 2) { allow.tap() }
+        sleep(2)
+        attachScreenshot("pasted")
+        app.buttons["Run"].tap()
+        XCTAssertTrue(waitForOutput(app, "pasted"))
+    }
+
     /// Completes a library function, fills in its placeholders and runs it.
     func testCompletionAndPlaceholders() {
         let app = launch(source: "")
