@@ -27,8 +27,8 @@ enum HomeWidgets {
         // The extension writes to the shared storage once it has scripts to
         // run, so the values kept before then must be there first.
         _ = SharedFolder.storage
-        guard let scripts = try? ScriptMirror.sync(from: ScriptLibrary.directory, to: SharedFolder.scripts) else { return }
-        SharedFolder.widgets.removeRecords(except: scripts)
+        _ = try? ScriptMirror.sync(from: ScriptLibrary.directory, to: SharedFolder.scripts)
+        SharedFolder.widgets.removeRecords(ofScriptsMissingFrom: ScriptLibrary.directory)
     }
 
     /// Runs `script` for a button in its widget.

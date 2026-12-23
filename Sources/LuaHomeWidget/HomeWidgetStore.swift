@@ -89,9 +89,12 @@ public struct HomeWidgetStore: Sendable {
         try? write(record)
     }
 
-    /// Removes the records of scripts that are gone.
-    public func removeRecords(except scripts: Set<String>) {
-        for record in records() where !scripts.contains(record.script) {
+    /// Removes the records of scripts that are no longer in `directory`. It
+    /// looks for each script now, not in a list made earlier: one created
+    /// since then may have filled its widget already.
+    public func removeRecords(ofScriptsMissingFrom directory: URL) {
+        for record in records()
+        where !FileManager.default.fileExists(atPath: directory.appendingPathComponent(record.script).path) {
             if let url = url(for: record.script) { try? FileManager.default.removeItem(at: url) }
         }
     }

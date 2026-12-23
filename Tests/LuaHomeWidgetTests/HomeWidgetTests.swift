@@ -45,7 +45,11 @@ final class HomeWidgetTests: XCTestCase {
         XCTAssertEqual(record.entries.map { $0.view?.string("text") }, ["sooner", "later"])
         XCTAssertEqual(record.nextRefresh, now.addingTimeInterval(7200))
         XCTAssertNil(store.record(for: "other.lua"))
-        store.removeRecords(except: ["other.lua"])
+        try write("tools/sun set.lua", "")
+        store.removeRecords(ofScriptsMissingFrom: documents)
+        XCTAssertEqual(store.records().count, 1)
+        try FileManager.default.removeItem(at: documents.appendingPathComponent("tools"))
+        store.removeRecords(ofScriptsMissingFrom: documents)
         XCTAssertTrue(store.records().isEmpty)
     }
 
