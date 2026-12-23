@@ -247,7 +247,16 @@ enum HomeKitNames {
         HMCharacteristicMetadataUnitsMicrogramsPerCubicMeter: "micrograms/m3",
     ]
 
-    static let serviceTypes = [
+    static let serviceTypes: [String: String] = {
+        var types = commonServiceTypes
+        if #available(iOS 18.0, *) {
+            types[HMServiceTypeInputSource] = "input_source"
+            types[HMServiceTypeTelevision] = "television"
+        }
+        return types
+    }()
+
+    private static let commonServiceTypes = [
         HMServiceTypeAirPurifier: "air_purifier",
         HMServiceTypeAirQualitySensor: "air_quality_sensor",
         HMServiceTypeBattery: "battery",
@@ -265,7 +274,6 @@ enum HomeKitNames {
         HMServiceTypeHeaterCooler: "heater_cooler",
         HMServiceTypeHumidifierDehumidifier: "humidifier",
         HMServiceTypeHumiditySensor: "humidity_sensor",
-        HMServiceTypeInputSource: "input_source",
         HMServiceTypeIrrigationSystem: "irrigation",
         HMServiceTypeLabel: "label",
         HMServiceTypeLeakSensor: "leak_sensor",
@@ -284,7 +292,6 @@ enum HomeKitNames {
         HMServiceTypeStatefulProgrammableSwitch: "stateful_button",
         HMServiceTypeStatelessProgrammableSwitch: "button",
         HMServiceTypeSwitch: "switch",
-        HMServiceTypeTelevision: "television",
         HMServiceTypeTemperatureSensor: "temperature_sensor",
         HMServiceTypeThermostat: "thermostat",
         HMServiceTypeValve: "valve",
