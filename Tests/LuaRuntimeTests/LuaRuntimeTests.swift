@@ -117,6 +117,59 @@ final class OutputTests: XCTestCase {
         XCTAssertEqual(out.text(.standardError), "oops\n")
     }
 
+    func testIoWriteFollowsDefaultOutput() throws {
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).txt").path
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        let out = OutputRecorder()
+        let lua = try LuaInterpreter(output: out.handler)
+        try lua.execute("""
+            local path = '\(path)'
+            local console = io.output()
+            assert(console == io.stdout and io.type(console) == 'file')
+            io.write('before ')
+            local file = io.output(path)
+            assert(file ~= console and io.output() == file)
+            assert(io.write('to file ', 1, ' ', 2.5) == file)
+            print('printed')
+            assert(io.flush())
+            assert(io.close())
+            local ok, message = pcall(io.write, 'x')
+            assert(not ok and message:find('default output file is closed', 1, true), message)
+            assert(io.output(console) == console)
+            io.write('after')
+            local handle = assert(io.open(path, 'a'))
+            io.output(handle)
+            io.write(' more')
+            io.output(io.stdout)
+            handle:close()
+            local check = assert(io.open(path))
+            local text = check:read('a')
+            check:close()
+            assert(text == 'to file 1 2.5 more', text)
+            """)
+        XCTAssertEqual(out.text(.standardOutput), "before printed\nafter")
+    }
+
+    func testConsoleAsDefaultOutput() throws {
+        let out = OutputRecorder()
+        let lua = try LuaInterpreter(output: out.handler)
+        try lua.execute("""
+            io.output(io.stderr)
+            assert(io.write('error') == io.stderr)
+            io.output(io.stdout)
+            io.output():write('one ')
+            assert(io.flush() == true)
+            assert(not io.close() and not io.close(io.stdout))
+            io.write('two')
+            local ok, message = pcall(function() io.write({}) end)
+            assert(not ok and message:find("bad argument #1 to 'write'", 1, true), message)
+            assert(io.type(io.stdout) == 'file' and io.type(1) == nil)
+            assert(not pcall(io.output, {}))
+            """)
+        XCTAssertEqual(out.text(.standardOutput), "one two")
+        XCTAssertEqual(out.text(.standardError), "error")
+    }
+
     func testPrintUsesTostring() throws {
         let out = OutputRecorder()
         let lua = try LuaInterpreter(output: out.handler)
