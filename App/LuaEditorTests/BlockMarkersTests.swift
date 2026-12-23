@@ -87,7 +87,41 @@ final class BlockMarkersTests: XCTestCase {
         XCTAssertEqual(columns[first], .some(2))
         // Its long line wraps and would cross the marker.
         XCTAssertEqual(columns[second], .some(nil))
-        // An unindented block's marker is left of every line: wrapping is fine.
-        XCTAssertEqual(columns[0], .some(0))
+        // The `do` around it follows it to the gutter, so that its marker
+        // still encloses the inner one.
+        XCTAssertEqual(columns[0], .some(nil))
+    }
+
+    func testOuterMarkersEncloseInnerOnes() {
+        let editor = EditorController()
+        editor.textView.frame = CGRect(x: 0, y: 0, width: 320, height: 600)
+        let text = "function f()\n  if a then\n    for i = 1, 2 do\n  x()\n    end\n  end\nend\ndo\n  y()\nend"
+        editor.textView.text = text
+        editor.blockMarkers.textDidChange()
+        let string = text as NSString
+        let blocks = editor.blockMarkers.structure.blocks.filter(\.isKeywordBlock)
+        // `x()` is left of `for`, so `for`, `if` and `function` all use the
+        // gutter; the separate `do` block keeps its place.
+        for name in ["function", "if", "for"] {
+            XCTAssertEqual(editor.blockMarkers.indentColumns[string.range(of: name).location], .some(nil), name)
+        }
+        XCTAssertEqual(editor.blockMarkers.indentColumns[string.range(of: "do\n  y").location], .some(0))
+        // In every placement, an outer marker is further from the text than
+        // the markers inside it.
+        for placement in BlockDisplay.Placement.allCases {
+            var display = BlockDisplay()
+            display.placement = placement
+            editor.blockDisplay = display
+            let x = { (name: String) in
+                editor.blockMarkers.markerPosition(for: blocks.first { string.substring(with: NSRange(location: $0.opener.lowerBound, length: $0.opener.count)) == name }!).x
+            }
+            if placement == .right {
+                XCTAssertGreaterThan(x("function"), x("if"), "\(placement)")
+                XCTAssertGreaterThan(x("if"), x("for"), "\(placement)")
+            } else {
+                XCTAssertLessThan(x("function"), x("if"), "\(placement)")
+                XCTAssertLessThan(x("if"), x("for"), "\(placement)")
+            }
+        }
     }
 }
