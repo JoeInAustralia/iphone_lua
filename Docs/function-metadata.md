@@ -63,6 +63,8 @@ Version 1. Each library is described by one JSON file. The IDE generates its doc
 
 Parameters: `name` (the placeholder text), `type`, `description`, `optional`, `default` (Lua code, shown in documentation), `variadic`, `suggestions`. Only trailing parameters may be optional, only the last may be variadic, and only optional parameters have defaults. Methods do not list their receiver.
 
+Every parameter of the libraries in the package needs a `description`; the tests check this. Say what the value is in the first few words, since the editor shows the description on one line, cut to fit, while the argument is filled in. Then say what is not obvious: whether an end position is included, what negative numbers mean, what happens out of range, and what leaving it out does when there is no `default`.
+
 `suggestions` are values offered when the placeholder is selected: `{"insert": "\"set\"", "description": "From the start."}`. `insert` is a snippet, so a suggestion can be a nested template such as a callback: `{"insert": "function(a, b) return ${1:a < b} end", "label": "function(a, b) ... end"}`.
 
 Return values: `type`, `name`, `description`, `variadic`.

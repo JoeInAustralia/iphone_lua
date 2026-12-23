@@ -21,12 +21,12 @@
             {
               "name": "pattern",
               "type": "string",
-              "description": "A regular expression."
+              "description": "A regular expression, such as `[[\\d+]]` for digits. Double square brackets keep Lua from reading the backslashes."
             },
             {
               "name": "init",
               "type": "integer",
-              "description": "Byte position to start at; negative counts from the end.",
+              "description": "Byte position to start at. Negative counts from the end; past the end finds nothing.",
               "optional": true,
               "default": "1"
             },
@@ -100,12 +100,12 @@
             {
               "name": "pattern",
               "type": "string",
-              "description": "A regular expression."
+              "description": "A regular expression, such as `[[\\d+]]` for digits. Double square brackets keep Lua from reading the backslashes."
             },
             {
               "name": "init",
               "type": "integer",
-              "description": "Byte position to start at; negative counts from the end.",
+              "description": "Byte position to start at. Negative counts from the end; past the end finds nothing.",
               "optional": true,
               "default": "1"
             },
@@ -171,7 +171,7 @@
             {
               "name": "pattern",
               "type": "string",
-              "description": "A regular expression."
+              "description": "A regular expression, such as `[[\\d+]]` for digits. Double square brackets keep Lua from reading the backslashes."
             },
             {
               "name": "flags",
@@ -225,7 +225,7 @@
             {
               "name": "pattern",
               "type": "string",
-              "description": "A regular expression."
+              "description": "A regular expression, such as `[[\\d+]]` for digits. Double square brackets keep Lua from reading the backslashes."
             },
             {
               "name": "flags",
@@ -279,12 +279,12 @@
             {
               "name": "s",
               "type": "string",
-              "description": "The text to search."
+              "description": "The text to change. The original string stays as it is."
             },
             {
               "name": "pattern",
               "type": "string",
-              "description": "A regular expression."
+              "description": "A regular expression, such as `[[\\d+]]` for digits. Double square brackets keep Lua from reading the backslashes."
             },
             {
               "name": "replacement",
@@ -304,7 +304,7 @@
             {
               "name": "n",
               "type": "integer",
-              "description": "Replace at most this many matches.",
+              "description": "The most matches to replace. All of them when omitted; 0 replaces none.",
               "optional": true
             },
             {
@@ -366,17 +366,17 @@
             {
               "name": "s",
               "type": "string",
-              "description": "The text to search."
+              "description": "The text to split."
             },
             {
               "name": "separator",
               "type": "string",
-              "description": "A regular expression matching the separators."
+              "description": "A regular expression matching what is between the pieces, such as `[[,\\s*]]`."
             },
             {
               "name": "limit",
               "type": "integer",
-              "description": "Return at most this many pieces; the last holds the rest of the text.",
+              "description": "The most pieces to return; the last holds the rest of the text. All of them when omitted.",
               "optional": true
             },
             {
@@ -427,7 +427,7 @@
             {
               "name": "text",
               "type": "string",
-              "description": "Literal text."
+              "description": "The text to match exactly, such as something a person typed."
             }
           ],
           "returns": [

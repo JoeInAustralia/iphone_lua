@@ -16,17 +16,19 @@
             {
               "name": "s",
               "type": "string",
-              "description": "The string."
+              "description": "The string to read."
             },
             {
               "name": "i",
               "type": "integer",
+              "description": "Position of the first byte, from 1. Negative counts from the end, so -1 is the last.",
               "optional": true,
               "default": "1"
             },
             {
               "name": "j",
               "type": "integer",
+              "description": "Position of the last byte, included. Only the byte at `i` when omitted. Positions outside the string are skipped, so there may be no results.",
               "optional": true,
               "default": "i"
             }
@@ -62,7 +64,7 @@
             {
               "name": "...",
               "type": "integer",
-              "description": "Byte values 0 to 255.",
+              "description": "Byte values, one per character, each from 0 to 255. Others are errors; use `utf8.char` for code points.",
               "variadic": true
             }
           ],
@@ -94,12 +96,13 @@
           "parameters": [
             {
               "name": "f",
-              "type": "function"
+              "type": "function",
+              "description": "The Lua function to convert. Built-in functions such as `print` are errors."
             },
             {
               "name": "strip",
               "type": "boolean",
-              "description": "Leave out debug information.",
+              "description": "`true` leaves out debug information such as line numbers and variable names.",
               "optional": true,
               "default": "false"
             }
@@ -124,24 +127,24 @@
             {
               "name": "s",
               "type": "string",
-              "description": "The string."
+              "description": "The text to search."
             },
             {
               "name": "pattern",
               "type": "string",
-              "description": "A Lua pattern."
+              "description": "The Lua pattern to look for, such as `\"%d+\"` for digits."
             },
             {
               "name": "init",
               "type": "integer",
-              "description": "Where to start; negative counts from the end.",
+              "description": "Byte position to start at. Negative counts from the end; past the end finds nothing.",
               "optional": true,
               "default": "1"
             },
             {
               "name": "plain",
               "type": "boolean",
-              "description": "true for a plain substring search.",
+              "description": "`true` looks for the exact text, giving characters such as `.` and `%` no special meaning.",
               "optional": true,
               "default": "false"
             }
@@ -186,7 +189,7 @@
             {
               "name": "formatstring",
               "type": "string",
-              "description": "Text with %d, %f, %s, %q, %x and similar directives.",
+              "description": "Text with a directive where each value goes: `%d` integer, `%.2f` two decimals, `%s` any value as text, `%q` quoted, `%x` hexadecimal, `%%` a percent sign.",
               "suggestions": [
                 {
                   "insert": "\"%d\"",
@@ -213,6 +216,7 @@
             {
               "name": "...",
               "type": "any",
+              "description": "One value for each directive, in order. Too few is an error; extras are ignored. `%d` needs a number with an integer value.",
               "variadic": true
             }
           ],
@@ -245,17 +249,17 @@
             {
               "name": "s",
               "type": "string",
-              "description": "The string."
+              "description": "The text to search."
             },
             {
               "name": "pattern",
               "type": "string",
-              "description": "A Lua pattern."
+              "description": "The Lua pattern to look for, such as `\"%d+\"` for digits. Here a `^` at the start is an ordinary character."
             },
             {
               "name": "init",
               "type": "integer",
-              "description": "Where to start; negative counts from the end.",
+              "description": "Byte position to start at. Negative counts from the end; past the end finds nothing.",
               "optional": true,
               "default": "1"
             }
@@ -291,22 +295,22 @@
             {
               "name": "s",
               "type": "string",
-              "description": "The string."
+              "description": "The text to change. The original string stays as it is."
             },
             {
               "name": "pattern",
               "type": "string",
-              "description": "A Lua pattern."
+              "description": "The Lua pattern to look for, such as `\"%d+\"` for digits."
             },
             {
               "name": "repl",
               "type": "string|table|function",
-              "description": "Replacement text (%1 for a capture), a table of replacements, or a function."
+              "description": "What to put in place of each match: text, where `%1` is the first capture and `%0` the whole match; a table looked up by the first capture (or the match); or a function called with the captures (or the match). A `nil` or `false` result keeps the match."
             },
             {
               "name": "n",
               "type": "integer",
-              "description": "The most replacements to make.",
+              "description": "The most matches to replace. All of them when omitted; 0 replaces none.",
               "optional": true
             }
           ],
@@ -343,7 +347,7 @@
             {
               "name": "s",
               "type": "string",
-              "description": "The string."
+              "description": "The string to measure. Characters outside ASCII take several bytes; `utf8.len` counts characters."
             }
           ],
           "returns": [
@@ -375,7 +379,7 @@
             {
               "name": "s",
               "type": "string",
-              "description": "The string."
+              "description": "The text to convert. Only the letters A to Z change."
             }
           ],
           "returns": [
@@ -407,17 +411,17 @@
             {
               "name": "s",
               "type": "string",
-              "description": "The string."
+              "description": "The text to search."
             },
             {
               "name": "pattern",
               "type": "string",
-              "description": "A Lua pattern."
+              "description": "The Lua pattern to look for, such as `\"%d+\"` for digits. Put `()` round the parts to return."
             },
             {
               "name": "init",
               "type": "integer",
-              "description": "Where to start; negative counts from the end.",
+              "description": "Byte position to start at. Negative counts from the end; past the end finds nothing.",
               "optional": true,
               "default": "1"
             }
@@ -454,11 +458,12 @@
             {
               "name": "fmt",
               "type": "string",
-              "description": "Format, such as \"i4\" or \"<d\"."
+              "description": "The layout of the values, such as `\"<i4\"` (a 4-byte little-endian integer), `\"d\"` (a double), `\"z\"` (text ending in a zero byte) or `\"s1\"` (text after its length)."
             },
             {
               "name": "...",
               "type": "any",
+              "description": "One value for each item in the format, in order. A value that does not fit its size is an error.",
               "variadic": true
             }
           ],
@@ -490,7 +495,8 @@
           "parameters": [
             {
               "name": "fmt",
-              "type": "string"
+              "type": "string",
+              "description": "The layout, as for `string.pack`. Formats of varying size (`s` and `z`) are errors."
             }
           ],
           "returns": [
@@ -518,17 +524,17 @@
             {
               "name": "s",
               "type": "string",
-              "description": "The string."
+              "description": "The string to repeat."
             },
             {
               "name": "n",
               "type": "integer",
-              "description": "How many copies."
+              "description": "How many copies. 0 or less gives an empty string."
             },
             {
               "name": "sep",
               "type": "string",
-              "description": "Put between copies.",
+              "description": "Text put between copies, but not at the ends.",
               "optional": true,
               "default": "\"\""
             }
@@ -559,7 +565,7 @@
             {
               "name": "s",
               "type": "string",
-              "description": "The string."
+              "description": "The string to reverse. It works byte by byte, which garbles characters outside ASCII."
             }
           ],
           "returns": [
@@ -588,17 +594,17 @@
             {
               "name": "s",
               "type": "string",
-              "description": "The string."
+              "description": "The string to take from."
             },
             {
               "name": "i",
               "type": "integer",
-              "description": "Start; negative counts from the end."
+              "description": "Position of the first byte to keep, from 1. Negative counts from the end, so -3 starts at the third last."
             },
             {
               "name": "j",
               "type": "integer",
-              "description": "End; negative counts from the end.",
+              "description": "Position of the last byte to keep. Negative counts from the end. Positions outside the string are cut to fit; if `i` is after `j` the result is empty.",
               "optional": true,
               "default": "-1"
             }
@@ -628,16 +634,18 @@
           "parameters": [
             {
               "name": "fmt",
-              "type": "string"
+              "type": "string",
+              "description": "The layout of the values, such as `\"<i4\"` (a 4-byte little-endian integer), `\"d\"` (a double), `\"z\"` (text ending in a zero byte) or `\"s1\"` (text after its length)."
             },
             {
               "name": "s",
               "type": "string",
-              "description": "The string."
+              "description": "The binary string to read, as made by `string.pack`."
             },
             {
               "name": "pos",
               "type": "integer",
+              "description": "Byte position to start reading at. Negative counts from the end. An error if the data runs out before the format does.",
               "optional": true,
               "default": "1"
             }
@@ -672,7 +680,7 @@
             {
               "name": "s",
               "type": "string",
-              "description": "The string."
+              "description": "The text to convert. Only the letters a to z change."
             }
           ],
           "returns": [

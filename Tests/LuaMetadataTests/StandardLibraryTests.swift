@@ -64,6 +64,18 @@ final class StandardLibraryTests: XCTestCase {
         XCTAssertEqual(described.subtracting(actual).sorted(), [], "described but missing")
     }
 
+    /// Every parameter says what it is for.
+    func testEveryParameterIsDescribed() throws {
+        for entry in try Catalog.standard().entries {
+            for signature in entry.signatures {
+                for parameter in signature.parameters {
+                    XCTAssertFalse((parameter.description ?? "").isEmpty,
+                                   "\(entry.name): parameter \(parameter.name) has no description")
+                }
+            }
+        }
+    }
+
     /// Examples that state their output print exactly that.
     func testExamplesPrintTheirOutput() throws {
         let catalog = try Catalog.standard()
