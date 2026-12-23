@@ -45,6 +45,10 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     /// images and PDF documents, by `LuaConfiguration.graphics`.
     public static let graphics = LuaLibraries(rawValue: 1 << 22)
 
+    /// What Home Screen widgets show, through `LuaConfiguration.widgets`.
+    /// Its contents are made with `ui`. (1 << 23 is kept for HomeKit.)
+    public static let widgets = LuaLibraries(rawValue: 1 << 24)
+
     /// Every Lua standard library.
     public static let standard: LuaLibraries = [
         .package, .coroutine, .table, .io, .os, .string, .math, .utf8, .debug,
@@ -52,7 +56,7 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     /// Every library bundled with the app.
     public static let bundled: LuaLibraries = [
         .json, .crypto, .date, .regex, .files, .storage, .http, .sqlite, .clipboard, .notifications, .ui,
-        .shortcuts, .graphics,
+        .shortcuts, .graphics, .widgets,
     ]
     /// Every library.
     public static let all: LuaLibraries = [.standard, .bundled]
@@ -126,6 +130,10 @@ public struct LuaConfiguration: Sendable {
     /// `graphics.show` fail with "not available"; images can still be made.
     public var canvas: (any LuaCanvasHost)?
 
+    /// Takes what the `widgets` library shows on the Home Screen. `nil` (the
+    /// default) makes it fail with "not available".
+    public var widgets: (any LuaHomeWidgetHost)?
+
     /// Directories searched by `require` for `name.lua` and
     /// `name/init.lua` (dots in module names become directory separators).
     public var moduleDirectories: [URL]
@@ -144,7 +152,8 @@ public struct LuaConfiguration: Sendable {
                 shortcutInput: String? = nil,
                 shortcuts: (any LuaShortcutRunner)? = nil,
                 graphics: LuaGraphicsFactory? = LuaSystemGraphics.factory,
-                canvas: (any LuaCanvasHost)? = nil) {
+                canvas: (any LuaCanvasHost)? = nil,
+                widgets: (any LuaHomeWidgetHost)? = nil) {
         self.libraries = libraries
         self.memoryLimit = memoryLimit
         self.instructionLimit = instructionLimit
@@ -160,6 +169,7 @@ public struct LuaConfiguration: Sendable {
         self.shortcuts = shortcuts
         self.graphics = graphics
         self.canvas = canvas
+        self.widgets = widgets
     }
 
     /// The `package.path` for `moduleDirectories`.

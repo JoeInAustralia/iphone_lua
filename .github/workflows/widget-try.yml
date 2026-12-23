@@ -1,0 +1,29 @@
+name: Try widget
+on:
+  push:
+    branches: ['claude/project-thread-dfvdi5']
+jobs:
+  try:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -uo pipefail
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          ios = [(r, d) for r, ds in devices.items() if "iOS" in r for d in ds if d["name"].startswith("iPhone")]
+          ios.sort(key=lambda item: item[0])
+          print(ios[-1][1]["udid"])')
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          xcodebuild test -project App/LuaEditor.xcodeproj -scheme LuaEditor -destination "id=$udid" \
+            -only-testing:LuaEditorTests/HomeWidgetTests -only-testing:LuaEditorTests/ShortcutsTests \
+            -only-testing:LuaEditorUITests/HomeWidgetUITests \
+            -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" > log.txt 2>&1
+          code=$?
+          grep -E "App/Lua.*warning:|error:|Test Case .* (passed|failed)|\*\* TEST" log.txt | sort -u | head -80
+          grep -A150 "Attributes: Application" log.txt | cut -c1-200 | head -200
+          out="$RUNNER_TEMP/a"; xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Tests.xcresult" --output-path "$out"
+          for f in "$out"/*.png "$out"/*.heic "$out"/*.jpg; do [ -f "$f" ] || continue; sips -s format jpeg -s formatOptions 50 -Z 1000 "$f" --out "$f.jpg" >/dev/null; n=$(python3 -c "import json,sys,os;print([a['suggestedHumanReadableName'].split('_')[0] for t in json.load(open('$out/manifest.json')) for a in t['attachments'] if a['exportedFileName']==os.path.basename('$f')][0])"); echo "SCREENSHOT $n $(base64 -i "$f.jpg")"; done
+          find ~/Library/Logs/DiagnosticReports -name '*.ips' -exec head -c 6000 {} \; 2>/dev/null | head -100
+          exit $code

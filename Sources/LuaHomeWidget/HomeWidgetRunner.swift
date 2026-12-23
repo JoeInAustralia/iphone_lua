@@ -1,0 +1,69 @@
+import Foundation
+import LuaRuntime
+
+/// Runs scripts in the widget extension, when iOS asks what to show and the
+/// script is due. The extension cannot reach the app's Documents folder, so
+/// scripts run from a read-only copy (see `ScriptMirror`).
+public actor HomeWidgetRunner {
+    private let store: HomeWidgetStore
+    private let scriptsDirectory: URL
+    private let storageURL: URL
+    private let http: (any LuaHTTPClient)?
+    /// Widgets that show the same script share one run.
+    private var running: [String: Task<Void, Never>] = [:]
+
+    /// The extension may use about 30 MB in all.
+    static let memoryLimit = 12 * 1024 * 1024
+    static let timeLimit: TimeInterval = 20
+
+    public init(store: HomeWidgetStore, scriptsDirectory: URL, storageURL: URL,
+                http: (any LuaHTTPClient)? = LuaURLSessionClient.shared) {
+        self.store = store
+        self.scriptsDirectory = scriptsDirectory
+        self.storageURL = storageURL
+        self.http = http
+    }
+
+    /// The script's record, after running the script if it is due.
+    public func record(for script: String) async -> HomeWidgetRecord? {
+        if let record = store.record(for: script), record.nextRefresh > Date() { return record }
+        if let task = running[script] {
+            await task.value
+        } else {
+            let task = Task { await run(script) }
+            running[script] = task
+            await task.value
+            running[script] = nil
+        }
+        return store.record(for: script)
+    }
+
+    private func run(_ script: String) async {
+        guard let url = HomeWidgetHost.file(script, in: scriptsDirectory),
+              let code = try? String(contentsOf: url, encoding: .utf8) else {
+            store.recordProblem("\(script) is not there any more.", for: script, shown: true)
+            return
+        }
+        let host = HomeWidgetHost(script: script, store: store, scriptsDirectory: scriptsDirectory)
+        let configuration = LuaConfiguration(
+            memoryLimit: Self.memoryLimit,
+            timeLimit: Self.timeLimit,
+            moduleDirectories: [scriptsDirectory],
+            fileAccess: [LuaFileAccess(scriptsDirectory, writable: false)],
+            storageURL: storageURL,
+            http: http,
+            clipboard: nil,
+            notifications: nil,
+            widgets: host)
+        do {
+            let lua = try LuaInterpreter(configuration: configuration)
+            try await lua.execute(code, chunkName: (script as NSString).lastPathComponent)
+            if !host.didUpdate {
+                store.recordProblem("\(script) did not call widgets.show.", for: script)
+            }
+        } catch {
+            // What it showed before the error stays.
+            store.recordProblem((error as? LuaError)?.message ?? error.localizedDescription, for: script)
+        }
+    }
+}

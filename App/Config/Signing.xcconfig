@@ -3,9 +3,13 @@
 // Set the team and bundle identifier there, not under Signing & Capabilities,
 // or Xcode writes them into the project file and git pulls conflict again.
 
-// The app is <prefix>.LuaEditor; the test bundles are <prefix>.LuaEditorTests
-// and <prefix>.LuaEditorUITests.
+// The app is <prefix>.LuaEditor and its widget extension
+// <prefix>.LuaEditor.Widgets; the test bundles are <prefix>.LuaEditorTests and
+// <prefix>.LuaEditorUITests.
 BUNDLE_ID_PREFIX = com.example
+
+// The folder that the app and its widget extension share.
+APP_GROUP_ID = group.$(BUNDLE_ID_PREFIX).LuaEditor
 
 // DEVELOPMENT_TEAM is left unset here, so a fresh clone builds for the
 // Simulator without signing, as CI does.

@@ -1,0 +1,50 @@
+import Foundation
+import LuaHomeWidget
+
+/// The folder that the app and its widget extension share: the app group's.
+/// It holds what widgets show, a copy of the scripts and the values of the
+/// `storage` library.
+enum SharedFolder {
+    /// The app group's folder, or `nil` when the app was signed without it.
+    /// The group's name comes from the build settings (Config/Signing.xcconfig).
+    private static let group: URL? = {
+        guard let name = Bundle.main.object(forInfoDictionaryKey: "LuaAppGroup") as? String else { return nil }
+        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: name)
+    }()
+
+    private static let base = group ?? URL.applicationSupportDirectory.appending(path: "Shared")
+
+    /// The copy of the scripts that the extension runs. The scripts
+    /// themselves are in the app's Documents folder (`ScriptLibrary`).
+    static let scripts = base.appending(path: "Scripts")
+
+    /// What each script's widgets show.
+    static let widgets = HomeWidgetStore(directory: base.appending(path: "Widgets"))
+
+    /// The values of the `storage` library. Before there were widgets the
+    /// app kept them in its own folder; the first use copies them here.
+    static let storage: URL = {
+        let shared = base.appending(path: "storage.json")
+        #if !WIDGET_EXTENSION
+        let old = URL.applicationSupportDirectory.appending(path: "storage.json")
+        guard group != nil else { return old }
+        do {
+            try SharedStorage.adopt(from: old, to: shared)
+        } catch {
+            return old  // tried again the next time the app starts
+        }
+        #endif
+        return shared
+    }()
+
+    /// Shows that an address the app is asked to open is from its widgets
+    /// (see `HomeWidgetLink`).
+    static let linkKey: String = {
+        let file = base.appending(path: "link-key")
+        if let key = try? String(contentsOf: file, encoding: .utf8), !key.isEmpty { return key }
+        try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        // The app and the extension may both try: the first one's key stays.
+        try? Data(UUID().uuidString.utf8).write(to: file, options: .withoutOverwriting)
+        return (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+    }()
+}

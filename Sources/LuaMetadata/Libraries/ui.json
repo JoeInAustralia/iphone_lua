@@ -330,7 +330,7 @@
       "kind": "function",
       "category": "Controls",
       "summary": "A button that calls a function when tapped.",
-      "description": "Properties: `title`, `icon` (an SF Symbol name such as `\"plus\"`), `style` (`\"plain\"`, `\"bordered\"`, `\"prominent\"`, `\"destructive\"`), `size` (`\"small\"`, `\"regular\"`, `\"large\"`), `grow` (true to fill the width) and `on_tap`, called with the button.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "description": "Properties: `title`, `icon` (an SF Symbol name such as `\"plus\"`), `style` (`\"plain\"`, `\"bordered\"`, `\"prominent\"`, `\"destructive\"`), `size` (`\"small\"`, `\"regular\"`, `\"large\"`), `grow` (true to fill the width) and `on_tap`, called with the button. In a Home Screen widget, `action` instead of `on_tap`: the text that `widgets.action` returns when the button is tapped.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
           "parameters": [
@@ -689,7 +689,7 @@
       "kind": "function",
       "category": "Media",
       "summary": "Shows an SF Symbol or an image file.",
-      "description": "Properties: `symbol` (an SF Symbol name such as `\"star.fill\"`) or `file` (a PNG or JPEG, relative to the script's folder), and `fit` (`\"fit\"` or `\"fill\"`). `colour` tints symbols; `width` and `height` size it.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "description": "Properties: `symbol` (an SF Symbol name such as `\"star.fill\"`) or `file` (a PNG or JPEG, relative to the script's folder) or `data` (the bytes of one, such as `image:encode` gives), and `fit` (`\"fit\"` or `\"fill\"`). `colour` tints symbols; `width` and `height` size it.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
           "parameters": [

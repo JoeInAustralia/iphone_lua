@@ -1,4 +1,5 @@
 import Foundation
+import LuaHomeWidget
 import LuaInterface
 import LuaRuntime
 import Observation
@@ -43,7 +44,7 @@ final class RunController {
     /// Scripts see the app's Documents folder (shown in the Files app) as
     /// their folder: relative paths in `files`, `io` and `os` start there,
     /// and `require` finds modules there. `storage` values are kept out of
-    /// sight, in Application Support. `shortcuts.run` runs shortcuts through
+    /// sight, where the widget extension can use them too. `shortcuts.run` runs shortcuts through
     /// the Shortcuts app.
     var configuration = RunController.standardConfiguration
 
@@ -54,7 +55,7 @@ final class RunController {
             memoryLimit: 256 * 1024 * 1024,
             moduleDirectories: [URL.documentsDirectory],
             fileAccess: [LuaFileAccess(URL.documentsDirectory)],
-            storageURL: URL.applicationSupportDirectory.appending(path: "storage.json"),
+            storageURL: SharedFolder.storage,
             shortcuts: AppShortcutRunner()
         )
     }
@@ -68,6 +69,7 @@ final class RunController {
         session?.layers.isEmpty == false || session?.canvas.options != nil
     }
 
+    @ObservationIgnored private var widgets: HomeWidgetHost?
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var started = Date()
     @ObservationIgnored private var nextID = 0
@@ -86,6 +88,9 @@ final class RunController {
         var configuration = configuration
         configuration.interface = session.host
         configuration.canvas = session.canvasHost
+        let widgets = HomeWidgets.host(for: chunkName)
+        configuration.widgets = widgets
+        self.widgets = widgets
         started = Date()
         task = Task {
             let result: Result<[LuaValue], Error>
@@ -137,6 +142,10 @@ final class RunController {
 
     private func finish(_ result: Result<[LuaValue], Error>, chunkName: String) {
         guard isRunning else { return }
+        if widgets?.didUpdate == true {
+            append(.info, "Updated the Home Screen widget\n")
+        }
+        widgets = nil
         let time = String(format: "%.2f s", Date().timeIntervalSince(started))
         switch result {
         case .success(let values):
