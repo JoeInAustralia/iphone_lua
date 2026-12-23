@@ -119,7 +119,7 @@ lua.cancel()                                   // from any thread
 | Limits | Memory (custom allocator), instructions and wall-clock time per execution. All three can be changed between executions |
 | Modules | `require` searches `moduleDirectories` (`name.lua`, `name/init.lua`) and an optional `moduleProvider` closure, for example for unsaved editor buffers |
 | Isolation | Each `LuaInterpreter` is a separate Lua state |
-| Bundled libraries | `json`, `files`, `storage`, `date`, `regex`, `crypto`, `http`, `sqlite`, `clipboard`, `notifications`, `ui`, `shortcuts` and `graphics` (below) |
+| Bundled libraries | `json`, `files`, `storage`, `date`, `regex`, `crypto`, `http`, `sqlite`, `clipboard`, `notifications`, `ui`, `shortcuts`, `graphics` and `homekit` (below) |
 
 ### Bundled libraries
 
@@ -140,8 +140,23 @@ Opened by default alongside the standard libraries; choose with `LuaConfiguratio
 | `shortcuts` | `input`, `input_json` (the input from a shortcut) and `run` (run a shortcut) | `shortcutInput`: the input text. `shortcuts`: a `LuaShortcutRunner` for `run`; none by default. `executeReturningText` gives returned values as a shortcut takes them (tables as JSON) |
 
 | `graphics` | Shapes, text, images, transformations, clipping, blending and pixels, on a full-screen canvas with frames, touches and keys, or into images (PNG, JPEG) and PDF documents | `graphics`: makes a `LuaGraphicsRenderer`, by default Core Graphics; none on Linux. `canvas`: a `LuaCanvasHost`, none by default. In a SwiftUI app use `LuaInterfaceSession.canvasHost` |
+| `homekit` | `find`, `accessories`, `homes`, `scenes`, `run_scene`, `authorize`; accessories with `get`, `set`, `has`, `turn_on`, `turn_off`, `toggle`, `characteristics` and their `services` | `homes`: a `LuaHomeController`; none by default. The app's uses HomeKit (`HomeKitController.swift`) |
 
-They are written in C (`Sources/CLua/libs`) so that Lua errors never unwind through Swift frames. The one exception is matching in `regex`, which calls NSRegularExpression through a C callback that does not touch the Lua state, so patterns behave the same on Apple platforms and Linux. `http`, `clipboard`, `notifications`, `ui`, `graphics` and `shortcuts.run` reach Swift through one host callback that exchanges JSON (and raw bytes for HTTP bodies); while the host waits, stopping the script or its time limit ends the wait. Long SQLite queries are stopped the same way.
+They are written in C (`Sources/CLua/libs`) so that Lua errors never unwind through Swift frames. The one exception is matching in `regex`, which calls NSRegularExpression through a C callback that does not touch the Lua state, so patterns behave the same on Apple platforms and Linux. `http`, `clipboard`, `notifications`, `ui`, `graphics`, `homekit` and `shortcuts.run` reach Swift through one host callback that exchanges JSON (and raw bytes for HTTP bodies); while the host waits, stopping the script or its time limit ends the wait. Long SQLite queries are stopped the same way.
+
+### Home accessories
+
+```lua
+local lamp = assert(homekit.find("Desk Lamp"))
+lamp:turn_on()
+lamp:set("brightness", 40)
+print(homekit.find("Hall Sensor"):get("temperature"))
+homekit.run_scene("Good Night")
+```
+
+- iOS lets apps reach accessories only while they are on screen. In a script that a shortcut runs in the background, `homekit` functions raise an error. There, return a value and let Shortcuts' own Home actions act on it.
+- An accessory that does not answer gives nil and a message. A name or value the accessory does not have is an error that lists what it has.
+- The app needs the HomeKit capability (`LuaEditor.entitlements`), which free Apple accounts may use. The first use asks for permission.
 
 ### Drawing
 

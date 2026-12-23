@@ -23,6 +23,7 @@ int luart_open_notifications (lua_State *L);
 int luart_open_ui (lua_State *L);
 int luart_open_shortcuts (lua_State *L);
 int luart_open_graphics (lua_State *L);
+int luart_open_homekit (lua_State *L);
 
 /*
 ** Registers a library that receives events with the runtime: pops its idle

@@ -1,0 +1,594 @@
+{
+  "format": 1,
+  "name": "homekit",
+  "origin": "bundled",
+  "summary": "Lights, locks, sensors and scenes in the Home app.",
+  "description": "Reads and controls the accessories in the Home app, and runs its scenes. The first use asks for access to your homes.\n\niOS allows this only while the app is open on screen. In a script that a shortcut runs in the background, these functions stop the script with an error; there, return a value and let Shortcuts' own Home actions act on it.\n\nAn accessory that does not answer, for example because it is unplugged, does not stop the script: reading or changing it returns nil and the reason. When an accessory has several parts with the same kind of value, its methods use the first; use its `services` for the others.",
+  "types": [
+    {
+      "name": "accessory",
+      "luaType": "table",
+      "summary": "An accessory, or one of its `services`: `name`, `type`, `room`, `home`, `reachable` and `id`."
+    }
+  ],
+  "entries": [
+    {
+      "name": "homekit.find",
+      "kind": "function",
+      "category": "Accessories",
+      "summary": "Finds an accessory by its name.",
+      "description": "Parts that the Home app shows as accessories of their own, such as the sockets of a power strip, are found by their names too.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "The accessory's name in the Home app. Capital letters do not matter."
+            },
+            {
+              "name": "room",
+              "type": "string",
+              "description": "The room to look in, when several rooms have an accessory of that name; every room otherwise.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "accessory?",
+              "description": "The accessory, or nil when none has that name."
+            },
+            {
+              "type": "string?",
+              "description": "A message saying that there is none."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local lamp = homekit.find(\"Desk Lamp\")\nif lamp then\n  lamp:turn_on()\n  lamp:set(\"brightness\", 40)\nend"
+        },
+        {
+          "code": "local lamp = assert(homekit.find(\"Lamp\", \"Bedroom\"))\nlamp:turn_off()",
+          "description": "Stops with a message when there is no such accessory."
+        }
+      ],
+      "seeAlso": [
+        "homekit.accessories",
+        "accessory:set"
+      ]
+    },
+    {
+      "name": "homekit.accessories",
+      "kind": "function",
+      "category": "Accessories",
+      "summary": "Lists the accessories in your homes.",
+      "description": "`services` lists the parts of an accessory, such as the sockets of a power strip. Each has a `name`, a `type` and the same methods as an accessory.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "filter",
+              "type": "table",
+              "description": "Which to list: `room`, `home` (names) and `type` (such as \"lightbulb\", \"outlet\", \"switch\", \"thermostat\", \"lock\", \"garage_door\", \"blind\", \"temperature_sensor\"). All of them without it.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "accessory[]",
+              "description": "The accessories. Each has `name`, `room`, `home`, `type`, `reachable`, `manufacturer`, `model`, `id` and `services`."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "for _, a in ipairs(homekit.accessories()) do\n  print(a.room, a.name, a.type)\nend"
+        },
+        {
+          "code": "for _, light in ipairs(homekit.accessories{room = \"Kitchen\", type = \"lightbulb\"}) do\n  light:turn_off()\nend",
+          "description": "Turns off the kitchen lights."
+        }
+      ],
+      "seeAlso": [
+        "homekit.find",
+        "accessory:characteristics"
+      ]
+    },
+    {
+      "name": "homekit.homes",
+      "kind": "function",
+      "category": "Homes and scenes",
+      "summary": "Lists your homes.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "table[]",
+              "description": "One table each, with `name`, `primary` (true for the main home), `rooms` and `scenes` (lists of names) and `id`."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "for _, home in ipairs(homekit.homes()) do\n  print(home.name, table.concat(home.rooms, \", \"))\nend"
+        }
+      ],
+      "seeAlso": [
+        "homekit.accessories",
+        "homekit.scenes"
+      ]
+    },
+    {
+      "name": "homekit.scenes",
+      "kind": "function",
+      "category": "Homes and scenes",
+      "summary": "Lists the scenes set up in the Home app.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "home",
+              "type": "string",
+              "description": "The home whose scenes to list; every home's otherwise.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "table[]",
+              "description": "One table each, with `name`, `home` and `id`."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "for _, scene in ipairs(homekit.scenes()) do\n  print(scene.name)\nend"
+        }
+      ],
+      "seeAlso": [
+        "homekit.run_scene"
+      ]
+    },
+    {
+      "name": "homekit.run_scene",
+      "kind": "function",
+      "category": "Homes and scenes",
+      "summary": "Runs a scene.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "The scene's name in the Home app. Capital letters do not matter."
+            },
+            {
+              "name": "home",
+              "type": "string",
+              "description": "The home it belongs to, when several have a scene of that name; the first one found otherwise.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "true, or nil when there is no such scene or it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "Why it did not work, such as the accessory not responding."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local ok, err = homekit.run_scene(\"Good Night\")\nif not ok then print(err) end"
+        }
+      ],
+      "seeAlso": [
+        "homekit.scenes"
+      ]
+    },
+    {
+      "name": "homekit.authorize",
+      "kind": "function",
+      "category": "Permission",
+      "summary": "Asks for access to your homes, if not asked before.",
+      "description": "The other functions ask by themselves; call this to ask at a better moment, or to check first.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "boolean",
+              "description": "Whether access is allowed."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "if not homekit.authorize() then\n  print(\"Allow HomeKit for this app in Settings\")\nend"
+        }
+      ],
+      "seeAlso": [
+        "homekit.homes"
+      ]
+    },
+    {
+      "name": "accessory:get",
+      "kind": "method",
+      "category": "Reading and changing",
+      "summary": "Reads a value from an accessory.",
+      "description": "Asking for something the accessory does not have is an error that lists what it does have.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "What to read, such as \"on\", \"brightness\" or \"temperature\". `accessory:characteristics` lists what an accessory has.",
+              "suggestions": [
+                {
+                  "insert": "\"on\"",
+                  "description": "Power: true or false."
+                },
+                {
+                  "insert": "\"brightness\"",
+                  "description": "Percent, 0 to 100."
+                },
+                {
+                  "insert": "\"temperature\"",
+                  "description": "Degrees Celsius."
+                },
+                {
+                  "insert": "\"humidity\"",
+                  "description": "Percent."
+                },
+                {
+                  "insert": "\"motion\"",
+                  "description": "Whether something is moving."
+                },
+                {
+                  "insert": "\"contact\"",
+                  "description": "Whether a door or window is closed."
+                },
+                {
+                  "insert": "\"battery_level\"",
+                  "description": "Percent."
+                },
+                {
+                  "insert": "\"current_lock\"",
+                  "description": "locked, unlocked, jammed or unknown."
+                },
+                {
+                  "insert": "\"current_door\"",
+                  "description": "open, closed, opening, closing or stopped."
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean|number|string|nil",
+              "description": "The value, asked from the accessory itself; nil when it does not answer. Temperatures are in Celsius."
+            },
+            {
+              "type": "string?",
+              "description": "Why it did not work, such as the accessory not responding."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local sensor = assert(homekit.find(\"Hall Sensor\"))\nprint(sensor:get(\"temperature\"))"
+        },
+        {
+          "code": "for _, a in ipairs(homekit.accessories{type = \"lightbulb\"}) do\n  if a:get(\"on\") then print(a.name .. \" is on\") end\nend",
+          "description": "Lists the lights left on."
+        }
+      ],
+      "seeAlso": [
+        "accessory:set",
+        "accessory:has"
+      ]
+    },
+    {
+      "name": "accessory:set",
+      "kind": "method",
+      "category": "Reading and changing",
+      "summary": "Changes a value of an accessory.",
+      "description": "A value the accessory does not take is an error that says which it does.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "What to change, such as \"on\", \"brightness\" or \"target_temperature\". `accessory:characteristics` lists what an accessory has.",
+              "suggestions": [
+                {
+                  "insert": "\"on\"",
+                  "description": "Power: true or false."
+                },
+                {
+                  "insert": "\"brightness\"",
+                  "description": "Percent, 0 to 100."
+                },
+                {
+                  "insert": "\"hue\"",
+                  "description": "Colour, in degrees, 0 to 360."
+                },
+                {
+                  "insert": "\"saturation\"",
+                  "description": "Percent, 0 to 100."
+                },
+                {
+                  "insert": "\"target_temperature\"",
+                  "description": "Degrees Celsius."
+                },
+                {
+                  "insert": "\"target_heating_cooling\"",
+                  "description": "off, heat, cool or auto."
+                },
+                {
+                  "insert": "\"target_lock\"",
+                  "description": "locked or unlocked."
+                },
+                {
+                  "insert": "\"target_door\"",
+                  "description": "open or closed."
+                },
+                {
+                  "insert": "\"target_position\"",
+                  "description": "Blinds: percent open."
+                }
+              ]
+            },
+            {
+              "name": "value",
+              "type": "boolean|number|string",
+              "description": "The new value: true or false for switches, a number for levels, a word such as \"locked\" for states."
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "true, or nil when the accessory did not do it."
+            },
+            {
+              "type": "string?",
+              "description": "Why it did not work, such as the accessory not responding."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local lamp = assert(homekit.find(\"Desk Lamp\"))\nlamp:set(\"on\", true)\nlamp:set(\"brightness\", 25)"
+        },
+        {
+          "code": "local heating = assert(homekit.find(\"Thermostat\"))\nheating:set(\"target_heating_cooling\", \"heat\")\nheating:set(\"target_temperature\", 20.5)"
+        }
+      ],
+      "seeAlso": [
+        "accessory:get",
+        "accessory:turn_on"
+      ]
+    },
+    {
+      "name": "accessory:turn_on",
+      "kind": "method",
+      "category": "Reading and changing",
+      "summary": "Turns an accessory on.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "true, or nil when the accessory did not do it."
+            },
+            {
+              "type": "string?",
+              "description": "Why it did not work, such as the accessory not responding."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "assert(homekit.find(\"Desk Lamp\")):turn_on()"
+        }
+      ],
+      "seeAlso": [
+        "accessory:turn_off",
+        "accessory:toggle"
+      ]
+    },
+    {
+      "name": "accessory:turn_off",
+      "kind": "method",
+      "category": "Reading and changing",
+      "summary": "Turns an accessory off.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "true, or nil when the accessory did not do it."
+            },
+            {
+              "type": "string?",
+              "description": "Why it did not work, such as the accessory not responding."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "assert(homekit.find(\"Desk Lamp\")):turn_off()"
+        }
+      ],
+      "seeAlso": [
+        "accessory:turn_on",
+        "accessory:toggle"
+      ]
+    },
+    {
+      "name": "accessory:toggle",
+      "kind": "method",
+      "category": "Reading and changing",
+      "summary": "Turns an accessory on if it is off, and off if it is on.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "Whether it is now on, or nil when the accessory did not answer."
+            },
+            {
+              "type": "string?",
+              "description": "Why it did not work, such as the accessory not responding."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local fan = assert(homekit.find(\"Fan\"))\nprint(fan:toggle() and \"on\" or \"off\")"
+        }
+      ],
+      "seeAlso": [
+        "accessory:turn_on",
+        "accessory:turn_off"
+      ]
+    },
+    {
+      "name": "accessory:has",
+      "kind": "method",
+      "category": "Reading and changing",
+      "summary": "Whether an accessory has a value of some kind.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "The kind of value, such as \"brightness\".",
+              "suggestions": [
+                {
+                  "insert": "\"on\"",
+                  "description": "Power: true or false."
+                },
+                {
+                  "insert": "\"brightness\"",
+                  "description": "Percent, 0 to 100."
+                },
+                {
+                  "insert": "\"hue\"",
+                  "description": "Colour, in degrees, 0 to 360."
+                },
+                {
+                  "insert": "\"saturation\"",
+                  "description": "Percent, 0 to 100."
+                },
+                {
+                  "insert": "\"target_temperature\"",
+                  "description": "Degrees Celsius."
+                },
+                {
+                  "insert": "\"target_heating_cooling\"",
+                  "description": "off, heat, cool or auto."
+                },
+                {
+                  "insert": "\"target_lock\"",
+                  "description": "locked or unlocked."
+                },
+                {
+                  "insert": "\"target_door\"",
+                  "description": "open or closed."
+                },
+                {
+                  "insert": "\"target_position\"",
+                  "description": "Blinds: percent open."
+                },
+                {
+                  "insert": "\"temperature\"",
+                  "description": "Degrees Celsius."
+                },
+                {
+                  "insert": "\"humidity\"",
+                  "description": "Percent."
+                },
+                {
+                  "insert": "\"motion\"",
+                  "description": "Whether something is moving."
+                },
+                {
+                  "insert": "\"contact\"",
+                  "description": "Whether a door or window is closed."
+                },
+                {
+                  "insert": "\"battery_level\"",
+                  "description": "Percent."
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "description": "Whether the accessory has it."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "for _, light in ipairs(homekit.accessories{type = \"lightbulb\"}) do\n  if light:has(\"brightness\") then light:set(\"brightness\", 30) end\nend",
+          "description": "Dims the lights that can be dimmed."
+        }
+      ],
+      "seeAlso": [
+        "accessory:characteristics"
+      ]
+    },
+    {
+      "name": "accessory:characteristics",
+      "kind": "method",
+      "category": "Reading and changing",
+      "summary": "Lists what can be read and changed on an accessory.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "table[]",
+              "description": "One table each, with `name`, `readable` and `writable`; for numbers, `min`, `max`, `step` and `unit` when known; for states, `values`."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local lamp = assert(homekit.find(\"Desk Lamp\"))\nfor _, c in ipairs(lamp:characteristics()) do\n  print(c.name, c.min, c.max, c.unit)\nend"
+        }
+      ],
+      "seeAlso": [
+        "accessory:get",
+        "accessory:set"
+      ]
+    }
+  ]
+}

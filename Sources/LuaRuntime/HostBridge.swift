@@ -3,13 +3,14 @@ import Foundation
 
 /// The services that scripts reach through the runtime's host callback
 /// (luart_set_host): the `http`, `clipboard`, `notifications`, `ui`,
-/// `shortcuts` and `graphics` libraries.
+/// `shortcuts`, `graphics` and `homekit` libraries.
 struct HostServices: Sendable {
     var http: (any LuaHTTPClient)?
     var clipboard: (any LuaClipboard)?
     var notifications: (any LuaNotificationScheduler)?
     var interface: (any LuaInterfaceHost)?
     var shortcuts: (any LuaShortcutRunner)?
+    var homes: (any LuaHomeController)?
     var graphics: GraphicsService
 
     init(_ configuration: LuaConfiguration, graphics: GraphicsService) {
@@ -18,6 +19,7 @@ struct HostServices: Sendable {
         notifications = configuration.notifications
         interface = configuration.interface
         shortcuts = configuration.shortcuts
+        homes = configuration.homes
         self.graphics = graphics
         graphics.factory = configuration.graphics
         graphics.canvas = configuration.canvas
@@ -104,6 +106,9 @@ enum HostBridge {
                 })
             case "graphics":
                 return try services.graphics.handle(call, request, payload: payload, keepGoing: keepGoing)
+            case "homekit":
+                guard let controller = services.homes else { return .failure("HomeKit is not available here") }
+                return try homekit(call, request, controller: controller, keepGoing: keepGoing)
             default:
                 return .failure("unknown service '\(service)'")
             }
