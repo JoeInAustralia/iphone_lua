@@ -27,6 +27,8 @@ public final class LuaInterfaceSession {
     /// Give this to `LuaConfiguration.interface`.
     @ObservationIgnored public nonisolated let host: any LuaInterfaceHost
     @ObservationIgnored private let bridge: Bridge
+    /// The `graphics` library's canvas, shown over any screens.
+    @ObservationIgnored public nonisolated let canvas: LuaCanvasController
 
     @ObservationIgnored private var interpreter: LuaInterpreter?
     @ObservationIgnored private var onEnd: (@MainActor (Result<Void, Error>) -> Void)?
@@ -41,6 +43,9 @@ public final class LuaInterfaceSession {
     @ObservationIgnored private var dismissed: Set<Int> = []
     /// What the script wants shown, while it waits for `settled`.
     @ObservationIgnored private var pending: [LuaInterfaceLayer]?
+    /// All that the script wants shown, while its canvas covers the screens.
+    /// Sheets would cover the canvas, so they are away meanwhile.
+    @ObservationIgnored private var behindCanvas: [LuaInterfaceLayer]?
     @ObservationIgnored private var advancing: Task<Void, Never>?
     /// When the last sheet or dialog has finished moving. iOS ignores a
     /// request to present something while something else is on its way in or
@@ -51,14 +56,21 @@ public final class LuaInterfaceSession {
     public init(fileDirectory: URL? = nil) {
         self.fileDirectory = fileDirectory
         let bridge = Bridge()
+        canvas = LuaCanvasController()
         self.bridge = bridge
         self.host = bridge
         bridge.session = self
+        canvas.onEvent = { [weak self] in self?.send($0) }
+        canvas.onOpen = { [weak self] in self?.canvasOpened() }
+        canvas.onClose = { [weak self] in self?.closeRequested() }
     }
 
-    /// Whether the script has shown a screen and not closed it. Safe to
-    /// read from any thread.
-    public nonisolated var wasShown: Bool { bridge.isShown }
+    /// Give this to `LuaConfiguration.canvas`.
+    public nonisolated var canvasHost: any LuaCanvasHost { canvas.host }
+
+    /// Whether the script has shown a screen or a canvas and not closed it.
+    /// Safe to read from any thread.
+    public nonisolated var wasShown: Bool { bridge.isShown || canvas.isShown }
 
     /// Starts delivering events to `interpreter`, which ran the script.
     /// `onEnd` is called once, when the script closes the interface or
@@ -68,7 +80,9 @@ public final class LuaInterfaceSession {
         self.interpreter = interpreter
         self.onEnd = onEnd
         events.start()
-        if !bridge.isShown {
+        if wasShown {
+            canvas.eventsStarted()
+        } else {
             end(.success(()))
         }
     }
@@ -114,7 +128,7 @@ public final class LuaInterfaceSession {
                 case .success where interpreter.didExit:
                     self.end(.success(()))
                 case .success:
-                    if !self.bridge.isShown { self.end(.success(())) }
+                    if !self.wasShown { self.end(.success(())) }
                 }
             }
         } work: { event in
@@ -186,8 +200,24 @@ public final class LuaInterfaceSession {
 
     fileprivate func show(_ layers: [LuaInterfaceLayer]) {
         let end = layers.firstIndex { dismissed.contains($0.id) } ?? layers.count
-        pending = Array(layers.prefix(end))
+        want(Array(layers.prefix(end)))
+    }
+
+    private func want(_ layers: [LuaInterfaceLayer]) {
+        if canvas.options != nil {
+            behindCanvas = layers
+            pending = Array(layers.prefix(1))
+        } else {
+            behindCanvas = nil
+            pending = layers
+        }
         advance()
+    }
+
+    private func canvasOpened() {
+        // The first thing shown slides in, as the first screen does.
+        if layers.isEmpty { markTransition() }
+        want(pending ?? layers)
     }
 
     /// Moves towards what the script wants shown, opening or closing one
@@ -291,8 +321,15 @@ public final class LuaInterfaceSession {
     }
 
     fileprivate func closeRequested() {
-        if interpreter != nil {
+        if !bridge.isShown {
+            pending = nil
+            behindCanvas = nil
+            layers = []
+        }
+        if interpreter != nil, !wasShown {
             end(.success(()))
+        } else if canvas.options == nil, let behindCanvas {
+            want(behindCanvas)
         }
     }
 
@@ -314,19 +351,10 @@ public final class LuaInterfaceSession {
         advancing?.cancel()
         advancing = nil
         pending = nil
+        behindCanvas = nil
         layers = []
         bridge.reset()
-    }
-}
-
-private extension LuaInterfaceEvent {
-    /// Events that may replace an earlier one still waiting: a timer that
-    /// fired again, a slider that moved on.
-    var coalescingKey: String? {
-        if isTimer { return "timer \(widgetID ?? 0)" }
-        if isChange { return "change \(widgetID ?? 0)" }
-        if isSearch { return "search \(widgetID ?? 0)" }
-        return nil
+        canvas.reset()
     }
 }
 

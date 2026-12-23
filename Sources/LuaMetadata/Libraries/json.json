@@ -22,7 +22,7 @@
             {
               "name": "options",
               "type": "table",
-              "description": "`indent`: a number of spaces, a string such as `\"\\t\"`, or `true` for two spaces. Without it the text is compact.",
+              "description": "`indent`: a number of spaces (0 to 16), a string such as `\"\\t\"`, or `true` for two spaces. Without it the text is compact.",
               "optional": true,
               "suggestions": [
                 {
@@ -67,7 +67,7 @@
             {
               "name": "text",
               "type": "string",
-              "description": "JSON text."
+              "description": "The JSON text to read. It must hold a single value, with nothing after it."
             }
           ],
           "returns": [

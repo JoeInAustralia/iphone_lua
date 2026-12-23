@@ -63,7 +63,6 @@ int luart_open_ui (lua_State *L) {
   lua_pushcfunction(L, luart_json_decode);
   lua_pushcfunction(L, ui_now);
   lua_call(L, 4, 3);  /* ui, dispatch, idle */
-  lua_setfield(L, LUA_REGISTRYINDEX, LUART_IDLE_KEY);
-  lua_setfield(L, LUA_REGISTRYINDEX, LUART_DISPATCH_KEY);
+  luart_set_events(L, "ui");
   return 1;
 }

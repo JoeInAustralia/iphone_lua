@@ -3,7 +3,7 @@ import LuaRuntime
 import SwiftUI
 
 /// Draws a script's interface: its screens in a navigation stack, or tabs of
-/// them, with its sheets and dialogs.
+/// them, with its sheets and dialogs, and its canvas over them.
 public struct LuaInterfaceView: View {
     let session: LuaInterfaceSession
     let onClose: (() -> Void)?
@@ -16,11 +16,17 @@ public struct LuaInterfaceView: View {
     }
 
     public var body: some View {
-        if let base = session.layers.first {
-            LayerView(initial: base, session: session, onClose: onClose)
-        } else {
-            Color.clear
-                .luaDialogs(session)
+        ZStack {
+            if let base = session.layers.first {
+                LayerView(initial: base, session: session, onClose: onClose)
+                    .accessibilityHidden(session.canvas.options != nil)
+            } else {
+                Color.clear
+                    .luaDialogs(session)
+            }
+            if let options = session.canvas.options {
+                CanvasScreen(options: options, canvas: session.canvas, onClose: onClose)
+            }
         }
     }
 }

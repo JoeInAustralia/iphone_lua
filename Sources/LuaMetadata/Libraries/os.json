@@ -30,7 +30,7 @@
             {
               "name": "format",
               "type": "string",
-              "description": "strftime format; \"*t\" or \"!*t\" for a table; \"!\" for UTC.",
+              "description": "Text with conversions such as `%Y` (year), `%m` (month), `%d` (day) and `%H:%M` (time), or `\"*t\"` for a table of fields. Start it with `!` for UTC instead of local time.",
               "optional": true,
               "default": "\"%c\"",
               "suggestions": [
@@ -55,7 +55,7 @@
             {
               "name": "time",
               "type": "integer",
-              "description": "Defaults to now.",
+              "description": "The time to format, in whole seconds as from `os.time`. Now when omitted.",
               "optional": true
             }
           ],
@@ -86,11 +86,13 @@
           "parameters": [
             {
               "name": "t2",
-              "type": "integer"
+              "type": "integer",
+              "description": "The later time, as from `os.time`."
             },
             {
               "name": "t1",
-              "type": "integer"
+              "type": "integer",
+              "description": "The earlier time. If it is after `t2` the result is negative."
             }
           ],
           "returns": [
@@ -112,6 +114,7 @@
             {
               "name": "command",
               "type": "string",
+              "description": "The command to run. In the app any command is an error.",
               "optional": true
             }
           ],
@@ -141,12 +144,14 @@
             {
               "name": "code",
               "type": "boolean|integer",
+              "description": "Accepted but not used in the app, where every exit counts as a success.",
               "optional": true,
               "default": "true"
             },
             {
               "name": "close",
               "type": "boolean",
+              "description": "Accepted but not used in the app.",
               "optional": true
             }
           ]
@@ -166,7 +171,8 @@
           "parameters": [
             {
               "name": "varname",
-              "type": "string"
+              "type": "string",
+              "description": "The variable's name, such as `\"HOME\"`."
             }
           ],
           "returns": [
@@ -187,7 +193,8 @@
           "parameters": [
             {
               "name": "filename",
-              "type": "string"
+              "type": "string",
+              "description": "The file, or empty directory, to delete. Relative to the first permitted directory, or absolute."
             }
           ],
           "returns": [
@@ -211,11 +218,13 @@
           "parameters": [
             {
               "name": "oldname",
-              "type": "string"
+              "type": "string",
+              "description": "The current path. Relative to the first permitted directory, or absolute."
             },
             {
               "name": "newname",
-              "type": "string"
+              "type": "string",
+              "description": "The new path, with its directory. A file already there is replaced."
             }
           ],
           "returns": [
@@ -240,11 +249,13 @@
             {
               "name": "locale",
               "type": "string",
+              "description": "The locale's name: `\"C\"` for the standard one or `\"\"` for the system's. When omitted, the current one is returned and nothing changes.",
               "optional": true
             },
             {
               "name": "category",
               "type": "string",
+              "description": "What it applies to: `\"all\"`, `\"collate\"`, `\"ctype\"`, `\"monetary\"`, `\"numeric\"` or `\"time\"`.",
               "optional": true,
               "default": "\"all\""
             }
@@ -268,7 +279,7 @@
             {
               "name": "t",
               "type": "table",
-              "description": "Fields year, month, day, and optionally hour, min, sec.",
+              "description": "The local date and time: `year`, `month` and `day` are required; `hour` (12 when omitted), `min` and `sec` (0) are not. Values out of range carry over, so month 13 is the next January. Now when the table is omitted.",
               "optional": true,
               "suggestions": [
                 {

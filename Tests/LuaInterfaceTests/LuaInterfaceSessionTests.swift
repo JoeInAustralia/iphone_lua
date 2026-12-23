@@ -1,5 +1,5 @@
 #if canImport(SwiftUI)
-import LuaInterface
+@testable import LuaInterface
 import LuaRuntime
 import XCTest
 
@@ -166,6 +166,120 @@ final class LuaInterfaceSessionTests: XCTestCase {
         session.start(lua) { _ in }
         try await waitUntil { self.find("label", in: session.screens)?.string("text") == "3" }
         session.stop()
+    }
+
+    // MARK: Canvas
+
+    private func makeLua(_ session: LuaInterfaceSession) throws -> LuaInterpreter {
+        try LuaInterpreter(configuration: LuaConfiguration(interface: session.host, canvas: session.canvasHost))
+    }
+
+    func testCanvasShowsPicturesAndTakesEvents() async throws {
+        let session = LuaInterfaceSession()
+        session.canvas.patience = 0.05  // no view tells the size
+        let lua = try makeLua(session)
+        try await lua.execute("""
+            frames, touched = 0, nil
+            graphics.show{
+              title = "Game",
+              on_draw = function(dt)
+                frames = frames + 1
+                graphics.clear("blue")
+              end,
+              on_touch = function(touch)
+                touched = touch.x
+                if touch.phase == "ended" then graphics.close() end
+              end,
+            }
+            size = graphics.width() .. "x" .. graphics.height()
+            """)
+        let size = try await lua.execute("return size")
+        XCTAssertEqual(size, [.string("390x700")])
+        XCTAssertTrue(session.wasShown)
+        XCTAssertEqual(session.canvas.options?.title, "Game")
+        var ended: Result<Void, Error>?
+        session.start(lua) { ended = $0 }
+        try await waitUntil { session.canvas.latest?.image != nil }
+        XCTAssertEqual(session.canvas.latest?.image?.width, 780)
+        session.canvas.frameTick(at: 1)
+        try await waitUntil { (try? lua.execute("return frames")) == [.integer(1)] }
+        session.canvas.touch(1, .began, x: 5, y: 6)
+        session.canvas.touch(1, .ended, x: 5, y: 6)
+        try await waitUntil { ended != nil }
+        XCTAssertNoThrow(try ended?.get())
+        XCTAssertNil(session.canvas.options)
+        XCTAssertFalse(session.wasShown)
+    }
+
+    func testCanvasSizeSettlesAndChanges() async throws {
+        let session = LuaInterfaceSession()
+        let lua = try makeLua(session)
+        async let ran: [LuaValue] = lua.execute("""
+            graphics.show{on_resize = function(w, h) resized = w .. "x" .. h end}
+            return graphics.width()
+            """)
+        try await waitUntil { session.canvas.options != nil }
+        session.canvas.laidOut(LuaCanvasSize(width: 100, height: 200, scale: 1))
+        session.canvas.laidOut(LuaCanvasSize(width: 120, height: 180, scale: 1))
+        let values = try await ran
+        XCTAssertEqual(values, [.integer(120)])
+        // A change before events are delivered is not lost.
+        session.canvas.laidOut(LuaCanvasSize(width: 130, height: 170, scale: 1))
+        session.start(lua) { _ in }
+        try await waitUntil { (try? lua.execute("return resized")) == [.string("130x170")] }
+        session.canvas.laidOut(LuaCanvasSize(width: 170, height: 130, scale: 1))
+        try await waitUntil { (try? lua.execute("return resized")) == [.string("170x130")] }
+        session.stop()
+        XCTAssertFalse(session.wasShown)
+    }
+
+    func testClosingTheCanvasGoesBackToTheScreen() async throws {
+        let session = LuaInterfaceSession()
+        session.canvas.patience = 0.05
+        let lua = try makeLua(session)
+        try await lua.execute("""
+            ui.show(ui.screen{ui.label{text = "Menu"}})
+            graphics.show{on_touch = function() graphics.close() end}
+            """)
+        var ended = false
+        session.start(lua) { _ in ended = true }
+        try await waitUntil { session.canvas.options != nil && !session.screens.isEmpty }
+        session.canvas.touch(1, .began, x: 0, y: 0)
+        try await waitUntil { session.canvas.options == nil }
+        XCTAssertFalse(ended)
+        XCTAssertTrue(session.wasShown)
+        XCTAssertFalse(session.screens.isEmpty)
+        session.stop()
+    }
+
+    func testSheetsMakeWayForTheCanvas() async throws {
+        let session = LuaInterfaceSession()
+        session.canvas.patience = 0.05
+        let lua = try makeLua(session)
+        try await lua.execute("""
+            ui.show(ui.screen{ui.label{text = "Menu"}})
+            ui.sheet(ui.screen{ui.label{text = "Settings"}})
+            """)
+        session.start(lua) { _ in }
+        try await waitUntil { session.layers.count == 2 }
+        try await lua.execute("graphics.show{on_touch = function() graphics.close() end}")
+        try await waitUntil { session.canvas.options != nil && session.layers.count == 1 }
+        session.canvas.touch(1, .began, x: 0, y: 0)
+        try await waitUntil { session.canvas.options == nil && session.layers.count == 2 }
+        session.stop()
+    }
+
+    func testStoppingWhileTheCanvasAppears() async throws {
+        let session = LuaInterfaceSession()
+        session.canvas.patience = 60
+        let lua = try makeLua(session)
+        let run = Task { try await lua.execute("graphics.show()") }
+        try await waitUntil { session.canvas.options != nil }
+        run.cancel()
+        session.stop()
+        let result = await run.result
+        XCTAssertThrowsError(try result.get())
+        XCTAssertNil(session.canvas.options)
     }
 }
 #endif

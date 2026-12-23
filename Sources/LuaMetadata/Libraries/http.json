@@ -137,12 +137,12 @@
             {
               "name": "url",
               "type": "string",
-              "description": "The address."
+              "description": "The address, starting with `https://` or `http://`."
             },
             {
               "name": "options",
               "type": "table",
-              "description": "The other settings, as above.",
+              "description": "The other settings, as in the first form but without `url`.",
               "optional": true
             }
           ],

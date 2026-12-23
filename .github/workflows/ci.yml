@@ -62,7 +62,7 @@ jobs:
           # Shows the app's own warnings and the test summary, not the full log.
           xcodebuild test -project App/LuaEditor.xcodeproj -scheme LuaEditor -destination "id=$udid" \
             -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" 2>&1 \
-            | { grep -E "App/LuaEditor.*(warning|error):|Executed [0-9]+ test|Test Case .* (passed|failed)|\*\* TEST" || true; }
+            | { grep -E "App/LuaEditor.*warning:|error:|Executed [0-9]+ test|Test Case .* (passed|failed)|\*\* TEST" || true; }
       - name: Screenshots
         if: always()
         run: |
