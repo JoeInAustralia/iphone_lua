@@ -170,8 +170,9 @@ final class BlockMarkersController {
 
     /// Decides, for indentation placement, which blocks have their marker
     /// beside their first line and which fall back to the gutter: those with
-    /// a line indented less than the first, and, since a wrapped line goes
-    /// on at the left margin, those with a line that wraps.
+    /// a line indented less than the first, since a wrapped line goes on at
+    /// the left margin those with a line that wraps, and the blocks around
+    /// any of those.
     private func updatePlacements() {
         placementWidth = textView.bounds.width
         let wrap = wrapColumns
@@ -190,6 +191,24 @@ final class BlockMarkersController {
                 }
             }
             columns.updateValue(fits ? start : nil, forKey: block.opener.lowerBound)
+        }
+        // Gutter columns are left of the text, so a block whose marker moved
+        // there would sit outside the markers of the blocks around it. Move
+        // those blocks to the gutter too, so that outer markers always
+        // enclose inner ones.
+        var enclosing: [LuaBlockStructure.Block] = []
+        for block in structure.blocks where block.isKeywordBlock {
+            guard let closer = block.closer else { continue }
+            while let last = enclosing.last, let lastCloser = last.closer,
+                  lastCloser.lowerBound < block.opener.lowerBound {
+                enclosing.removeLast()
+            }
+            if columns[block.opener.lowerBound] == .some(nil) {
+                for outer in enclosing where columns[outer.opener.lowerBound] != nil {
+                    columns.updateValue(nil, forKey: outer.opener.lowerBound)
+                }
+            }
+            if closer.lowerBound > block.opener.lowerBound { enclosing.append(block) }
         }
         indentColumns = columns
     }
@@ -274,7 +293,7 @@ final class BlockMarkersController {
 
     /// Where a block's marker goes, in the text view's content coordinates,
     /// and which way its ticks point.
-    fileprivate func markerX(for block: LuaBlockStructure.Block) -> (x: CGFloat, tick: CGFloat) {
+    func markerPosition(for block: LuaBlockStructure.Block) -> (x: CGFloat, tick: CGFloat) {
         let tick = Self.tickLength
         if !usesColumns(block), let column = indentColumns[block.opener.lowerBound] ?? nil {
             return (textLeft + CGFloat(column) * characterWidth - tick - 1.5, tick)
@@ -371,7 +390,7 @@ final class BlockMarkersView: UIView {
             let bottom = (closerRect.map { $0.midY } ?? visible.maxY + 4) - visible.minY
 
             // Ticks point towards the text.
-            let (contentX, tick) = controller.markerX(for: block)
+            let (contentX, tick) = controller.markerPosition(for: block)
             let x = contentX - visible.minX
 
             let isActive = block == active

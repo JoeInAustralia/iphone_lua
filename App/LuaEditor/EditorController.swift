@@ -5,14 +5,15 @@ import SwiftUI
 import TreeSitterLuaRunestone
 import UIKit
 
-/// Owns the code editor and keeps the open script saved in the app's
-/// Documents folder, which the Files app can see. `main.lua` is open at
-/// first; afterwards the last script opened.
+/// Owns the code editor for one open script and keeps the script saved in
+/// the app's Documents folder, which the Files app can see. Every script
+/// opened gets a new controller; once closed, a controller never writes.
 @MainActor
 final class EditorController: NSObject {
     let textView = LuaTextView()
-    /// The open script's name in the Documents folder (see `ScriptLibrary`).
-    private(set) var fileName = "main.lua"
+    /// The open script's name in the Documents folder (see `ScriptLibrary`),
+    /// or `nil` when no script is open: then nothing is saved.
+    private(set) var fileName: String?
     private(set) lazy var accessory = KeyboardAccessoryView(textView: textView)
     private(set) lazy var completion = CompletionController(textView: textView, accessory: accessory)
     private(set) lazy var blockMarkers = BlockMarkersController(textView: textView)
@@ -26,50 +27,70 @@ final class EditorController: NSObject {
     /// Called when the user starts editing.
     var onBeginEditing: (() -> Void)?
 
-    private var fileURL: URL {
-        ScriptLibrary.url(for: fileName) ?? URL.documentsDirectory.appending(path: "main.lua")
-    }
-    private static let openScriptKey = "openScript"
+    /// The text the open script's file holds, as far as this controller knows.
+    private var savedText: String?
     private var pendingSave: DispatchWorkItem?
     /// Set while this controller changes the text itself.
     private var isApplyingEdit = false
 
+    /// An empty editor, with no script open.
     override init() {
         super.init()
         configureTextView()
         scrollAfterUndo()
-        // UI tests start from a known program.
-        let testSource = ProcessInfo.processInfo.environment["LUA_EDITOR_SOURCE"]
-        if testSource == nil, let name = UserDefaults.standard.string(forKey: Self.openScriptKey),
-           ScriptLibrary.exists(name) {
-            fileName = name
-        }
-        let text = testSource ?? (try? String(contentsOf: fileURL, encoding: .utf8)) ?? Self.sampleProgram
-        textView.setState(TextViewState(text: text, theme: LuaTheme(), language: .luaEditor))
         textView.completion = completion
         textView.onFixIndentation = { [weak self] in self?.fixIndentation() }
-        completion.reset()
-        blockMarkers.textDidChange()
+        setText("")
+    }
+
+    /// Opens the script `name`.
+    convenience init(opening name: String) throws {
+        let text = try ScriptLibrary.source(of: name)
+        self.init()
+        fileName = name
+        savedText = text
+        setText(text)
+    }
+
+    /// Opens the script `name` with `text` in place of what its file holds.
+    convenience init(opening name: String, text: String) {
+        self.init()
+        fileName = name
+        setText(text)
     }
 
     var text: String { textView.text }
 
-    /// Saves the open script and opens the script `name`.
-    func open(_ name: String) throws {
-        let text = try ScriptLibrary.source(of: name)
-        textView.resignFirstResponder()
-        save()
-        fileName = name
-        UserDefaults.standard.set(name, forKey: Self.openScriptKey)
+    private func setText(_ text: String) {
         textView.setState(TextViewState(text: text, theme: LuaTheme(), language: .luaEditor))
         completion.reset()
         blockMarkers.textDidChange()
     }
 
+    /// Writes the open script to its file, if its text has changed.
     func save() {
         pendingSave?.cancel()
         pendingSave = nil
-        try? textView.text.write(to: fileURL, atomically: true, encoding: .utf8)
+        let text = textView.text
+        guard let fileName, text != savedText, let url = ScriptLibrary.url(for: fileName) else { return }
+        do {
+            try text.write(to: url, atomically: true, encoding: .utf8)
+            savedText = text
+        } catch {
+            // The next save tries again.
+        }
+    }
+
+    /// Saves the script and closes it. Nothing is written after this, so the
+    /// script can be renamed or deleted without autosave bringing it back.
+    func close() {
+        endEditing()
+        save()
+        fileName = nil
+        // The editor's view sets these, and they hold on to this controller.
+        onBeginEditing = nil
+        completion.onShowCatalogue = nil
+        completion.onShowDocumentation = nil
     }
 
     /// Selects a line, counted from 1.
@@ -203,12 +224,13 @@ final class EditorController: NSObject {
 
     private func scheduleSave() {
         pendingSave?.cancel()
+        guard fileName != nil else { return }
         let work = DispatchWorkItem { [weak self] in self?.save() }
         pendingSave = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: work)
     }
 
-    static let sampleProgram = """
+    nonisolated static let sampleProgram = """
     -- Welcome! Tap Run to run this program.
 
     local function fibonacci(n)
