@@ -20,6 +20,7 @@ public final class LuaCanvasController {
     @ObservationIgnored nonisolated let host: any LuaCanvasHost
     @ObservationIgnored private let bridge: CanvasBridge
     @ObservationIgnored var onEvent: (LuaInterfaceEvent) -> Void = { _ in }
+    @ObservationIgnored var onOpen: () -> Void = {}
     @ObservationIgnored var onClose: () -> Void = {}
 
     /// The view that shows the canvas.
@@ -50,7 +51,9 @@ public final class LuaCanvasController {
     fileprivate func open(_ options: LuaCanvasOptions) async -> LuaCanvasSize {
         guard bridge.isShown else { return Self.fallbackSize }  // stopped already
         latest = nil
+        let isNew = self.options == nil
         self.options = options
+        if isNew { onOpen() }
         if let size {
             knownSize = size
             return size

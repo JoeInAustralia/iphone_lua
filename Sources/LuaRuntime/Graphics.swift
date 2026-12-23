@@ -189,7 +189,7 @@ extension LuaInterfaceEvent {
     /// to be delivered. `nil` when each must be delivered.
     public var coalescingKey: String? {
         switch name {
-        case "timer", "change": return "\(name) \(widgetID ?? 0)"
+        case "timer", "change", "search": return "\(name) \(widgetID ?? 0)"
         case "frame", "resize": return name
         case "touch" where fields["phase"] == .string("moved"): return "touch \(widgetID ?? 0)"
         default: return nil

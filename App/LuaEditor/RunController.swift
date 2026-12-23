@@ -65,7 +65,7 @@ final class RunController {
 
     /// Whether the running script's interface is on screen.
     var isShowingInterface: Bool {
-        session?.screens.isEmpty == false || session?.canvas.options != nil
+        session?.layers.isEmpty == false || session?.canvas.options != nil
     }
 
     @ObservationIgnored private var task: Task<Void, Never>?

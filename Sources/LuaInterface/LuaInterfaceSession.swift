@@ -2,6 +2,7 @@
 import Foundation
 import LuaRuntime
 import Observation
+import SwiftUI
 
 /// The app's side of a script's interface: holds the screens that the `ui`
 /// library shows, delivers the person's actions back to the script and runs
@@ -13,8 +14,10 @@ import Observation
 @MainActor
 @Observable
 public final class LuaInterfaceSession {
-    /// The screens, bottom of the navigation stack first.
-    public private(set) var screens: [LuaWidget] = []
+    /// What is on screen: the base of the interface, then any sheets over it.
+    public private(set) var layers: [LuaInterfaceLayer] = []
+    /// The base's navigation stack in use, its first screen first.
+    public var screens: [LuaWidget] { layers.first?.currentStack ?? [] }
     /// The dialog waiting for an answer, if any.
     public private(set) var dialog: LuaDialog?
     /// Where `image` widgets' relative `file` paths start. Images outside
@@ -32,6 +35,23 @@ public final class LuaInterfaceSession {
     @ObservationIgnored private let events = EventQueue()
     @ObservationIgnored private var timers: [Int: Task<Void, Never>] = [:]
     @ObservationIgnored private var dialogContinuation: CheckedContinuation<LuaDialogResponse, Never>?
+    @ObservationIgnored private var refreshes: [UUID: CheckedContinuation<Void, Never>] = [:]
+    /// The screens last removed, still drawn while they slide away.
+    @ObservationIgnored private var retired: [Int: LuaWidget] = [:]
+    /// Sheets the person closed, which screens sent before the script heard
+    /// of it still have.
+    @ObservationIgnored private var dismissed: Set<Int> = []
+    /// What the script wants shown, while it waits for `settled`.
+    @ObservationIgnored private var pending: [LuaInterfaceLayer]?
+    /// All that the script wants shown, while its canvas covers the screens.
+    /// Sheets would cover the canvas, so they are away meanwhile.
+    @ObservationIgnored private var behindCanvas: [LuaInterfaceLayer]?
+    @ObservationIgnored private var advancing: Task<Void, Never>?
+    /// When the last sheet or dialog has finished moving. iOS ignores a
+    /// request to present something while something else is on its way in or
+    /// out, which would leave a script waiting for a dialog nobody sees.
+    @ObservationIgnored private var settled = Date.distantPast
+    private static let transitionTime: TimeInterval = 0.65
 
     public init(fileDirectory: URL? = nil) {
         self.fileDirectory = fileDirectory
@@ -41,6 +61,7 @@ public final class LuaInterfaceSession {
         self.host = bridge
         bridge.session = self
         canvas.onEvent = { [weak self] in self?.send($0) }
+        canvas.onOpen = { [weak self] in self?.canvasOpened() }
         canvas.onClose = { [weak self] in self?.closeRequested() }
     }
 
@@ -79,9 +100,27 @@ public final class LuaInterfaceSession {
 
     /// Sends the person's action to the script.
     public func send(_ event: LuaInterfaceEvent) {
+        send(event, completion: nil)
+    }
+
+    /// Sends the pull-to-refresh of a screen and waits until the script has
+    /// handled it, so that the spinner shows meanwhile.
+    public func refresh(_ screenID: Int) async {
+        guard interpreter != nil else { return }
+        let id = UUID()
+        await withCheckedContinuation { continuation in
+            refreshes[id] = continuation
+            send(.refresh(screenID)) { [weak self] in
+                self?.refreshes.removeValue(forKey: id)?.resume()
+            }
+        }
+    }
+
+    private func send(_ event: LuaInterfaceEvent, completion: (@MainActor @Sendable () -> Void)?) {
         guard let interpreter else { return }
         events.enqueue(event, coalescing: event.coalescingKey) { [weak self] result in
             Task { @MainActor in
+                completion?()
                 guard let self, self.interpreter === interpreter else { return }
                 switch result {
                 case .failure(let error):
@@ -97,15 +136,61 @@ public final class LuaInterfaceSession {
         }
     }
 
-    /// The person went back to the screen at `depth` (1 for the first).
-    public func goBack(toDepth depth: Int) {
-        guard depth >= 1, depth < screens.count else { return }
-        screens.removeLast(screens.count - depth)
-        send(.back(depth: depth))
+    /// The person went back to the screen at `depth` (1 for the first) of
+    /// the navigation stack that starts with the screen `root`.
+    public func goBack(toDepth depth: Int, root: Int) {
+        for (i, layer) in layers.enumerated() {
+            for (j, stack) in layer.stacks.enumerated() where stack.first?.id == root {
+                guard depth >= 1, depth < stack.count else { return }
+                var layers = layers
+                layers[i].stacks[j].removeLast(stack.count - depth)
+                apply(layers)
+                send(.back(depth: depth, root: root))
+                return
+            }
+        }
+    }
+
+    /// The person closed a sheet, with any over it.
+    public func dismissSheet(_ id: Int) {
+        guard let index = layers.firstIndex(where: { $0.id == id }), index > 0 else { return }
+        dismissed.insert(id)
+        apply(Array(layers.prefix(index)))
+        markTransition()
+        send(.dismiss(layer: id))
+    }
+
+    /// The layer over this one, if any.
+    func layer(above id: Int) -> LuaInterfaceLayer? {
+        guard let index = layers.firstIndex(where: { $0.id == id }), index + 1 < layers.count else { return nil }
+        return layers[index + 1]
+    }
+
+    func layer(_ id: Int) -> LuaInterfaceLayer? {
+        layers.first { $0.id == id }
+    }
+
+    /// The navigation stack that starts with the screen `root`.
+    func stack(startingWith root: Int) -> [LuaWidget] {
+        for layer in layers {
+            if let stack = layer.stacks.first(where: { $0.first?.id == root }) { return stack }
+        }
+        return []
+    }
+
+    /// A screen on show, or one that is sliding away.
+    func screen(_ id: Int) -> LuaWidget? {
+        for layer in layers {
+            for stack in layer.stacks {
+                if let screen = stack.first(where: { $0.id == id }) { return screen }
+            }
+        }
+        return retired[id]
     }
 
     /// Answers the current dialog.
     public func answer(_ response: LuaDialogResponse) {
+        if dialog != nil { markTransition() }
         dialog = nil
         dialogContinuation?.resume(returning: response)
         dialogContinuation = nil
@@ -113,12 +198,105 @@ public final class LuaInterfaceSession {
 
     // MARK: Host requests (main thread)
 
-    fileprivate func show(_ screens: [LuaWidget]) {
-        self.screens = screens
+    fileprivate func show(_ layers: [LuaInterfaceLayer]) {
+        let end = layers.firstIndex { dismissed.contains($0.id) } ?? layers.count
+        want(Array(layers.prefix(end)))
+    }
+
+    private func want(_ layers: [LuaInterfaceLayer]) {
+        if canvas.options != nil {
+            behindCanvas = layers
+            pending = Array(layers.prefix(1))
+        } else {
+            behindCanvas = nil
+            pending = layers
+        }
+        advance()
+    }
+
+    private func canvasOpened() {
+        // The first thing shown slides in, as the first screen does.
+        if layers.isEmpty { markTransition() }
+        want(pending ?? layers)
+    }
+
+    /// Moves towards what the script wants shown, opening or closing one
+    /// thing at a time.
+    private func advance() {
+        guard let target = pending else { return }
+        var common = 0
+        while common < min(target.count, layers.count), target[common].id == layers[common].id { common += 1 }
+        if common == target.count, common == layers.count {
+            pending = nil
+            apply(target)
+            return
+        }
+        guard Date() >= settled else {
+            guard advancing == nil else { return }
+            advancing = Task { [weak self] in
+                await self?.waitUntilSettled()
+                guard !Task.isCancelled, let self else { return }
+                self.advancing = nil
+                self.advance()
+            }
+            return
+        }
+        // Close what is not wanted, or else open the next sheet.
+        apply(Array(target.prefix(common < layers.count ? common : common + 1)))
+        markTransition()
+        advance()
+    }
+
+    private func markTransition() {
+        settled = Date().addingTimeInterval(Self.transitionTime)
+    }
+
+    private func waitUntilSettled() async {
+        while !Task.isCancelled {
+            let wait = settled.timeIntervalSinceNow
+            if wait <= 0 { return }
+            try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000) + 1_000_000)
+        }
+    }
+
+    /// Puts `new` on screen, with an animation when widgets come or go but
+    /// not when only their contents change.
+    private func apply(_ new: [LuaInterfaceLayer]) {
+        guard new != layers else { return }
+        let kept = Set(new.flatMap(\.stacks).joined().map(\.id))
+        let removed = layers.flatMap(\.stacks).joined().filter { !kept.contains($0.id) }
+        if !removed.isEmpty {
+            retired = Dictionary(removed.map { ($0.id, $0) }) { first, _ in first }
+        }
+        if !layers.isEmpty, Self.structure(of: new) != Self.structure(of: layers) {
+            withAnimation { layers = new }
+        } else {
+            layers = new
+        }
+    }
+
+    /// The ids of the widgets to be seen, in order.
+    private static func structure(of layers: [LuaInterfaceLayer]) -> [Int] {
+        var ids: [Int] = []
+        func visit(_ widget: LuaWidget) {
+            guard widget.boolean("hidden") != true else { return }
+            ids.append(widget.id)
+            widget.children.forEach(visit)
+        }
+        for layer in layers {
+            for stack in layer.stacks { stack.forEach(visit) }
+        }
+        return ids
     }
 
     fileprivate func present(_ dialog: LuaDialog) async -> LuaDialogResponse {
         answer(LuaDialogResponse(button: 1))  // never two at once
+        while !Task.isCancelled, pending != nil || Date() < settled {
+            await waitUntilSettled()
+            advance()
+        }
+        // A script stopped in the meantime wants no dialog.
+        guard !Task.isCancelled else { return LuaDialogResponse(button: 1) }
         return await withCheckedContinuation { continuation in
             self.dialog = dialog
             self.dialogContinuation = continuation
@@ -143,9 +321,15 @@ public final class LuaInterfaceSession {
     }
 
     fileprivate func closeRequested() {
-        if !bridge.isShown { screens = [] }
+        if !bridge.isShown {
+            pending = nil
+            behindCanvas = nil
+            layers = []
+        }
         if interpreter != nil, !wasShown {
             end(.success(()))
+        } else if canvas.options == nil, let behindCanvas {
+            want(behindCanvas)
         }
     }
 
@@ -162,7 +346,13 @@ public final class LuaInterfaceSession {
         for timer in timers.values { timer.cancel() }
         timers.removeAll()
         answer(LuaDialogResponse(button: 1))
-        screens = []
+        for refresh in refreshes.values { refresh.resume() }
+        refreshes.removeAll()
+        advancing?.cancel()
+        advancing = nil
+        pending = nil
+        behindCanvas = nil
+        layers = []
         bridge.reset()
         canvas.reset()
     }
@@ -193,9 +383,9 @@ private final class Bridge: LuaInterfaceHost, @unchecked Sendable {
         }
     }
 
-    func show(_ screens: [LuaWidget]) {
+    func show(_ layers: [LuaInterfaceLayer]) {
         lock.withLock { shown = true }
-        onMain { $0.show(screens) }
+        onMain { $0.show(layers) }
     }
 
     func present(_ dialog: LuaDialog) async -> LuaDialogResponse {

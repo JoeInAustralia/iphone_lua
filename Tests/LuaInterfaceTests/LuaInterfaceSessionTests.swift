@@ -93,6 +93,63 @@ final class LuaInterfaceSessionTests: XCTestCase {
         try await waitUntil { session.dialog == nil }
     }
 
+    func testSheetsOpenAndCloseOneAtATime() async throws {
+        let session = LuaInterfaceSession()
+        let lua = try LuaInterpreter(configuration: LuaConfiguration(interface: session.host))
+        try await lua.execute("""
+            closed = 0
+            ui.show(ui.screen{title = "Home"})
+            ui.sheet(ui.screen{title = "One"}, {on_dismiss = function() closed = closed + 1 end})
+            """)
+        session.start(lua) { _ in }
+        try await waitUntil { session.layers.count == 2 }
+        let one = session.layers[1].id
+
+        // Replacing a sheet closes the old one before the new one opens.
+        try await lua.execute("ui.dismiss(); ui.sheet(ui.screen{title = 'Two'})")
+        try await waitUntil { session.layers.count == 1 }
+        try await waitUntil { session.layers.count == 2 }
+        XCTAssertNotEqual(session.layers[1].id, one)
+
+        // The person swipes it away: a later update does not bring it back.
+        session.dismissSheet(session.layers[1].id)
+        XCTAssertEqual(session.layers.count, 1)
+        session.send(.tap(9999))
+        try await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertEqual(session.layers.count, 1)
+        let values = try await lua.execute("return closed, ui.dismiss() == nil")
+        XCTAssertEqual(values, [.integer(1), .boolean(true)])
+        session.stop()
+    }
+
+    func testADialogWaitsForASheetToClose() async throws {
+        let session = LuaInterfaceSession()
+        let lua = try LuaInterpreter(configuration: LuaConfiguration(interface: session.host))
+        try await lua.execute("ui.show(ui.screen{}); ui.sheet(ui.screen{})")
+        session.start(lua) { _ in }
+        try await waitUntil { session.layers.count == 2 }
+        let task = Task { try await lua.execute("ui.dismiss(); return ui.confirm('Sure?')") }
+        try await waitUntil { session.dialog != nil }
+        XCTAssertEqual(session.layers.count, 1)
+        session.answer(LuaDialogResponse(button: 2))
+        let values = try await task.value
+        XCTAssertEqual(values, [.boolean(true)])
+        session.stop()
+    }
+
+    func testRefreshWaitsForTheScript() async throws {
+        let session = LuaInterfaceSession()
+        let lua = try LuaInterpreter(configuration: LuaConfiguration(interface: session.host))
+        try await lua.execute("n = 0; ui.show(ui.screen{on_refresh = function() n = n + 1 end})")
+        session.start(lua) { _ in }
+        try await waitUntil { !session.screens.isEmpty }
+        await session.refresh(session.screens[0].id)
+        let values = try await lua.execute("return n")
+        XCTAssertEqual(values, [.integer(1)])
+        session.stop()
+        await session.refresh(1)  // returns at once
+    }
+
     func testTimersSendEvents() async throws {
         let session = LuaInterfaceSession()
         let lua = try LuaInterpreter(configuration: LuaConfiguration(interface: session.host))
@@ -192,6 +249,23 @@ final class LuaInterfaceSessionTests: XCTestCase {
         XCTAssertFalse(ended)
         XCTAssertTrue(session.wasShown)
         XCTAssertFalse(session.screens.isEmpty)
+        session.stop()
+    }
+
+    func testSheetsMakeWayForTheCanvas() async throws {
+        let session = LuaInterfaceSession()
+        session.canvas.patience = 0.05
+        let lua = try makeLua(session)
+        try await lua.execute("""
+            ui.show(ui.screen{ui.label{text = "Menu"}})
+            ui.sheet(ui.screen{ui.label{text = "Settings"}})
+            """)
+        session.start(lua) { _ in }
+        try await waitUntil { session.layers.count == 2 }
+        try await lua.execute("graphics.show{on_touch = function() graphics.close() end}")
+        try await waitUntil { session.canvas.options != nil && session.layers.count == 1 }
+        session.canvas.touch(1, .began, x: 0, y: 0)
+        try await waitUntil { session.canvas.options == nil && session.layers.count == 2 }
         session.stop()
     }
 

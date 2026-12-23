@@ -343,11 +343,14 @@ final class CompletionPerformanceTests: XCTestCase {
         }
         text += "val"
         let engine = CompletionEngine(catalog: catalog)
-        let start = Date()
+        // Processor time, not time on the clock: a busy CI simulator can keep
+        // the test waiting for seconds.
+        let start = clock()
         let result = engine.complete(text: text, cursor: text.utf16.count)
+        let seconds = Double(clock() - start) / Double(CLOCKS_PER_SEC)
         XCTAssertFalse(result.items.isEmpty)
         // 6,000 lines; generous for debug builds on slow machines.
-        XCTAssertLessThan(Date().timeIntervalSince(start), 2)
-        print("Completion on 6,000 lines took \(Date().timeIntervalSince(start)) s")
+        XCTAssertLessThan(seconds, 2)
+        print("Completion on 6,000 lines took \(seconds) s")
     }
 }

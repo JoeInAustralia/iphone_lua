@@ -215,13 +215,13 @@ enum HostBridge {
                                   host: any LuaInterfaceHost, keepGoing: () -> Bool) throws -> Answer {
         switch call {
         case "render":
-            let screens: [LuaWidget]
+            let layers: [LuaInterfaceLayer]
             do {
-                screens = try LuaWidget.screens(fromJSON: payload ?? Data())
+                layers = try LuaInterfaceLayer.layers(fromJSON: payload ?? Data())
             } catch {
                 return .failure("could not read the screens: \(message(error))")
             }
-            host.show(screens)
+            host.show(layers)
             return Answer()
         case "dialog":
             let kind = LuaDialog.Kind(rawValue: request["kind"] as? String ?? "") ?? .alert

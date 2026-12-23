@@ -65,14 +65,18 @@ public struct LuaWidgetItem: Sendable, Equatable {
     /// An SF Symbol name.
     public var icon: String?
     public var colour: String?
+    /// The heading of the group the row is in. Neighbouring rows with the
+    /// same one share it.
+    public var section: String?
 
     public init(title: String, subtitle: String? = nil, detail: String? = nil, icon: String? = nil,
-                colour: String? = nil) {
+                colour: String? = nil, section: String? = nil) {
         self.title = title
         self.subtitle = subtitle
         self.detail = detail
         self.icon = icon
         self.colour = colour
+        self.section = section
     }
 }
 
@@ -133,14 +137,59 @@ public struct LuaWidget: Sendable, Equatable, Identifiable, Decodable {
             guard case .object(let fields) = value, let title = fields["title"]?.string else { return nil }
             return LuaWidgetItem(title: title, subtitle: fields["subtitle"]?.string,
                                  detail: fields["detail"]?.string, icon: fields["icon"]?.string,
-                                 colour: fields["colour"]?.string)
+                                 colour: fields["colour"]?.string, section: fields["section"]?.string)
         }
     }
+}
 
-    /// Decodes the screens that the `ui` library sends.
-    public static func screens(fromJSON data: Data) throws -> [LuaWidget] {
-        struct Message: Decodable { var screens: [LuaWidget]? }
-        return try JSONDecoder().decode(Message.self, from: data).screens ?? []
+/// Part of what a script shows: the base of its interface, or a sheet over
+/// it. Each has its own navigation.
+public struct LuaInterfaceLayer: Sendable, Equatable, Identifiable, Decodable {
+    /// 0 for the base. Every sheet has a new one.
+    public var id: Int
+    /// The `tabs` widget, without its screens, when the base has tabs.
+    public var tabs: LuaWidget?
+    /// The navigation stacks, each with its first screen first: one, or one
+    /// for each tab.
+    public var stacks: [[LuaWidget]]
+    /// For sheets: `medium` (half height, can be pulled up) or `large`.
+    public var size: String?
+    /// For sheets: whether swiping down does not close it.
+    public var isLocked: Bool
+
+    public init(id: Int, tabs: LuaWidget? = nil, stacks: [[LuaWidget]] = [], size: String? = nil,
+                isLocked: Bool = false) {
+        self.id = id
+        self.tabs = tabs
+        self.stacks = stacks
+        self.size = size
+        self.isLocked = isLocked
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, tabs, stacks, size, locked
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(Int.self, forKey: .id)
+        tabs = try container.decodeIfPresent(LuaWidget.self, forKey: .tabs)
+        // Lua's empty tables arrive as [] or {}.
+        stacks = (try? container.decode([[LuaWidget]].self, forKey: .stacks)) ?? []
+        size = try container.decodeIfPresent(String.self, forKey: .size)
+        isLocked = try container.decodeIfPresent(Bool.self, forKey: .locked) ?? false
+    }
+
+    /// The navigation stack in use: the chosen tab's, or the only one.
+    public var currentStack: [LuaWidget] {
+        let index = Int(tabs?.number("value") ?? 1) - 1
+        return stacks.indices.contains(index) ? stacks[index] : stacks.first ?? []
+    }
+
+    /// Decodes the layers that the `ui` library sends.
+    public static func layers(fromJSON data: Data) throws -> [LuaInterfaceLayer] {
+        struct Message: Decodable { var layers: [LuaInterfaceLayer] }
+        return try JSONDecoder().decode(Message.self, from: data).layers
     }
 }
 
@@ -157,19 +206,21 @@ public struct LuaInterfaceEvent: Sendable, Equatable {
         self.fields = fields
     }
 
-    /// `tap`, `change`, `submit`, `select`, `delete`, `pop` or `timer`; for
-    /// the canvas, `frame`, `touch`, `key` or `resize`.
+    /// `tap`, `change`, `submit`, `select`, `delete`, `search`, `refresh`,
+    /// `pop`, `dismiss` or `timer`; for the canvas, `frame`, `touch`, `key`
+    /// or `resize`.
     public var name: String { fields["event"]?.string ?? "" }
     /// The widget (or timer) the event is for.
     public var widgetID: Int? { fields["id"]?.number.map { Int($0) } }
     public var isTimer: Bool { name == "timer" }
     public var isChange: Bool { name == "change" }
+    public var isSearch: Bool { name == "search" }
 
     private static func widget(_ id: Int, _ name: String, _ extra: [String: LuaWidgetValue] = [:]) -> Self {
         Self(extra.merging(["event": .string(name), "id": .number(Double(id))]) { a, _ in a })
     }
 
-    /// A button was tapped: calls `on_tap`.
+    /// A button or row was tapped: calls `on_tap`.
     public static func tap(_ id: Int) -> Self { widget(id, "tap") }
 
     /// A field, slider, switch, checkbox, stepper or picker changed: sets
@@ -193,9 +244,25 @@ public struct LuaInterfaceEvent: Sendable, Equatable {
         widget(id, "delete", ["index": .number(Double(index))])
     }
 
-    /// The person went back: `depth` screens remain.
-    public static func back(depth: Int) -> Self {
-        Self(["event": .string("pop"), "depth": .number(Double(depth))])
+    /// The text in a screen's search field changed: calls `on_search`.
+    public static func search(_ id: Int, _ text: String) -> Self {
+        widget(id, "search", ["value": .string(text)])
+    }
+
+    /// A screen was pulled down to refresh it: calls `on_refresh`.
+    public static func refresh(_ id: Int) -> Self { widget(id, "refresh") }
+
+    /// The person went back: `depth` screens remain in the navigation stack
+    /// that starts with the screen `root` (by default, the one in use).
+    public static func back(depth: Int, root: Int? = nil) -> Self {
+        var fields: [String: LuaWidgetValue] = ["event": .string("pop"), "depth": .number(Double(depth))]
+        if let root { fields["root"] = .number(Double(root)) }
+        return Self(fields)
+    }
+
+    /// The person swiped a sheet away, with any over it.
+    public static func dismiss(layer id: Int) -> Self {
+        Self(["event": .string("dismiss"), "layer": .number(Double(id))])
     }
 
     /// A timer started by `ui.after` or `ui.every` fired.
@@ -261,9 +328,9 @@ public struct LuaDialogResponse: Sendable, Equatable {
 /// all but `present` must return promptly. Events go back to the script
 /// with `LuaInterpreter.send(_:)`, never from inside these methods.
 public protocol LuaInterfaceHost: Sendable {
-    /// The screens to show, bottom of the navigation stack first. Called
-    /// at the end of each execution that changed something.
-    func show(_ screens: [LuaWidget])
+    /// What to show: the base, then any sheets over it. Called at the end of
+    /// each execution that changed something.
+    func show(_ layers: [LuaInterfaceLayer])
     /// Shows a dialog and waits for the answer. Cancellation (the script
     /// stopped) may end the wait with any answer.
     func present(_ dialog: LuaDialog) async -> LuaDialogResponse

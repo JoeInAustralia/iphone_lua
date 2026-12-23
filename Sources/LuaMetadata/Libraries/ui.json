@@ -3,7 +3,7 @@
   "name": "ui",
   "origin": "bundled",
   "summary": "Native interface controls: screens of labels, buttons, fields and lists tied to Lua functions.",
-  "description": "Build widgets with `ui.label{...}`, `ui.button{...}` and the rest, put them on a screen and show it with `ui.show`. The app draws them with its own controls. When the person taps a button or changes a field, the widget's callback (`on_tap`, `on_change`...) runs; changing a widget's properties, as in `label.text = \"Done\"`, updates the screen when the callback finishes.\n\nEvery widget has `id`, `type` and `parent`, which cannot be changed. Assigning a property a widget does not have is an error.\n\nThe interface stays open after the script ends, until it is closed.",
+  "description": "Build widgets with `ui.label{...}`, `ui.button{...}` and the rest, put them on a screen and show it with `ui.show`. The app draws them with its own controls. When the person taps a button or changes a field, the widget's callback (`on_tap`, `on_change`...) runs; changing a widget's properties, as in `label.text = \"Done\"`, updates the screen when the callback finishes.\n\nEvery widget has `id`, `type` and `parent`, which cannot be changed. Assigning a property a widget does not have is an error. Besides the properties listed with each, every widget takes `grow` (true to fill the width) and `corner_radius` (rounds its background).\n\nFor an app of several pages use `ui.tabs`, `ui.push` and `ui.sheet`; `ui.toolbar` puts buttons in the bars, and `tint` on the tabs or first screen sets the app's colour.\n\nThe interface stays open after the script ends, until it is closed.",
   "types": [
     {
       "name": "widget",
@@ -22,7 +22,7 @@
       "kind": "function",
       "category": "Layout",
       "summary": "Makes a screen: a page of the app with a title.",
-      "description": "Properties: `title`, `spacing` and `align` (`\"leading\"`, `\"center\"`, `\"trailing\"`) for the widgets inside, which are laid out top to bottom and scroll when they do not fit. A screen holding a single `form` or `list` shows it full size.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "description": "Properties: `title`, `large_title` (true for a big title that shrinks on scrolling), `tint` (the colour of buttons and switches), `spacing` and `align` (`\"leading\"`, `\"center\"`, `\"trailing\"`) for the widgets inside, which are laid out top to bottom and scroll when they do not fit. A screen holding a single `form`, `list` or `empty`, besides hidden widgets and toolbars, shows it full size. Add buttons to the bar at the top or bottom with `ui.toolbar`.\n\n`on_search` adds a search field and is called with its text and the screen as the person types; `search_placeholder` is its hint. `on_refresh` lets the person pull the screen down to refresh it, and is called with the screen.\n\nIn `ui.tabs`: `icon`, `badge` and `tab_title`, for the tab bar.\n\nThe first screen has a Close button, which `close_button = false` removes. Then the interface closes only when the script calls `ui.close`, or when the app is quit from the app switcher.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
           "parameters": [
@@ -50,7 +50,10 @@
       ],
       "seeAlso": [
         "ui.show",
-        "ui.push"
+        "ui.push",
+        "ui.sheet",
+        "ui.tabs",
+        "ui.toolbar"
       ]
     },
     {
@@ -223,6 +226,74 @@
       ]
     },
     {
+      "name": "ui.card",
+      "kind": "function",
+      "category": "Layout",
+      "summary": "A rounded panel that groups widgets, on a background that suits light and dark mode.",
+      "description": "Properties: `spacing` between widgets, `align` (`\"leading\"`, `\"center\"`, `\"trailing\"`), `background` and `corner_radius` (default 14).\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties and, in its list part, the widgets inside it."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.card{\n\t$0\n}",
+      "examples": [
+        {
+          "code": "local card = ui.card{\n  ui.label{text = \"Steps today\", colour = \"secondary\"},\n  ui.label{text = \"8,240\", style = \"title\", bold = true},\n}"
+        }
+      ],
+      "seeAlso": [
+        "ui.vstack"
+      ]
+    },
+    {
+      "name": "ui.empty",
+      "kind": "function",
+      "category": "Layout",
+      "summary": "A message for a page with nothing on it, such as a list with no items.",
+      "description": "Properties: `title`, `message` and `icon` (an SF Symbol name). Buttons inside appear below the message. Alone on a screen, it is centred: hide either it or the list with `hidden`.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties and, in its list part, the widgets inside it."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.empty{title = \"${1:Nothing Here}\", message = \"${2:message}\", icon = \"${3:tray}\"}",
+      "examples": [
+        {
+          "code": "local nothing = ui.empty{title = \"No Notes\", message = \"Tap + to write one.\", icon = \"note.text\"}"
+        }
+      ],
+      "seeAlso": [
+        "ui.list"
+      ]
+    },
+    {
       "name": "ui.label",
       "kind": "function",
       "category": "Text",
@@ -259,7 +330,7 @@
       "kind": "function",
       "category": "Controls",
       "summary": "A button that calls a function when tapped.",
-      "description": "Properties: `title`, `icon` (an SF Symbol name such as `\"plus\"`), `style` (`\"plain\"`, `\"bordered\"`, `\"prominent\"`, `\"destructive\"`) and `on_tap`, called with the button.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "description": "Properties: `title`, `icon` (an SF Symbol name such as `\"plus\"`), `style` (`\"plain\"`, `\"bordered\"`, `\"prominent\"`, `\"destructive\"`), `size` (`\"small\"`, `\"regular\"`, `\"large\"`), `grow` (true to fill the width) and `on_tap`, called with the button.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
           "parameters": [
@@ -286,11 +357,46 @@
       ]
     },
     {
+      "name": "ui.row",
+      "kind": "function",
+      "category": "Controls",
+      "summary": "A line of a form, as in Settings: an icon, a title, a detail at the right.",
+      "description": "Properties: `title`, `subtitle`, `detail` (shown at the right), `icon` (an SF Symbol name), `colour` (the icon's), `on_tap`, called with the row, and `chevron` (the arrow at the right, shown by default when there is `on_tap`).\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.row{\n\ttitle = \"${1:Title}\",\n\ton_tap = function()\n\t\t$0\n\tend,\n}",
+      "examples": [
+        {
+          "code": "local about = ui.row{title = \"About\", icon = \"info.circle\", on_tap = function()\n  ui.push(ui.screen{title = \"About\"})\nend}"
+        }
+      ],
+      "seeAlso": [
+        "ui.form",
+        "ui.list"
+      ]
+    },
+    {
       "name": "ui.textfield",
       "kind": "function",
       "category": "Controls",
       "summary": "A box for typing text.",
-      "description": "Properties: `value` (the text), `title` (shown beside it in a form), `placeholder`, `secure` (hides the text, for passwords), `keyboard` (`\"default\"`, `\"email\"`, `\"url\"`, `\"number\"`, `\"decimal\"`, `\"phone\"`), `on_change`, called with the text and the field after each change, and `on_submit`, called the same way when Return is pressed.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "description": "Properties: `value` (the text), `title` (shown beside it in a form), `placeholder`, `lines` (more than 1 makes a taller box for several lines), `secure` (hides the text, for passwords), `keyboard` (`\"default\"`, `\"email\"`, `\"url\"`, `\"number\"`, `\"decimal\"`, `\"phone\"`), `on_change`, called with the text and the field after each change, and `on_submit`, called the same way when Return is pressed.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
           "parameters": [
@@ -512,11 +618,46 @@
       ]
     },
     {
+      "name": "ui.datepicker",
+      "kind": "function",
+      "category": "Controls",
+      "summary": "Chooses a date, a time or both.",
+      "description": "Properties: `value` (seconds since 1970, as `os.time` and the `date` library use; now by default), `title`, `mode` (`\"date\"`, `\"time\"`, `\"datetime\"`), `min`, `max`, `style` (`\"compact\"`, `\"graphical\"`, `\"wheel\"`), and `on_change`, called with the time and the picker.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.datepicker{\n\ttitle = \"${1:Date}\",\n\ton_change = function(time)\n\t\t$0\n\tend,\n}",
+      "examples": [
+        {
+          "code": "local due = ui.datepicker{title = \"Due\", value = 86400, mode = \"date\"}\nprint(due.value)",
+          "output": "86400\n"
+        }
+      ],
+      "seeAlso": [
+        "date.format"
+      ]
+    },
+    {
       "name": "ui.list",
       "kind": "function",
       "category": "Controls",
       "summary": "A list of rows that can be tapped, like Mail's mailboxes.",
-      "description": "Properties: `items`: strings, or tables with `title` and optional `subtitle`, `detail` (shown at the right), `icon` (an SF Symbol name) and `colour`. `on_select` is called with the index, the item and the list when a row is tapped; with `on_delete` rows can be swiped away, and it is called the same way (remove the item from `items` to delete it). Reading `items` gives a copy: assign a new list to change it.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "description": "Properties: `items`: strings, or tables with `title` and optional `subtitle`, `detail` (shown at the right), `icon` (an SF Symbol name), `colour` (the icon's) and `section` (neighbouring items with the same one are grouped under it). `on_select` is called with the index, the item and the list when a row is tapped; with `on_delete` rows can be swiped away, and it is called the same way (remove the item from `items` to delete it). `style` is `\"inset\"` (the default) or `\"plain\"`; `chevron = false` hides the arrows of rows that can be tapped. Reading `items` gives a copy: assign a new list to change it.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
           "parameters": [
@@ -671,17 +812,121 @@
       ]
     },
     {
+      "name": "ui.toolbar",
+      "kind": "function",
+      "category": "Navigation",
+      "summary": "Puts buttons and menus in the bar at the top or bottom of a screen.",
+      "description": "Properties: `place`: `\"trailing\"` (top right, the default), `\"leading\"` (top left) or `\"bottom\"`. Holds `ui.button`, `ui.menu`, `ui.label`, `ui.progress` and `ui.spacer`, and goes directly in a `ui.screen`. A button with an `icon` shows only the icon; its `title` is still read by VoiceOver. `style = \"prominent\"` makes a button's text bold, for Done or Save. `hidden` hides the toolbar.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties and, in its list part, the widgets inside it."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.toolbar{\n\tui.button{title = \"${1:Add}\", icon = \"${2:plus}\", on_tap = function()\n\t\t$0\n\tend},\n}",
+      "examples": [
+        {
+          "code": "local notes = ui.screen{\n  title = \"Notes\",\n  ui.toolbar{ui.button{title = \"Add\", icon = \"plus\", on_tap = function() print(\"add\") end}},\n  ui.toolbar{place = \"bottom\", ui.spacer{}, ui.label{text = \"3 notes\"}, ui.spacer{}},\n}"
+        }
+      ],
+      "seeAlso": [
+        "ui.menu",
+        "ui.screen"
+      ]
+    },
+    {
+      "name": "ui.menu",
+      "kind": "function",
+      "category": "Navigation",
+      "summary": "A button that opens a menu.",
+      "description": "Properties: `title` and `icon` (an SF Symbol name); with neither it is a circled ellipsis. Holds `ui.button`, `ui.switch`, `ui.checkbox`, `ui.picker`, `ui.divider`, `ui.section` and other menus. Goes in a toolbar or anywhere on a screen.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties and, in its list part, the widgets inside it."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.menu{\n\tui.button{title = \"${1:Title}\", on_tap = function()\n\t\t$0\n\tend},\n}",
+      "examples": [
+        {
+          "code": "local more = ui.menu{\n  ui.button{title = \"Rename\", icon = \"pencil\", on_tap = function() end},\n  ui.divider{},\n  ui.button{title = \"Delete\", icon = \"trash\", style = \"destructive\", on_tap = function() end},\n}"
+        }
+      ],
+      "seeAlso": [
+        "ui.toolbar"
+      ]
+    },
+    {
+      "name": "ui.tabs",
+      "kind": "function",
+      "category": "Navigation",
+      "summary": "Screens to switch between with a tab bar at the bottom.",
+      "description": "Properties: `value` (the number of the chosen tab, from 1), `tint` (the app's colour) and `on_change`, called with the number and the tabs. Holds screens, whose `title` (or shorter `tab_title`), `icon` and `badge` appear in the tab bar. Show it with `ui.show`. Each tab keeps its own place: `ui.push` and `ui.pop` act on the chosen one.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties and, in its list part, the widgets inside it."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.tabs{\n\tui.screen{title = \"${1:Home}\", icon = \"${2:house}\"},\n\tui.screen{title = \"${3:Settings}\", icon = \"${4:gearshape}\"},\n}",
+      "examples": [
+        {
+          "code": "ui.show(ui.tabs{\n  tint = \"orange\",\n  ui.screen{title = \"Today\", icon = \"sun.max\", ui.label{text = \"Sunny\"}},\n  ui.screen{title = \"Settings\", icon = \"gearshape\"},\n})"
+        }
+      ],
+      "seeAlso": [
+        "ui.show",
+        "ui.screen"
+      ]
+    },
+    {
       "name": "ui.show",
       "kind": "function",
       "category": "Screens",
-      "summary": "Shows a screen, in place of any others.",
+      "summary": "Shows a screen or tabs, in place of any others.",
       "signatures": [
         {
           "parameters": [
             {
               "name": "screen",
               "type": "widget",
-              "description": "A screen, or another widget, which is put on a new screen."
+              "description": "A screen, tabs, or another widget, which is put on a new screen."
             }
           ],
           "returns": [
@@ -697,9 +942,11 @@
           "code": "ui.show(ui.screen{\n  title = \"Counter\",\n  ui.label{text = \"Hello\"},\n})"
         }
       ],
-      "description": "The interface opens over the editor and stays open after the script ends, until the person closes it or the script calls `ui.close`. Changes to widgets appear when the script, or the callback that made them, finishes.",
+      "description": "Any sheets are closed. The interface opens over the editor and stays open after the script ends, until the person closes it or the script calls `ui.close`. Changes to widgets appear when the script, or the callback that made them, finishes.",
       "seeAlso": [
         "ui.push",
+        "ui.sheet",
+        "ui.tabs",
         "ui.close"
       ]
     },
@@ -761,10 +1008,75 @@
       ]
     },
     {
+      "name": "ui.sheet",
+      "kind": "function",
+      "category": "Screens",
+      "summary": "Slides a screen up over the current one, for a task such as adding an item.",
+      "description": "The person closes it by swiping down, or the script with `ui.dismiss`; give it Cancel or Done buttons with `ui.toolbar`. `ui.push` and `ui.pop` act inside the sheet while it is open. The script goes on without waiting for it to close.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "screen",
+              "type": "widget",
+              "description": "A screen, or another widget, which is put on a new screen."
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "optional": true,
+              "description": "`size`: `\"medium\"` (half the height, can be pulled up) or `\"large\"` (the default). `locked`: true to stop a swipe from closing it. `on_dismiss`: called with the screen when the sheet closes, however it does."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The screen shown."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.sheet(ui.screen{\n\ttitle = \"${1:Title}\",\n\tui.toolbar{ui.button{title = \"Done\", style = \"prominent\", on_tap = function() ui.dismiss() end}},\n\t$0\n})",
+      "examples": [
+        {
+          "code": "local function add_note()\n  local text = ui.textfield{placeholder = \"Note\"}\n  ui.sheet(ui.screen{\n    title = \"New Note\",\n    ui.toolbar{ui.button{title = \"Save\", style = \"prominent\", on_tap = function()\n      print(text.value)\n      ui.dismiss()\n    end}},\n    text,\n  }, {size = \"medium\"})\nend"
+        }
+      ],
+      "seeAlso": [
+        "ui.dismiss",
+        "ui.push"
+      ]
+    },
+    {
+      "name": "ui.dismiss",
+      "kind": "function",
+      "category": "Screens",
+      "summary": "Closes the top sheet.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "widget?",
+              "description": "The sheet's first screen, or nil when no sheet is open."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local cancel = ui.button{title = \"Cancel\", on_tap = function() ui.dismiss() end}"
+        }
+      ],
+      "seeAlso": [
+        "ui.sheet"
+      ]
+    },
+    {
       "name": "ui.screens",
       "kind": "function",
       "category": "Screens",
-      "summary": "Returns the screens shown, the first one first.",
+      "summary": "Returns the screens of the current tab or sheet, the first one first.",
       "signatures": [
         {
           "parameters": [],
