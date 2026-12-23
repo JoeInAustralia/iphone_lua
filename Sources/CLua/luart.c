@@ -11,6 +11,7 @@
 
 #include <limits.h>
 #include <stdatomic.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
@@ -556,6 +557,7 @@ static int rt_open (lua_State *L) {
     {LUART_LIB_NOTIFICATIONS, "notifications", luart_open_notifications},
     {LUART_LIB_UI, "ui", luart_open_ui},
     {LUART_LIB_SHORTCUTS, "shortcuts", luart_open_shortcuts},
+    {LUART_LIB_GRAPHICS, "graphics", luart_open_graphics},
   };
   open_args *args = (open_args *)lua_touserdata(L, 1);
   unsigned libraries = args->libraries | LUART_LIB_BASE;
@@ -1066,16 +1068,47 @@ static void begin (luart_runtime *rt) {
 
 
 /*
-** Calls the libraries' idle function (LUART_IDLE_KEY), if any, with the
-** message handler at 'msgh'. Returns a lua_pcall status.
+** Registry keys: event dispatchers by library name, and a list of idle
+** functions.
+*/
+#define DISPATCH_KEY "luart.dispatch"
+#define IDLE_KEY "luart.idle"
+
+
+void luart_set_events (lua_State *L, const char *library) {
+  luaL_getsubtable(L, LUA_REGISTRYINDEX, IDLE_KEY);
+  lua_insert(L, -2);
+  lua_rawseti(L, -2, (lua_Integer)lua_rawlen(L, -2) + 1);
+  lua_pop(L, 1);
+  luaL_getsubtable(L, LUA_REGISTRYINDEX, DISPATCH_KEY);
+  lua_insert(L, -2);
+  lua_setfield(L, -2, library);
+  lua_pop(L, 1);
+}
+
+
+/*
+** Calls the libraries' idle functions, if any, with the message handler at
+** 'msgh'. Returns a lua_pcall status.
 */
 static int run_idle (luart_runtime *rt, int msgh) {
   lua_State *L = rt->L;
-  if (lua_getfield(L, LUA_REGISTRYINDEX, LUART_IDLE_KEY) != LUA_TFUNCTION) {
+  int status = LUA_OK;
+  lua_Integer i;
+  if (lua_getfield(L, LUA_REGISTRYINDEX, IDLE_KEY) != LUA_TTABLE) {
     lua_pop(L, 1);
     return LUA_OK;
   }
-  return lua_pcall(L, 0, 0, msgh);
+  for (i = 1; status == LUA_OK; i++) {
+    if (lua_rawgeti(L, -1, i) != LUA_TFUNCTION) {
+      lua_pop(L, 1);
+      break;
+    }
+    status = lua_pcall(L, 0, 0, msgh);
+  }
+  if (status == LUA_OK) lua_pop(L, 1);
+  else lua_remove(L, -2);  /* keeps the error message */
+  return status;
 }
 
 
@@ -1192,8 +1225,8 @@ luart_status luart_execute (luart_runtime *rt, const char *code,
 }
 
 
-luart_status luart_dispatch (luart_runtime *rt, const char *event,
-                             size_t length) {
+luart_status luart_dispatch (luart_runtime *rt, const char *library,
+                             const char *event, size_t length) {
   lua_State *L = rt->L;
   int base = lua_gettop(L);
   int status;
@@ -1203,11 +1236,15 @@ luart_status luart_dispatch (luart_runtime *rt, const char *event,
     set_error_message(rt, "stack overflow");
     return LUART_OUT_OF_MEMORY;
   }
-  if (lua_getfield(L, LUA_REGISTRYINDEX, LUART_DISPATCH_KEY) != LUA_TFUNCTION) {
+  if (lua_getfield(L, LUA_REGISTRYINDEX, DISPATCH_KEY) != LUA_TTABLE ||
+      lua_getfield(L, -1, library) != LUA_TFUNCTION) {
+    char message[80];
     lua_settop(L, base);
-    set_error_message(rt, "the 'ui' library is not open");
+    snprintf(message, sizeof(message), "the '%.40s' library is not open", library);
+    set_error_message(rt, message);
     return LUART_RUNTIME_ERROR;
   }
+  lua_remove(L, base + 1);  /* the table of dispatchers */
   begin(rt);
   lua_pushcfunction(L, rt_msgh);
   lua_insert(L, base + 1);  /* stack: message handler, dispatcher */
