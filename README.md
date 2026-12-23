@@ -14,7 +14,7 @@ A self-contained Lua programming environment for macOS and iPhone. This reposito
 - Run and Stop: each run gets a fresh `LuaInterpreter`; Stop cancels it. Command-R runs on a hardware keyboard.
 - Console: standard output, standard error (orange) and errors (red). Tap an error to jump to its line. The console folds away while you type and opens again on Run.
 - Interfaces and canvases: a script that shows a `ui` screen or a `graphics` canvas opens over the editor and keeps running until it is closed.
-- Scripts (the folder button): the `.lua` files in the app's Documents folder, which the Files app shows. Tap one to open it, + to make a new one, swipe to delete. The open script is saved as you type. `require` finds modules in the same folder.
+- Scripts, the screen the app opens on: the `.lua` files in the app's Documents folder, which the Files app shows. Tap one to open it and go back to close it, which also stops it if it is running; + makes a new one. The ⋯ button beside a script (or touching and holding it) renames, duplicates or deletes it; swiping left renames or deletes. Deleting asks first. The open script is saved as you type and when you close it. `require` finds modules in the same folder.
 
 ### Shortcuts
 

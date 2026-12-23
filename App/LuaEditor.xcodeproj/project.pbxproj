@@ -37,9 +37,11 @@
 		A66C031EBC88086C76200D85 /* LuaEditorUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DC0E6F3C598F7FBD07C4D17 /* LuaEditorUITests.swift */; };
 		B6CB443D29FC5D2B4D6D2759 /* ScriptLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B848F223AC00D2EFA29F6F4 /* ScriptLibrary.swift */; };
 		B8EB78746B6DE306CF04FDE1 /* ShortcutLauncher.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5A320AB3ED281A8B0F2BA40 /* ShortcutLauncher.swift */; };
+		05C672B6870245685099AD69 /* EditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 143F71FE089E1F60CB21158C /* EditorView.swift */; };
 		BD714C550ADA82D024496228 /* ScriptsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2AAF80B3FA5DF47C329C905 /* ScriptsView.swift */; };
 		CFF89B26FDA2132A9AEE5F0C /* RunController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED9205A426FAF599C32E8437 /* RunController.swift */; };
 		D0A8749C0BABD87023B31A97 /* LuaEditorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BDDC3F3B0524BA5154DDE78 /* LuaEditorApp.swift */; };
+		F2340FB080BCB8D27D74BC76 /* ScriptLibraryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E27BBD0D822085A65AD39DE /* ScriptLibraryTests.swift */; };
 		D307043C4B9F1BD03A69E040 /* ShortcutsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E70703D17176E6D6147D4F51 /* ShortcutsTests.swift */; };
 		E0D4D9498BC516AFC0116B5B /* LuaMetadata in Frameworks */ = {isa = PBXBuildFile; productRef = F9E75E41061A08744B8A7FC6 /* LuaMetadata */; };
 		F154D2781A7C09CBA015BA11 /* LuaCompletion in Frameworks */ = {isa = PBXBuildFile; productRef = 8FAD975AF1E301822612CA23 /* LuaCompletion */; };
@@ -92,11 +94,13 @@
 		B9ED800ED5BD7A7B8BF0E347 /* LuaIndenterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LuaIndenterTests.swift; sourceTree = "<group>"; };
 		CD3D0D246EDFC3F408F500A5 /* CompletionBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletionBarView.swift; sourceTree = "<group>"; };
 		D1A1F1CBE2E8B443D72133A5 /* EditorSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorSettings.swift; sourceTree = "<group>"; };
+		143F71FE089E1F60CB21158C /* EditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorView.swift; sourceTree = "<group>"; };
 		D2AAF80B3FA5DF47C329C905 /* ScriptsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptsView.swift; sourceTree = "<group>"; };
 		D91AA7D0E05993CDFF2DDBD7 /* LuaIndenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LuaIndenter.swift; sourceTree = "<group>"; };
 		D9CD9F965306A7491F5A603D /* ShortcutsActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutsActions.swift; sourceTree = "<group>"; };
 		E0AED7F81D50D91B924F1389 /* BlockMarkers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlockMarkers.swift; sourceTree = "<group>"; };
 		E686A4B70BE8AB84D412C53C /* src */ = {isa = PBXFileReference; lastKnownFileType = folder; name = src; path = ..; sourceTree = SOURCE_ROOT; };
+		6E27BBD0D822085A65AD39DE /* ScriptLibraryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptLibraryTests.swift; sourceTree = "<group>"; };
 		E70703D17176E6D6147D4F51 /* ShortcutsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutsTests.swift; sourceTree = "<group>"; };
 		ED9205A426FAF599C32E8437 /* RunController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunController.swift; sourceTree = "<group>"; };
 		FD1CB8286F0BD1CD806A3280 /* LuaEditorTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = LuaEditorTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -159,6 +163,7 @@
 				AE0FE60F3AEE2E198D2A79F5 /* LuaTheme.swift */,
 				ED9205A426FAF599C32E8437 /* RunController.swift */,
 				5B848F223AC00D2EFA29F6F4 /* ScriptLibrary.swift */,
+				143F71FE089E1F60CB21158C /* EditorView.swift */,
 				D2AAF80B3FA5DF47C329C905 /* ScriptsView.swift */,
 				3F695CCA67B33A2B0EF59BA9 /* SettingsView.swift */,
 				A5A320AB3ED281A8B0F2BA40 /* ShortcutLauncher.swift */,
@@ -175,6 +180,7 @@
 				9019A9ADF595E5E001C764D3 /* HighlightsQueryTests.swift */,
 				B9ED800ED5BD7A7B8BF0E347 /* LuaIndenterTests.swift */,
 				78C6B5758309C024EB680021 /* RunControllerTests.swift */,
+				6E27BBD0D822085A65AD39DE /* ScriptLibraryTests.swift */,
 				E70703D17176E6D6147D4F51 /* ShortcutsTests.swift */,
 			);
 			path = LuaEditorTests;
@@ -331,6 +337,7 @@
 				1C6A9468B4EC288E85C6D190 /* HighlightsQueryTests.swift in Sources */,
 				67803C3A9F6FBDDD5D92C0A1 /* LuaIndenterTests.swift in Sources */,
 				8D0366EF193F732DB028BF91 /* RunControllerTests.swift in Sources */,
+				F2340FB080BCB8D27D74BC76 /* ScriptLibraryTests.swift in Sources */,
 				D307043C4B9F1BD03A69E040 /* ShortcutsTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -366,6 +373,7 @@
 				4DCC2F7EFAE5BAF81376D951 /* LuaTheme.swift in Sources */,
 				CFF89B26FDA2132A9AEE5F0C /* RunController.swift in Sources */,
 				B6CB443D29FC5D2B4D6D2759 /* ScriptLibrary.swift in Sources */,
+				05C672B6870245685099AD69 /* EditorView.swift in Sources */,
 				BD714C550ADA82D024496228 /* ScriptsView.swift in Sources */,
 				72FFE4240640F7980F9B4F09 /* SettingsView.swift in Sources */,
 				B8EB78746B6DE306CF04FDE1 /* ShortcutLauncher.swift in Sources */,
