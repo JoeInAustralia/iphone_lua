@@ -13,11 +13,12 @@
 --   request(call, fields, payload)  calls the app; returns true and its
 --                                   answer's value, or false and an error
 --   encode(value), decode(text)     JSON
+--   now()                           the time, in seconds since 1970
 -- It returns the library table, the event dispatcher and the idle function.
 -- Only the base library may be relied on: scripts can run without the
 -- others.
 
-local request, encode, decode = ...
+local request, encode, decode, now = ...
 
 local type, pairs, ipairs, next, error, tostring, select, setmetatable, rawequal =
       type, pairs, ipairs, next, error, tostring, select, setmetatable, rawequal
@@ -39,8 +40,13 @@ local records = setmetatable({}, {__mode = "k"})
 local by_id = setmetatable({}, {__mode = "v"})
 local next_id = 0
 
--- The screens shown, the first at the bottom of the navigation stack.
-local screens = {}
+-- What is shown: the base, then the sheets over it. Each layer is
+--   {id, root, above, size, locked, on_dismiss}
+-- 'root' is a screen or (in the base only) tabs. 'above' holds, for each
+-- screen that starts a navigation stack, the list of screens pushed on it;
+-- tabs have one such stack for each of their screens.
+local layers = {}
+local next_layer = 0
 local shown = false     -- ui.show was called and ui.close was not
 local dirty = false     -- something changed since the app last heard
 
@@ -112,7 +118,7 @@ local function convert(t, v)
       if type(item) == "number" then item = tostring(item) end
       if type(item) == "table" then
         local row = {}
-        for _, key in ipairs{"title", "subtitle", "detail", "icon", "colour"} do
+        for _, key in ipairs{"title", "subtitle", "detail", "icon", "colour", "section"} do
           local field = item[key]
           if field ~= nil then
             if type(field) == "number" then field = tostring(field) end
@@ -145,14 +151,32 @@ local keyboards = list("default", "email", "url", "number", "decimal", "phone")
 -- Properties every widget has.
 local common = {
   hidden = "boolean", enabled = "boolean", padding = "number",
+  grow = "boolean", corner_radius = "number",
   width = "number", height = "number", colour = "colour",
   background = "colour",
 }
 
--- Each kind of widget: its properties, whether it holds other widgets,
--- and which property its value is (changed by the person using the app).
+-- Each kind of widget: its properties, whether it holds other widgets
+-- ('only' names the kinds it takes, when not any), and which property its
+-- value is (changed by the person using the app).
 local kinds = {
-  screen = {container = true, props = {title = "text", spacing = "number", align = align_h}},
+  screen = {container = true, props = {title = "text", spacing = "number", align = align_h,
+                                       large_title = "boolean", tint = "colour",
+                                       icon = "text", tab_title = "text", badge = "text",
+                                       close_button = "boolean",
+                                       search_placeholder = "text", on_search = "function",
+                                       on_refresh = "function"}},
+  tabs = {container = true, only = {screen = true}, value = "integer",
+          props = {value = "integer", tint = "colour", on_change = "function"}},
+  toolbar = {container = true,
+             only = {button = true, menu = true, label = true, spacer = true, progress = true},
+             props = {place = list("trailing", "leading", "bottom")}},
+  menu = {container = true,
+          only = {button = true, switch = true, checkbox = true, picker = true, menu = true,
+                  section = true, divider = true},
+          props = {title = "text", icon = "text"}},
+  card = {container = true, props = {spacing = "number", align = align_h}},
+  empty = {container = true, props = {title = "text", message = "text", icon = "text"}},
   vstack = {container = true, props = {spacing = "number", align = align_h}},
   hstack = {container = true, props = {spacing = "number", align = align_v}},
   scroll = {container = true, props = {spacing = "number", align = align_h,
@@ -163,10 +187,13 @@ local kinds = {
                     italic = "boolean", monospaced = "boolean", lines = "number",
                     style = list("large_title", "title", "title2", "title3", "headline",
                                  "subheadline", "body", "callout", "footnote", "caption")}},
+  row = {props = {title = "text", subtitle = "text", detail = "text", icon = "text",
+                  chevron = "boolean", on_tap = "function"}},
   button = {props = {title = "text", icon = "text", on_tap = "function",
+                     size = list("small", "regular", "large"),
                      style = list("plain", "bordered", "prominent", "destructive")}},
   textfield = {value = "text", props = {value = "text", title = "text", placeholder = "text",
-                                        secure = "boolean", keyboard = keyboards,
+                                        secure = "boolean", keyboard = keyboards, lines = "number",
                                         on_change = "function", on_submit = "function"}},
   numberfield = {value = "number", props = {value = "number", title = "text",
                                             placeholder = "text", min = "number",
@@ -185,7 +212,12 @@ local kinds = {
   picker = {value = "integer", props = {value = "integer", title = "text", items = "items",
                                         style = list("menu", "segmented", "wheel", "inline"),
                                         on_change = "function"}},
-  list = {props = {items = "items", on_select = "function", on_delete = "function"}},
+  datepicker = {value = "number", props = {value = "number", title = "text", min = "number",
+                                           max = "number", mode = list("date", "time", "datetime"),
+                                           style = list("compact", "graphical", "wheel"),
+                                           on_change = "function"}},
+  list = {props = {items = "items", style = list("inset", "plain"), chevron = "boolean",
+                   on_select = "function", on_delete = "function"}},
   image = {props = {symbol = "text", file = "text", fit = list("fit", "fill")}},
   progress = {props = {value = "number", title = "text"}},
   spacer = {props = {}},
@@ -201,6 +233,7 @@ local defaults = {
   stepper = {value = 0},
   picker = {value = 1, items = {}},
   list = {items = {}},
+  tabs = {value = 1},
 }
 
 local methods = {}
@@ -208,7 +241,8 @@ local widget_mt = {}
 
 -- An item as scripts see it: its title alone, or a copy of its fields.
 local function plain_item(item)
-  if item.subtitle == nil and item.detail == nil and item.icon == nil and item.colour == nil then
+  if item.subtitle == nil and item.detail == nil and item.icon == nil and item.colour == nil
+     and item.section == nil then
     return item.title
   end
   local c = {}
@@ -298,11 +332,17 @@ local function detach(child)
   dirty = true
 end
 
-local function is_on_screen_stack(w)
-  for _, s in ipairs(screens) do
-    if rawequal(s, w) then return true end
+-- The names of the kinds in a set, for messages.
+local function kind_names(set)
+  local names, found = "", false
+  for _, name in ipairs{"screen", "button", "label", "switch", "checkbox", "picker", "progress",
+                        "menu", "section", "divider", "spacer"} do
+    if set[name] then
+      names = names .. (found and ", " or "") .. name
+      found = true
+    end
   end
-  return false
+  return names
 end
 
 local function attach(parent, child, index, level)
@@ -311,8 +351,15 @@ local function attach(parent, child, index, level)
   if not kinds[pr.type].container then
     error(pr.type .. " cannot hold other widgets", level + 1)
   end
-  if cr.type == "screen" then
+  local only = kinds[pr.type].only
+  if cr.type == "screen" and pr.type ~= "tabs" then
     error("a screen cannot go inside another widget", level + 1)
+  elseif cr.type == "tabs" then
+    error("tabs cannot go inside another widget; show them with ui.show", level + 1)
+  elseif cr.type == "toolbar" and pr.type ~= "screen" then
+    error("a toolbar can only go directly in a screen", level + 1)
+  elseif only and not only[cr.type] then
+    error(pr.type .. " cannot hold a " .. cr.type .. " (only " .. kind_names(only) .. ")", level + 1)
   end
   local p = parent
   while p ~= nil do
@@ -343,6 +390,7 @@ local function new_widget(kind_name, props, level)
   records[w] = r
   by_id[r.id] = w
   for k, v in pairs(defaults[kind_name] or {}) do r.props[k] = v end
+  if kind_name == "datepicker" then r.props.value = now() end
   if props then
     for k, v in pairs(props) do
       if not is_integer(k) then set_property(w, r, k, v, level + 1) end
@@ -434,24 +482,82 @@ end
 -- Screens and the app
 -- =======================================================
 
-local function serialize(w)
+local function serialize(w, alone)
   local r = records[w]
   local props = {}
   for k, v in pairs(r.props) do
     props[k] = type(v) == "function" and true or v
   end
   local children = {}
-  for i, c in ipairs(r.children) do children[i] = serialize(c) end
+  if not alone then
+    for i, c in ipairs(r.children) do children[i] = serialize(c) end
+  end
   return {id = r.id, type = r.type, rev = r.rev, props = props, children = children}
 end
 
--- Sends the screens to the app, if anything changed.
+-- The screens that start a layer's navigation stacks: one, or one a tab.
+local function roots(layer)
+  if records[layer.root].type == "tabs" then return records[layer.root].children end
+  return {layer.root}
+end
+
+-- The screens pushed on the one that starts a stack.
+local function pushed(layer, root)
+  local list = layer.above[root]
+  if list == nil then
+    list = {}
+    layer.above[root] = list
+  end
+  return list
+end
+
+-- The navigation stack in use, in the top layer: the screen that starts it
+-- (nil when tabs have no screens) and the list of those above.
+local function current_stack()
+  local layer = layers[#layers]
+  if layer == nil then return nil, {} end
+  local r = records[layer.root]
+  local root = layer.root
+  if r.type == "tabs" then
+    root = r.children[r.props.value or 1] or r.children[1]
+    if root == nil then return nil, {} end
+  end
+  return root, pushed(layer, root)
+end
+
+local function is_shown(w)
+  for _, layer in ipairs(layers) do
+    for _, root in ipairs(roots(layer)) do
+      if rawequal(root, w) then return true end
+      for _, s in ipairs(pushed(layer, root)) do
+        if rawequal(s, w) then return true end
+      end
+    end
+  end
+  return false
+end
+
+local function new_layer(id, root)
+  return {id = id, root = root, above = setmetatable({}, {__mode = "k"})}
+end
+
+-- Sends what is shown to the app, if anything changed.
 local function flush(level)
   if not shown or not dirty then return end
   dirty = false
   local list = {}
-  for i, s in ipairs(screens) do list[i] = serialize(s) end
-  app(level and level + 1, "render", nil, encode({screens = list}))
+  for i, layer in ipairs(layers) do
+    local stacks = {}
+    for j, root in ipairs(roots(layer)) do
+      local stack = {serialize(root)}
+      for k, s in ipairs(pushed(layer, root)) do stack[k + 1] = serialize(s) end
+      stacks[j] = stack
+    end
+    local entry = {id = layer.id, stacks = stacks, size = layer.size, locked = layer.locked}
+    if records[layer.root].type == "tabs" then entry.tabs = serialize(layer.root, true) end
+    list[i] = entry
+  end
+  app(level and level + 1, "render", nil, encode({layers = list}))
 end
 
 local function as_screen(w, name)
@@ -459,14 +565,17 @@ local function as_screen(w, name)
   if r == nil then
     error("bad argument #1 to '" .. name .. "' (widget expected, got " .. type(w) .. ")", 3)
   end
-  if r.type == "screen" then return w end
+  if r.type == "tabs" and name ~= "show" then
+    error("tabs can only be shown with ui.show", 3)
+  end
+  if r.type == "screen" or r.type == "tabs" then return w end
   return new_widget("screen", {w}, 3)
 end
 
--- ui.show(screen): shows a screen in place of every other.
+-- ui.show(screen or tabs): shows a screen in place of every other.
 function ui.show(w)
   w = as_screen(w, "show")
-  screens = {w}
+  layers = {new_layer(0, w)}
   shown = true
   dirty = true
   flush(2)
@@ -477,33 +586,89 @@ end
 function ui.push(w)
   if not shown then error("call ui.show before ui.push", 2) end
   w = as_screen(w, "push")
-  if is_on_screen_stack(w) then error("the screen is already shown", 2) end
-  screens[#screens + 1] = w
+  if is_shown(w) then error("the screen is already shown", 2) end
+  local root, above = current_stack()
+  if root == nil then error("the tabs have no screens", 2) end
+  above[#above + 1] = w
   dirty = true
   return w
 end
 
 -- ui.pop(): goes back to the screen below; returns the one removed.
 function ui.pop()
-  if #screens < 2 then return nil end
-  local top = screens[#screens]
-  screens[#screens] = nil
+  local _, above = current_stack()
+  local top = above[#above]
+  if top == nil then return nil end
+  above[#above] = nil
   dirty = true
   return top
 end
 
--- ui.screens(): the screens shown, bottom first.
+-- ui.screens(): the screens of the navigation stack in use, bottom first.
 function ui.screens()
-  local copy = {}
-  for i, s in ipairs(screens) do copy[i] = s end
+  local root, above = current_stack()
+  local copy = {root}
+  for _, s in ipairs(above) do copy[#copy + 1] = s end
   return copy
+end
+
+-- ui.sheet(screen, options): slides a screen up over the current one, with
+-- its own navigation stack.
+function ui.sheet(w, options)
+  if not shown then error("call ui.show before ui.sheet", 2) end
+  w = as_screen(w, "sheet")
+  if is_shown(w) then error("the screen is already shown", 2) end
+  if options ~= nil and type(options) ~= "table" then
+    error("bad argument #2 to 'sheet' (table expected, got " .. type(options) .. ")", 2)
+  end
+  next_layer = next_layer + 1
+  local layer = new_layer(next_layer, w)
+  for key, value in pairs(options or {}) do
+    if key == "size" then
+      if value ~= "medium" and value ~= "large" then
+        error("sheet option 'size' must be 'medium' or 'large'", 2)
+      end
+    elseif key == "locked" then
+      if type(value) ~= "boolean" then
+        error("sheet option 'locked' must be a boolean, got " .. type(value), 2)
+      end
+    elseif key == "on_dismiss" then
+      if type(value) ~= "function" then
+        error("sheet option 'on_dismiss' must be a function, got " .. type(value), 2)
+      end
+    else
+      error("sheets have no option '" .. tostring(key) .. "'", 2)
+    end
+    layer[key] = value
+  end
+  layers[#layers + 1] = layer
+  dirty = true
+  return w
+end
+
+-- Closes the sheets above the first 'count' layers, the top one first.
+local function dismiss_above(count)
+  while #layers > count do
+    local layer = layers[#layers]
+    layers[#layers] = nil
+    dirty = true
+    if layer.on_dismiss then layer.on_dismiss(layer.root) end
+  end
+end
+
+-- ui.dismiss(): closes the top sheet; returns its first screen.
+function ui.dismiss()
+  if #layers < 2 then return nil end
+  local w = layers[#layers].root
+  dismiss_above(#layers - 1)
+  return w
 end
 
 -- ui.close(): closes the interface and ends the program.
 function ui.close()
   if not shown then return end
   shown = false
-  screens = {}
+  layers = {}
   for id in pairs(timers) do timers[id] = nil end
   app(2, "close")
 end
@@ -632,9 +797,24 @@ local function dispatch(text)
   local event = decode(text)
   local name = event.event
   if name == "pop" then
-    local depth = event.depth
-    if is_integer(depth) and depth >= 1 then
-      while #screens > depth do screens[#screens] = nil end
+    local depth, root = event.depth, by_id[event.root]
+    local _, above = current_stack()
+    if event.root ~= nil then
+      above = nil
+      for _, layer in ipairs(layers) do
+        above = root and layer.above[root] or above
+      end
+    end
+    if above and is_integer(depth) and depth >= 1 then
+      while #above > depth - 1 do above[#above] = nil end
+    end
+    return
+  elseif name == "dismiss" then
+    for i = 2, #layers do
+      if layers[i].id == event.layer then
+        dismiss_above(i - 1)
+        return
+      end
     end
     return
   elseif name == "timer" then
@@ -658,6 +838,10 @@ local function dispatch(text)
     end
     local fn = name == "change" and p.on_change or p.on_submit
     if fn then return fn(v, w) end
+  elseif name == "search" then
+    if p.on_search then return p.on_search(type(event.value) == "string" and event.value or "", w) end
+  elseif name == "refresh" then
+    if p.on_refresh then return p.on_refresh(w) end
   elseif name == "select" or name == "delete" then
     local fn = name == "select" and p.on_select or p.on_delete
     local index = event.index

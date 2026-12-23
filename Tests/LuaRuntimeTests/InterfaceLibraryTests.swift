@@ -5,21 +5,23 @@ import XCTest
 /// Records what the `ui` library asks of the app.
 private final class RecordingHost: LuaInterfaceHost, @unchecked Sendable {
     private let lock = NSLock()
-    private var _screens: [[LuaWidget]] = []
+    private var _layers: [[LuaInterfaceLayer]] = []
     private var _dialogs: [LuaDialog] = []
     private var _timers: [(id: Int, interval: TimeInterval, repeats: Bool)] = []
     private var _cancelled: [Int] = []
     private var _closed = false
     var answer = LuaDialogResponse(button: 1)
 
-    var renders: [[LuaWidget]] { lock.withLock { _screens } }
-    var screens: [LuaWidget] { renders.last ?? [] }
+    var renders: [[LuaInterfaceLayer]] { lock.withLock { _layers } }
+    var layers: [LuaInterfaceLayer] { renders.last ?? [] }
+    /// The base's navigation stack in use.
+    var screens: [LuaWidget] { layers.first?.currentStack ?? [] }
     var dialogs: [LuaDialog] { lock.withLock { _dialogs } }
     var timers: [(id: Int, interval: TimeInterval, repeats: Bool)] { lock.withLock { _timers } }
     var cancelled: [Int] { lock.withLock { _cancelled } }
     var closed: Bool { lock.withLock { _closed } }
 
-    func show(_ screens: [LuaWidget]) { lock.withLock { _screens.append(screens) } }
+    func show(_ layers: [LuaInterfaceLayer]) { lock.withLock { _layers.append(layers) } }
     func present(_ dialog: LuaDialog) async -> LuaDialogResponse {
         lock.withLock { _dialogs.append(dialog) }
         return answer
@@ -215,6 +217,164 @@ final class InterfaceLibraryTests: XCTestCase {
         XCTAssertEqual(host.screens.count, 1)
     }
 
+    private func titles(_ screens: [LuaWidget]?) -> [String?] {
+        (screens ?? []).map { $0.string("title") }
+    }
+
+    func testToolbarsAndMenus() throws {
+        try lua.execute("""
+            ui.show(ui.screen{
+              title = "Notes", large_title = true, tint = "orange",
+              ui.toolbar{ui.button{icon = "plus", on_tap = function() print("add") end}},
+              ui.toolbar{place = "bottom", ui.label{text = "3 notes"}, ui.spacer{},
+                ui.menu{icon = "arrow.up.arrow.down",
+                  ui.button{title = "By name", on_tap = function(b) print(b.title) end},
+                  ui.divider{},
+                  ui.menu{title = "More", ui.switch{title = "Reverse"}},
+                }},
+              ui.label{text = "body"},
+            })
+            """)
+        let screen = try XCTUnwrap(host.screens.first)
+        XCTAssertEqual(screen.children.map(\.type), ["toolbar", "toolbar", "label"])
+        XCTAssertEqual(screen.children[1].string("place"), "bottom")
+        XCTAssertEqual(screen.boolean("large_title"), true)
+        try lua.send(.tap(try XCTUnwrap(screen.find("button")).id))
+        try lua.send(.tap(try XCTUnwrap(screen.find("menu")?.find("button")).id))
+        XCTAssertEqual(output.text, "add\nBy name\n")
+    }
+
+    func testTabsKeepTheirOwnNavigation() throws {
+        try lua.execute("""
+            tabs = ui.tabs{
+              on_change = function(i, t) print("tab", i, t.value) end,
+              ui.screen{title = "Today", icon = "sun.max"},
+              ui.screen{title = "Settings", icon = "gear"},
+            }
+            ui.show(tabs)
+            ui.push(ui.screen{title = "Day"})
+            """)
+        let base = try XCTUnwrap(host.layers.first)
+        XCTAssertEqual(base.id, 0)
+        XCTAssertEqual(base.stacks.map { titles($0) }, [["Today", "Day"], ["Settings"]])
+        let tabs = try XCTUnwrap(base.tabs)
+        XCTAssertEqual(tabs.children, [])
+        XCTAssertEqual(tabs.revision, 0)
+
+        try lua.send(.change(tabs.id, .number(2)))
+        XCTAssertEqual(output.text, "tab\t2\t2\n")
+        try lua.execute("ui.push(ui.screen{title = 'About'})")
+        XCTAssertEqual(host.layers.first?.stacks.map { titles($0) }, [["Today", "Day"], ["Settings", "About"]])
+        XCTAssertEqual(titles(host.screens), ["Settings", "About"])
+
+        // Going back in a tab that is not the one in use.
+        try lua.send(.back(depth: 1, root: base.stacks[0][0].id))
+        try lua.send(.back(depth: 1, root: 9999))
+        try lua.execute("tabs.value = 1")
+        XCTAssertEqual(host.layers.first?.stacks.map { titles($0) }, [["Today"], ["Settings", "About"]])
+        XCTAssertEqual(host.layers.first?.tabs?.revision, 1)
+        XCTAssertEqual(try string("return tostring(#ui.screens())"), "1")
+        try lua.execute("tabs:remove(1)")
+        XCTAssertEqual(titles(host.screens), ["Settings", "About"])
+        try lua.execute("tabs:clear()")
+        XCTAssertEqual(try string("return tostring(#ui.screens())"), "0")
+        XCTAssertThrowsError(try lua.execute("ui.push(ui.screen{})"))
+    }
+
+    func testSheets() throws {
+        try lua.execute("""
+            ui.show(ui.screen{title = "Home"})
+            ui.sheet(ui.screen{title = "New"}, {size = "medium", locked = true,
+              on_dismiss = function(s) print("closed " .. s.title) end})
+            ui.push(ui.screen{title = "Colour"})
+            """)
+        XCTAssertEqual(host.layers.map { titles($0.currentStack) }, [["Home"], ["New", "Colour"]])
+        XCTAssertEqual(host.layers[1].size, "medium")
+        XCTAssertTrue(host.layers[1].isLocked)
+        XCTAssertFalse(host.layers[0].isLocked)
+        try lua.execute("ui.pop(); assert(ui.pop() == nil); assert(ui.dismiss().title == 'New'); assert(ui.dismiss() == nil)")
+        XCTAssertEqual(host.layers.count, 1)
+        XCTAssertEqual(output.text, "closed New\n")
+    }
+
+    func testSwipingASheetAwayClosesThoseOverIt() throws {
+        try lua.execute("""
+            ui.show(ui.screen{title = "Home"})
+            local function note(s) print("closed " .. s.title) end
+            ui.sheet(ui.screen{title = "One"}, {on_dismiss = note})
+            ui.sheet(ui.screen{title = "Two"}, {on_dismiss = note})
+            """)
+        let one = host.layers[1].id
+        XCTAssertNotEqual(one, host.layers[2].id)
+        try lua.send(.dismiss(layer: one))
+        try lua.send(.dismiss(layer: one))  // gone
+        XCTAssertEqual(output.text, "closed Two\nclosed One\n")
+        XCTAssertEqual(host.layers.count, 1)
+        try lua.execute("ui.sheet(ui.screen{}); ui.show(ui.screen{title = 'Other'})")
+        XCTAssertEqual(host.layers.map { titles($0.currentStack) }, [["Other"]])
+    }
+
+    func testSearchAndRefresh() throws {
+        try lua.execute("""
+            ui.show(ui.screen{
+              on_search = function(text, screen) print("search", text, screen.type) end,
+              on_refresh = function(screen) print("refresh", screen.type) end,
+            })
+            """)
+        let id = try XCTUnwrap(host.screens.first?.id)
+        try lua.send(.search(id, "milk"))
+        try lua.send(.refresh(id))
+        XCTAssertEqual(output.text, "search\tmilk\tscreen\nrefresh\tscreen\n")
+    }
+
+    func testRowsCardsAndDates() throws {
+        try lua.execute("""
+            when = ui.datepicker{title = "Due", mode = "datetime", on_change = function(t) print(t) end}
+            assert(math.abs(when.value - os.time()) < 5)
+            ui.show(ui.screen{
+              ui.card{ui.row{title = "Colour", detail = 3, on_tap = function(r) print(r.title) end}},
+              when,
+              ui.empty{title = "Nothing here", ui.button{title = "Add"}},
+              ui.list{items = {{title = "Milk", section = "Shop"}, "Eggs"}},
+            })
+            """)
+        let screen = try XCTUnwrap(host.screens.first)
+        XCTAssertEqual(screen.find("row")?.string("detail"), "3")
+        try lua.send(.tap(try XCTUnwrap(screen.find("row")).id))
+        try lua.send(.change(try XCTUnwrap(screen.find("datepicker")).id, .number(86400)))
+        XCTAssertEqual(output.text, "Colour\n86400\n")
+        XCTAssertEqual(screen.find("list")?.items.map(\.section), ["Shop", nil])
+        XCTAssertEqual(screen.find("empty")?.children.count, 1)
+    }
+
+    /// The sample app starts, adds a task from its sheet and lists it.
+    func testTasksExample() throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Examples/tasks.lua")
+        guard let source = try? String(contentsOf: file, encoding: .utf8) else {
+            throw XCTSkip("the sources are not on this device")
+        }
+        try lua.execute(source, chunkName: "tasks.lua")
+        XCTAssertEqual(host.layers.first?.stacks.count, 3)
+        XCTAssertEqual(host.screens.first?.find("empty")?.string("title"), "No Tasks")
+        try lua.send(.tap(try XCTUnwrap(host.screens.first?.find("toolbar")?.find("button")).id))
+        let sheet = try XCTUnwrap(host.layers.last?.currentStack.first)
+        try lua.send(.change(try XCTUnwrap(sheet.find("textfield")).id, .string("Buy milk")))
+        let add = try XCTUnwrap(sheet.children.filter { $0.type == "toolbar" }.last?.find("button"))
+        try lua.send(.tap(add.id))
+        XCTAssertEqual(host.layers.count, 1)
+        let list = try XCTUnwrap(host.screens.first?.find("list"))
+        XCTAssertEqual(list.items.map(\.title), ["Buy milk"])
+        XCTAssertEqual(host.screens.first?.string("badge"), "1")
+        try lua.send(.select(list.id, index: 1))
+        XCTAssertEqual(host.screens.count, 2)
+        let finish = try XCTUnwrap(host.screens.last?.children.last)
+        try lua.send(.tap(finish.id))
+        XCTAssertEqual(host.screens.first?.find("list")?.items.first?.section, "Done")
+        try lua.send(.search(try XCTUnwrap(host.screens.first?.id), "bread"))
+        XCTAssertEqual(host.screens.first?.find("empty")?.string("title"), "No Results")
+    }
+
     func testDialogsWaitForTheAnswer() throws {
         host.answer = LuaDialogResponse(button: 2)
         XCTAssertEqual(try string("return ui.alert('Delete?', 'It cannot be undone.', {'Keep', 'Delete'})"), "Delete")
@@ -326,6 +486,15 @@ final class InterfaceLibraryTests: XCTestCase {
             ("ui.label{}.add = 3", "'add' is a method of widgets"),
             ("ui.label('text')", "ui.label expects a table of properties, got string"),
             ("ui.push(ui.screen{})", "call ui.show before ui.push"),
+            ("ui.sheet(ui.screen{})", "call ui.show before ui.sheet"),
+            ("ui.tabs{ui.label{}}", "tabs cannot hold a label (only screen)"),
+            ("ui.vstack{ui.tabs{}}", "tabs cannot go inside another widget"),
+            ("ui.vstack{ui.toolbar{}}", "a toolbar can only go directly in a screen"),
+            ("ui.toolbar{ui.slider{}}", "toolbar cannot hold a slider (only button, label, progress, menu, spacer)"),
+            ("ui.show(ui.screen{}); ui.push(ui.tabs{})", "tabs can only be shown with ui.show"),
+            ("ui.show(ui.screen{}); ui.sheet(ui.screen{}, {size = 1})", "sheet option 'size' must be"),
+            ("ui.show(ui.screen{}); ui.sheet(ui.screen{}, {sise = 1})", "sheets have no option 'sise'"),
+            ("local s = ui.screen{}; ui.show(ui.tabs{s}); ui.push(s)", "the screen is already shown"),
         ]
         for (code, expected) in cases {
             XCTAssertThrowsError(try lua.execute(code, chunkName: "t"), code) { error in

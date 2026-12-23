@@ -140,6 +140,39 @@ Opened by default alongside the standard libraries; choose with `LuaConfiguratio
 
 They are written in C (`Sources/CLua/libs`) so that Lua errors never unwind through Swift frames. The one exception is matching in `regex`, which calls NSRegularExpression through a C callback that does not touch the Lua state, so patterns behave the same on Apple platforms and Linux. `http`, `clipboard`, `notifications`, `ui` and `shortcuts.run` reach Swift through one host callback that exchanges JSON (and raw bytes for HTTP bodies); while the host waits, stopping the script or its time limit ends the wait. Long SQLite queries are stopped the same way.
 
+### Interfaces
+
+A script builds its interface from widgets, and the app draws them with native controls (`Sources/LuaInterface`):
+
+```lua
+ui.show(ui.tabs{
+  tint = "indigo",
+  ui.screen{
+    title = "Notes", icon = "note.text", large_title = true,
+    on_search = function(text) end,
+    ui.toolbar{ui.button{title = "Add", icon = "plus", on_tap = function()
+      ui.sheet(ui.screen{title = "New Note", ui.textfield{lines = 4}}, {size = "medium"})
+    end}},
+    ui.list{items = {"Shopping", "Ideas"}, on_select = function(i, title)
+      ui.push(ui.screen{title = title})
+    end},
+  },
+  ui.screen{title = "Settings", icon = "gearshape"},
+})
+```
+
+| Part | Functions |
+|---|---|
+| Moving around | `ui.tabs`, `ui.push` and `ui.pop`, `ui.sheet` and `ui.dismiss` |
+| Bars | `ui.toolbar`, `ui.menu`; a screen's `large_title`, `on_search` and `on_refresh` |
+| Layout | `ui.vstack`, `ui.hstack`, `ui.scroll`, `ui.form`, `ui.section`, `ui.card`, `ui.empty`, `ui.spacer`, `ui.divider` |
+| Contents | `ui.label`, `ui.button`, `ui.row`, `ui.list`, `ui.textfield`, `ui.numberfield`, `ui.slider`, `ui.switch`, `ui.checkbox`, `ui.stepper`, `ui.picker`, `ui.datepicker`, `ui.image`, `ui.progress` |
+| Questions | `ui.alert`, `ui.confirm`, `ui.prompt` |
+
+The first screen has a Close button that returns to the editor; `close_button = false` removes it, for a script that calls `ui.close` itself. Without either, quit the app from the app switcher.
+
+[Examples/tasks.lua](Examples/tasks.lua) is a complete to-do app made this way. The interface tests run it.
+
 ### Restrictions
 
 - `os.exit`, `os.execute`, `io.popen`, `package.loadlib` and `debug.sethook` raise "not supported" errors.
