@@ -61,7 +61,9 @@ final class HomeWidgetUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.5)
         attachScreenshot("widget-gallery")
         tap(springboard.buttons[" Add Widget"], springboard.buttons["Add Widget"])
-        tap(springboard.buttons["Done"])
+        Thread.sleep(forTimeInterval: 1.5)
+        // Leaves the mode for arranging the Home Screen.
+        XCUIDevice.shared.press(.home)
 
         let label = springboard.staticTexts["Count 0"]
         XCTAssertTrue(label.waitForExistence(timeout: 30), springboard.debugDescription)
