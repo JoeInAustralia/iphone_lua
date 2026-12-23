@@ -26,6 +26,15 @@ final class ScriptsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["newScriptButton"].waitForExistence(timeout: 5))
     }
 
+    /// Taps the ⋯ button in a script's row. XCTest takes a menu in a list
+    /// row for covered by the row, so this touches the button's place.
+    private func openActions(_ app: XCUIApplication, of file: String) {
+        let button = app.buttons["actions-\(file)"]
+        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons["Duplicate"].waitForExistence(timeout: 5), "the menu did not open")
+    }
+
     func testScriptsFromCreatingToDeleting() {
         let app = XCUIApplication()
         app.launch()
@@ -61,8 +70,7 @@ final class ScriptsUITests: XCTestCase {
         attachScreenshot("scripts")
 
         // Duplicate it.
-        app.buttons["actions-\(name).lua"].tap()
-        XCTAssertTrue(app.buttons["Duplicate"].waitForExistence(timeout: 5))
+        openActions(app, of: "\(name).lua")
         sleep(1)
         attachScreenshot("script-actions")
         app.buttons["Duplicate"].tap()
@@ -80,7 +88,7 @@ final class ScriptsUITests: XCTestCase {
         XCTAssertTrue(problem.waitForNonExistence(timeout: 5))
 
         // Rename the original, by adding to its name.
-        app.buttons["actions-\(name).lua"].tap()
+        openActions(app, of: "\(name).lua")
         app.buttons["Rename"].tap()
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
@@ -106,8 +114,8 @@ final class ScriptsUITests: XCTestCase {
         attachScreenshot("delete-script")
         app.alerts.buttons["Cancel"].tap()
         XCTAssertTrue(copy.waitForExistence(timeout: 5))
-        for (script, button) in [(copy, "actions-\(name) copy.lua"), (renamed, "actions-\(name)-new.lua")] {
-            app.buttons[button].tap()
+        for (script, file) in [(copy, "\(name) copy.lua"), (renamed, "\(name)-new.lua")] {
+            openActions(app, of: file)
             app.buttons["Delete"].tap()
             XCTAssertTrue(app.alerts.buttons["Delete"].waitForExistence(timeout: 5))
             app.alerts.buttons["Delete"].tap()
