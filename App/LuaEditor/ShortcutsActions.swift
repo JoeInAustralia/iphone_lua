@@ -1,5 +1,6 @@
 import AppIntents
 import Foundation
+import LuaHomeWidget
 import LuaRuntime
 
 // The app's actions in the Shortcuts app. They run without opening the app.
@@ -9,17 +10,18 @@ struct LuaScriptEntity: AppEntity {
     static var typeDisplayRepresentation: TypeDisplayRepresentation = "Lua Script"
     static var defaultQuery = LuaScriptQuery()
 
-    /// The script's name in the Documents folder, such as `tools/sunset.lua`.
+    /// The script's name in the Documents folder, such as `tools/sunset.lua`,
+    /// when it was chosen: a shortcut keeps it when the script is renamed.
     var id: String
 
     var displayRepresentation: DisplayRepresentation {
-        DisplayRepresentation(title: "\(id)")
+        DisplayRepresentation(title: "\(ScriptLibrary.current(id))")
     }
 }
 
 struct LuaScriptQuery: EntityStringQuery {
     func entities(for identifiers: [String]) async throws -> [LuaScriptEntity] {
-        identifiers.filter(ScriptLibrary.exists).map(LuaScriptEntity.init)
+        identifiers.filter { ScriptLibrary.exists(ScriptLibrary.current($0)) }.map(LuaScriptEntity.init)
     }
 
     func suggestedEntities() async throws -> [LuaScriptEntity] {
@@ -56,14 +58,15 @@ struct RunLuaScriptIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
+        let script = ScriptLibrary.current(script.id)
         let code: String
         do {
-            code = try ScriptLibrary.source(of: script.id)
+            code = try ScriptLibrary.source(of: script)
         } catch {
             throw ShortcutActionError(error.localizedDescription)
         }
-        let name = (script.id as NSString).lastPathComponent
-        return .result(value: try await ShortcutScriptRun.run(code, chunkName: name, input: input, script: script.id))
+        let name = (script as NSString).lastPathComponent
+        return .result(value: try await ShortcutScriptRun.run(code, chunkName: name, input: input, script: script))
     }
 }
 
@@ -175,6 +178,7 @@ enum ShortcutScriptRun {
         configuration.timeLimit = timeLimit
         configuration.memoryLimit = 128 * 1024 * 1024
         configuration.shortcutInput = input
+        if let script { configuration.findModules(besideScript: script, in: ScriptLibrary.directory) }
         configuration.widgets = HomeWidgets.host(for: script, action: action)
         let printed = PrintedText()
         do {

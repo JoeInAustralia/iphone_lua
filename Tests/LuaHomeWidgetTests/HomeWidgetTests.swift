@@ -33,6 +33,64 @@ final class HomeWidgetTests: XCTestCase {
         HomeWidgetRunner(store: store, scriptsDirectory: mirror, storageURL: storage, http: nil)
     }
 
+    // MARK: Moves
+
+    func testMovedScriptsAreFoundByTheirOldNames() throws {
+        let moves = ScriptMoves(file: folder.appendingPathComponent("Shared/moves.json"))
+        func current(_ name: String) -> String { moves.current(name, in: documents) }
+        func rename(_ old: String, _ new: String) throws {
+            let url = documents.appendingPathComponent(new)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try FileManager.default.moveItem(at: documents.appendingPathComponent(old), to: url)
+            try moves.record([(from: old, to: new)])
+        }
+        try write("a.lua", "")
+        XCTAssertEqual(current("a.lua"), "a.lua")
+        XCTAssertEqual(current("none.lua"), "none.lua")
+        try rename("a.lua", "tools/a.lua")
+        try rename("tools/a.lua", "b.lua")
+        XCTAssertEqual(current("a.lua"), "b.lua")
+        XCTAssertEqual(current("tools/a.lua"), "b.lua")
+        // Back to where it was.
+        try rename("b.lua", "a.lua")
+        XCTAssertEqual(current("a.lua"), "a.lua")
+        XCTAssertEqual(current("b.lua"), "a.lua")
+        // A new script takes its name over, even once it is gone.
+        try write("b.lua", "")
+        XCTAssertEqual(current("b.lua"), "b.lua")
+        try moves.forget("b.lua")
+        try FileManager.default.removeItem(at: documents.appendingPathComponent("b.lua"))
+        XCTAssertEqual(current("b.lua"), "b.lua")
+        // Uses of a deleted script do not pass to a later one.
+        XCTAssertEqual(current("tools/a.lua"), "a.lua")
+        try FileManager.default.removeItem(at: documents.appendingPathComponent("a.lua"))
+        try moves.forget(deleted: ["a.lua"])
+        try write("a.lua", "")
+        XCTAssertEqual(current("tools/a.lua"), "tools/a.lua")
+    }
+
+    func testWidgetsKeepTheirContentsWhenTheScriptMoves() throws {
+        try store.save(LuaHomeWidgetUpdate(refresh: 7200, entries: [LuaHomeWidgetEntry(view: label("x"))]), for: "a.lua")
+        let old = try XCTUnwrap(store.record(for: "a.lua"))
+        store.move("a.lua", to: "tools/a.lua")
+        XCTAssertNil(store.record(for: "a.lua"))
+        let new = try XCTUnwrap(store.record(for: "tools/a.lua"))
+        XCTAssertEqual(new.script, "tools/a.lua")
+        XCTAssertEqual(new.entries, old.entries)
+        XCTAssertEqual(new.nextRefresh, old.nextRefresh)
+    }
+
+    func testModulesBesideTheScript() async throws {
+        try write("tools/both.lua", "return 'beside'")
+        try write("tools/beside.lua", "return 'beside'")
+        try write("both.lua", "return 'top'")
+        try write("tools/main.lua", "widgets.show(ui.label{text = require('beside') .. ' ' .. require('both')})")
+        try ScriptMirror.sync(from: documents, to: mirror)
+        let record = await runner().record(for: "tools/main.lua")
+        XCTAssertNil(record?.problem)
+        XCTAssertEqual(record?.entries.first?.view?.string("text"), "beside top")
+    }
+
     // MARK: Store
 
     func testRecordsSurviveAndSort() throws {

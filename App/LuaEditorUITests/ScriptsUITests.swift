@@ -126,4 +126,96 @@ final class ScriptsUITests: XCTestCase {
         XCTAssertFalse(renamed.exists)
         XCTAssertFalse(row.exists)
     }
+
+    private func name(_ text: String, in app: XCUIApplication, then button: String) {
+        let field = app.alerts.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        dismissKeyboardOnboarding(app)
+        field.typeText(text)
+        app.alerts.buttons[button].tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
+    }
+
+    func testFoldersAndSharing() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.navigationBars["Scripts"].waitForExistence(timeout: 10))
+        let script = "note-\(Int.random(in: 1000...9999))"
+        let folder = "Folder \(Int.random(in: 1000...9999))"
+
+        app.buttons["newScriptButton"].tap()
+        name(script, in: app, then: "Create")
+        XCTAssertTrue(app.navigationBars["\(script).lua"].waitForExistence(timeout: 5))
+        goBack(app)
+
+        // Move it into a new folder, which opens to show it.
+        openActions(app, of: "\(script).lua")
+        app.buttons["Move To"].tap()
+        XCTAssertTrue(app.buttons["New Folder"].waitForExistence(timeout: 5))
+        sleep(1)
+        attachScreenshot("move-script")
+        app.buttons["New Folder"].tap()
+        name(folder, in: app, then: "Move")
+        let moved = app.buttons["script-\(folder)/\(script).lua"]
+        XCTAssertTrue(moved.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["script-\(script).lua"].exists)
+        sleep(1)
+        attachScreenshot("folders")
+
+        // Close and open the folder.
+        let row = app.buttons["folder-\(folder)"]
+        row.tap()
+        XCTAssertTrue(moved.waitForNonExistence(timeout: 5))
+        row.tap()
+        XCTAssertTrue(moved.waitForExistence(timeout: 5))
+
+        // Share it.
+        openActions(app, of: "\(folder)/\(script).lua")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Share'")).firstMatch.tap()
+        let sheet = app.otherElements["ActivityListView"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: 20), app.debugDescription)
+        sleep(2)
+        attachScreenshot("share-script")
+    }
+
+    /// Opens a script in the Files app, which is how iOS hands over files
+    /// from other apps as well.
+    func testOpeningFromFiles() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.navigationBars["Scripts"].waitForExistence(timeout: 10))
+        let script = "files-\(Int.random(in: 1000...9999))"
+        app.buttons["newScriptButton"].tap()
+        name(script, in: app, then: "Create")
+        XCTAssertTrue(app.navigationBars["\(script).lua"].waitForExistence(timeout: 5))
+        goBack(app)
+
+        app.buttons["scriptsMenu"].tap()
+        XCTAssertTrue(app.buttons["Import Scripts"].waitForExistence(timeout: 5))
+        sleep(1)
+        attachScreenshot("import-menu")
+        app.buttons["Import Scripts"].tap()
+        sleep(4)
+        attachScreenshot("import-picker")
+        app.terminate()
+
+        let files = XCUIApplication(bundleIdentifier: "com.apple.DocumentsApp")
+        files.launch()
+        sleep(3)
+        attachScreenshot("files-app")
+        let place = files.staticTexts["On My iPhone"].firstMatch
+        if !place.exists, files.buttons["Browse"].firstMatch.exists { files.buttons["Browse"].firstMatch.tap() }
+        if place.waitForExistence(timeout: 5) { place.tap() }
+        let lua = files.staticTexts["Lua"].firstMatch
+        XCTAssertTrue(lua.waitForExistence(timeout: 10), files.debugDescription)
+        lua.tap()
+        let file = files.cells.matching(NSPredicate(format: "label CONTAINS %@", script)).firstMatch
+        XCTAssertTrue(file.waitForExistence(timeout: 10), files.debugDescription)
+        attachScreenshot("files-folder")
+        file.tap()
+        XCTAssertTrue(app.navigationBars["\(script).lua"].waitForExistence(timeout: 20), files.debugDescription)
+        XCTAssertEqual(app.state, .runningForeground)
+        attachScreenshot("opened-from-files")
+    }
 }

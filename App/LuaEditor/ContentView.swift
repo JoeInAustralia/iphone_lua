@@ -6,15 +6,23 @@ import SwiftUI
 struct ContentView: View {
     /// The open script, if any.
     @State private var path = ContentView.initialPath()
-    @State private var scripts: [String] = []
+    @State private var contents = ScriptContents()
     @State private var settings = EditorSettings()
     @State private var openProblem: String?
+    /// Scripts from other apps that are still to be added.
+    @State private var arrivals: [Arrival] = []
+    /// What went wrong with some, to say after any questions.
+    @State private var arrivalProblems: [String] = []
+    /// The arrival that the user is asked about.
+    @State private var conflict: Conflict?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
 
     var body: some View {
         NavigationStack(path: $path) {
-            ScriptsView(scripts: scripts, onOpen: open, onChange: reload)
+            ScriptsView(contents: contents, onOpen: open, onImport: { urls in
+                Task { await add(urls, opening: false) }
+            }, onChange: reload)
                 .navigationDestination(for: OpenScript.self) { script in
                     EditorView(script: script, settings: settings)
                         // A widget can replace the open script with another.
@@ -34,6 +42,10 @@ struct ContentView: View {
             reload()
         }
         .onOpenURL { url in
+            if url.isFileURL {
+                Task { await receive(url) }
+                return
+            }
             if ShortcutLauncher.shared.handle(url) { return }
             if let link = HomeWidgetLink(url, scheme: ShortcutLauncher.scheme, key: SharedFolder.linkKey) {
                 follow(link)
@@ -46,6 +58,24 @@ struct ContentView: View {
         } message: {
             Text(openProblem ?? "")
         }
+        .alert("Replace \(conflict?.existing ?? "")?", isPresented: Binding {
+            conflict != nil
+        } set: { if !$0 { conflict = nil } }, presenting: conflict) { conflict in
+            Button("Keep Both") {
+                settle(conflict) { try conflict.arrival.script.add() }
+            }
+            Button("Replace", role: .destructive) {
+                settle(conflict) {
+                    try ScriptLibrary.create(conflict.existing, text: conflict.arrival.script.text)
+                    return conflict.existing
+                }
+            }
+            Button("Cancel", role: .cancel) {
+                settle(conflict) { nil }
+            }
+        } message: { conflict in
+            Text(conflict.message)
+        }
     }
 
     /// UI tests start in the editor, with a known program.
@@ -55,7 +85,7 @@ struct ContentView: View {
     }
 
     private func reload() {
-        scripts = ScriptLibrary.scripts()
+        contents = ScriptLibrary.contents()
         HomeWidgets.shareScripts()
     }
 
@@ -69,6 +99,104 @@ struct ContentView: View {
         }
     }
 
+    // MARK: Scripts from other apps
+
+    private struct Arrival {
+        var script: ScriptImport
+        /// Whether to show it in the editor once it is added.
+        var opens: Bool
+    }
+
+    private struct Conflict {
+        var arrival: Arrival
+        /// The user's own script that has other contents.
+        var existing: String
+
+        var message: String {
+            let name = arrival.script.name
+            let reason = existing == name ? "You already have a different script with this name."
+                : "You already have a different \(name), which is now \(existing)."
+            return reason + " If you replace it, shortcuts and widgets that use it run the new one."
+        }
+    }
+
+    /// Opens a file that another app gives, as one attached to a message.
+    private func receive(_ url: URL) async {
+        // The Files app can also open the user's own scripts.
+        if let name = ScriptLibrary.path(of: url), !ScriptImport.isInboxCopy(url), ScriptLibrary.exists(name) {
+            show(name)
+            return
+        }
+        await add([url], opening: true)
+    }
+
+    /// Adds scripts to the user's. Nothing is replaced without asking, and
+    /// nothing runs.
+    private func add(_ urls: [URL], opening: Bool) async {
+        for url in urls {
+            do {
+                // Away from the main thread: the file may come from iCloud.
+                let script = try await Task.detached { try ScriptImport(contentsOf: url) }.value
+                arrivals.append(Arrival(script: script, opens: opening))
+            } catch {
+                arrivalProblems.append(error.localizedDescription)
+            }
+        }
+        if !path.isEmpty {
+            // Saves the open script, and closes an interface that would
+            // hide the question.
+            path = []
+            try? await Task.sleep(for: .seconds(0.7))
+        }
+        addArrivals()
+    }
+
+    /// Adds the arrivals up to one that needs a question. After the last,
+    /// says what went wrong or else opens `added`, the last one added.
+    private func addArrivals(after added: String? = nil) {
+        guard conflict == nil else { return }
+        var added = added
+        while !arrivals.isEmpty {
+            let arrival = arrivals.removeFirst()
+            let existing = arrival.script.existing
+            if let existing, (try? ScriptLibrary.source(of: existing)) != arrival.script.text {
+                conflict = Conflict(arrival: arrival, existing: existing)
+                reload()
+                return
+            }
+            do {
+                let name = try existing ?? arrival.script.add()
+                if arrival.opens { added = name }
+            } catch {
+                arrivalProblems.append(error.localizedDescription)
+            }
+        }
+        reload()
+        if !arrivalProblems.isEmpty {
+            openProblem = arrivalProblems.joined(separator: "\n")
+            arrivalProblems = []
+        } else if let added {
+            show(added)
+        }
+    }
+
+    /// Does what the user chose, and goes on with the other arrivals.
+    private func settle(_ conflict: Conflict, _ choice: () throws -> String?) {
+        var name: String?
+        do {
+            name = try choice()
+        } catch {
+            arrivalProblems.append(error.localizedDescription)
+        }
+        reload()
+        let added = conflict.arrival.opens ? name : nil
+        Task {
+            // The next alert or screen has to wait for this one to go.
+            try? await Task.sleep(for: .seconds(0.6))
+            addArrivals(after: added)
+        }
+    }
+
     /// Does what tapping a widget asks for.
     private func follow(_ link: HomeWidgetLink) {
         switch link {
@@ -77,7 +205,7 @@ struct ContentView: View {
         case .open(let name):
             show(name)
         case .run(let name):
-            let wasOpen = path.first?.name == name
+            let wasOpen = path.first?.name == ScriptLibrary.current(name)
             guard let script = show(name) else { return }
             Task {
                 // Its interface cannot slide up while the editor slides in.
@@ -90,6 +218,8 @@ struct ContentView: View {
     /// Opens the script `name` in place of any other, unless it is open.
     @discardableResult
     private func show(_ name: String) -> OpenScript? {
+        // A widget may know it by the name it had before.
+        let name = ScriptLibrary.current(name)
         if let script = path.first, script.name == name { return script }
         do {
             let script = try OpenScript(name)
