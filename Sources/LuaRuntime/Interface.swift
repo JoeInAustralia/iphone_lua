@@ -3,7 +3,7 @@ import Foundation
 // MARK: - Widgets
 
 /// A property value of a widget, as the `ui` library sends it.
-public enum LuaWidgetValue: Sendable, Equatable, Decodable {
+public enum LuaWidgetValue: Sendable, Equatable, Codable {
     case null
     case boolean(Bool)
     case number(Double)
@@ -25,6 +25,18 @@ public enum LuaWidgetValue: Sendable, Equatable, Decodable {
             self = .array(value)
         } else {
             self = .object(try container.decode([String: LuaWidgetValue].self))
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        switch self {
+        case .null: try container.encodeNil()
+        case .boolean(let value): try container.encode(value)
+        case .number(let value): try container.encode(value)
+        case .string(let value): try container.encode(value)
+        case .array(let values): try container.encode(values)
+        case .object(let values): try container.encode(values)
         }
     }
 
@@ -82,7 +94,7 @@ public struct LuaWidgetItem: Sendable, Equatable {
 
 /// A widget of the `ui` library, as the script last described it: a label,
 /// a button, a stack of other widgets and so on.
-public struct LuaWidget: Sendable, Equatable, Identifiable, Decodable {
+public struct LuaWidget: Sendable, Equatable, Identifiable, Codable {
     /// Unique for the life of the interpreter.
     public var id: Int
     /// The kind of widget: `label`, `button`, `vstack`...
@@ -117,6 +129,15 @@ public struct LuaWidget: Sendable, Equatable, Identifiable, Decodable {
         // Lua's empty tables arrive as [] or {}.
         properties = (try? container.decode([String: LuaWidgetValue].self, forKey: .props)) ?? [:]
         children = (try? container.decode([LuaWidget].self, forKey: .children)) ?? []
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(type, forKey: .type)
+        try container.encode(revision, forKey: .rev)
+        try container.encode(properties, forKey: .props)
+        try container.encode(children, forKey: .children)
     }
 
     public subscript(_ name: String) -> LuaWidgetValue? {

@@ -69,8 +69,9 @@ enum {
   LUART_LIB_SHORTCUTS = 1 << 21,
   LUART_LIB_GRAPHICS  = 1 << 22,
   LUART_LIB_HOMEKIT   = 1 << 23,
-  LUART_LIB_BUNDLED   = 0xFFFC00,
-  LUART_LIB_ALL       = 0xFFFFFF
+  LUART_LIB_WIDGETS   = 1 << 24,
+  LUART_LIB_BUNDLED   = 0x1FFFC00,
+  LUART_LIB_ALL       = 0x1FFFFFF
 };
 
 /* Receives text written by print, io.write, io.stdout and io.stderr. */
@@ -236,9 +237,10 @@ void luart_set_regex_engine(luart_regex_fn engine);
 
 /*
 ** Services of the host (network, clipboard, notifications, interface,
-** shortcuts, graphics, homekit), reached through one callback. The runtime
-** fills in a request: JSON text naming the service and the call, with its
-** arguments, and optional bytes (such as an HTTP body). The host answers with JSON text, {"value": ...} or
+** shortcuts, graphics, homekit, widgets), reached through one callback. The
+** runtime fills in a request: JSON text naming the service and the call,
+** with its arguments, and optional bytes (such as an HTTP body). The host
+** answers with JSON text, {"value": ...} or
 ** {"error": "message"}, and optional bytes, allocated with malloc; the
 ** runtime frees them.
 **

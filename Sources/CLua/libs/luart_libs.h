@@ -24,6 +24,7 @@ int luart_open_ui (lua_State *L);
 int luart_open_shortcuts (lua_State *L);
 int luart_open_graphics (lua_State *L);
 int luart_open_homekit (lua_State *L);
+int luart_open_widgets (lua_State *L);
 
 /*
 ** Registers a library that receives events with the runtime: pops its idle
@@ -67,6 +68,16 @@ void luart_check_stop (lua_State *L);
 ** cancelled or ran out of time while the host was working.
 */
 int luart_host_request (lua_State *L, const char *payload, size_t length);
+
+/*
+** For libraries written in Lua: request(call, fields, payload) calls the
+** host's service named by the function's first upvalue. Returns true and the
+** answer's value, or false and the error message.
+*/
+int luart_script_request (lua_State *L);
+
+/* Registry key of the function with which 'ui' describes a widget tree. */
+#define LUART_DESCRIBE_KEY "luart.ui.describe"
 
 /*
 ** JSON, shared with 'storage'. luart_json_encode encodes the value at

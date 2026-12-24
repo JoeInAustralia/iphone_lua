@@ -15,7 +15,7 @@ struct WidgetView: View {
     var body: some View {
         if widget.boolean("hidden") != true {
             content
-                .modifier(CommonModifiers(widget: widget, session: session))
+                .modifier(CommonModifiers(widget: widget))
         }
     }
 
@@ -108,7 +108,7 @@ struct WidgetView: View {
         case "list":
             ListWidget(widget: widget, session: session)
         case "image":
-            ImageWidget(widget: widget, session: session)
+            ImageWidget(widget: widget, fileDirectory: session.fileDirectory)
         case "progress":
             if let value = widget.number("value") {
                 ProgressView(value: min(max(value, 0), 1)) {
@@ -152,7 +152,6 @@ struct WidgetView: View {
 
 struct CommonModifiers: ViewModifier {
     let widget: LuaWidget
-    let session: LuaInterfaceSession
 
     func body(content: Content) -> some View {
         content
@@ -272,7 +271,7 @@ func colour(_ name: String?) -> Color? {
 
 // MARK: - Text
 
-private struct LabelWidget: View {
+struct LabelWidget: View {
     let widget: LuaWidget
 
     var body: some View {
@@ -447,7 +446,7 @@ private struct RowWidget: View {
 }
 
 /// A row of a list or form.
-private struct RowView: View {
+struct RowView: View {
     let item: LuaWidgetItem
     let chevron: Bool
     let onTap: (() -> Void)?
@@ -936,9 +935,10 @@ private struct ListWidget: View {
     }
 }
 
-private struct ImageWidget: View {
+struct ImageWidget: View {
     let widget: LuaWidget
-    let session: LuaInterfaceSession
+    /// The folder that image files are in.
+    let fileDirectory: URL?
 
     var body: some View {
         if let symbol = widget.string("symbol") {
@@ -958,19 +958,29 @@ private struct ImageWidget: View {
         }
     }
 
-    /// The image file, if it is inside the session's file directory.
+    /// The image given as data, or in a file inside the folder.
     private func loadImage() -> Image? {
+        if let text = widget.string("data") {
+            guard let data = Data(base64Encoded: text) else { return nil }
+            #if canImport(UIKit)
+            return UIImage(data: data).map { Image(uiImage: $0) }
+            #elseif canImport(AppKit)
+            return NSImage(data: data).map { Image(nsImage: $0) }
+            #else
+            return nil
+            #endif
+        }
         guard let file = widget.string("file") else { return nil }
         let url: URL
         if file.hasPrefix("/") {
             url = URL(fileURLWithPath: file)
-        } else if let base = session.fileDirectory {
+        } else if let base = fileDirectory {
             url = base.appendingPathComponent(file)
         } else {
             return nil
         }
         let path = url.standardizedFileURL.resolvingSymlinksInPath().path
-        guard let base = session.fileDirectory?.standardizedFileURL.resolvingSymlinksInPath().path,
+        guard let base = fileDirectory?.standardizedFileURL.resolvingSymlinksInPath().path,
               path == base || path.hasPrefix(base.hasSuffix("/") ? base : base + "/") else { return nil }
         #if canImport(UIKit)
         return UIImage(contentsOfFile: path).map { Image(uiImage: $0) }

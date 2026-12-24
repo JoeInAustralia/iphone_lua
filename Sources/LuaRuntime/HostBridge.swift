@@ -3,7 +3,7 @@ import Foundation
 
 /// The services that scripts reach through the runtime's host callback
 /// (luart_set_host): the `http`, `clipboard`, `notifications`, `ui`,
-/// `shortcuts`, `graphics` and `homekit` libraries.
+/// `shortcuts`, `graphics`, `homekit` and `widgets` libraries.
 struct HostServices: Sendable {
     var http: (any LuaHTTPClient)?
     var clipboard: (any LuaClipboard)?
@@ -11,6 +11,7 @@ struct HostServices: Sendable {
     var interface: (any LuaInterfaceHost)?
     var shortcuts: (any LuaShortcutRunner)?
     var homes: (any LuaHomeController)?
+    var widgets: (any LuaHomeWidgetHost)?
     var graphics: GraphicsService
 
     init(_ configuration: LuaConfiguration, graphics: GraphicsService) {
@@ -20,6 +21,7 @@ struct HostServices: Sendable {
         interface = configuration.interface
         shortcuts = configuration.shortcuts
         homes = configuration.homes
+        widgets = configuration.widgets
         self.graphics = graphics
         graphics.factory = configuration.graphics
         graphics.canvas = configuration.canvas
@@ -109,6 +111,15 @@ enum HostBridge {
             case "homekit":
                 guard let controller = services.homes else { return .failure("HomeKit is not available here") }
                 return try homekit(call, request, controller: controller, keepGoing: keepGoing)
+            case "widgets":
+                // Outside a widget, no button was tapped.
+                if call == "action" { return Answer(value: services.widgets?.action) }
+                guard let host = services.widgets else {
+                    return .failure("Home Screen widgets are not available here")
+                }
+                guard call == "update" else { return .failure("unknown widgets call '\(call)'") }
+                try host.update(try JSONDecoder().decode(LuaHomeWidgetUpdate.self, from: payload ?? Data()))
+                return Answer()
             default:
                 return .failure("unknown service '\(service)'")
             }

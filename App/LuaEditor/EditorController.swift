@@ -76,6 +76,7 @@ final class EditorController: NSObject {
         do {
             try text.write(to: url, atomically: true, encoding: .utf8)
             savedText = text
+            HomeWidgets.shareScripts()
         } catch {
             // The next save tries again.
         }

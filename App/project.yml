@@ -28,8 +28,9 @@ targets:
   LuaEditor:
     type: application
     platform: iOS
-    sources: [LuaEditor]
+    sources: [LuaEditor, Shared]
     dependencies:
+      - target: LuaWidgets
       - package: LuaRuntime
       - package: LuaRuntime
         product: LuaMetadata
@@ -37,6 +38,8 @@ targets:
         product: LuaCompletion
       - package: LuaRuntime
         product: LuaInterface
+      - package: LuaRuntime
+        product: LuaHomeWidget
       - package: Runestone
       - package: TreeSitterLanguages
         product: TreeSitterLuaRunestone
@@ -66,6 +69,30 @@ targets:
       testTargets:
         - LuaEditorTests
         - LuaEditorUITests
+  # The Home Screen widgets.
+  LuaWidgets:
+    type: app-extension
+    platform: iOS
+    sources: [LuaWidgets, Shared]
+    dependencies:
+      - package: LuaRuntime
+      - package: LuaRuntime
+        product: LuaInterface
+      - package: LuaRuntime
+        product: LuaHomeWidget
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).LuaEditor.Widgets
+        PRODUCT_NAME: LuaWidgets
+        INFOPLIST_KEY_CFBundleDisplayName: Lua
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: LuaWidgets/Info.plist
+        CODE_SIGN_ENTITLEMENTS: LuaWidgets/LuaWidgets.entitlements
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) WIDGET_EXTENSION
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
   LuaEditorTests:
     type: bundle.unit-test
     platform: iOS

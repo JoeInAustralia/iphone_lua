@@ -19,6 +19,13 @@ final class OpenScript: Hashable {
         editor = EditorController(opening: name, text: text)
     }
 
+    /// Saves the script and runs it, unless it is running.
+    func run() {
+        editor.endEditing()
+        editor.save()
+        runner.run(editor.text, chunkName: name)
+    }
+
     /// Stops the script if it is running, saves it and closes it.
     func close() {
         runner.stop()
@@ -140,10 +147,8 @@ struct EditorView: View {
     }
 
     private func run() {
-        editor.endEditing()
-        editor.save()
         withAnimation(.snappy) { isConsoleExpanded = true }
-        runner.run(editor.text, chunkName: script.name)
+        script.run()
     }
 }
 

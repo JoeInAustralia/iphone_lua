@@ -63,7 +63,7 @@ struct RunLuaScriptIntent: AppIntent {
             throw ShortcutActionError(error.localizedDescription)
         }
         let name = (script.id as NSString).lastPathComponent
-        return .result(value: try await ShortcutScriptRun.run(code, chunkName: name, input: input))
+        return .result(value: try await ShortcutScriptRun.run(code, chunkName: name, input: input, script: script.id))
     }
 }
 
@@ -166,12 +166,16 @@ enum ShortcutScriptRun {
     /// Shortcuts gives an action about 30 seconds in the background.
     static let timeLimit: TimeInterval = 25
 
+    /// `script` names the script, for its Home Screen widgets; `action` is
+    /// that of the widget's button that was tapped.
     static func run(_ code: String, chunkName: String, input: String?,
+                    script: String? = nil, action: String? = nil,
                     timeLimit: TimeInterval = timeLimit) async throws -> String {
         var configuration = RunController.standardConfiguration
         configuration.timeLimit = timeLimit
         configuration.memoryLimit = 128 * 1024 * 1024
         configuration.shortcutInput = input
+        configuration.widgets = HomeWidgets.host(for: script, action: action)
         let printed = PrintedText()
         do {
             let lua = try LuaInterpreter(configuration: configuration) { stream, text in
@@ -187,9 +191,9 @@ enum ShortcutScriptRun {
         } catch let error as LuaError {
             switch error.kind {
             case .timeLimit:
-                throw ShortcutActionError("\(chunkName) did not finish within \(Int(timeLimit.rounded(.up))) seconds, the time Shortcuts allows.")
+                throw ShortcutActionError("\(chunkName) did not finish within \(Int(timeLimit.rounded(.up))) seconds, the time iOS allows.")
             case .memoryLimit:
-                throw ShortcutActionError("\(chunkName) used more memory than a shortcut may (128 MB).")
+                throw ShortcutActionError("\(chunkName) used more memory than it may in the background (128 MB).")
             default:
                 throw ShortcutActionError(error.message)
             }

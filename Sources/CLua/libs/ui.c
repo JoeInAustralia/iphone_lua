@@ -12,11 +12,7 @@
 #include "ui_script.h"
 
 
-/*
-** request(call, fields, payload): calls the app's 'ui' service. Returns
-** true and the answer's value, or false and the error message.
-*/
-static int ui_request (lua_State *L) {
+int luart_script_request (lua_State *L) {
   const char *call = luaL_checkstring(L, 1);
   size_t length = 0;
   const char *payload = luaL_optlstring(L, 3, NULL, &length);
@@ -32,7 +28,7 @@ static int ui_request (lua_State *L) {
       lua_settable(L, request);
     }
   }
-  lua_pushliteral(L, "ui");
+  lua_pushvalue(L, lua_upvalueindex(1));
   lua_setfield(L, request, "service");
   lua_pushstring(L, call);
   lua_setfield(L, request, "call");
@@ -54,15 +50,40 @@ static int ui_now (lua_State *L) {
 }
 
 
+/* base64(bytes) */
+static int ui_base64 (lua_State *L) {
+  static const char digits[] =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  size_t len, i;
+  const unsigned char *s = (const unsigned char *)luaL_checklstring(L, 1, &len);
+  luaL_Buffer b;
+  luaL_buffinit(L, &b);
+  for (i = 0; i < len; i += 3) {
+    unsigned long v = (unsigned long)s[i] << 16;
+    if (i + 1 < len) v |= (unsigned long)s[i + 1] << 8;
+    if (i + 2 < len) v |= s[i + 2];
+    luaL_addchar(&b, digits[(v >> 18) & 63]);
+    luaL_addchar(&b, digits[(v >> 12) & 63]);
+    luaL_addchar(&b, i + 1 < len ? digits[(v >> 6) & 63] : '=');
+    luaL_addchar(&b, i + 2 < len ? digits[v & 63] : '=');
+  }
+  luaL_pushresult(&b);
+  return 1;
+}
+
+
 int luart_open_ui (lua_State *L) {
   if (luaL_loadbufferx(L, ui_script, sizeof(ui_script) - 1, "=ui", "t")
       != LUA_OK)
     return lua_error(L);
-  lua_pushcfunction(L, ui_request);
+  lua_pushliteral(L, "ui");
+  lua_pushcclosure(L, luart_script_request, 1);
   lua_pushcfunction(L, luart_json_encode);
   lua_pushcfunction(L, luart_json_decode);
   lua_pushcfunction(L, ui_now);
-  lua_call(L, 4, 3);  /* ui, dispatch, idle */
+  lua_pushcfunction(L, ui_base64);
+  lua_call(L, 5, 4);  /* ui, dispatch, idle, describe */
+  lua_setfield(L, LUA_REGISTRYINDEX, LUART_DESCRIBE_KEY);
   luart_set_events(L, "ui");
   return 1;
 }
