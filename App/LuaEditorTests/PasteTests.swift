@@ -114,6 +114,41 @@ final class PasteTests: XCTestCase {
         }
     }
 
+    /// Asks what the iPhone keyboard asks about the caret's line. Runestone
+    /// stops debug builds if the line has not been laid out.
+    private func askLikeKeyboard(_ editor: EditorController, at location: Int) throws {
+        let input = try XCTUnwrap(editor.textView.subviews.first { $0 is UITextInput } as? UITextInput)
+        let position = try XCTUnwrap(input.position(from: input.beginningOfDocument, offset: location))
+        for direction in [UITextStorageDirection.forward, .backward] {
+            _ = input.tokenizer.isPosition(position, atBoundary: .line, inDirection: .storage(direction))
+        }
+        _ = input.caretRect(for: position)
+    }
+
+    func testKeyboardQueriesAfterPaste() throws {
+        let editor = try editor("")
+        try paste(Self.program, into: editor)
+        try askLikeKeyboard(editor, at: Self.program.utf16.count)
+    }
+
+    func testKeyboardQueriesAfterSelectAll() throws {
+        let editor = try editor(Self.program)
+        let offset = editor.textView.contentOffset
+        let input = try XCTUnwrap(editor.textView.subviews.first { $0 is UITextInput })
+        input.selectAll(nil)
+        settle(0.1)
+        XCTAssertEqual(editor.textView.selectedRange, NSRange(location: 0, length: Self.program.utf16.count))
+        XCTAssertEqual(editor.textView.contentOffset.y, offset.y, accuracy: 1)
+        try askLikeKeyboard(editor, at: Self.program.utf16.count)
+    }
+
+    func testKeyboardQueriesAfterShowingLine() throws {
+        let editor = try editor(Self.program)
+        editor.showLine(116)
+        settle()
+        try askLikeKeyboard(editor, at: Self.program.utf16.count)
+    }
+
     static let program = #"""
         -- Jewish date, weekday, sunset, and candle lighting and havdalah times
         -- for a location. Data from Hebcal.com (CC BY 4.0).

@@ -334,6 +334,14 @@ extension TextView {
         replace(range, withText: text)
     }
 
+    /// Lays out the lines up to `location`, leaving the view where it is.
+    /// Runestone only offers this as part of scrolling.
+    func layOutLines(to location: Int) {
+        let offset = contentOffset
+        scrollRangeToVisible(NSRange(location: location, length: 0))
+        contentOffset = offset
+    }
+
     /// Scrolls to the caret, or the end of the selection, however far away.
     func scrollToCaret() {
         let caret = NSRange(location: selectedRange.upperBound, length: 0)
