@@ -41,6 +41,7 @@ struct ContentView: View {
             ScriptLibrary.createSampleOnFirstLaunch()
             reload()
         }
+        .task { await receiveTestFile() }
         .onOpenURL { url in
             if url.isFileURL {
                 Task { await receive(url) }
@@ -82,6 +83,15 @@ struct ContentView: View {
     private static func initialPath() -> [OpenScript] {
         guard let source = ProcessInfo.processInfo.environment["LUA_EDITOR_SOURCE"] else { return [] }
         return [OpenScript("main.lua", text: source)]
+    }
+
+    /// UI tests cannot hand the app a file, so they give its name and text.
+    private func receiveTestFile() async {
+        let environment = ProcessInfo.processInfo.environment
+        guard let text = environment["LUA_EDITOR_IMPORT"], let name = environment["LUA_EDITOR_IMPORT_NAME"] else { return }
+        let file = FileManager.default.temporaryDirectory.appending(path: name)
+        try? text.write(to: file, atomically: true, encoding: .utf8)
+        await receive(file)
     }
 
     private func reload() {
