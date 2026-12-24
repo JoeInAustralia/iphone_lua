@@ -11,6 +11,8 @@ struct CatalogueRequest: Identifiable {
     var entryName: String?
     /// Whether inserting replaces the word at the caret.
     var replacesWord = false
+    /// Whether to insert into the console prompt instead of the script.
+    var isForPrompt = false
 }
 
 /// The searchable, categorised list of everything that can be inserted:

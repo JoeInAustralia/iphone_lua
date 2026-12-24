@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// Output of the last runs, under the editor. Tapping an error shows its line
-/// in the editor.
+/// Output of the last runs, under the editor, and below it a prompt for
+/// running a line of Lua. Tapping an error shows its line in the editor.
 struct ConsoleView: View {
     let runner: RunController
+    let prompt: ConsolePrompt
     @Binding var isExpanded: Bool
     let height: CGFloat
     let onSelectLine: (Int) -> Void
@@ -16,6 +17,8 @@ struct ConsoleView: View {
                 Divider()
                 output
                     .frame(height: height)
+                Divider()
+                ConsolePromptView(prompt: prompt)
             }
         }
         .background(Color(uiColor: .secondarySystemBackground))
@@ -29,7 +32,7 @@ struct ConsoleView: View {
                 Label("Console", systemImage: isExpanded ? "chevron.down" : "chevron.up")
                     .font(.subheadline.weight(.semibold))
             }
-            if runner.isRunning {
+            if runner.showsProgress {
                 ProgressView()
                     .controlSize(.small)
             }
@@ -94,6 +97,8 @@ struct ConsoleView: View {
 
     private func color(for kind: ConsoleEntry.Kind) -> Color {
         switch kind {
+        case .input: return .secondary
+        case .result: return .blue
         case .output: return .primary
         case .errorOutput: return .orange
         case .info: return .secondary

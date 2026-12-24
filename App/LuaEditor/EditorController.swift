@@ -26,6 +26,13 @@ final class EditorController: NSObject {
 
     /// Called when the user starts editing.
     var onBeginEditing: (() -> Void)?
+    /// Called when the user stops editing.
+    var onEndEditing: (() -> Void)?
+    /// Called after each change to the text.
+    var onTextChange: (() -> Void)?
+    /// Called for the return key, before a line break goes in. Returning
+    /// true means that it was handled, and nothing is inserted.
+    var onReturn: (() -> Bool)?
 
     /// The text the open script's file holds, as far as this controller knows.
     private var savedText: String?
@@ -61,6 +68,17 @@ final class EditorController: NSObject {
 
     var text: String { textView.text }
 
+    /// Puts `text` in place of all the text, with the caret after it, as an
+    /// edit that can be undone. For use while editing.
+    func replaceAll(with text: String) {
+        completion.cancel()
+        isApplyingEdit = true
+        textView.replaceWithoutScrolling(NSRange(location: 0, length: (textView.text as NSString).length), withText: text)
+        isApplyingEdit = false
+        textView.selectedRange = NSRange(location: text.utf16.count, length: 0)
+        textView.scrollToCaret()
+    }
+
     private func setText(_ text: String) {
         textView.setState(TextViewState(text: text, theme: LuaTheme(), language: .luaEditor))
         completion.reset()
@@ -90,6 +108,7 @@ final class EditorController: NSObject {
         fileName = nil
         // The editor's view sets these, and they hold on to this controller.
         onBeginEditing = nil
+        onEndEditing = nil
         completion.onShowCatalogue = nil
         completion.onShowDocumentation = nil
     }
@@ -266,6 +285,7 @@ extension EditorController: TextViewDelegate {
             // which needs its line laid out just as scrolling does.
             if !textView.isAutomaticScrollEnabled { textView.scrollToCaret() }
             scheduleSave()
+            onTextChange?()
         }
     }
 
@@ -286,6 +306,10 @@ extension EditorController: TextViewDelegate {
         MainActor.assumeIsolated { onBeginEditing?() }
     }
 
+    nonisolated func textViewDidEndEditing(_ textView: TextView) {
+        MainActor.assumeIsolated { onEndEditing?() }
+    }
+
     nonisolated func textView(_ textView: TextView, shouldChangeTextIn range: NSRange,
                               replacementText text: String) -> Bool {
         MainActor.assumeIsolated {
@@ -300,6 +324,7 @@ extension EditorController: TextViewDelegate {
                 textView.scrollToCaret()
                 return false
             }
+            if onReturn?() == true { return false }
             let edit = LuaIndenter.lineBreak(in: textView.text, selection: range)
             isApplyingEdit = true
             textView.replaceWithoutScrolling(edit.range, withText: edit.text)

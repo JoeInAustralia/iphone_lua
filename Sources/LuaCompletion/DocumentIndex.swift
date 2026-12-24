@@ -102,6 +102,16 @@ public struct DocumentIndex: Sendable {
         return order.compactMap { byName[$0] }
     }
 
+    /// The names of the locals still in scope at the end of `text`: those
+    /// declared outside any block.
+    public static func topLevelLocals(in text: String) -> [String] {
+        // One more character, so that blocks closed by the last word end
+        // before the place asked about. The line break ends a comment.
+        let text = text + "\n "
+        let index = DocumentIndex(text: text)
+        return index.visibleSymbols(at: text.utf16.count).filter { $0.kind == .local }.map(\.name)
+    }
+
     public func symbol(named name: String, at offset: Int) -> DocumentSymbol? {
         visibleSymbols(at: offset).first { $0.name == name }
     }
