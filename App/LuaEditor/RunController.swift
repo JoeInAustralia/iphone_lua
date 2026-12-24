@@ -44,8 +44,9 @@ final class RunController {
     /// Scripts see the app's Documents folder (shown in the Files app) as
     /// their folder: relative paths in `files`, `io` and `os` start there,
     /// and `require` finds modules there. `storage` values are kept out of
-    /// sight, where the widget extension can use them too. `shortcuts.run` runs shortcuts through
-    /// the Shortcuts app.
+    /// sight, where the widget extension can use them too. `shortcuts.run`
+    /// runs shortcuts through the Shortcuts app, and `homekit` works while
+    /// the app is on screen.
     var configuration = RunController.standardConfiguration
 
     /// The settings for scripts run in the editor; scripts that shortcuts
@@ -56,7 +57,8 @@ final class RunController {
             moduleDirectories: [URL.documentsDirectory],
             fileAccess: [LuaFileAccess(URL.documentsDirectory)],
             storageURL: SharedFolder.storage,
-            shortcuts: AppShortcutRunner()
+            shortcuts: AppShortcutRunner(),
+            homes: AppHomeController()
         )
     }
 

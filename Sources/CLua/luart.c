@@ -641,6 +641,7 @@ static int rt_open (lua_State *L) {
     {LUART_LIB_UI, "ui", luart_open_ui},
     {LUART_LIB_SHORTCUTS, "shortcuts", luart_open_shortcuts},
     {LUART_LIB_GRAPHICS, "graphics", luart_open_graphics},
+    {LUART_LIB_HOMEKIT, "homekit", luart_open_homekit},
     /* after 'ui', whose widgets it takes */
     {LUART_LIB_WIDGETS, "widgets", luart_open_widgets},
   };

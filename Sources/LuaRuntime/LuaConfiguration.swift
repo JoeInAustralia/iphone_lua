@@ -44,9 +44,11 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     /// Drawing: on a canvas shown by `LuaConfiguration.canvas`, and into
     /// images and PDF documents, by `LuaConfiguration.graphics`.
     public static let graphics = LuaLibraries(rawValue: 1 << 22)
-
+    /// The accessories and scenes of the user's homes, through
+    /// `LuaConfiguration.homes`.
+    public static let homekit = LuaLibraries(rawValue: 1 << 23)
     /// What Home Screen widgets show, through `LuaConfiguration.widgets`.
-    /// Its contents are made with `ui`. (1 << 23 is kept for HomeKit.)
+    /// Its contents are made with `ui`.
     public static let widgets = LuaLibraries(rawValue: 1 << 24)
 
     /// Every Lua standard library.
@@ -56,7 +58,7 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     /// Every library bundled with the app.
     public static let bundled: LuaLibraries = [
         .json, .crypto, .date, .regex, .files, .storage, .http, .sqlite, .clipboard, .notifications, .ui,
-        .shortcuts, .graphics, .widgets,
+        .shortcuts, .graphics, .homekit, .widgets,
     ]
     /// Every library.
     public static let all: LuaLibraries = [.standard, .bundled]
@@ -130,6 +132,10 @@ public struct LuaConfiguration: Sendable {
     /// `graphics.show` fail with "not available"; images can still be made.
     public var canvas: (any LuaCanvasHost)?
 
+    /// Reaches the homes of the `homekit` library. `nil` (the default) makes
+    /// its functions fail with "not available".
+    public var homes: (any LuaHomeController)?
+
     /// Takes what the `widgets` library shows on the Home Screen. `nil` (the
     /// default) makes it fail with "not available".
     public var widgets: (any LuaHomeWidgetHost)?
@@ -153,6 +159,7 @@ public struct LuaConfiguration: Sendable {
                 shortcuts: (any LuaShortcutRunner)? = nil,
                 graphics: LuaGraphicsFactory? = LuaSystemGraphics.factory,
                 canvas: (any LuaCanvasHost)? = nil,
+                homes: (any LuaHomeController)? = nil,
                 widgets: (any LuaHomeWidgetHost)? = nil) {
         self.libraries = libraries
         self.memoryLimit = memoryLimit
@@ -169,6 +176,7 @@ public struct LuaConfiguration: Sendable {
         self.shortcuts = shortcuts
         self.graphics = graphics
         self.canvas = canvas
+        self.homes = homes
         self.widgets = widgets
     }
 
