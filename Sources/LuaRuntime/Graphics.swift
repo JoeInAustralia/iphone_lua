@@ -191,6 +191,7 @@ extension LuaInterfaceEvent {
         switch name {
         case "timer", "change", "search": return "\(name) \(widgetID ?? 0)"
         case "frame", "resize": return name
+        case "reading": return "\(library) \(widgetID ?? 0)"
         case "touch" where fields["phase"] == .string("moved"): return "touch \(widgetID ?? 0)"
         default: return nil
         }

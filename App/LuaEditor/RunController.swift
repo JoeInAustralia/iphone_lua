@@ -28,9 +28,9 @@ struct ConsoleEntry: Identifiable, Equatable {
 ///
 /// Every run gets a fresh interpreter, so nothing carries over from one run
 /// to the next. A script that shows a screen with the `ui` library, or a
-/// canvas with `graphics`, keeps
-/// running after its last line, handling the interface's events, until the
-/// interface is closed.
+/// canvas with `graphics`, keeps running after its last line, handling the
+/// interface's events, until the interface is closed. So does one that waits
+/// for sensors or sounds, until it stops listening or is stopped.
 @MainActor
 @Observable
 final class RunController {
@@ -62,6 +62,12 @@ final class RunController {
         )
     }
 
+    /// Read the sensors and the microphone of the `sensors` and `sound`
+    /// libraries. Scripts that shortcuts run do without: iOS gives apps in
+    /// the background neither.
+    var motion: (any LuaMotionSource)? = AppMotionSource.shared
+    var microphone: (any LuaMicrophone)? = AppMicrophone.shared
+
     /// The interface of the running script. It has screens once the script
     /// calls `ui.show`, or a canvas; its dialogs may appear before that.
     private(set) var session: LuaInterfaceSession?
@@ -85,11 +91,13 @@ final class RunController {
         let buffer = OutputBuffer { [weak self] stream, text in
             self?.append(stream == .standardError ? .errorOutput : .output, text)
         }
-        let session = LuaInterfaceSession(fileDirectory: configuration.fileAccess.first?.directory)
+        let session = LuaInterfaceSession(fileDirectory: configuration.fileAccess.first?.directory,
+                                          sensing: LuaSensing(motion: motion, microphone: microphone))
         self.session = session
         var configuration = configuration
         configuration.interface = session.host
         configuration.canvas = session.canvasHost
+        configuration.sensing = session.sensing
         let widgets = HomeWidgets.host(for: chunkName)
         configuration.widgets = widgets
         self.widgets = widgets
@@ -106,8 +114,11 @@ final class RunController {
             }
             buffer.flush()
             guard self.session === session else { return }  // stopped meanwhile
-            if case .success = result, let interpreter, session.wasShown, !interpreter.didExit {
+            if case .success = result, let interpreter, session.isActive, !interpreter.didExit {
                 // The interface stays open: its callbacks run until it closes.
+                if !session.wasShown {
+                    self.append(.info, "Listening. Tap Stop to end.\n")
+                }
                 session.start(interpreter) { [weak self] outcome in
                     buffer.flush()
                     self?.finish(outcome.map { [] }, chunkName: chunkName)

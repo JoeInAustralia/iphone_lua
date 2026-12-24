@@ -50,6 +50,11 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     /// What Home Screen widgets show, through `LuaConfiguration.widgets`.
     /// Its contents are made with `ui`.
     public static let widgets = LuaLibraries(rawValue: 1 << 24)
+    /// The phone's motion and magnetic field, and triggers such as being
+    /// picked up, through `LuaConfiguration.sensing`.
+    public static let sensors = LuaLibraries(rawValue: 1 << 25)
+    /// The microphone and playing sounds, through `LuaConfiguration.sensing`.
+    public static let sound = LuaLibraries(rawValue: 1 << 26)
 
     /// Every Lua standard library.
     public static let standard: LuaLibraries = [
@@ -58,7 +63,7 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     /// Every library bundled with the app.
     public static let bundled: LuaLibraries = [
         .json, .crypto, .date, .regex, .files, .storage, .http, .sqlite, .clipboard, .notifications, .ui,
-        .shortcuts, .graphics, .homekit, .widgets,
+        .shortcuts, .graphics, .homekit, .widgets, .sensors, .sound,
     ]
     /// Every library.
     public static let all: LuaLibraries = [.standard, .bundled]
@@ -140,6 +145,11 @@ public struct LuaConfiguration: Sendable {
     /// default) makes it fail with "not available".
     public var widgets: (any LuaHomeWidgetHost)?
 
+    /// Reads the sensors and the microphone of the `sensors` and `sound`
+    /// libraries. `nil` (the default) makes their functions fail with "not
+    /// available".
+    public var sensing: LuaSensing?
+
     /// Directories searched by `require` for `name.lua` and
     /// `name/init.lua` (dots in module names become directory separators).
     public var moduleDirectories: [URL]
@@ -160,7 +170,8 @@ public struct LuaConfiguration: Sendable {
                 graphics: LuaGraphicsFactory? = LuaSystemGraphics.factory,
                 canvas: (any LuaCanvasHost)? = nil,
                 homes: (any LuaHomeController)? = nil,
-                widgets: (any LuaHomeWidgetHost)? = nil) {
+                widgets: (any LuaHomeWidgetHost)? = nil,
+                sensing: LuaSensing? = nil) {
         self.libraries = libraries
         self.memoryLimit = memoryLimit
         self.instructionLimit = instructionLimit
@@ -178,6 +189,7 @@ public struct LuaConfiguration: Sendable {
         self.canvas = canvas
         self.homes = homes
         self.widgets = widgets
+        self.sensing = sensing
     }
 
     /// The `package.path` for `moduleDirectories`.
