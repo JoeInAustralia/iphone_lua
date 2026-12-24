@@ -3,6 +3,9 @@
 <plist version="1.0">
 <dict>
 	<!-- The other keys are generated from the INFOPLIST_KEY_ settings in project.yml. -->
+	<!-- Read by SharedFolder. -->
+	<key>LuaAppGroup</key>
+	<string>$(APP_GROUP_ID)</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

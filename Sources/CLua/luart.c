@@ -641,6 +641,8 @@ static int rt_open (lua_State *L) {
     {LUART_LIB_UI, "ui", luart_open_ui},
     {LUART_LIB_SHORTCUTS, "shortcuts", luart_open_shortcuts},
     {LUART_LIB_GRAPHICS, "graphics", luart_open_graphics},
+    /* after 'ui', whose widgets it takes */
+    {LUART_LIB_WIDGETS, "widgets", luart_open_widgets},
   };
   open_args *args = (open_args *)lua_touserdata(L, 1);
   unsigned libraries = args->libraries | LUART_LIB_BASE;

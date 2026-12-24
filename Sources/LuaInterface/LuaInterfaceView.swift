@@ -210,7 +210,7 @@ struct ScreenView: View {
                                                                  vertical: .top))
             }
             .scrollDismissesKeyboard(.interactively)
-            .modifier(CommonModifiers(widget: screen, session: session))
+            .modifier(CommonModifiers(widget: screen))
         }
     }
 

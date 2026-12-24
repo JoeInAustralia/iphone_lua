@@ -12,6 +12,7 @@ let package = Package(
         .library(name: "LuaMetadata", targets: ["LuaMetadata"]),
         .library(name: "LuaCompletion", targets: ["LuaCompletion"]),
         .library(name: "LuaInterface", targets: ["LuaInterface"]),
+        .library(name: "LuaHomeWidget", targets: ["LuaHomeWidget"]),
     ],
     targets: [
         // Official Lua 5.4 C sources (unmodified, see Sources/CLua/lua) plus
@@ -20,7 +21,7 @@ let package = Package(
             name: "CLua",
             path: "Sources/CLua",
             // Compiled in through the generated libs/*_script.h headers.
-            exclude: ["libs/ui.lua", "libs/graphics.lua"],
+            exclude: ["libs/ui.lua", "libs/graphics.lua", "libs/widgets.lua"],
             cSettings: [
                 .define("LUA_USE_POSIX", .when(platforms: [.macOS, .linux, .macCatalyst])),
                 // LUA_USE_IOS implies LUA_USE_POSIX and stubs out system().
@@ -48,6 +49,16 @@ let package = Package(
         .testTarget(
             name: "LuaInterfaceTests",
             dependencies: ["LuaInterface", "LuaRuntime"]
+        ),
+        // Home Screen widgets: keeps what scripts show in them, shares
+        // scripts with the widget extension and runs them there.
+        .target(
+            name: "LuaHomeWidget",
+            dependencies: ["LuaRuntime"]
+        ),
+        .testTarget(
+            name: "LuaHomeWidgetTests",
+            dependencies: ["LuaHomeWidget", "LuaRuntime"]
         ),
         // Function metadata: the format, its loader and the descriptions of
         // the Lua language and standard library. Foundation only.

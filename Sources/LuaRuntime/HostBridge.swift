@@ -3,13 +3,14 @@ import Foundation
 
 /// The services that scripts reach through the runtime's host callback
 /// (luart_set_host): the `http`, `clipboard`, `notifications`, `ui`,
-/// `shortcuts` and `graphics` libraries.
+/// `shortcuts`, `graphics` and `widgets` libraries.
 struct HostServices: Sendable {
     var http: (any LuaHTTPClient)?
     var clipboard: (any LuaClipboard)?
     var notifications: (any LuaNotificationScheduler)?
     var interface: (any LuaInterfaceHost)?
     var shortcuts: (any LuaShortcutRunner)?
+    var widgets: (any LuaHomeWidgetHost)?
     var graphics: GraphicsService
 
     init(_ configuration: LuaConfiguration, graphics: GraphicsService) {
@@ -18,6 +19,7 @@ struct HostServices: Sendable {
         notifications = configuration.notifications
         interface = configuration.interface
         shortcuts = configuration.shortcuts
+        widgets = configuration.widgets
         self.graphics = graphics
         graphics.factory = configuration.graphics
         graphics.canvas = configuration.canvas
@@ -104,6 +106,15 @@ enum HostBridge {
                 })
             case "graphics":
                 return try services.graphics.handle(call, request, payload: payload, keepGoing: keepGoing)
+            case "widgets":
+                // Outside a widget, no button was tapped.
+                if call == "action" { return Answer(value: services.widgets?.action) }
+                guard let host = services.widgets else {
+                    return .failure("Home Screen widgets are not available here")
+                }
+                guard call == "update" else { return .failure("unknown widgets call '\(call)'") }
+                try host.update(try JSONDecoder().decode(LuaHomeWidgetUpdate.self, from: payload ?? Data()))
+                return Answer()
             default:
                 return .failure("unknown service '\(service)'")
             }

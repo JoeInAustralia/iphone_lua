@@ -1,0 +1,98 @@
+{
+  "format": 1,
+  "name": "widgets",
+  "origin": "bundled",
+  "summary": "Home Screen widgets: what they show, and what their buttons do.",
+  "description": "A script fills the app's Home Screen widgets with contents made with `ui`. Run the script once, then add the Lua widget to the Home Screen; touch and hold it and choose Edit Widget to pick the script.\n\nThe widget keeps showing what the script last gave it. It changes when the script calls `widgets.show` or `widgets.timeline` again: run in the app, by a shortcut, by a button in the widget, or by iOS once `refresh` seconds have passed.\n\nWhen iOS runs the script to refresh the widget, the script has 20 seconds and 12 MB of memory, `shortcuts.input` is nil, and files can be read but not written. Keep values with `storage`, which works everywhere.\n\nWidgets can hold `ui.vstack`, `ui.hstack`, `ui.card`, `ui.label`, `ui.row`, `ui.button`, `ui.image`, `ui.progress`, `ui.spacer` and `ui.divider`. They cannot scroll or take typing.",
+  "entries": [
+    {
+      "name": "widgets.show",
+      "kind": "function",
+      "category": "Contents",
+      "summary": "Sets what the script's Home Screen widgets show.",
+      "description": "The table holds the contents and any of these options:\n\n- `small`, `medium`, `large`: other contents for widgets of that size.\n- `tap`: what tapping the widget opens: the name of a script to run in the app, or a web address. Without it, tapping opens the script in the editor.\n- `background`: the background's colour.\n- `refresh`: seconds until iOS should run the script again, 6 hours if not given. iOS decides the exact time and allows some 40 to 70 updates a day, so 15 minutes is the shortest.\n- `script`: the script whose widgets to fill, when it is not the one running.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "contents",
+              "type": "table",
+              "description": "The contents, one `ui` widget such as a `ui.vstack`, with any options beside it."
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "snippet": "widgets.show{\n\tui.vstack{\n\t\tui.label{text = \"${1:Title}\", style = \"headline\"},\n\t\t$0\n\t},\n}",
+      "examples": [
+        {
+          "code": "widgets.show{\n  ui.vstack{\n    ui.label{text = \"Shabbat\", style = \"headline\"},\n    ui.label{text = \"Candles 7:49 PM\"},\n    ui.label{text = \"Havdalah 8:51 PM\", colour = \"secondary\"},\n  },\n  refresh = 12 * 3600,\n}"
+        }
+      ],
+      "seeAlso": [
+        "widgets.timeline",
+        "widgets.action"
+      ]
+    },
+    {
+      "name": "widgets.timeline",
+      "kind": "function",
+      "category": "Contents",
+      "summary": "Sets what the widgets show from several times on.",
+      "description": "iOS changes from one entry to the next at its time, without running the script. Give entries well ahead, so that the widget stays right while the phone is offline. The last entry stays until the script gives new ones.\n\nEach entry is a table like the one `widgets.show` takes, with `at`, the time it starts to show, and optionally `small`, `medium`, `large`, `tap` and `background`. There can be 200 entries.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "entries",
+              "type": "table",
+              "description": "A list of entries, each with `at`, a time in seconds since 1970, and its contents."
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "optional": true,
+              "description": "Options for the whole list: `refresh` and `script`, as in `widgets.show`."
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "local now = os.time()\nwidgets.timeline({\n  {at = now, ui.label{text = \"Work\"}},\n  {at = now + 3600, ui.label{text = \"Break\"}, background = \"green\"},\n}, {refresh = 2 * 3600})"
+        }
+      ],
+      "seeAlso": [
+        "widgets.show"
+      ]
+    },
+    {
+      "name": "widgets.action",
+      "kind": "function",
+      "category": "Buttons",
+      "summary": "Returns the action of the widget's button that was tapped to run the script.",
+      "description": "Buttons in a widget have an `action`, any text, instead of `on_tap`. Tapping one runs the script again without opening the app, as a shortcut would, and this returns the button's text. Then show the new contents.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "string?",
+              "description": "The button's `action`, or nil when the script was run any other way."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local count = storage.get(\"count\", 0)\nif widgets.action() == \"add\" then\n  count = count + 1\n  storage.set(\"count\", count)\nend\nwidgets.show{\n  ui.vstack{\n    ui.label{text = count, style = \"large_title\"},\n    ui.button{title = \"Add one\", action = \"add\"},\n  },\n}"
+        }
+      ],
+      "seeAlso": [
+        "widgets.show",
+        "storage.get"
+      ]
+    }
+  ]
+}

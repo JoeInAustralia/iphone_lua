@@ -14,11 +14,13 @@
 --                                   answer's value, or false and an error
 --   encode(value), decode(text)     JSON
 --   now()                           the time, in seconds since 1970
--- It returns the library table, the event dispatcher and the idle function.
+--   base64(bytes)                   Base64 text
+-- It returns the library table, the event dispatcher, the idle function and
+-- the function that describes a widget tree for the 'widgets' library.
 -- Only the base library may be relied on: scripts can run without the
 -- others.
 
-local request, encode, decode, now = ...
+local request, encode, decode, now, base64 = ...
 
 local type, pairs, ipairs, next, error, tostring, select, setmetatable, rawequal =
       type, pairs, ipairs, next, error, tostring, select, setmetatable, rawequal
@@ -92,7 +94,10 @@ end
 -- Converts 'v' for a property of type 't'; returns the value, or nil and
 -- what was expected.
 local function convert(t, v)
-  if t == "text" then
+  if t == "bytes" then
+    if type(v) == "string" then return v end
+    return nil, "a string of image data"
+  elseif t == "text" then
     if type(v) == "string" then return v end
     if type(v) == "number" then return tostring(v) end
     return nil, "a string"
@@ -189,7 +194,7 @@ local kinds = {
                                  "subheadline", "body", "callout", "footnote", "caption")}},
   row = {props = {title = "text", subtitle = "text", detail = "text", icon = "text",
                   chevron = "boolean", on_tap = "function"}},
-  button = {props = {title = "text", icon = "text", on_tap = "function",
+  button = {props = {title = "text", icon = "text", on_tap = "function", action = "text",
                      size = list("small", "regular", "large"),
                      style = list("plain", "bordered", "prominent", "destructive")}},
   textfield = {value = "text", props = {value = "text", title = "text", placeholder = "text",
@@ -218,7 +223,7 @@ local kinds = {
                                            on_change = "function"}},
   list = {props = {items = "items", style = list("inset", "plain"), chevron = "boolean",
                    on_select = "function", on_delete = "function"}},
-  image = {props = {symbol = "text", file = "text", fit = list("fit", "fill")}},
+  image = {props = {symbol = "text", file = "text", data = "bytes", fit = list("fit", "fill")}},
   progress = {props = {value = "number", title = "text"}},
   spacer = {props = {}},
   divider = {props = {}},
@@ -486,13 +491,51 @@ local function serialize(w, alone)
   local r = records[w]
   local props = {}
   for k, v in pairs(r.props) do
-    props[k] = type(v) == "function" and true or v
+    if type(v) == "function" then
+      props[k] = true
+    elseif kinds[r.type].props[k] == "bytes" then
+      props[k] = base64(v)
+    else
+      props[k] = v
+    end
   end
   local children = {}
   if not alone then
     for i, c in ipairs(r.children) do children[i] = serialize(c) end
   end
   return {id = r.id, type = r.type, rev = r.rev, props = props, children = children}
+end
+
+-- What a Home Screen widget can hold.
+local home_kinds = {vstack = true, hstack = true, card = true, label = true, row = true,
+                    button = true, image = true, progress = true, spacer = true, divider = true}
+
+local function check_home(w)
+  local r = records[w]
+  if not home_kinds[r.type] then
+    return "a Home Screen widget cannot hold a " .. r.type .. " (only vstack, hstack, card, "
+        .. "label, row, button, image, progress, spacer and divider)"
+  end
+  if r.type == "button" and r.props.action == nil then
+    return "a button in a Home Screen widget needs an 'action', the text that widgets.action() "
+        .. "gives the script when it is tapped"
+  end
+  for _, c in ipairs(r.children) do
+    local problem = check_home(c)
+    if problem then return problem end
+  end
+end
+
+-- For the 'widgets' library: describes a widget and those inside it, or
+-- returns nil and why it cannot go on the Home Screen.
+local function describe(w)
+  if records[w] == nil then
+    return nil, "expected something made with ui, such as ui.vstack{...}, got "
+        .. (type(w) == "table" and "a plain table" or type(w))
+  end
+  local problem = check_home(w)
+  if problem then return nil, problem end
+  return serialize(w)
 end
 
 -- The screens that start a layer's navigation stacks: one, or one a tab.
@@ -859,4 +902,4 @@ end
 
 -- }======================================================
 
-return ui, dispatch, idle
+return ui, dispatch, idle, describe
