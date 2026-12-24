@@ -137,8 +137,10 @@ final class RunController {
             task.cancel()
             session?.stop()
         } else if let session {
+            // Without an interface there was nothing to close.
+            let message = session.wasShown ? "closed" : "stopped"
             session.stop()
-            finish(.failure(LuaError(kind: .cancelled, message: "closed")), chunkName: "")
+            finish(.failure(LuaError(kind: .cancelled, message: message)), chunkName: "")
         }
     }
 
