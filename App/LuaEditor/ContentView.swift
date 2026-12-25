@@ -7,6 +7,8 @@ struct ContentView: View {
     /// The open script, if any.
     @State private var path = ContentView.initialPath()
     @State private var contents = ScriptContents()
+    /// The scripts whose names Siri was last told.
+    @State private var namesForSiri: [String]?
     @State private var settings = EditorSettings()
     @State private var openProblem: String?
     /// Scripts from other apps that are still to be added.
@@ -35,8 +37,12 @@ struct ContentView: View {
         }
         // The Files app and shortcuts can change the folder meanwhile.
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { reload() }
+            if phase == .active {
+                reload()
+                runRequested()
+            }
         }
+        .onChange(of: ScriptRequests.shared.pending, initial: true) { runRequested() }
         .onAppear {
             ScriptLibrary.createSampleOnFirstLaunch()
             reload()
@@ -97,6 +103,10 @@ struct ContentView: View {
     private func reload() {
         contents = ScriptLibrary.contents()
         HomeWidgets.shareScripts()
+        if namesForSiri != contents.scripts {
+            namesForSiri = contents.scripts
+            LuaShortcuts.updateAppShortcutParameters()
+        }
     }
 
     private func open(_ name: String) {
@@ -215,14 +225,30 @@ struct ContentView: View {
         case .open(let name):
             show(name)
         case .run(let name):
-            let wasOpen = path.first?.name == ScriptLibrary.current(name)
-            guard let script = show(name) else { return }
-            Task {
-                // Its interface cannot slide up while the editor slides in.
-                if !wasOpen { try? await Task.sleep(for: .seconds(0.7)) }
-                if path.first === script { script.run() }
-            }
+            Task { await run(name) }
         }
+    }
+
+    /// Runs the script that Siri or a shortcut asked for, once the app is in
+    /// front: until then iOS refuses it HomeKit and the microphone.
+    private func runRequested() {
+        guard scenePhase == .active, let request = ScriptRequests.shared.pending else { return }
+        ScriptRequests.shared.pending = nil
+        Task { await run(request.script, input: request.input) }
+    }
+
+    /// Opens the script `name` and runs it. If it is running already it goes
+    /// on, unless there is input for it.
+    private func run(_ name: String, input: String? = nil) async {
+        if input != nil, path.first?.runner.isRunning == true {
+            path = []
+            try? await Task.sleep(for: .seconds(0.7))
+        }
+        let wasOpen = path.first?.name == ScriptLibrary.current(name)
+        guard let script = show(name) else { return }
+        // Its interface cannot slide up while the editor slides in.
+        if !wasOpen { try? await Task.sleep(for: .seconds(0.7)) }
+        if path.first === script { script.run(input: input) }
     }
 
     /// Opens the script `name` in place of any other, unless it is open.

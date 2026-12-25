@@ -46,6 +46,24 @@
 			</dict>
 		</dict>
 	</array>
+	<!-- Other names for the app in requests to Siri; at most three. -->
+	<key>INAlternativeAppNames</key>
+	<array>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Lua</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>loo ah</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Lua Editor</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Lua Scripts</string>
+		</dict>
+	</array>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

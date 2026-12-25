@@ -156,6 +156,14 @@ enum ScriptLibrary {
         name.lowercased().hasSuffix(".lua") ? String(name.dropLast(4)) : name
     }
 
+    /// What to call the script `name` when talking to Siri: `games/dont-wake.lua`
+    /// is "dont wake".
+    static func spokenName(_ name: String) -> String {
+        let file = displayName((name as NSString).lastPathComponent)
+        let words = file.split { $0 == "-" || $0 == "_" || $0.isWhitespace }
+        return words.isEmpty ? file : words.joined(separator: " ")
+    }
+
     /// Puts a sample `main.lua` in the folder the first time the app opens,
     /// unless there are scripts already.
     static func createSampleOnFirstLaunch(defaults: UserDefaults = .standard) {

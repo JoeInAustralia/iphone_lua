@@ -81,6 +81,58 @@ final class ShortcutsTests: XCTestCase {
         XCTAssertFalse(ScriptLibrary.exists(name))
     }
 
+    func testSpokenNames() {
+        XCTAssertEqual(ScriptLibrary.spokenName("games/dont-wake_the-dragon.lua"), "dont wake the dragon")
+        XCTAssertEqual(ScriptLibrary.spokenName("main copy 2.lua"), "main copy 2")
+        XCTAssertEqual(ScriptLibrary.spokenName("-.lua"), "-")
+    }
+
+    @MainActor
+    func testOpenActionRefusesAMissingScript() async {
+        let open = OpenLuaScriptIntent()
+        open.script = LuaScriptEntity(id: "missing-\(UUID().uuidString).lua")
+        do {
+            _ = try await open.perform()
+            XCTFail("expected an error")
+        } catch {
+            XCTAssertTrue(error.localizedDescription.hasPrefix("There is no script named missing-"),
+                          error.localizedDescription)
+        }
+        XCTAssertNil(ScriptRequests.shared.pending)
+    }
+
+    /// The tests run inside the app, whose screen picks the request up.
+    @MainActor
+    func testOpenActionRunsTheScriptOnScreen() async throws {
+        let id = UUID().uuidString
+        let name = "ShortcutsTests-\(id).lua"
+        try ScriptLibrary.create(name, text: "storage.set('\(id)', shortcuts.input())")
+        defer { try? ScriptLibrary.delete(name) }
+        let open = OpenLuaScriptIntent()
+        open.script = LuaScriptEntity(id: name)
+        open.input = "from Siri"
+        _ = try await open.perform()
+        var stored = ""
+        for _ in 0..<100 where stored.isEmpty {
+            try await Task.sleep(for: .seconds(0.2))
+            stored = try await ShortcutScriptRun.run("return storage.get('\(id)')", chunkName: "code", input: nil)
+        }
+        XCTAssertEqual(stored, "from Siri")
+        XCTAssertNil(ScriptRequests.shared.pending)
+        _ = try await ShortcutScriptRun.run("storage.remove('\(id)')", chunkName: "code", input: nil)
+    }
+
+    @MainActor
+    func testInputIsForOneRun() async throws {
+        let script = OpenScript("ShortcutsTests-input.lua", text: "print(shortcuts.input())")
+        defer { try? ScriptLibrary.delete(script.name) }
+        script.run(input: "once")
+        await script.runner.waitUntilFinished()
+        script.run()
+        await script.runner.waitUntilFinished()
+        XCTAssertEqual(script.runner.entries.filter { $0.kind == .output }.map(\.text), ["once\n", "nil\n"])
+    }
+
     func testRunURL() throws {
         let url = ShortcutLauncher.runURL(name: "Get Weather & Time", input: "a=b&c", id: "ID")
         let components = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false))
