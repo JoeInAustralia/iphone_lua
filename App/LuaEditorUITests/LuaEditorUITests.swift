@@ -90,15 +90,21 @@ final class LuaEditorUITests: XCTestCase {
         // Arms into the code, then back to the shared margin.
         let arms = app.switches["armsReachCodeToggle"]
         if !arms.isHittable { app.swipeUp() }
-        arms.tap()
+        // Tapping the middle of a toggle's row can land on its label, which
+        // doesn't switch it: tap the switch itself, at the trailing end.
+        arms.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertEqual(arms.value as? String, "1")
         app.buttons["Done"].tap()
         sleep(1)
         attachScreenshot("block-markers-arms")
         app.buttons["moreMenu"].tap()
         app.buttons["settingsButton"].tap()
+        // The sheet opens at the top again; the toggle is further down.
+        XCTAssertTrue(app.switches["showMarkersToggle"].waitForExistence(timeout: 5))
+        if !arms.exists || !arms.isHittable { app.swipeUp() }
         XCTAssertTrue(arms.waitForExistence(timeout: 5))
-        if !arms.isHittable { app.swipeUp() }
-        arms.tap()
+        arms.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertEqual(arms.value as? String, "0")
         app.buttons["Done"].tap()
 
         toggle.tap()
