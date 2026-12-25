@@ -45,7 +45,7 @@ public actor HomeWidgetRunner {
             return
         }
         let host = HomeWidgetHost(script: script, store: store, scriptsDirectory: scriptsDirectory)
-        let configuration = LuaConfiguration(
+        var configuration = LuaConfiguration(
             memoryLimit: Self.memoryLimit,
             timeLimit: Self.timeLimit,
             moduleDirectories: [scriptsDirectory],
@@ -55,6 +55,7 @@ public actor HomeWidgetRunner {
             clipboard: nil,
             notifications: nil,
             widgets: host)
+        configuration.findModules(besideScript: script, in: scriptsDirectory)
         do {
             let lua = try LuaInterpreter(configuration: configuration)
             try await lua.execute(code, chunkName: (script as NSString).lastPathComponent)

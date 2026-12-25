@@ -126,4 +126,134 @@ final class ScriptsUITests: XCTestCase {
         XCTAssertFalse(renamed.exists)
         XCTAssertFalse(row.exists)
     }
+
+    private func name(_ text: String, in app: XCUIApplication, then button: String) {
+        let field = app.alerts.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        dismissKeyboardOnboarding(app)
+        field.typeText(text)
+        app.alerts.buttons[button].tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
+    }
+
+    func testFoldersAndSharing() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.navigationBars["Scripts"].waitForExistence(timeout: 10))
+        let script = "note-\(Int.random(in: 1000...9999))"
+        let folder = "Folder \(Int.random(in: 1000...9999))"
+
+        app.buttons["newScriptButton"].tap()
+        name(script, in: app, then: "Create")
+        XCTAssertTrue(app.navigationBars["\(script).lua"].waitForExistence(timeout: 5))
+        goBack(app)
+
+        // Move it into a new folder, which opens to show it.
+        openActions(app, of: "\(script).lua")
+        app.buttons["Move To"].tap()
+        XCTAssertTrue(app.buttons["New Folder"].waitForExistence(timeout: 5))
+        sleep(1)
+        attachScreenshot("move-script")
+        app.buttons["New Folder"].tap()
+        name(folder, in: app, then: "Move")
+        let moved = app.buttons["script-\(folder)/\(script).lua"]
+        XCTAssertTrue(moved.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["script-\(script).lua"].exists)
+        sleep(1)
+        attachScreenshot("folders")
+
+        // Close and open the folder.
+        let row = app.buttons["folder-\(folder)"]
+        row.tap()
+        XCTAssertTrue(moved.waitForNonExistence(timeout: 5))
+        row.tap()
+        XCTAssertTrue(moved.waitForExistence(timeout: 5))
+
+        // Share it.
+        openActions(app, of: "\(folder)/\(script).lua")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Share'")).firstMatch.tap()
+        let sheet = app.otherElements["ActivityListView"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: 20), app.debugDescription)
+        sleep(2)
+        attachScreenshot("share-script")
+
+        // This app is among those that iOS offers for a Lua file. Its scripts
+        // are known by their contents and names, so no second copy appears.
+        let own = app.cells.matching(NSPredicate(format: "label == 'Lua'")).firstMatch
+        XCTAssertTrue(own.exists, outline(of: app))
+        own.tap()
+        XCTAssertTrue(app.navigationBars["\(folder)/\(script).lua"].waitForExistence(timeout: 20), outline(of: app))
+        goBack(app)
+        XCTAssertFalse(app.buttons["script-\(script).lua"].exists)
+        attachScreenshot("after-sharing")
+
+        app.buttons["scriptsMenu"].tap()
+        XCTAssertTrue(app.buttons["Import Scripts"].waitForExistence(timeout: 5))
+        sleep(1)
+        attachScreenshot("import-menu")
+        app.buttons["Import Scripts"].tap()
+        XCTAssertTrue(app.buttons["Browse"].waitForExistence(timeout: 20), outline(of: app))
+    }
+
+    /// What is on screen, on one line so that the test log keeps it.
+    private func outline(of app: XCUIApplication) -> String {
+        app.debugDescription.replacingOccurrences(of: "\n", with: " | ")
+    }
+
+    /// Starts the app with a file from another app.
+    private func launch(importing text: String, as name: String, whileOpen source: String? = nil) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchEnvironment["LUA_EDITOR_IMPORT"] = text
+        app.launchEnvironment["LUA_EDITOR_IMPORT_NAME"] = name
+        app.launchEnvironment["LUA_EDITOR_SOURCE"] = source
+        app.launch()
+        return app
+    }
+
+    func testImportingAsksBeforeReplacing() {
+        let name = "import-\(Int.random(in: 1000...9999))"
+        func output(_ text: String, in app: XCUIApplication) -> XCUIElement {
+            app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        }
+
+        // A new script opens, but does not run.
+        var app = launch(importing: "print('version ' .. 1)", as: "\(name).lua")
+        XCTAssertTrue(app.navigationBars["\(name).lua"].waitForExistence(timeout: 15), outline(of: app))
+        sleep(1)
+        XCTAssertFalse(output("Running", in: app).exists)
+        attachScreenshot("imported")
+
+        // Another version, while a script is open: keep both.
+        app = launch(importing: "print('version ' .. 2)", as: "\(name).lua", whileOpen: "print(1)")
+        var question = app.alerts["Replace \(name).lua?"]
+        XCTAssertTrue(question.waitForExistence(timeout: 15), outline(of: app))
+        attachScreenshot("import-question")
+        question.buttons["Keep Both"].tap()
+        XCTAssertTrue(app.navigationBars["\(name) 2.lua"].waitForExistence(timeout: 10), outline(of: app))
+        app.buttons["Run"].tap()
+        XCTAssertTrue(output("version 2", in: app).waitForExistence(timeout: 10))
+
+        // The first is as it was: the same script again just opens.
+        app = launch(importing: "print('version ' .. 1)", as: "\(name).lua")
+        XCTAssertTrue(app.navigationBars["\(name).lua"].waitForExistence(timeout: 15), outline(of: app))
+        XCTAssertFalse(app.alerts.firstMatch.exists)
+
+        // Replace it.
+        app = launch(importing: "print('version ' .. 3)", as: "\(name).lua")
+        question = app.alerts["Replace \(name).lua?"]
+        XCTAssertTrue(question.waitForExistence(timeout: 15), outline(of: app))
+        question.buttons["Replace"].tap()
+        XCTAssertTrue(app.navigationBars["\(name).lua"].waitForExistence(timeout: 10), outline(of: app))
+        app.buttons["Run"].tap()
+        XCTAssertTrue(output("version 3", in: app).waitForExistence(timeout: 10))
+    }
+
+    func testImportingOtherFiles() {
+        let app = launch(importing: "hello", as: "notes.txt")
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 15), outline(of: app))
+        XCTAssertTrue(app.alerts.staticTexts.matching(NSPredicate(format: "label CONTAINS 'notes.txt'")).firstMatch.exists)
+        app.alerts.buttons["OK"].tap()
+        XCTAssertTrue(app.navigationBars["Scripts"].waitForExistence(timeout: 5))
+    }
 }

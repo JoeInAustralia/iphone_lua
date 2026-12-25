@@ -89,6 +89,14 @@ public struct HomeWidgetStore: Sendable {
         try? write(record)
     }
 
+    /// Keeps what the widgets of the script `old` show for its new name.
+    public func move(_ old: String, to new: String) {
+        guard var record = record(for: old), let url = url(for: old) else { return }
+        try? FileManager.default.removeItem(at: url)
+        record.script = new
+        try? write(record)
+    }
+
     /// Removes the records of scripts that are no longer in `directory`. It
     /// looks for each script now, not in a list made earlier: one created
     /// since then may have filled its widget already.
