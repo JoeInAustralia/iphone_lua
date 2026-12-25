@@ -23,6 +23,15 @@ enum HomeWidgets {
         queue.async { copyScripts() }
     }
 
+    /// Keeps the widgets of renamed and moved scripts as they are.
+    static func scriptsMoved(_ moves: [(from: String, to: String)]) {
+        queue.async {
+            for move in moves { SharedFolder.widgets.move(move.from, to: move.to) }
+            copyScripts()
+            WidgetCenter.shared.reloadAllTimelines()
+        }
+    }
+
     private static func copyScripts() {
         // The extension writes to the shared storage once it has scripts to
         // run, so the values kept before then must be there first.
@@ -33,6 +42,8 @@ enum HomeWidgets {
 
     /// Runs `script` for a button in its widget.
     static func runAction(_ action: String, of script: String) async {
+        // The widget may have been drawn before the script was renamed.
+        let script = ScriptLibrary.current(script)
         do {
             let code = try ScriptLibrary.source(of: script)
             _ = try await ShortcutScriptRun.run(code, chunkName: (script as NSString).lastPathComponent,

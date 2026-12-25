@@ -31,11 +31,11 @@ struct WidgetScript: AppEntity {
     static var typeDisplayRepresentation: TypeDisplayRepresentation = "Script"
     static var defaultQuery = WidgetScriptQuery()
 
-    /// The script's name in the scripts folder.
+    /// The script's name in the scripts folder when it was chosen.
     var id: String
 
     var displayRepresentation: DisplayRepresentation {
-        DisplayRepresentation(title: "\(id)")
+        DisplayRepresentation(title: "\(SharedFolder.moves.current(id, in: SharedFolder.scripts))")
     }
 }
 
@@ -113,7 +113,8 @@ struct ScriptTimeline: AppIntentTimelineProvider {
 
     /// The chosen script, or else the last one that filled a widget.
     private func script(for configuration: ChooseScriptIntent) -> String? {
-        configuration.script?.id ?? SharedFolder.widgets.records().first { !$0.entries.isEmpty }?.script
+        configuration.script.map { SharedFolder.moves.current($0.id, in: SharedFolder.scripts) }
+            ?? SharedFolder.widgets.records().first { !$0.entries.isEmpty }?.script
     }
 
     /// What to show from `now` on; never empty.
