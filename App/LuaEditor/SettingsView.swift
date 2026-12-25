@@ -27,13 +27,18 @@ struct SettingsView: View {
                     }
                     .accessibilityIdentifier("markerSidePicker")
                     .disabled(!settings.blockDisplay.showsMarkers)
+                    Toggle("Extend Arms into Code", isOn: $settings.blockDisplay.armsReachCode)
+                        .accessibilityIdentifier("armsReachCodeToggle")
+                        .disabled(!settings.blockDisplay.showsMarkers
+                                  || settings.blockDisplay.style != .brackets
+                                  || settings.blockDisplay.placement != .left)
                     Toggle("Colour Each Level", isOn: $settings.blockDisplay.coloursByDepth)
                         .accessibilityIdentifier("colourByDepthToggle")
                     .disabled(!settings.blockDisplay.showsMarkers)
                 } header: {
                     Text("Block Markers")
                 } footer: {
-                    Text("A marker runs from the start to the end of each block that spans several lines, one column per nesting level. At Block Indentation puts each marker just left of its block's first line; a block with a line indented less than that, or with a line long enough to wrap, uses the column beside the line numbers instead, and so do the blocks around it, so that outer markers always enclose inner ones. Fix Indentation in the ··· menu tidies the file. The block at the cursor is drawn in the accent colour. The toolbar button turns markers on and off.")
+                    Text("A marker runs from the start to the end of each block that spans several lines. Each nesting level has its own column, the same everywhere in the file, and outer markers enclose inner ones. Bracket arms stop at a margin all brackets share; Extend Arms into Code takes them on to just before the block's first and last lines. Fix Indentation in the ··· menu tidies the file. The block at the cursor is drawn in the accent colour. The toolbar button turns markers on and off.")
                 }
             }
             .navigationTitle("Settings")

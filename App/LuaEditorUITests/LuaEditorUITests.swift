@@ -87,6 +87,18 @@ final class LuaEditorUITests: XCTestCase {
         XCTAssertTrue(app.switches["showMarkersToggle"].waitForExistence(timeout: 5))
         sleep(1)
         attachScreenshot("block-settings")
+        // Arms into the code, then back to the shared margin.
+        let arms = app.switches["armsReachCodeToggle"]
+        if !arms.isHittable { app.swipeUp() }
+        arms.tap()
+        app.buttons["Done"].tap()
+        sleep(1)
+        attachScreenshot("block-markers-arms")
+        app.buttons["moreMenu"].tap()
+        app.buttons["settingsButton"].tap()
+        XCTAssertTrue(arms.waitForExistence(timeout: 5))
+        if !arms.isHittable { app.swipeUp() }
+        arms.tap()
         app.buttons["Done"].tap()
 
         toggle.tap()
