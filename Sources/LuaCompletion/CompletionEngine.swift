@@ -79,6 +79,26 @@ public struct CompletionEngine: Sendable {
     ///   prefix every candidate is listed. Otherwise an empty prefix gives
     ///   items only after `.` or `:` and in `require` strings.
     public func complete(text: String, cursor: Int, explicit: Bool = false) -> CompletionResult {
+        complete(text: text, cursor: cursor, explicit: explicit, after: "")
+    }
+
+    /// Completes text that follows `earlier` code, as a console entry does.
+    /// Names that `earlier` declares are offered too. Offsets in the result
+    /// count from the start of `text`.
+    public func complete(text: String, cursor: Int, explicit: Bool = false, after earlier: String) -> CompletionResult {
+        guard !earlier.isEmpty else { return completeDocument(text: text, cursor: cursor, explicit: explicit) }
+        let prefix = earlier + "\n"
+        let offset = prefix.utf16.count
+        let cursor = min(max(0, cursor), text.utf16.count)
+        var result = completeDocument(text: prefix + text, cursor: offset + cursor, explicit: explicit)
+        let range = result.context.replacement
+        // Never reaches back before the text, even when `earlier` ends in
+        // an unfinished string.
+        result.context.replacement = max(0, range.lowerBound - offset)..<max(0, range.upperBound - offset)
+        return result
+    }
+
+    private func completeDocument(text: String, cursor: Int, explicit: Bool) -> CompletionResult {
         let source = Array(text.utf16)
         let cursor = min(max(0, cursor), source.count)
         let tokens = LuaLexer.tokens(in: source)

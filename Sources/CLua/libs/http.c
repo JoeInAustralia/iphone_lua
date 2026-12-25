@@ -201,6 +201,34 @@ static int response_json (lua_State *L) {
 }
 
 
+/*
+** Pushes the certificate fingerprint at the top of the stack as 64 lower
+** case hex digits. Colons and spaces, as other programs print them, are
+** left out. Anything else is an error, so that a damaged fingerprint is
+** never taken for a missing one.
+*/
+static void push_fingerprint (lua_State *L) {
+  size_t len, i;
+  int n = 0;
+  char digits[64];
+  const char *s = lua_tolstring(L, -1, &len);
+  for (i = 0; i < len; i++) {
+    char c = s[i];
+    if (c == ':' || c == ' ') continue;
+    if (c >= 'A' && c <= 'F') c = (char)(c + ('a' - 'A'));
+    if (n == 64 || !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) {
+      n = -1;
+      break;
+    }
+    digits[n++] = c;
+  }
+  if (n != 64)
+    luaL_error(L, "option 'trust' must be a certificate's SHA-256 fingerprint "
+                  "(64 hex digits), as http.fingerprint returns");
+  lua_pushlstring(L, digits, 64);
+}
+
+
 /* Makes the request described by the options table at 'opts'. */
 static int request (lua_State *L, int opts) {
   const char *body = NULL, *url;
@@ -316,6 +344,17 @@ static int request (lua_State *L, int opts) {
   }
   lua_setfield(L, s_req, "timeout");
 
+  /* trust: the only certificate to accept */
+  if (option(L, opts, "trust", LUA_TSTRING, "a string")) {
+    push_fingerprint(L);
+    lua_getfield(L, s_req, "url");
+    if (strncmp(lua_tostring(L, -1), "https://", 8) != 0)
+      return luaL_error(L, "option 'trust' needs an https address");
+    lua_pop(L, 1);
+    lua_setfield(L, s_req, "trust");
+  }
+  lua_pop(L, 1);
+
   /* send; the body stays anchored at s_body */
   lua_pushvalue(L, s_req);
   if (!luart_host_request(L, body, body_len)) {
@@ -411,6 +450,41 @@ static int http_post (lua_State *L) {
   return request(L, opts);
 }
 
+
+/* http.fingerprint(url [, options]) */
+static int http_fingerprint (lua_State *L) {
+  const char *url = luaL_checkstring(L, 1);
+  lua_settop(L, 2);
+  if (!lua_isnil(L, 2)) luaL_checktype(L, 2, LUA_TTABLE);
+  if (strncmp(url, "https://", 8) != 0) {
+    luaL_pushfail(L);
+    lua_pushfstring(L, "%s: only https addresses have a certificate", url);
+    return 2;
+  }
+  lua_newtable(L);
+  lua_pushliteral(L, "http");
+  lua_setfield(L, 3, "service");
+  lua_pushliteral(L, "fingerprint");
+  lua_setfield(L, 3, "call");
+  lua_pushvalue(L, 1);
+  lua_setfield(L, 3, "url");
+  lua_pushinteger(L, DEFAULT_TIMEOUT);
+  if (!lua_isnil(L, 2) && option(L, 2, "timeout", LUA_TNUMBER, "a number")) {
+    if (lua_tonumber(L, -1) <= 0)
+      return luaL_error(L, "option 'timeout' must be positive");
+    lua_replace(L, 4);
+  }
+  lua_settop(L, 4);
+  lua_setfield(L, 3, "timeout");
+  if (!luart_host_request(L, NULL, 0)) {
+    luaL_pushfail(L);
+    lua_insert(L, -2);
+    return 2;
+  }
+  lua_pop(L, 1);  /* payload */
+  return 1;
+}
+
 /* }====================================================== */
 
 
@@ -419,6 +493,7 @@ int luart_open_http (lua_State *L) {
     {"request", http_request},
     {"get", http_get},
     {"post", http_post},
+    {"fingerprint", http_fingerprint},
     {"urlencode", http_urlencode},
     {NULL, NULL}
   };

@@ -35,6 +35,14 @@ public final class HomeWidgetHost: LuaHomeWidgetHost, @unchecked Sendable {
         return updated
     }
 
+    /// Whether the script has shown anything since the last call.
+    public func takeUpdate() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        defer { updated = false }
+        return updated
+    }
+
     public func update(_ update: LuaHomeWidgetUpdate) throws {
         guard var name = update.script ?? script else {
             throw LuaServiceError("say whose widgets these are, as in script = \"name.lua\"")

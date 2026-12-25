@@ -213,6 +213,48 @@ final class ReplTests: XCTestCase {
         XCTAssertEqual(try lua.evaluate("y"), [nil])
     }
 
+    func testEntriesThatNeedMoreLines() {
+        for code in ["function f()", "if x then", "for i = 1, 3 do\n  print(i)", "t = {1,", "print(1", "1 +", "x =",
+                     "s = [[a", "function f() return 1"] {
+            XCTAssertTrue(LuaInterpreter.isIncomplete(entry: code), code)
+        }
+        for code in ["1 + 1", "x", "x = 1", "x = = 1", "print('a)", "f(1))", "for i = 1, 3 do print(i) end", "",
+                     "local x = 5 -- five", "return 1", "end"] {
+            XCTAssertFalse(LuaInterpreter.isIncomplete(entry: code), code)
+        }
+    }
+
+    func testSyntaxErrorInEntryRunsNothing() {
+        XCTAssertNil(LuaInterpreter.syntaxError(inEntry: "while true do end"))
+        XCTAssertNil(LuaInterpreter.syntaxError(inEntry: "'a' .. 'b'"))
+        XCTAssertEqual(LuaInterpreter.syntaxError(inEntry: "x = = 1")?.kind, .syntax)
+    }
+
+    func testDescribesValuesOfEntries() async throws {
+        let lua = try LuaInterpreter()
+        func describe(_ code: String) async throws -> [String] { try await lua.evaluateDescribing(code) }
+        var result = try await describe("1, 'two', nil, true, 2.0")
+        XCTAssertEqual(result, ["1", "two", "nil", "true", "2.0"])
+        result = try await describe("{}, {1, 'b\\n', {2.5, false}}")
+        XCTAssertEqual(result, ["{}", "{1, \"b\\n\", {2.5, false}}"])
+        result = try await describe("{3, y = 1, x = print, [10] = 'ten', ['a b'] = 2, ['end'] = 3}")
+        XCTAssertEqual(result, ["{\n  3,\n  [\"a b\"] = 2,\n  [\"end\"] = 3,\n  [10] = \"ten\",\n  x = function,\n  y = 1\n}"])
+        result = try await describe("{name = 'Ann', age = 30}")
+        XCTAssertEqual(result, ["{age = 30, name = \"Ann\"}"])
+        result = try await describe("setmetatable({}, {__tostring = function() return 'me' end})")
+        XCTAssertEqual(result, ["me"])
+        try await lua.execute("t = {} t.t = t")
+        result = try await describe("t")
+        XCTAssertEqual(result, ["{t = {…}}"])
+        result = try await describe("(function() local t = {} for i = 1, 1000 do t[i] = i end return t end)()")
+        XCTAssertTrue(result[0].hasSuffix("199, 200, …}"), result[0])
+        result = try await describe("x = 5")
+        XCTAssertEqual(result, [])
+        // The stack is left as it was.
+        let values = try await lua.evaluate("1 + 1")
+        XCTAssertEqual(values, [2])
+    }
+
     func testIncompleteInputIsDetected() throws {
         let lua = try LuaInterpreter()
         XCTAssertThrowsError(try lua.evaluate("function f()")) { error in
