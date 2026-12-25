@@ -130,6 +130,34 @@ final class HTTPLibraryTests: XCTestCase {
                        [nil, "network access is not available"])
     }
 
+    func testTrust() throws {
+        let lua = try interpreter(echo)
+        let fingerprint = String(repeating: "0a", count: 32)
+        let printed = Array(repeating: "0A", count: 32).joined(separator: ":")
+        try lua.execute("""
+            http.get('https://192.168.1.20:8443/', {trust = '\(fingerprint)'})
+            http.post('https://192.168.1.20:8443/', 'x', {trust = '\(printed)'})
+            http.get('https://192.168.1.20:8443/', {trust = nil})
+            """)
+        XCTAssertEqual(echo.requests.map(\.trustedFingerprint), [fingerprint, fingerprint, nil])
+        // A bad fingerprint never becomes an ordinary request.
+        for bad in ["''", "'0a'", "'\(fingerprint)0'", "'\(fingerprint.dropLast())g'", "true"] {
+            XCTAssertThrowsError(try lua.execute("http.get('https://192.168.1.20/', {trust = \(bad)})"), bad)
+        }
+        XCTAssertThrowsError(try lua.execute("http.get('http://192.168.1.20/', {trust = '\(fingerprint)'})"))
+        XCTAssertEqual(echo.requests.count, 3)
+    }
+
+    func testFingerprintErrors() throws {
+        let lua = try interpreter(echo)
+        XCTAssertEqual(try lua.execute("return http.fingerprint('http://example.com/')"),
+                       [nil, "http://example.com/: only https addresses have a certificate"])
+        XCTAssertEqual(try lua.execute("return http.fingerprint('https://example.com/', {timeout = 5})"),
+                       [nil, "https://example.com/: reading certificates is not available here"])
+        XCTAssertThrowsError(try lua.execute("http.fingerprint('https://example.com/', {timeout = 0})"))
+        XCTAssertThrowsError(try lua.execute("http.fingerprint()"))
+    }
+
     func testURLEncode() throws {
         let lua = try interpreter(nil)
         XCTAssertEqual(try lua.execute("""

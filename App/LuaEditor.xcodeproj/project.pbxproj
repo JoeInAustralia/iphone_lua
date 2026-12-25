@@ -34,6 +34,8 @@
 		6ADCEEA0B9E83251C451292E /* WidgetActionIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = C373DE873809E1D26D82A4ED /* WidgetActionIntent.swift */; };
 		6CCBDF913D3A12EF477EF5F3 /* Runestone in Frameworks */ = {isa = PBXBuildFile; productRef = A4E1B94EEF9A6B7B00839966 /* Runestone */; };
 		6F3113C8939F4251A6E26F81 /* HomeWidgetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC67150992CF6A15FA6FBC37 /* HomeWidgetTests.swift */; };
+		7A51E00000000000000D0001 /* HomeDeviceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A51E00000000000000D0002 /* HomeDeviceTests.swift */; };
+		7A51E00000000000000D0003 /* DeviceServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A51E00000000000000D0004 /* DeviceServer.swift */; };
 		72FFE4240640F7980F9B4F09 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F695CCA67B33A2B0EF59BA9 /* SettingsView.swift */; };
 		79CF23875FC294F3AFB79942 /* LuaInterface in Frameworks */ = {isa = PBXBuildFile; productRef = 1994D26CA23D2EF3FACEE177 /* LuaInterface */; };
 		85AF48E003976A6BE199CC09 /* ScriptImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E2EF54445183C899FF641C /* ScriptImportTests.swift */; };
@@ -168,6 +170,8 @@
 		E686A4B70BE8AB84D412C53C /* src */ = {isa = PBXFileReference; lastKnownFileType = folder; name = src; path = ..; sourceTree = SOURCE_ROOT; };
 		E70703D17176E6D6147D4F51 /* ShortcutsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutsTests.swift; sourceTree = "<group>"; };
 		EC67150992CF6A15FA6FBC37 /* HomeWidgetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWidgetTests.swift; sourceTree = "<group>"; };
+		7A51E00000000000000D0002 /* HomeDeviceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeDeviceTests.swift; sourceTree = "<group>"; };
+		7A51E00000000000000D0004 /* DeviceServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DeviceServer.swift; path = ../Tests/LuaRuntimeTests/DeviceServer.swift; sourceTree = SOURCE_ROOT; };
 		EC750BAF5500A2BE7F5D6BBE /* ScriptImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptImport.swift; sourceTree = "<group>"; };
 		ED9205A426FAF599C32E8437 /* RunController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunController.swift; sourceTree = "<group>"; };
 		F7E36F733C3FFDC0D054DDAA /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
@@ -290,6 +294,8 @@
 				9019A9ADF595E5E001C764D3 /* HighlightsQueryTests.swift */,
 				822FF1385155CCFF95A5F31C /* HomeKitTests.swift */,
 				EC67150992CF6A15FA6FBC37 /* HomeWidgetTests.swift */,
+				7A51E00000000000000D0002 /* HomeDeviceTests.swift */,
+				7A51E00000000000000D0004 /* DeviceServer.swift */,
 				B9ED800ED5BD7A7B8BF0E347 /* LuaIndenterTests.swift */,
 				B18FE61BB3B6052A8CC53B9F /* PasteTests.swift */,
 				78C6B5758309C024EB680021 /* RunControllerTests.swift */,
@@ -491,6 +497,8 @@
 				1C6A9468B4EC288E85C6D190 /* HighlightsQueryTests.swift in Sources */,
 				BCB3A978427B51A93C9579DE /* HomeKitTests.swift in Sources */,
 				6F3113C8939F4251A6E26F81 /* HomeWidgetTests.swift in Sources */,
+				7A51E00000000000000D0001 /* HomeDeviceTests.swift in Sources */,
+				7A51E00000000000000D0003 /* DeviceServer.swift in Sources */,
 				67803C3A9F6FBDDD5D92C0A1 /* LuaIndenterTests.swift in Sources */,
 				497823FDFD8BED858FABF63A /* PasteTests.swift in Sources */,
 				8D0366EF193F732DB028BF91 /* RunControllerTests.swift in Sources */,
@@ -631,6 +639,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Lua;
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_NSHomeKitUsageDescription = "Lua scripts that use the homekit library can read and control your accessories and run your scenes.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Lua scripts that use the http library can reach devices on your home network.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Lua scripts that use the sound library can measure loudness, listen for claps and make recordings.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "Lua scripts that use the sensors library can read how the phone moves.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -866,6 +875,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Lua;
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_NSHomeKitUsageDescription = "Lua scripts that use the homekit library can read and control your accessories and run your scenes.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Lua scripts that use the http library can reach devices on your home network.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Lua scripts that use the sound library can measure loudness, listen for claps and make recordings.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "Lua scripts that use the sensors library can read how the phone moves.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;

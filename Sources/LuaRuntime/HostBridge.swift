@@ -84,7 +84,7 @@ enum HostBridge {
             switch service {
             case "http":
                 guard let client = services.http else { return .failure("network access is not available") }
-                return try http(request, payload: payload, client: client, keepGoing: keepGoing)
+                return try http(call, request, payload: payload, client: client, keepGoing: keepGoing)
             case "clipboard":
                 guard let clipboard = services.clipboard else { return .failure("the clipboard is not available") }
                 return try self.clipboard(call, payload: payload, clipboard: clipboard, keepGoing: keepGoing)
@@ -148,11 +148,23 @@ enum HostBridge {
 
     // MARK: Services
 
-    private static func http(_ request: [String: Any], payload: Data?, client: any LuaHTTPClient,
-                             keepGoing: () -> Bool) throws -> Answer {
+    private static func http(_ call: String, _ request: [String: Any], payload: Data?,
+                             client: any LuaHTTPClient, keepGoing: () -> Bool) throws -> Answer {
         let address = request["url"] as? String ?? ""
         guard let url = URL(string: address), url.host?.isEmpty == false else {
             return .failure("\(address): not a valid address")
+        }
+        let timeout = number(request["timeout"]) ?? 60
+        if call == "fingerprint" {
+            do {
+                return Answer(value: try wait(keepGoing: keepGoing) {
+                    try await client.fingerprint(of: url, timeout: timeout)
+                })
+            } catch is Stopped {
+                throw Stopped()
+            } catch {
+                return .failure("\(address): \(message(error))")
+            }
         }
         var headers: [String: String] = [:]
         for (name, value) in request["headers"] as? [String: Any] ?? [:] {
@@ -160,7 +172,7 @@ enum HostBridge {
         }
         let httpRequest = LuaHTTPRequest(method: request["method"] as? String ?? "GET", url: url,
                                          headers: headers, body: payload,
-                                         timeout: number(request["timeout"]) ?? 60)
+                                         timeout: timeout, trustedFingerprint: request["trust"] as? String)
         let response: LuaHTTPResponse
         do {
             response = try wait(keepGoing: keepGoing) { try await client.send(httpRequest) }

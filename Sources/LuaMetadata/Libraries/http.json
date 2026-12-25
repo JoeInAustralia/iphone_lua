@@ -3,7 +3,7 @@
   "name": "http",
   "origin": "bundled",
   "summary": "Web requests.",
-  "description": "Sends requests to web servers and returns their responses. A request waits for the response, but stopping the script, or its time limit, ends the wait.\n\nEvery request returns a response table, whatever its status: check `response.ok` (true for statuses 200 to 299) or `response.status`. When no response arrives at all, for example with no internet connection, a request returns nil and the reason, as `io.open` does.\n\nOn iPhone, only `https` addresses can be reached.",
+  "description": "Sends requests to web servers and returns their responses. A request waits for the response, but stopping the script, or its time limit, ends the wait.\n\nEvery request returns a response table, whatever its status: check `response.ok` (true for statuses 200 to 299) or `response.status`. When no response arrives at all, for example with no internet connection, a request returns nil and the reason, as `io.open` does.\n\nOn iPhone, plain `http` addresses can only be reached on your home network. Others need `https`.\n\nDevices on your home network, such as smart home hubs, often have a certificate that they made themselves, which requests refuse. Get its fingerprint once with `http.fingerprint`, keep it, and give it as the option `trust`. That request then accepts that certificate and no other. Requests without `trust` are checked as usual.\n\nThe first time a script reaches a device on your home network, iOS asks whether the app may. It cannot ask when a widget button or a shortcut runs the script in the background, so run the script in the app once first.",
   "types": [
     {
       "name": "response",
@@ -28,7 +28,7 @@
             {
               "name": "options",
               "type": "table",
-              "description": "Optional settings: `headers` (a table of names to values), `query` (a table added to the address as `?name=value&...`), `timeout` (seconds to wait for the server, default 60).",
+              "description": "Optional settings: `headers` (a table of names to values), `query` (a table added to the address as `?name=value&...`), `timeout` (seconds to wait for the server, default 60), `trust` (the fingerprint of a home device's own certificate, from `http.fingerprint`).",
               "optional": true
             }
           ],
@@ -80,7 +80,7 @@
             {
               "name": "options",
               "type": "table",
-              "description": "Optional settings: `headers` (a table of names to values), `query` (a table added to the address as `?name=value&...`), `timeout` (seconds to wait for the server, default 60).",
+              "description": "Optional settings: `headers` (a table of names to values), `query` (a table added to the address as `?name=value&...`), `timeout` (seconds to wait for the server, default 60), `trust` (the fingerprint of a home device's own certificate, from `http.fingerprint`).",
               "optional": true
             }
           ],
@@ -117,7 +117,7 @@
             {
               "name": "options",
               "type": "table",
-              "description": "The request: `url` (required); `method` (default `\"GET\"`, or `\"POST\"` with a body); `headers`; `query`; `body` (a string, or a table sent as JSON); `form` (a table sent as a web form, `name=value&...`); `timeout` (seconds, default 60)."
+              "description": "The request: `url` (required); `method` (default `\"GET\"`, or `\"POST\"` with a body); `headers`; `query`; `body` (a string, or a table sent as JSON); `form` (a table sent as a web form, `name=value&...`); `timeout` (seconds, default 60); `trust` (the fingerprint of a home device's own certificate, from `http.fingerprint`)."
             }
           ],
           "returns": [
@@ -170,7 +170,53 @@
       "seeAlso": [
         "http.get",
         "http.post",
-        "http.urlencode"
+        "http.urlencode",
+        "http.fingerprint"
+      ]
+    },
+    {
+      "name": "http.fingerprint",
+      "kind": "function",
+      "category": "Home devices",
+      "summary": "Reads the fingerprint of a device's certificate, to trust it.",
+      "description": "Connects to the address, notes the certificate that the server shows, and disconnects without sending a request. The certificate is not checked: the fingerprint says which certificate it is, not whose. So call this once, on your own network, and keep the result. Fetching it before every request would accept any device that answers.\n\nIf the device later gets a new certificate, requests with the old fingerprint fail. Call this again only if you know why it changed.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "url",
+              "type": "string",
+              "description": "The device's address, starting with `https://`, such as `https://192.168.1.20:8443`."
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "Optional settings: `timeout` (seconds to wait for the device, default 60).",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?",
+              "description": "The certificate's SHA-256 fingerprint, 64 hex digits; nil when it could not be read."
+            },
+            {
+              "type": "string?",
+              "description": "Why it could not be read, such as no connection."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local hub = \"https://192.168.1.20:8443\"\nlocal trust = storage.get(\"hub certificate\")\nif not trust then\n  trust = assert(http.fingerprint(hub))\n  storage.set(\"hub certificate\", trust)\nend\nlocal r, err = http.get(hub .. \"/status\", {trust = trust})\nprint(r and r.status or err)",
+          "description": "Trusts the device's certificate the first time, and only that one from then on."
+        }
+      ],
+      "seeAlso": [
+        "http.get",
+        "http.request",
+        "storage.set"
       ]
     },
     {

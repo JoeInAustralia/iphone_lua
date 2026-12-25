@@ -169,7 +169,7 @@ Opened by default alongside the standard libraries; choose with `LuaConfiguratio
 | `date` | ISO 8601 and strftime formatting and parsing, components, calendar arithmetic, local time or UTC | |
 | `regex` | ICU regular expressions with `string.find` conventions: `find`, `match`, `test`, `gmatch`, `gsub`, `split`, `escape` | |
 | `crypto` | MD5, SHA-1, SHA-256, SHA-512, HMAC, CRC-32, Base64, hex, random bytes, UUIDs | |
-| `http` | `get`, `post`, `request` (any method, headers, query, JSON or form bodies, timeout), `urlencode`; responses with `status`, `ok`, `body`, `headers`, `url` and `:json()` | `http`: a `LuaHTTPClient`. By default `LuaURLSessionClient.shared` (an ephemeral `URLSession`) |
+| `http` | `get`, `post`, `request` (any method, headers, query, JSON or form bodies, timeout, `trust`), `fingerprint`, `urlencode`; responses with `status`, `ok`, `body`, `headers`, `url` and `:json()` | `http`: a `LuaHTTPClient`. By default `LuaURLSessionClient.shared` (an ephemeral `URLSession`) |
 | `sqlite` | `open` (file or memory); `exec`, `query`, `rows`, `first`, `value`, `transaction`, `last_insert_id`, `close` with `?` and `:name` parameters | Files are confined like `files` (`fileAccess`); `ATTACH` is refused. Uses the system SQLite |
 | `clipboard` | `get`, `set`, `clear`, `has_text` | `clipboard`: a `LuaClipboard`. By default the system's (`UIPasteboard`, `NSPasteboard`); none on Linux. `LuaMemoryClipboard` for tests |
 | `notifications` | `notify`, `schedule` (after seconds or at a time, with ids), `cancel`, `cancel_all`, `pending`, `authorize` | `notifications`: a `LuaNotificationScheduler`. By default the system's in an app (`UNUserNotificationCenter`); none on Linux or in test processes |
@@ -182,6 +182,20 @@ Opened by default alongside the standard libraries; choose with `LuaConfiguratio
 | `sound` | Loudness (`level`, `watch`, `graph`), claps and loud noises with `on` and `wait_for`, recording and playing | `sensing`, made with a `LuaMicrophone`. The app's uses AVAudioEngine (`Microphone.swift`) |
 
 They are written in C (`Sources/CLua/libs`) so that Lua errors never unwind through Swift frames. The one exception is matching in `regex`, which calls NSRegularExpression through a C callback that does not touch the Lua state, so patterns behave the same on Apple platforms and Linux. `http`, `clipboard`, `notifications`, `ui`, `graphics`, `homekit`, `sensors`, `sound` and `shortcuts.run` reach Swift through one host callback that exchanges JSON (and raw bytes for HTTP bodies); while the host waits, stopping the script or its time limit ends the wait. Long SQLite queries are stopped the same way.
+
+### Devices on the home network
+
+```lua
+local trust = storage.get("hub") or assert(http.fingerprint("https://192.168.1.20:8443"))
+storage.set("hub", trust)
+local r = http.get("https://192.168.1.20:8443/status", {trust = trust})
+```
+
+- Many home devices make their own certificate, which iOS refuses. A request with `trust` accepts the certificate with that SHA-256 fingerprint and no other, even one that iOS trusts. It is checked before anything is sent.
+- Each such request has a `URLSession` of its own (`LuaURLSessionClient`), so its connection, cache and credentials are never used by a request without `trust`. Redirections to plain `http` are not followed.
+- iOS asks for the Local Network permission the first time, but only while the app is on screen. In the background (a widget button or a shortcut) it refuses without asking, so run the script in the app once.
+- `NSAllowsLocalNetworking` in the app's `Info.plist` lets App Transport Security pass these connections on to the check above. It also allows plain `http` to local devices.
+- The Simulator has no Local Network permission, so that part can only be tested on a phone. On Linux `trust` and `fingerprint` are not available.
 
 ### Sensors and sound
 
