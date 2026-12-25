@@ -21,6 +21,9 @@ enum SharedFolder {
     /// What each script's widgets show.
     static let widgets = HomeWidgetStore(directory: base.appending(path: "Widgets"))
 
+    /// Where scripts went that were renamed or moved to another folder.
+    static let moves = ScriptMoves(file: base.appending(path: "moves.json"))
+
     /// The values of the `storage` library. Before there were widgets the
     /// app kept them in its own folder; the first use copies them here.
     static let storage: URL = {

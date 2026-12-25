@@ -7,19 +7,47 @@ enum ScriptLibrary {
     static var directory: URL { URL.documentsDirectory }
 
     /// Every `.lua` file in the folder and its subfolders, sorted by name.
-    static func scripts() -> [String] {
+    static func scripts() -> [String] { contents().scripts }
+
+    /// The scripts, and the folders they can be in.
+    static func contents() -> ScriptContents {
         let root = directory.standardizedFileURL.resolvingSymlinksInPath()
         guard let enumerator = FileManager.default.enumerator(
-            at: root, includingPropertiesForKeys: [.isRegularFileKey],
-            options: [.skipsHiddenFiles, .skipsPackageDescendants]) else { return [] }
-        var names: [String] = []
-        let prefix = root.path.hasSuffix("/") ? root.path : root.path + "/"
-        for case let url as URL in enumerator where url.pathExtension.lowercased() == "lua" {
-            let path = url.standardizedFileURL.resolvingSymlinksInPath().path
-            guard path.hasPrefix(prefix) else { continue }
-            names.append(String(path.dropFirst(prefix.count)))
+            at: root, includingPropertiesForKeys: [.isDirectoryKey],
+            options: [.skipsHiddenFiles, .skipsPackageDescendants]) else { return ScriptContents() }
+        var contents = ScriptContents()
+        for case let url as URL in enumerator {
+            guard let path = path(of: url) else { continue }
+            if (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
+                contents.folders.append(path)
+            } else if url.pathExtension.lowercased() == "lua" {
+                contents.scripts.append(path)
+            }
         }
-        return names.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+        // iOS makes this folder for files that other apps send.
+        if !contents.scripts.contains(where: { $0.hasPrefix(inbox + "/") }) {
+            contents.folders.removeAll { $0 == inbox || $0.hasPrefix(inbox + "/") }
+        }
+        contents.scripts.sort { $0.localizedStandardCompare($1) == .orderedAscending }
+        contents.folders.sort { $0.localizedStandardCompare($1) == .orderedAscending }
+        return contents
+    }
+
+    static let inbox = "Inbox"
+
+    /// The path in the folder of the file or folder at `url`, or `nil` when
+    /// it is not in there.
+    static func path(of url: URL) -> String? {
+        let root = directory.standardizedFileURL.resolvingSymlinksInPath().path
+        let prefix = root.hasSuffix("/") ? root : root + "/"
+        let path = url.standardizedFileURL.resolvingSymlinksInPath().path
+        return path.hasPrefix(prefix) ? String(path.dropFirst(prefix.count)) : nil
+    }
+
+    /// The name now of the script that a shortcut or widget knows as `name`:
+    /// it may have been renamed or moved since.
+    static func current(_ name: String) -> String {
+        SharedFolder.moves.current(name, in: directory)
     }
 
     /// The file of the script `name`, or `nil` when the name leads outside
@@ -70,6 +98,7 @@ enum ScriptLibrary {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
                                                 withIntermediateDirectories: true)
         try text.write(to: url, atomically: true, encoding: .utf8)
+        try? SharedFolder.moves.forget(name)
     }
 
     /// Renames the script `name` to what the user typed, which may move it to
@@ -86,7 +115,21 @@ enum ScriptLibrary {
         try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(),
                                                 withIntermediateDirectories: true)
         try FileManager.default.moveItem(at: source, to: destination)
+        moved([(name, new)])
         return new
+    }
+
+    /// Moves the script `name` to a folder (`""` for none), and returns its
+    /// new name.
+    @discardableResult
+    static func move(_ name: String, toFolder folder: String) throws -> String {
+        try rename(name, to: folder + "/" + (name as NSString).lastPathComponent)
+    }
+
+    /// Lets shortcuts and widgets find scripts by their old names.
+    private static func moved(_ moves: [(from: String, to: String)]) {
+        try? SharedFolder.moves.record(moves)
+        HomeWidgets.scriptsMoved(moves)
     }
 
     /// Copies the script `name` beside itself, as `main copy.lua`, then
@@ -104,6 +147,7 @@ enum ScriptLibrary {
             throw ScriptLibraryError("\(name) is not a usable name.")
         }
         try FileManager.default.copyItem(at: source, to: destination)
+        try? SharedFolder.moves.forget(copy)
         return copy
     }
 
@@ -125,6 +169,123 @@ enum ScriptLibrary {
     static func delete(_ name: String) throws {
         guard let url = url(for: name) else { return }
         try FileManager.default.removeItem(at: url)
+        try? SharedFolder.moves.forget(deleted: [name])
+    }
+
+    // MARK: Folders
+
+    /// The path for a new folder, from what the user typed. Throws when it is
+    /// unusable or taken.
+    static func newFolderName(_ typed: String) throws -> String {
+        let name = try usableFolderName(typed)
+        guard !exists(name) else { throw ScriptLibraryError("There is already something named \(name).") }
+        return name
+    }
+
+    private static func usableFolderName(_ typed: String) throws -> String {
+        let parts = typed.split(separator: "/").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        guard let last = parts.last, !last.isEmpty else { throw ScriptLibraryError("Type a name for the folder.") }
+        guard !parts.contains(where: { $0.isEmpty || $0.hasPrefix(".") }), parts != [inbox] else {
+            throw ScriptLibraryError("\(typed) is not a usable name.")
+        }
+        return parts.joined(separator: "/")
+    }
+
+    /// Creates a folder, and any it is in.
+    static func createFolder(_ name: String) throws {
+        guard let url = url(for: name) else { throw ScriptLibraryError("\(name) is not a usable name.") }
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+    }
+
+    /// Renames a folder to what the user typed, which may move it into
+    /// another, and returns its new path.
+    @discardableResult
+    static func renameFolder(_ name: String, to typed: String) throws -> String {
+        var new = try usableFolderName(typed)
+        guard new != name else { return name }
+        if new.lowercased() != name.lowercased() { new = try newFolderName(typed) }
+        guard !new.hasPrefix(name + "/") else { throw ScriptLibraryError("A folder cannot be inside itself.") }
+        guard let source = url(for: name), let destination = url(for: new) else {
+            throw ScriptLibraryError("\(typed) is not a usable name.")
+        }
+        let inside = scripts().filter { $0.hasPrefix(name + "/") }
+        try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(),
+                                                withIntermediateDirectories: true)
+        try FileManager.default.moveItem(at: source, to: destination)
+        moved(inside.map { ($0, new + $0.dropFirst(name.count)) })
+        return new
+    }
+
+    /// Deletes a folder with everything in it.
+    static func deleteFolder(_ name: String) throws {
+        guard let url = url(for: name) else { return }
+        let inside = scripts().filter { $0.hasPrefix(name + "/") }
+        try FileManager.default.removeItem(at: url)
+        try? SharedFolder.moves.forget(deleted: inside)
+    }
+
+    /// How many files a folder holds, those in its folders included.
+    static func fileCount(inFolder name: String) -> Int {
+        guard let url = url(for: name), let enumerator = FileManager.default.enumerator(
+            at: url, includingPropertiesForKeys: [.isDirectoryKey]) else { return 0 }
+        return enumerator.reduce(into: 0) { count, item in
+            let values = try? (item as? URL)?.resourceValues(forKeys: [.isDirectoryKey])
+            if values?.isDirectory != true { count += 1 }
+        }
+    }
+
+    // MARK: Modules
+
+    /// The modules that each script names in `require` calls but that are not
+    /// among the scripts.
+    static func missingModules() -> [String: Set<String>] {
+        let scripts = scripts()
+        let files = Set(scripts)
+        var missing: [String: Set<String>] = [:]
+        for script in scripts {
+            guard let source = try? source(of: script) else { continue }
+            let folder = (script as NSString).deletingLastPathComponent
+            for match in source.matches(of: #/\brequire\s*\(?\s*["']([^"'\n]+)["']/#) {
+                let path = String(match.1).replacingOccurrences(of: ".", with: "/")
+                let places = [path + ".lua", path + "/init.lua"]
+                let isFound = places.contains(where: files.contains)
+                    || (!folder.isEmpty && places.contains { files.contains(folder + "/" + $0) })
+                if !isFound { missing[script, default: []].insert(String(match.1)) }
+            }
+        }
+        return missing
+    }
+}
+
+/// What the Documents folder holds, by paths in it.
+struct ScriptContents: Equatable {
+    var scripts: [String] = []
+    var folders: [String] = []
+
+    /// A line of the script list.
+    struct Row: Identifiable, Equatable {
+        var path: String
+        var isFolder: Bool
+        /// How many folders it is in.
+        var depth: Int
+
+        var id: String { isFolder ? path + "/" : path }
+        var title: String { (path as NSString).lastPathComponent }
+    }
+
+    /// The lines of the list: the folders, with what is in the `open` ones
+    /// below them, then the scripts outside folders.
+    func rows(open: Set<String>) -> [Row] {
+        func rows(in parent: String, depth: Int) -> [Row] {
+            func isInside(_ path: String) -> Bool { (path as NSString).deletingLastPathComponent == parent }
+            var result: [Row] = []
+            for folder in folders where isInside(folder) {
+                result.append(Row(path: folder, isFolder: true, depth: depth))
+                if open.contains(folder) { result += rows(in: folder, depth: depth + 1) }
+            }
+            return result + scripts.filter(isInside).map { Row(path: $0, isFolder: false, depth: depth) }
+        }
+        return rows(in: "", depth: 0)
     }
 }
 

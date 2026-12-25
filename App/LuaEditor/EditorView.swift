@@ -1,3 +1,4 @@
+import LuaHomeWidget
 import LuaInterface
 import SwiftUI
 
@@ -11,6 +12,7 @@ final class OpenScript: Hashable {
     init(_ name: String) throws {
         self.name = name
         editor = try EditorController(opening: name)
+        runner.configuration.findModules(besideScript: name, in: ScriptLibrary.directory)
     }
 
     /// Opens the script `name` with other text than its file holds.
