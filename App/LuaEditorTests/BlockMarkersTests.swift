@@ -1,3 +1,4 @@
+import LuaCompletion
 import Runestone
 import XCTest
 @testable import LuaEditor
@@ -43,25 +44,15 @@ final class BlockMarkersTests: XCTestCase {
         defaults.removePersistentDomain(forName: "BlockMarkersTests")
         let settings = EditorSettings(defaults: defaults)
         XCTAssertEqual(settings.blockDisplay, BlockDisplay())
-        settings.blockDisplay.placement = .gutter
+        settings.blockDisplay.placement = .right
+        settings.blockDisplay.armsReachCode = true
         settings.blockDisplay.showsMarkers = false
         settings.blockDisplay.style = .lines
         let reloaded = EditorSettings(defaults: defaults)
-        XCTAssertEqual(reloaded.blockDisplay.placement, .gutter)
+        XCTAssertEqual(reloaded.blockDisplay.placement, .right)
+        XCTAssertTrue(reloaded.blockDisplay.armsReachCode)
         XCTAssertEqual(reloaded.blockDisplay.showsMarkers, false)
         XCTAssertEqual(reloaded.blockDisplay.style, .lines)
-    }
-
-    func testIndentationPlacementFallsBackForUnderIndentedBlocks() {
-        let editor = EditorController()
-        let text = "if a then\n  x()\nend\n  while b do\ny()\n  end"
-        editor.textView.text = text
-        editor.blockMarkers.textDidChange()
-        let columns = editor.blockMarkers.indentColumns
-        XCTAssertEqual(columns[0], .some(0))
-        // `y()` is left of `while`: drawn in the gutter instead.
-        let whileStart = (text as NSString).range(of: "while").location
-        XCTAssertEqual(columns[whileStart], .some(nil))
     }
 
     func testFixIndentationKeepsCaretBesideItsText() {
@@ -73,55 +64,85 @@ final class BlockMarkersTests: XCTestCase {
         XCTAssertEqual(editor.textView.selectedRange.location, 13)
     }
 
-    func testIndentationPlacementFallsBackForWrappedLines() {
+    private func markerEditor(_ text: String) -> (EditorController, [String: LuaBlockStructure.Block]) {
         let editor = EditorController()
         editor.textView.frame = CGRect(x: 0, y: 0, width: 320, height: 600)
-        let long = String(repeating: "x", count: 200)
-        let text = "do\n  if a then\n    y = 1\n  end\n  if b then\n    s = '\(long)'\n  end\nend"
         editor.textView.text = text
         editor.blockMarkers.textDidChange()
-        let columns = editor.blockMarkers.indentColumns
         let string = text as NSString
-        let first = string.range(of: "if a").location
-        let second = string.range(of: "if b").location
-        XCTAssertEqual(columns[first], .some(2))
-        // Its long line wraps and would cross the marker.
-        XCTAssertEqual(columns[second], .some(nil))
-        // The `do` around it follows it to the gutter, so that its marker
-        // still encloses the inner one.
-        XCTAssertEqual(columns[0], .some(nil))
+        var blocks: [String: LuaBlockStructure.Block] = [:]
+        for block in editor.blockMarkers.structure.blocks where block.isKeywordBlock {
+            // Name each block by its line's first words, e.g. "if a".
+            let line = string.substring(from: block.opener.lowerBound).prefix { $0 != "\n" }
+            blocks[String(line.prefix(4))] = block
+        }
+        return (editor, blocks)
     }
 
-    func testOuterMarkersEncloseInnerOnes() {
-        let editor = EditorController()
-        editor.textView.frame = CGRect(x: 0, y: 0, width: 320, height: 600)
-        let text = "function f()\n  if a then\n    for i = 1, 2 do\n  x()\n    end\n  end\nend\ndo\n  y()\nend"
-        editor.textView.text = text
-        editor.blockMarkers.textDidChange()
-        let string = text as NSString
-        let blocks = editor.blockMarkers.structure.blocks.filter(\.isKeywordBlock)
-        // `x()` is left of `for`, so `for`, `if` and `function` all use the
-        // gutter; the separate `do` block keeps its place.
-        for name in ["function", "if", "for"] {
-            XCTAssertEqual(editor.blockMarkers.indentColumns[string.range(of: name).location], .some(nil), name)
-        }
-        XCTAssertEqual(editor.blockMarkers.indentColumns[string.range(of: "do\n  y").location], .some(0))
-        // In every placement, an outer marker is further from the text than
-        // the markers inside it.
+    func testEachLevelHasOneColumnAndOuterMarkersEncloseInnerOnes() {
+        let text = """
+            function f()
+              if a then
+            x()
+                for i = 1, 2 do
+                  y()
+                end
+              end
+            end
+            do
+              while b do
+                z()
+              end
+            end
+            """
+        let (editor, blocks) = markerEditor(text)
         for placement in BlockDisplay.Placement.allCases {
             var display = BlockDisplay()
             display.placement = placement
             editor.blockDisplay = display
-            let x = { (name: String) in
-                editor.blockMarkers.markerPosition(for: blocks.first { string.substring(with: NSRange(location: $0.opener.lowerBound, length: $0.opener.count)) == name }!).x
-            }
+            let x = { (name: String) in editor.blockMarkers.markerPosition(for: blocks[name]!).x }
+            let margin = { (name: String) in editor.blockMarkers.markerPosition(for: blocks[name]!).margin }
+            // Same level, same column, however each block is indented.
+            XCTAssertEqual(x("func"), x("do"), "\(placement)")
+            XCTAssertEqual(x("if a"), x("whil"), "\(placement)")
+            // All arms stop at one margin.
+            XCTAssertEqual(margin("func"), margin("for "), "\(placement)")
             if placement == .right {
-                XCTAssertGreaterThan(x("function"), x("if"), "\(placement)")
-                XCTAssertGreaterThan(x("if"), x("for"), "\(placement)")
+                XCTAssertGreaterThan(x("func"), x("if a"))
+                XCTAssertGreaterThan(x("if a"), x("for "))
+                XCTAssertLessThan(margin("for "), x("for "))
             } else {
-                XCTAssertLessThan(x("function"), x("if"), "\(placement)")
-                XCTAssertLessThan(x("if"), x("for"), "\(placement)")
+                XCTAssertLessThan(x("func"), x("if a"))
+                XCTAssertLessThan(x("if a"), x("for "))
+                XCTAssertGreaterThan(margin("for "), x("for "))
+                // The strip is outside the grey gutter, before the code.
+                XCTAssertGreaterThanOrEqual(x("func"), editor.textView.gutterWidth)
+                XCTAssertEqual(editor.textView.gutterTrailingPadding, 6)
             }
         }
+    }
+
+    func testArmsCanReachIntoTheCode() {
+        let text = "do\n    if a then\n      x()\n    end\nend"
+        let (editor, blocks) = markerEditor(text)
+        let ifBlock = blocks["if a"]!
+        let margin = editor.blockMarkers.markerPosition(for: ifBlock).margin
+        // By default, arms stop at the margin.
+        XCTAssertEqual(editor.blockMarkers.armEnd(forLineAt: ifBlock.opener.lowerBound, margin: margin), margin)
+        var display = BlockDisplay()
+        display.armsReachCode = true
+        editor.blockDisplay = display
+        let margin2 = editor.blockMarkers.markerPosition(for: ifBlock).margin
+        let start = editor.blockMarkers.armEnd(forLineAt: ifBlock.opener.lowerBound, margin: margin2)
+        let end = editor.blockMarkers.armEnd(forLineAt: ifBlock.closer!.lowerBound, margin: margin2)
+        // `if` and its `end` are indented by 4: the arms go 4 characters in,
+        // stopping just short of the keyword.
+        let width = ("M" as NSString).size(withAttributes: [.font: editor.textView.theme.font]).width
+        XCTAssertGreaterThan(start, margin2 + 3 * width)
+        XCTAssertLessThan(start, margin2 + 1 + 4 * width)
+        XCTAssertEqual(start, end, accuracy: 0.01)
+        // Unindented lines: the arm stops at the margin.
+        let outer = blocks["do"]!
+        XCTAssertEqual(editor.blockMarkers.armEnd(forLineAt: outer.opener.lowerBound, margin: margin2), margin2)
     }
 }

@@ -18,8 +18,8 @@ final class BlockMarkersController {
     var display = BlockDisplay() {
         didSet {
             guard display != oldValue else { return }
+            updateLayoutWidth()
             applyDisplay()
-            refreshPlacements()
             updateHighlights()
         }
     }
@@ -39,7 +39,7 @@ final class BlockMarkersController {
         textSnapshot = text as NSString
         structure = LuaBlockStructure(text: text)
         updateLineInfo()
-        refreshPlacements()
+        updateLayoutWidth()
         updateHighlights()
         markersView.setNeedsDisplay()
     }
@@ -94,31 +94,25 @@ final class BlockMarkersController {
 
     // MARK: Markers
 
-    /// Space between nesting levels, and the length of a bracket's ticks.
+    /// Markers sit in a strip between the line numbers and the code (or at
+    /// the right edge), one column per nesting level, so that each level is
+    /// at the same horizontal position everywhere in the file and outer
+    /// markers enclose inner ones.
     static let columnSpacing: CGFloat = 5
-    static let tickLength: CGFloat = 4
     static let edgePadding: CGFloat = 3
+    /// Room between the innermost column and the code, for its arms.
+    static let armRoom: CGFloat = 5
+    static let tickLength: CGFloat = 4
     /// Levels deeper than this share the innermost column.
     static let maxColumns = 6
-    /// Extra space left of the text in indentation placement, so that a
-    /// marker for an unindented block clears the gutter.
-    static let indentationLeading: CGFloat = 5
 
-    /// The width of the marker columns at the edge or in the gutter.
+    /// The width of the marker strip.
     private(set) var columnsWidth: CGFloat = 0
-    /// For indentation placement: the indentation, in characters, of each
-    /// block's first line, by opener location; nil for a block drawn in the
-    /// gutter because one of its lines is indented less.
-    private(set) var indentColumns: [Int: Int?] = [:]
     /// UTF-16 offsets where lines start.
     private var lineStarts: [Int] = [0]
-
-    /// Each line's indentation in characters (Int.max when blank) and its
-    /// length in characters, counting a tab as one indentation level.
-    private var lineIndents: [Int] = [Int.max]
-    private var lineLengths: [Int] = [0]
-    /// The text width that placements were last worked out for.
-    private var placementWidth: CGFloat = 0
+    /// Each line's indentation in characters, counting a tab as one
+    /// indentation level; nil when the line is blank.
+    private var lineIndents: [Int?] = [nil]
 
     private func updateLineInfo() {
         var starts = [0]
@@ -131,94 +125,16 @@ final class BlockMarkersController {
             location = found.upperBound
         }
         lineStarts = starts
-
-        var indents: [Int] = []
-        var lengths: [Int] = []
-        indents.reserveCapacity(starts.count)
-        lengths.reserveCapacity(starts.count)
-        for (line, start) in starts.enumerated() {
+        lineIndents = starts.enumerated().map { line, start in
             let end = line + 1 < starts.count ? starts[line + 1] - 1 : length
             var column = 0
-            var indent: Int?
             var i = start
             while i < end {
                 let c = textSnapshot.character(at: i)
-                if c == 0x09 {
-                    column += LuaIndenter.indentWidth
-                } else {
-                    if c != 0x20 && indent == nil { indent = column }
-                    column += 1
-                }
+                if c == 0x20 { column += 1 } else if c == 0x09 { column += LuaIndenter.indentWidth } else { return column }
                 i += 1
             }
-            // Blank lines are never in the way: report them as deep.
-            indents.append(indent ?? Int.max)
-            lengths.append(column)
-        }
-        lineIndents = indents
-        lineLengths = lengths
-    }
-
-    /// How many characters fit on a line before it wraps; nil when lines
-    /// don't wrap or the view has no width yet.
-    private var wrapColumns: Int? {
-        guard textView.isLineWrappingEnabled else { return nil }
-        let width = textView.bounds.width - textLeft - textView.textContainerInset.right
-        guard width > 0 else { return nil }
-        return Int((width / characterWidth).rounded(.down))
-    }
-
-    /// Decides, for indentation placement, which blocks have their marker
-    /// beside their first line and which fall back to the gutter: those with
-    /// a line indented less than the first, since a wrapped line goes on at
-    /// the left margin those with a line that wraps, and the blocks around
-    /// any of those.
-    private func updatePlacements() {
-        placementWidth = textView.bounds.width
-        let wrap = wrapColumns
-        var columns: [Int: Int?] = [:]
-        for block in structure.blocks where block.isKeywordBlock {
-            guard let closer = block.closer else { continue }
-            let first = line(of: block.opener.lowerBound)
-            let last = line(of: closer.lowerBound)
-            guard last > first else { continue }
-            let start = lineIndents[first]
-            var fits = true
-            for lineIndex in first...last {
-                if lineIndents[lineIndex] < start || (start > 0 && wrap.map { lineLengths[lineIndex] > $0 } == true) {
-                    fits = false
-                    break
-                }
-            }
-            columns.updateValue(fits ? start : nil, forKey: block.opener.lowerBound)
-        }
-        // Gutter columns are left of the text, so a block whose marker moved
-        // there would sit outside the markers of the blocks around it. Move
-        // those blocks to the gutter too, so that outer markers always
-        // enclose inner ones.
-        var enclosing: [LuaBlockStructure.Block] = []
-        for block in structure.blocks where block.isKeywordBlock {
-            guard let closer = block.closer else { continue }
-            while let last = enclosing.last, let lastCloser = last.closer,
-                  lastCloser.lowerBound < block.opener.lowerBound {
-                enclosing.removeLast()
-            }
-            if columns[block.opener.lowerBound] == .some(nil) {
-                for outer in enclosing where columns[outer.opener.lowerBound] != nil {
-                    columns.updateValue(nil, forKey: outer.opener.lowerBound)
-                }
-            }
-            if closer.lowerBound > block.opener.lowerBound { enclosing.append(block) }
-        }
-        indentColumns = columns
-    }
-
-    /// Works out placements and the space the gutter needs. Giving the gutter
-    /// more room can make more lines wrap, so this settles in two passes.
-    private func refreshPlacements() {
-        for _ in 0..<2 {
-            updatePlacements()
-            guard updateLayoutWidth() else { break }
+            return nil
         }
     }
 
@@ -233,46 +149,36 @@ final class BlockMarkersController {
         return low
     }
 
-    /// Whether a block's marker goes in the edge or gutter columns.
-    fileprivate func usesColumns(_ block: LuaBlockStructure.Block) -> Bool {
-        display.placement != .indentation || indentColumns[block.opener.lowerBound] == .some(nil)
-    }
-
-    /// Returns whether the width changed.
-    @discardableResult
-    private func updateLayoutWidth() -> Bool {
+    private func updateLayoutWidth() {
         var width: CGFloat = 0
         if display.showsMarkers {
             let depths = structure.blocks.lazy
-                .filter { $0.isKeywordBlock && $0.closer != nil && self.usesColumns($0) }
+                .filter { $0.isKeywordBlock && $0.closer != nil }
                 .map(\.depth)
             if let deepest = depths.max() {
                 let columns = min(deepest + 1, Self.maxColumns)
-                width = 2 * Self.edgePadding + CGFloat(columns - 1) * Self.columnSpacing + Self.tickLength + 2
+                width = 2 * Self.edgePadding + CGFloat(columns - 1) * Self.columnSpacing + Self.armRoom
             }
         }
-        guard width != columnsWidth else { return false }
+        guard width != columnsWidth else { return }
         columnsWidth = width
         applyDisplay()
-        return true
     }
 
     private func applyDisplay() {
-        let shows = display.showsMarkers
-        let width = shows ? columnsWidth : 0
-        let right: CGFloat = 8 + (display.placement == .right ? width : 0)
-        let left: CGFloat = 4 + (shows && display.placement == .indentation ? Self.indentationLeading : 0)
-        let gutterTrailing: CGFloat = 6 + (display.placement == .right ? 0 : width)
-        if textView.textContainerInset.right != right || textView.textContainerInset.left != left {
-            var inset = textView.textContainerInset
-            inset.right = right
-            inset.left = left
+        let width = display.showsMarkers ? columnsWidth : 0
+        let isLeft = display.placement == .left
+        var inset = textView.textContainerInset
+        inset.left = 4 + (isLeft ? width : 0)
+        inset.right = 8 + (isLeft ? 0 : width)
+        if textView.textContainerInset != inset {
             textView.textContainerInset = inset
         }
-        if textView.gutterTrailingPadding != gutterTrailing {
-            textView.gutterTrailingPadding = gutterTrailing
+        // The grey gutter is only as wide as the line numbers.
+        if textView.gutterTrailingPadding != 6 {
+            textView.gutterTrailingPadding = 6
         }
-        markersView.isHidden = !shows
+        markersView.isHidden = !display.showsMarkers
         textView.setNeedsLayout()
         markersView.setNeedsDisplay()
     }
@@ -280,9 +186,6 @@ final class BlockMarkersController {
     /// Positions the markers over the visible part of the text view.
     func layoutMarkers() {
         guard display.showsMarkers else { return }
-        if textView.bounds.width != placementWidth {
-            refreshPlacements()  // rotation: lines wrap differently
-        }
         let frame = textView.bounds
         if markersView.frame != frame {
             markersView.frame = frame
@@ -291,22 +194,28 @@ final class BlockMarkersController {
         markersView.setNeedsDisplay()
     }
 
-    /// Where a block's marker goes, in the text view's content coordinates,
-    /// and which way its ticks point.
-    func markerPosition(for block: LuaBlockStructure.Block) -> (x: CGFloat, tick: CGFloat) {
-        let tick = Self.tickLength
-        if !usesColumns(block), let column = indentColumns[block.opener.lowerBound] ?? nil {
-            return (textLeft + CGFloat(column) * characterWidth - tick - 1.5, tick)
-        }
-        let columnIndex = CGFloat(min(block.depth, Self.maxColumns - 1))
-        let inset = Self.edgePadding + columnIndex * Self.columnSpacing + 1
+    /// Where a block's marker goes, and the margin that its arms reach, in
+    /// the text view's content coordinates. The margin is the same for every
+    /// block: the edge of the code.
+    func markerPosition(for block: LuaBlockStructure.Block) -> (x: CGFloat, margin: CGFloat) {
+        let column = CGFloat(min(block.depth, Self.maxColumns - 1))
+        let offset = Self.edgePadding + column * Self.columnSpacing
         switch display.placement {
+        case .left:
+            let start = textView.gutterWidth
+            return (start + offset, textLeft - 1)
         case .right:
-            return (textView.bounds.maxX - inset, -tick)
-        case .gutter, .indentation:
-            let start = textView.gutterWidth - textView.gutterTrailingPadding
-            return (start + inset, tick)
+            let end = textView.bounds.maxX
+            return (end - offset, end - columnsWidth + 1)
         }
+    }
+
+    /// Where an arm on the line holding `location` ends: at the margin, or,
+    /// when arms reach the code, just before the line's first character.
+    func armEnd(forLineAt location: Int, margin: CGFloat) -> CGFloat {
+        guard display.armsReachCode, display.placement == .left,
+              let indent = lineIndents[line(of: location)], indent > 0 else { return margin }
+        return max(margin, textLeft + CGFloat(indent) * characterWidth - 3)
     }
 
     private var characterWidth: CGFloat {
@@ -389,9 +298,11 @@ final class BlockMarkersView: UIView {
             let top = (openerRect.map { $0.midY } ?? visible.minY - 4) - visible.minY
             let bottom = (closerRect.map { $0.midY } ?? visible.maxY + 4) - visible.minY
 
-            // Ticks point towards the text.
-            let (contentX, tick) = controller.markerPosition(for: block)
+            let (contentX, margin) = controller.markerPosition(for: block)
             let x = contentX - visible.minX
+            func armEnd(at location: Int) -> CGFloat {
+                controller.armEnd(forLineAt: location, margin: margin) - visible.minX
+            }
 
             let isActive = block == active
             let colour: UIColor
@@ -411,25 +322,32 @@ final class BlockMarkersView: UIView {
                 path.move(to: CGPoint(x: x, y: top))
                 path.addLine(to: CGPoint(x: x, y: bottom))
             case .brackets:
+                // Arms reach towards the code: to the shared margin, or into
+                // the code up to the block's first and last lines.
                 if openerRect != nil {
-                    path.move(to: CGPoint(x: x + tick, y: top))
+                    path.move(to: CGPoint(x: armEnd(at: block.opener.lowerBound), y: top))
                     path.addLine(to: CGPoint(x: x, y: top))
                 } else {
                     path.move(to: CGPoint(x: x, y: top))
                 }
                 path.addLine(to: CGPoint(x: x, y: bottom))
                 if closerRect != nil {
-                    path.addLine(to: CGPoint(x: x + tick, y: bottom))
+                    path.addLine(to: CGPoint(x: armEnd(at: closer.lowerBound), y: bottom))
                 }
-                // Short ticks at `else` and `elseif`.
+                // Short ticks at `else` and `elseif`, or arms when arms
+                // reach the code.
                 if block.kind == .if {
                     for middle in block.middles where visibleRange.contains(middle.lowerBound) {
                         let text = controller.word(at: middle)
                         guard text == "else" || text == "elseif",
                               let rect = controller.lineRect(at: middle.lowerBound) else { continue }
                         let y = rect.midY - visible.minY
+                        let toward: CGFloat = margin - visible.minX > x ? 1 : -1
+                        let end = display.armsReachCode
+                            ? armEnd(at: middle.lowerBound)
+                            : x + toward * BlockMarkersController.tickLength / 2
                         path.move(to: CGPoint(x: x, y: y))
-                        path.addLine(to: CGPoint(x: x + tick / 2, y: y))
+                        path.addLine(to: CGPoint(x: end, y: y))
                     }
                 }
             }
