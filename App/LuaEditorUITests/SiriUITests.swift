@@ -15,7 +15,7 @@ final class SiriUITests: XCTestCase {
         app.launch()
         // Saves the script as main.lua.
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.staticTexts["main.lua"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["script-main.lua"].waitForExistence(timeout: 10))
         Thread.sleep(forTimeInterval: 5)
         XCUIDevice.shared.press(.home)
         XCUIDevice.shared.siriService.activate(voiceRecognitionText: "Open main in Lua")
