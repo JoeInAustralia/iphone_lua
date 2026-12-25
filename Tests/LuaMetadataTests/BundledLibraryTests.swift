@@ -24,6 +24,17 @@ final class BundledLibraryTests: XCTestCase {
         }
     }
 
+    func testExamplesOfBundledLibrariesAreValidLua() throws {
+        let lua = try LuaInterpreter()
+        for library in try Catalog.standard().libraries where library.origin == .bundled {
+            for entry in library.entries {
+                for example in entry.examples {
+                    XCTAssertNoThrow(try lua.execute("local function _() \(example.code)\nend"), entry.name)
+                }
+            }
+        }
+    }
+
     func testBundledLibrariesHaveExamples() throws {
         let catalog = try Catalog.standard()
         for library in catalog.libraries where library.origin == .bundled {

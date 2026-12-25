@@ -3,7 +3,8 @@ import Foundation
 
 /// The services that scripts reach through the runtime's host callback
 /// (luart_set_host): the `http`, `clipboard`, `notifications`, `ui`,
-/// `shortcuts`, `graphics`, `homekit` and `widgets` libraries.
+/// `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors` and
+/// `sound` libraries.
 struct HostServices: Sendable {
     var http: (any LuaHTTPClient)?
     var clipboard: (any LuaClipboard)?
@@ -12,6 +13,7 @@ struct HostServices: Sendable {
     var shortcuts: (any LuaShortcutRunner)?
     var homes: (any LuaHomeController)?
     var widgets: (any LuaHomeWidgetHost)?
+    var sensing: LuaSensing?
     var graphics: GraphicsService
 
     init(_ configuration: LuaConfiguration, graphics: GraphicsService) {
@@ -22,6 +24,7 @@ struct HostServices: Sendable {
         shortcuts = configuration.shortcuts
         homes = configuration.homes
         widgets = configuration.widgets
+        sensing = configuration.sensing
         self.graphics = graphics
         graphics.factory = configuration.graphics
         graphics.canvas = configuration.canvas
@@ -37,7 +40,7 @@ struct Answer {
     static func failure(_ message: String) -> Answer { Answer(error: message) }
 }
 
-private struct Stopped: Error {}
+struct Stopped: Error {}
 
 /// The result of an operation running on another task.
 private final class ResultBox<T>: @unchecked Sendable {
@@ -120,6 +123,12 @@ enum HostBridge {
                 guard call == "update" else { return .failure("unknown widgets call '\(call)'") }
                 try host.update(try JSONDecoder().decode(LuaHomeWidgetUpdate.self, from: payload ?? Data()))
                 return Answer()
+            case "sensors":
+                guard let sensing = services.sensing else { return .failure("the sensors are not available here") }
+                return try sensing.sensors(call, request, keepGoing: keepGoing)
+            case "sound":
+                guard let sensing = services.sensing else { return .failure("sound is not available here") }
+                return try sensing.sound(call, request, keepGoing: keepGoing)
             default:
                 return .failure("unknown service '\(service)'")
             }

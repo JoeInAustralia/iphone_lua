@@ -219,7 +219,8 @@ public struct LuaInterfaceLayer: Sendable, Equatable, Identifiable, Decodable {
 /// Something the person did in the interface, delivered to the script with
 /// `LuaInterpreter.send(_:)`, which calls the widget's callback.
 public struct LuaInterfaceEvent: Sendable, Equatable {
-    /// The library that takes the event: `ui` or `graphics`.
+    /// The library that takes the event: `ui`, `graphics`, `sensors` or
+    /// `sound`.
     var library = "ui"
     var fields: [String: LuaWidgetValue]
 

@@ -1,0 +1,407 @@
+{
+  "format": 1,
+  "name": "sound",
+  "origin": "bundled",
+  "summary": "The microphone: loudness, claps and recordings; and playing sound files.",
+  "description": "Measures how loud it is, calls functions when it hears a clap or a loud noise, records, and plays recordings. The first use asks for access to the microphone. The sound stays on the phone.\n\nLevels are in decibels below the loudest sound the microphone can record: 0 is the loudest and a quiet room is somewhere around -60. They are not the decibels of a sound level meter, but differences are right: 10 more is ten times the power.\n\nA script that listens goes on after its last line. It ends when every listener is stopped, or when you tap Stop. Listening stops while the app is not on screen.",
+  "entries": [
+    {
+      "name": "sound.on",
+      "kind": "function",
+      "category": "Triggers",
+      "summary": "Calls a function each time it hears something.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "trigger",
+              "type": "string",
+              "description": "What to listen for: \"clap\" or \"loud\".",
+              "suggestions": [
+                {
+                  "insert": "\"clap\"",
+                  "description": "A short, sharp sound. A knock counts too."
+                },
+                {
+                  "insert": "\"loud\"",
+                  "description": "Any sound louder than `level`."
+                }
+              ]
+            },
+            {
+              "name": "fn",
+              "type": "function",
+              "description": "Called each time, with a table that has the `time` and the `level`.",
+              "suggestions": [
+                {
+                  "insert": "function(event)\n  ${1:print(event.time)}\nend",
+                  "label": "function(event) ... end",
+                  "description": "Called with the time and level."
+                }
+              ]
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`level`: how loud the sound must be, from -120 to 0. The default is -30 for \"clap\" and -20 for \"loud\".",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "listener",
+              "description": "Call its `stop` method to stop."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "sound.on(\"clap\", function()\n  print(\"Heard you!\")\nend)"
+        },
+        {
+          "code": "local last\nsound.on(\"clap\", function(clap)\n  if last then print(clap.time - last, \"seconds between claps\") end\n  last = clap.time\nend)",
+          "description": "The time of a clap is exact to about 5 milliseconds."
+        },
+        {
+          "code": "sound.on(\"loud\", function(noise)\n  print(\"Too loud:\", noise.level)\nend, {level = -35})",
+          "description": "Reacts to quieter sounds."
+        }
+      ],
+      "seeAlso": [
+        "sound.wait_for",
+        "sensors.on",
+        "listener:stop"
+      ]
+    },
+    {
+      "name": "sound.wait_for",
+      "kind": "function",
+      "category": "Triggers",
+      "summary": "Waits until it hears something.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "trigger",
+              "type": "string",
+              "description": "What to listen for: \"clap\" or \"loud\".",
+              "suggestions": [
+                {
+                  "insert": "\"clap\"",
+                  "description": "A short, sharp sound. A knock counts too."
+                },
+                {
+                  "insert": "\"loud\"",
+                  "description": "Any sound louder than `level`."
+                }
+              ]
+            },
+            {
+              "name": "seconds",
+              "type": "number",
+              "description": "How long to wait at most. Without it, as long as it takes.",
+              "optional": true
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`level`: how loud the sound must be, as for `sound.on`.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "table?",
+              "description": "A table with the `time` and `level`, or nil when there was no such sound in the time given."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(\"Clap to start\")\nsound.wait_for(\"clap\")\nprint(\"Go!\")"
+        }
+      ],
+      "seeAlso": [
+        "sound.on",
+        "sensors.wait_for"
+      ]
+    },
+    {
+      "name": "sound.level",
+      "kind": "function",
+      "category": "Loudness",
+      "summary": "Measures how loud it is now.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "number",
+              "description": "Decibels, from -120 (silence) to 0 (the loudest it can record), over a tenth of a second."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(sound.level())"
+        }
+      ],
+      "seeAlso": [
+        "sound.watch"
+      ]
+    },
+    {
+      "name": "sound.watch",
+      "kind": "function",
+      "category": "Loudness",
+      "summary": "Calls a function with one level after another.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "fn",
+              "type": "function",
+              "description": "Called with each reading: `level`, `peak` (the loudest moment) and `time`.",
+              "suggestions": [
+                {
+                  "insert": "function(reading)\n  ${1:print(reading.level)}\nend",
+                  "label": "function(reading) ... end",
+                  "description": "Called with each reading."
+                }
+              ]
+            },
+            {
+              "name": "rate",
+              "type": "number",
+              "description": "Readings per second, from 0.1 to 100. A function that takes too long misses some.",
+              "optional": true,
+              "default": "10"
+            }
+          ],
+          "returns": [
+            {
+              "type": "listener",
+              "description": "Call its `stop` method to stop."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local loudest = -120\nsound.watch(function(reading)\n  if reading.peak > loudest then\n    loudest = reading.peak\n    print(\"New record:\", loudest)\n  end\nend)"
+        }
+      ],
+      "seeAlso": [
+        "sound.level",
+        "sound.graph",
+        "listener:stop"
+      ]
+    },
+    {
+      "name": "sound.graph",
+      "kind": "function",
+      "category": "Loudness",
+      "summary": "Shows a live graph of the loudness on the whole screen.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "seconds",
+              "type": "number",
+              "description": "How many seconds the graph covers, from 1 to 60.",
+              "optional": true,
+              "default": "10"
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "sound.graph()"
+        }
+      ],
+      "seeAlso": [
+        "sound.watch",
+        "sensors.graph"
+      ]
+    },
+    {
+      "name": "sound.record",
+      "kind": "function",
+      "category": "Recording",
+      "summary": "Records for some time.",
+      "description": "The script waits meanwhile. In a script with buttons, use `sound.start_recording`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "The file to make. The name's ending says which kind: .m4a (small), .wav or .caf."
+            },
+            {
+              "name": "seconds",
+              "type": "number",
+              "description": "How long to record, at most an hour.",
+              "optional": true,
+              "default": "5"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string",
+              "description": "The path, to give to `sound.play`."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(\"Say something\")\nsound.play(sound.record(\"hello.m4a\", 3))"
+        }
+      ],
+      "seeAlso": [
+        "sound.start_recording",
+        "sound.play"
+      ]
+    },
+    {
+      "name": "sound.start_recording",
+      "kind": "function",
+      "category": "Recording",
+      "summary": "Starts recording, and goes on with the script.",
+      "description": "The end of the script ends the recording.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "The file to make. The name's ending says which kind: .m4a (small), .wav or .caf."
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "ui.show(ui.screen{\n  title = \"Recorder\",\n  ui.button{title = \"Record\", on_tap = function() sound.start_recording(\"memo.m4a\") end},\n  ui.button{title = \"Stop\", on_tap = function() print(sound.stop_recording()) end},\n  ui.button{title = \"Play\", on_tap = function() sound.play(\"memo.m4a\", false) end},\n})"
+        }
+      ],
+      "seeAlso": [
+        "sound.stop_recording",
+        "sound.record"
+      ]
+    },
+    {
+      "name": "sound.stop_recording",
+      "kind": "function",
+      "category": "Recording",
+      "summary": "Ends the recording and finishes its file.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "number",
+              "description": "How many seconds were recorded."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "sound.start_recording(\"game.m4a\")\nsensors.wait_for(\"put_down\", 60)\nprint(sound.stop_recording(), \"seconds\")"
+        }
+      ],
+      "seeAlso": [
+        "sound.start_recording"
+      ]
+    },
+    {
+      "name": "sound.play",
+      "kind": "function",
+      "category": "Playing",
+      "summary": "Plays a sound file.",
+      "description": "Another sound that is still playing stops.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "The file: .m4a, .mp3, .wav, .caf or another kind iOS can play."
+            },
+            {
+              "name": "wait",
+              "type": "boolean",
+              "description": "Whether to wait until it has finished. With false the script goes on at once; the sound stops when the script ends.",
+              "optional": true,
+              "default": "true"
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "sound.play(sound.record(\"echo.wav\", 2))"
+        }
+      ],
+      "seeAlso": [
+        "sound.stop_playing",
+        "sound.record"
+      ]
+    },
+    {
+      "name": "sound.stop_playing",
+      "kind": "function",
+      "category": "Playing",
+      "summary": "Stops the sound that is playing.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "sound.play(sound.record(\"long.m4a\", 4), false)\nsensors.wait_for(\"face_down\", 4)\nsound.stop_playing()"
+        }
+      ],
+      "seeAlso": [
+        "sound.play"
+      ]
+    },
+    {
+      "name": "sound.authorize",
+      "kind": "function",
+      "category": "Permission",
+      "summary": "Asks for access to the microphone, if not asked before.",
+      "description": "The other functions ask by themselves; call this to ask at a better moment, or to check first.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "boolean",
+              "description": "Whether access is allowed."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "if not sound.authorize() then\n  print(\"Allow the microphone for this app in Settings\")\nend"
+        }
+      ],
+      "seeAlso": [
+        "sound.on"
+      ]
+    }
+  ]
+}

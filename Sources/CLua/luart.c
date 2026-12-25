@@ -644,6 +644,9 @@ static int rt_open (lua_State *L) {
     {LUART_LIB_HOMEKIT, "homekit", luart_open_homekit},
     /* after 'ui', whose widgets it takes */
     {LUART_LIB_WIDGETS, "widgets", luart_open_widgets},
+    /* after 'graphics', which draws their graphs */
+    {LUART_LIB_SENSORS, "sensors", luart_open_sensors},
+    {LUART_LIB_SOUND, "sound", luart_open_sound},
   };
   open_args *args = (open_args *)lua_touserdata(L, 1);
   unsigned libraries = args->libraries | LUART_LIB_BASE;

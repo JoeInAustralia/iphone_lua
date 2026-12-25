@@ -33,10 +33,12 @@ struct ConsoleEntry: Identifiable, Equatable {
 ///
 /// Every run gets a fresh interpreter, so nothing carries over from one run
 /// to the next. It is kept afterwards for the console prompt, which can then
-/// use the script's globals. A script that shows a screen with the `ui` library, or a
-/// canvas with `graphics`, keeps
-/// running after its last line, handling the interface's events, until the
-/// interface is closed.
+/// use the script's globals.
+///
+/// A script that shows a screen with the `ui` library, or a canvas with
+/// `graphics`, keeps running after its last line, handling the interface's
+/// events, until the interface is closed. So does one that waits for sensors
+/// or sounds, until it stops listening or is stopped.
 @MainActor
 @Observable
 final class RunController {
@@ -69,6 +71,12 @@ final class RunController {
             homes: AppHomeController()
         )
     }
+
+    /// Read the sensors and the microphone of the `sensors` and `sound`
+    /// libraries. Scripts that shortcuts run do without: iOS gives apps in
+    /// the background neither.
+    var motion: (any LuaMotionSource)? = AppMotionSource.shared
+    var microphone: (any LuaMicrophone)? = AppMicrophone.shared
 
     /// The interface of the running script. It has screens once the script
     /// calls `ui.show`, or a canvas; its dialogs may appear before that.
@@ -180,9 +188,12 @@ final class RunController {
             }
             environment.buffer.flush()
             guard self.isRunning, self.session === session else { return }  // stopped meanwhile
-            if case .success(let value) = result, session.wasShown, !environment.interpreter.didExit {
+            if case .success(let value) = result, session.isActive, !environment.interpreter.didExit {
                 // The interface stays open: its callbacks run until it closes.
                 if activity == .entry, let value { self.append(value.0, value.1 + "\n") }
+                if !session.wasShown {
+                    self.append(.info, "Listening. Tap Stop to end.\n")
+                }
                 session.start(environment.interpreter) { [weak self] outcome in
                     environment.buffer.flush()
                     self?.finish(outcome.map { nil })
@@ -198,11 +209,13 @@ final class RunController {
         let buffer = OutputBuffer { [weak self] stream, text in
             self?.append(stream == .standardError ? .errorOutput : .output, text)
         }
-        let session = LuaInterfaceSession(fileDirectory: configuration.fileAccess.first?.directory)
+        let session = LuaInterfaceSession(fileDirectory: configuration.fileAccess.first?.directory,
+                                          sensing: LuaSensing(motion: motion, microphone: microphone))
         let widgets = HomeWidgets.host(for: chunkName)
         var configuration = configuration
         configuration.interface = session.host
         configuration.canvas = session.canvasHost
+        configuration.sensing = session.sensing
         configuration.widgets = widgets
         let interpreter = try LuaInterpreter(configuration: configuration, output: { buffer.write($0, $1) })
         return Environment(interpreter: interpreter, session: session, widgets: widgets, buffer: buffer,
@@ -233,8 +246,10 @@ final class RunController {
             // The task may still be waiting for this.
             tidying?.cancel()
         } else if let session {
+            // Without an interface there was nothing to close.
+            let message = session.wasShown ? "closed" : "stopped"
             session.stop()
-            finish(.failure(LuaError(kind: .cancelled, message: "closed")))
+            finish(.failure(LuaError(kind: .cancelled, message: message)))
         }
     }
 

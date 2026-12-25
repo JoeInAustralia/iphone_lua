@@ -72,6 +72,13 @@ final class RunControllerTests: XCTestCase {
     }
 }
 
+/// Sensors that never send anything.
+private struct StillMotionSource: LuaMotionSource {
+    func isAvailable(_ sensor: LuaSensor) -> Bool { true }
+    func start(rate: Double, handler: @escaping @Sendable (LuaMotionSample) -> Void) throws {}
+    func stop() {}
+}
+
 @MainActor
 final class ConsoleEntryTests: XCTestCase {
     @discardableResult
@@ -152,6 +159,22 @@ final class ConsoleEntryTests: XCTestCase {
         await runner.waitUntilFinished()
         XCTAssertFalse(runner.showsProgress)
         XCTAssertTrue(runner.entries.last?.text.hasPrefix("Stopped") == true)
+        let entry = await enter("1", in: runner)
+        XCTAssertEqual(entry?.text, "1\n")
+    }
+
+    func testEntriesCanListenAgainAfterStop() async {
+        let runner = RunController()
+        runner.motion = StillMotionSource()
+        for _ in 1...2 {
+            runner.enter("listener = sensors.on('shaken', print)")
+            await runner.waitUntilFinished()
+            XCTAssertTrue(runner.isRunning)
+            XCTAssertTrue(runner.entries.last?.text.hasPrefix("Listening") == true)
+            runner.stop()
+            XCTAssertFalse(runner.isRunning)
+            XCTAssertTrue(runner.entries.last?.text.hasPrefix("Stopped") == true)
+        }
         let entry = await enter("1", in: runner)
         XCTAssertEqual(entry?.text, "1\n")
     }
