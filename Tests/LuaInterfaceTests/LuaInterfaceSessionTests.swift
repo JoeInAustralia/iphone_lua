@@ -3,6 +3,34 @@
 import LuaRuntime
 import XCTest
 
+/// Sends a sample every 20 ms.
+private final class TestMotion: LuaMotionSource, @unchecked Sendable {
+    private let lock = NSLock()
+    private var timer: DispatchSourceTimer?
+
+    var isOn: Bool { lock.withLock { timer != nil } }
+
+    func isAvailable(_ sensor: LuaSensor) -> Bool { true }
+
+    func start(rate: Double, handler: @escaping @Sendable (LuaMotionSample) -> Void) throws {
+        stop()
+        let timer = DispatchSource.makeTimerSource()
+        timer.schedule(deadline: .now(), repeating: .milliseconds(20))
+        timer.setEventHandler {
+            handler(LuaMotionSample(time: ProcessInfo.processInfo.systemUptime, gravity: LuaVector(0, 0, -9.81)))
+        }
+        timer.resume()
+        lock.withLock { self.timer = timer }
+    }
+
+    func stop() {
+        lock.withLock {
+            timer?.cancel()
+            timer = nil
+        }
+    }
+}
+
 @MainActor
 final class LuaInterfaceSessionTests: XCTestCase {
     private func waitUntil(_ condition: () -> Bool, file: StaticString = #filePath, line: UInt = #line) async throws {
@@ -169,6 +197,27 @@ final class LuaInterfaceSessionTests: XCTestCase {
     }
 
     // MARK: Canvas
+
+    func testSensorsKeepAScriptGoingWithoutAScreen() async throws {
+        let motion = TestMotion()
+        let session = LuaInterfaceSession(sensing: LuaSensing(motion: motion, microphone: nil))
+        let lua = try LuaInterpreter(configuration: LuaConfiguration(interface: session.host, sensing: session.sensing))
+        try await lua.execute("""
+            local n = 0
+            local listener
+            listener = sensors.watch("tilt", function(r)
+              n = n + 1
+              if n == 3 then listener:stop() end
+            end)
+            """)
+        XCTAssertFalse(session.wasShown)
+        XCTAssertTrue(session.isActive)
+        var ended: Result<Void, Error>?
+        session.start(lua) { ended = $0 }
+        try await waitUntil { ended != nil }
+        XCTAssertNoThrow(try ended?.get())
+        XCTAssertFalse(motion.isOn)
+    }
 
     private func makeLua(_ session: LuaInterfaceSession) throws -> LuaInterpreter {
         try LuaInterpreter(configuration: LuaConfiguration(interface: session.host, canvas: session.canvasHost))

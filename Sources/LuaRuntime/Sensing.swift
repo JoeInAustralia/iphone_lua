@@ -1,0 +1,579 @@
+import Foundation
+
+// The `sensors` and `sound` libraries' view of the phone. The package does
+// not use Core Motion or the microphone itself: the app gives a
+// `LuaMotionSource` and a `LuaMicrophone` that do.
+
+/// What `sensors` can read.
+public enum LuaSensor: String, Sendable, CaseIterable {
+    case acceleration, accelerometer, gravity, rotation, tilt
+    case magneticField = "magnetic_field"
+
+    /// The numbers of a reading by name; `nil` when the sample has none.
+    func reading(from sample: LuaMotionSample) -> [String: Any]? {
+        switch self {
+        case .acceleration: return Self.fields(sample.acceleration)
+        case .accelerometer: return Self.fields(sample.gravity + sample.acceleration)
+        case .gravity: return Self.fields(sample.gravity)
+        case .rotation: return Self.fields(sample.rotation)
+        case .tilt:
+            return ["pitch": rounded(sample.pitch), "roll": rounded(sample.roll), "yaw": rounded(sample.yaw)]
+        case .magneticField:
+            guard let field = sample.magneticField ?? sample.rawMagneticField else { return nil }
+            var fields = Self.fields(field)
+            fields["accuracy"] = sample.magneticField == nil ? "uncalibrated" : sample.magneticAccuracy ?? "low"
+            return fields
+        }
+    }
+
+    private static func fields(_ vector: LuaVector) -> [String: Any] {
+        ["x": rounded(vector.x), "y": rounded(vector.y), "z": rounded(vector.z), "total": rounded(vector.length)]
+    }
+}
+
+/// Four decimals: more than the sensors can tell apart.
+private func rounded(_ value: Double) -> Double {
+    guard value.isFinite else { return 0 }
+    return (value * 10_000).rounded() / 10_000
+}
+
+/// Delivers what the motion sensors measure.
+public protocol LuaMotionSource: Sendable {
+    func isAvailable(_ sensor: LuaSensor) -> Bool
+    /// Starts sending samples, `rate` a second, to `handler`, on any thread;
+    /// when already started, changes the rate and the handler.
+    func start(rate: Double, handler: @escaping @Sendable (LuaMotionSample) -> Void) throws
+    func stop()
+}
+
+/// The microphone, and playing sound files.
+public protocol LuaMicrophone: Sendable {
+    /// Asks the user for permission, if they have not been asked; returns
+    /// whether it is allowed.
+    func authorize() async -> Bool
+    /// Starts sending what the microphone hears to `handler`, on any
+    /// thread, until `stop`.
+    func start(handler: @escaping @Sendable (LuaSoundChunk) -> Void) throws
+    func stop()
+    /// Writes what the microphone hears to a file, once started. The name's
+    /// extension (`m4a`, `wav` or `caf`) says which kind.
+    func startRecording(to url: URL) throws
+    /// Finishes the file and returns the seconds recorded.
+    func stopRecording() throws -> TimeInterval
+    /// Plays a file; returns when it has finished if `waits`, and once it
+    /// has started otherwise. Cancellation stops it.
+    func play(_ url: URL, waits: Bool) async throws
+    func stopPlaying()
+}
+
+/// What the `sensors` and `sound` libraries of one run need from the phone:
+/// passes readings and triggers on to the script. Give a new one to each
+/// interpreter (`LuaConfiguration.sensing`). `onEvent` receives the events
+/// to deliver with `LuaInterpreter.send(_:)`; `LuaInterfaceSession` does so.
+public final class LuaSensing: @unchecked Sendable {
+    private struct MotionListener {
+        enum Kind {
+            case readings(LuaSensor, rate: Double)
+            case trigger(LuaMotionTrigger)
+        }
+        var kind: Kind
+        var lastTime: TimeInterval?
+        var deliver: ([String: Any]) -> Void
+
+        var rate: Double {
+            switch kind {
+            case .readings(_, let rate): return rate
+            case .trigger: return MotionDetector.rate
+            }
+        }
+    }
+
+    private struct SoundListener {
+        enum Kind {
+            case levels(rate: Double)
+            case trigger(SoundDetector)
+        }
+        var kind: Kind
+        var power = 0.0
+        var peak = 0.0
+        var blocks = 0
+        var deliver: ([String: Any]) -> Void
+    }
+
+    private let motion: (any LuaMotionSource)?
+    private let microphone: (any LuaMicrophone)?
+    private let started: TimeInterval
+
+    /// Guards the listeners. Never held while calling out.
+    private let lock = NSLock()
+    /// Makes starting and stopping the sources happen in order.
+    private let control = NSRecursiveLock()
+
+    private var _onEvent: (@Sendable (LuaInterfaceEvent) -> Void)?
+    private var motionListeners: [Int: MotionListener] = [:]
+    private var soundListeners: [Int: SoundListener] = [:]
+    private var detector: MotionDetector?
+    /// Samples a second that the motion source sends.
+    private var sourceRate = 100.0
+    private var blocks = SoundBlocks()
+    private var nextWaiter = -1
+
+    // Guarded by `control`.
+    private var motionRate: Double?
+    private var microphoneRuns = false
+    private var isRecording = false
+    /// Counts the uses, to know whether there was one in the meantime.
+    private var motionUses = 0
+    private var microphoneUses = 0
+
+    /// How long the sensors stay on after a single reading, so that a
+    /// script that reads in a loop does not switch them on and off.
+    private static let linger: TimeInterval = 2
+
+    /// Times in readings count from `started`.
+    public init(motion: (any LuaMotionSource)?, microphone: (any LuaMicrophone)?,
+                started: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+        self.motion = motion
+        self.microphone = microphone
+        self.started = started
+    }
+
+    /// Receives events for the script, on any thread.
+    public var onEvent: (@Sendable (LuaInterfaceEvent) -> Void)? {
+        get { lock.withLock { _onEvent } }
+        set { lock.withLock { _onEvent = newValue } }
+    }
+
+    /// Whether the script waits for readings or triggers, so that it has
+    /// not finished when its last line has run.
+    public var isListening: Bool {
+        lock.withLock { motionListeners.keys.contains { $0 > 0 } || soundListeners.keys.contains { $0 > 0 } }
+    }
+
+    /// Stops everything: the script has ended.
+    public func stop() {
+        control.lock()
+        defer { control.unlock() }
+        lock.withLock {
+            motionListeners.removeAll()
+            soundListeners.removeAll()
+            detector = nil
+        }
+        motionUses += 1
+        microphoneUses += 1
+        if motionRate != nil {
+            motionRate = nil
+            motion?.stop()
+        }
+        if isRecording {
+            isRecording = false
+            _ = try? microphone?.stopRecording()
+        }
+        microphone?.stopPlaying()
+        if microphoneRuns {
+            microphoneRuns = false
+            microphone?.stop()
+        }
+    }
+
+    // MARK: Motion
+
+    private func receive(_ sample: LuaMotionSample) {
+        var deliveries: [() -> Void] = []
+        lock.withLock {
+            let time = rounded(sample.time - started)
+            let found = detector?.process(sample) ?? []
+            for (id, var listener) in motionListeners {
+                let deliver = listener.deliver
+                switch listener.kind {
+                case .trigger(let trigger):
+                    if found.contains(trigger) { deliveries.append { deliver(["time": time]) } }
+                case .readings(let sensor, let rate):
+                    // The source may be faster than this listener wants.
+                    if let last = listener.lastTime, sample.time - last < 1 / rate - 0.5 / sourceRate { continue }
+                    guard var reading = sensor.reading(from: sample) else { continue }
+                    // Keeps the rate right on average.
+                    let next = (listener.lastTime ?? sample.time) + 1 / rate
+                    listener.lastTime = abs(next - sample.time) < 0.5 / rate ? next : sample.time
+                    motionListeners[id] = listener
+                    reading["time"] = time
+                    deliveries.append { deliver(reading) }
+                }
+            }
+        }
+        deliveries.forEach { $0() }
+    }
+
+    private func addMotionListener(_ id: Int, _ kind: MotionListener.Kind,
+                                   deliver: @escaping ([String: Any]) -> Void) throws {
+        control.lock()
+        defer { control.unlock() }
+        guard let motion else { throw LuaServiceError("the sensors are not available here") }
+        motionUses += 1
+        lock.withLock {
+            motionListeners[id] = MotionListener(kind: kind, deliver: deliver)
+            if case .trigger = kind, detector == nil { detector = MotionDetector() }
+        }
+        do {
+            try adjustMotion(motion)
+        } catch {
+            lock.withLock { motionListeners[id] = nil }
+            throw error
+        }
+    }
+
+    private func removeMotionListener(_ id: Int) {
+        control.lock()
+        defer { control.unlock() }
+        let isEmpty: Bool? = lock.withLock {
+            guard motionListeners.removeValue(forKey: id) != nil else { return nil }
+            let hasTriggers = motionListeners.values.contains { if case .trigger = $0.kind { true } else { false } }
+            if !hasTriggers { detector = nil }
+            return motionListeners.isEmpty
+        }
+        guard let isEmpty, let motion else { return }
+        guard isEmpty else {
+            try? adjustMotion(motion)
+            return
+        }
+        let uses = motionUses
+        DispatchQueue.global().asyncAfter(deadline: .now() + Self.linger) { [weak self] in
+            guard let self else { return }
+            control.lock()
+            defer { control.unlock() }
+            guard motionUses == uses, motionRate != nil else { return }
+            motionRate = nil
+            motion.stop()
+        }
+    }
+
+    /// Makes the source as fast as the fastest listener needs.
+    private func adjustMotion(_ motion: any LuaMotionSource) throws {
+        let rate = lock.withLock { motionListeners.values.map(\.rate).max() } ?? 10
+        guard rate != motionRate else { return }
+        try motion.start(rate: rate) { [weak self] in self?.receive($0) }
+        motionRate = rate
+        lock.withLock { sourceRate = rate }
+    }
+
+    // MARK: Sound
+
+    private func receive(_ chunk: LuaSoundChunk) {
+        var deliveries: [() -> Void] = []
+        lock.withLock {
+            for block in blocks.add(chunk) {
+                let time = rounded(block.time - started)
+                for (id, var listener) in soundListeners {
+                    let deliver = listener.deliver
+                    switch listener.kind {
+                    case .trigger(var detector):
+                        if let heard = detector.process(block) {
+                            let event = ["time": rounded(heard.time - started), "level": rounded(heard.level)]
+                            deliveries.append { deliver(event) }
+                        }
+                        listener.kind = .trigger(detector)
+                    case .levels(let rate):
+                        listener.power += block.power
+                        listener.peak = max(listener.peak, block.peak)
+                        listener.blocks += 1
+                        if Double(listener.blocks) * SoundBlock.duration >= 1 / rate - SoundBlock.duration / 2 {
+                            let level = SoundBlock.decibels(power: listener.power / Double(listener.blocks))
+                            let reading = ["time": time, "level": rounded(level),
+                                           "peak": rounded(SoundBlock.decibels(peak: listener.peak))]
+                            listener.power = 0
+                            listener.peak = 0
+                            listener.blocks = 0
+                            deliveries.append { deliver(reading) }
+                        }
+                    }
+                    soundListeners[id] = listener
+                }
+            }
+        }
+        deliveries.forEach { $0() }
+    }
+
+    private func startMicrophone(_ microphone: any LuaMicrophone) throws {
+        microphoneUses += 1
+        guard !microphoneRuns else { return }
+        lock.withLock { blocks = SoundBlocks() }
+        try microphone.start { [weak self] in self?.receive($0) }
+        microphoneRuns = true
+    }
+
+    /// Switches the microphone off soon, unless something uses it again.
+    private func releaseMicrophone(_ microphone: any LuaMicrophone) {
+        guard !isRecording, lock.withLock({ soundListeners.isEmpty }) else { return }
+        let uses = microphoneUses
+        DispatchQueue.global().asyncAfter(deadline: .now() + Self.linger) { [weak self] in
+            guard let self else { return }
+            control.lock()
+            defer { control.unlock() }
+            guard microphoneUses == uses, microphoneRuns else { return }
+            microphoneRuns = false
+            microphone.stop()
+        }
+    }
+
+    private func addSoundListener(_ id: Int, _ kind: SoundListener.Kind, microphone: any LuaMicrophone,
+                                  deliver: @escaping ([String: Any]) -> Void) throws {
+        control.lock()
+        defer { control.unlock() }
+        try startMicrophone(microphone)
+        lock.withLock { soundListeners[id] = SoundListener(kind: kind, deliver: deliver) }
+    }
+
+    private func removeSoundListener(_ id: Int) {
+        control.lock()
+        defer { control.unlock() }
+        guard lock.withLock({ soundListeners.removeValue(forKey: id) }) != nil, let microphone else { return }
+        releaseMicrophone(microphone)
+    }
+
+    // MARK: Requests
+
+    private func newWaiter() -> Int {
+        lock.withLock {
+            nextWaiter -= 1
+            return nextWaiter
+        }
+    }
+
+    private func send(_ library: String, _ id: Int, isReading: Bool) -> ([String: Any]) -> Void {
+        { [weak self] value in
+            self?.onEvent?(.sensing(library, id: id, isReading: isReading, value: value))
+        }
+    }
+
+    /// Waits until `isDone`, at most `seconds`; throws when the script has
+    /// been stopped.
+    private func wait(atMost seconds: TimeInterval?, keepGoing: () -> Bool, for inbox: Inbox) throws {
+        let deadline = seconds.map { Date().addingTimeInterval($0) }
+        while !inbox.isDone {
+            guard keepGoing() else { throw Stopped() }
+            var step = 0.05
+            if let deadline {
+                let left = deadline.timeIntervalSinceNow
+                if left <= 0 { return }
+                step = min(step, left)
+            }
+            _ = inbox.arrived.wait(timeout: .now() + step)
+        }
+    }
+
+    private func number(_ request: [String: Any], _ name: String) -> Double? { HostBridge.number(request[name]) }
+
+    func sensors(_ call: String, _ request: [String: Any], keepGoing: () -> Bool) throws -> Answer {
+        let id = Int(number(request, "id") ?? 0)
+        func sensor() throws -> LuaSensor {
+            let name = request["sensor"] as? String ?? ""
+            guard let sensor = LuaSensor(rawValue: name) else { throw LuaServiceError("there is no sensor '\(name)'") }
+            guard let motion, motion.isAvailable(sensor) else {
+                throw LuaServiceError("this device cannot measure '\(name)'")
+            }
+            return sensor
+        }
+        func trigger() throws -> LuaMotionTrigger {
+            let name = request["trigger"] as? String ?? ""
+            guard let trigger = LuaMotionTrigger(rawValue: name) else {
+                throw LuaServiceError("there is no trigger '\(name)'")
+            }
+            guard let motion, motion.isAvailable(trigger == .magnet ? .magneticField : .acceleration) else {
+                throw LuaServiceError("this device cannot feel '\(name)'")
+            }
+            return trigger
+        }
+        switch call {
+        case "available":
+            let sensor = LuaSensor(rawValue: request["sensor"] as? String ?? "")
+            return Answer(value: sensor.map { motion?.isAvailable($0) ?? false } ?? false)
+        case "read", "record":
+            let sensor = try sensor()
+            let seconds = call == "read" ? 0 : number(request, "seconds") ?? 5
+            let rate = call == "read" ? 50 : number(request, "rate") ?? 50
+            let inbox = Inbox { $0.count > 0 && Inbox.span($0) >= seconds - 0.5 / rate }
+            let waiter = newWaiter()
+            try addMotionListener(waiter, .readings(sensor, rate: rate), deliver: inbox.add)
+            defer { removeMotionListener(waiter) }
+            try wait(atMost: seconds + 3, keepGoing: keepGoing, for: inbox)
+            var readings = inbox.all
+            guard let first = readings.first else {
+                return .failure("no reading from '\(sensor.rawValue)'; the app must be open on screen")
+            }
+            if call == "read" { return Answer(value: first) }
+            let start = first["time"] as? Double ?? 0
+            for i in readings.indices {
+                readings[i]["time"] = rounded((readings[i]["time"] as? Double ?? 0) - start)
+            }
+            return Answer(value: readings)
+        case "watch":
+            try addMotionListener(id, .readings(try sensor(), rate: number(request, "rate") ?? 10),
+                                  deliver: send("sensors", id, isReading: true))
+            return Answer()
+        case "on":
+            try addMotionListener(id, .trigger(try trigger()), deliver: send("sensors", id, isReading: false))
+            return Answer()
+        case "wait":
+            let inbox = Inbox { !$0.isEmpty }
+            let waiter = newWaiter()
+            try addMotionListener(waiter, .trigger(try trigger()), deliver: inbox.add)
+            defer { removeMotionListener(waiter) }
+            try wait(atMost: number(request, "timeout"), keepGoing: keepGoing, for: inbox)
+            return Answer(value: inbox.all.first)
+        case "stop":
+            removeMotionListener(id)
+            return Answer()
+        default:
+            return .failure("unknown sensors call '\(call)'")
+        }
+    }
+
+    func sound(_ call: String, _ request: [String: Any], keepGoing: () -> Bool) throws -> Answer {
+        guard let microphone else { return .failure("sound is not available here") }
+        let id = Int(number(request, "id") ?? 0)
+        let name = request["name"] as? String ?? ""
+        let url = URL(fileURLWithPath: request["path"] as? String ?? "")
+        func authorize() throws {
+            guard try HostBridge.wait(keepGoing: keepGoing, { await microphone.authorize() }) else {
+                throw LuaServiceError("this app may not use the microphone; allow it in Settings, under Privacy & Security")
+            }
+        }
+        func trigger() throws -> SoundListener.Kind {
+            let name = request["trigger"] as? String ?? ""
+            guard let trigger = LuaSoundTrigger(rawValue: name) else {
+                throw LuaServiceError("there is no sound trigger '\(name)'")
+            }
+            return .trigger(SoundDetector(trigger, threshold: number(request, "level") ?? -30))
+        }
+        func startRecording() throws {
+            guard ["m4a", "wav", "caf"].contains(url.pathExtension.lowercased()) else {
+                throw LuaServiceError("\(name): the name must end in .m4a, .wav or .caf")
+            }
+            try authorize()
+            control.lock()
+            defer { control.unlock() }
+            guard !isRecording else { throw LuaServiceError("already recording") }
+            try startMicrophone(microphone)
+            do {
+                try microphone.startRecording(to: url)
+            } catch {
+                releaseMicrophone(microphone)
+                throw error
+            }
+            isRecording = true
+        }
+        func stopRecording() throws -> TimeInterval {
+            control.lock()
+            defer { control.unlock() }
+            guard isRecording else { throw LuaServiceError("not recording") }
+            isRecording = false
+            defer { releaseMicrophone(microphone) }
+            return try microphone.stopRecording()
+        }
+
+        switch call {
+        case "authorize":
+            return Answer(value: try HostBridge.wait(keepGoing: keepGoing) { await microphone.authorize() })
+        case "level", "wait":
+            let isLevel = call == "level"
+            let kind = isLevel ? SoundListener.Kind.levels(rate: 10) : try trigger()
+            try authorize()
+            let inbox = Inbox { !$0.isEmpty }
+            let waiter = newWaiter()
+            try addSoundListener(waiter, kind, microphone: microphone, deliver: inbox.add)
+            defer { removeSoundListener(waiter) }
+            try wait(atMost: isLevel ? 3 : number(request, "timeout"), keepGoing: keepGoing, for: inbox)
+            guard isLevel else { return Answer(value: inbox.all.first) }
+            guard let level = inbox.all.first?["level"] else { return .failure("the microphone gave no sound") }
+            return Answer(value: level)
+        case "watch":
+            try authorize()
+            try addSoundListener(id, .levels(rate: number(request, "rate") ?? 10), microphone: microphone,
+                                 deliver: send("sound", id, isReading: true))
+            return Answer()
+        case "on":
+            let kind = try trigger()
+            try authorize()
+            try addSoundListener(id, kind, microphone: microphone, deliver: send("sound", id, isReading: false))
+            return Answer()
+        case "stop":
+            removeSoundListener(id)
+            return Answer()
+        case "record":
+            try startRecording()
+            do {
+                try wait(atMost: number(request, "seconds") ?? 5, keepGoing: keepGoing, for: Inbox { _ in false })
+            } catch {
+                _ = try? stopRecording()
+                throw error
+            }
+            _ = try stopRecording()
+            return Answer()
+        case "start_recording":
+            try startRecording()
+            return Answer()
+        case "stop_recording":
+            return Answer(value: rounded(try stopRecording()))
+        case "play":
+            guard FileManager.default.fileExists(atPath: url.path) else { return .failure("\(name): no such file") }
+            let waits = request["wait"] as? Bool ?? true
+            do {
+                try HostBridge.wait(keepGoing: keepGoing) { try await microphone.play(url, waits: waits) }
+            } catch let error as Stopped {
+                throw error
+            } catch {
+                return .failure("\(name): cannot be played")
+            }
+            return Answer()
+        case "stop_playing":
+            microphone.stopPlaying()
+            return Answer()
+        default:
+            return .failure("unknown sound call '\(call)'")
+        }
+    }
+}
+
+/// Collects readings for a script that waits for them.
+private final class Inbox: @unchecked Sendable {
+    let arrived = DispatchSemaphore(value: 0)
+    private let lock = NSLock()
+    private var readings: [[String: Any]] = []
+    private var done = false
+    private let isEnough: ([[String: Any]]) -> Bool
+
+    init(isEnough: @escaping ([[String: Any]]) -> Bool) { self.isEnough = isEnough }
+
+    var isDone: Bool { lock.withLock { done } }
+    var all: [[String: Any]] { lock.withLock { readings } }
+
+    func add(_ reading: [String: Any]) {
+        let finished = lock.withLock {
+            guard !done else { return false }
+            readings.append(reading)
+            done = isEnough(readings)
+            return done
+        }
+        if finished { arrived.signal() }
+    }
+
+    /// Seconds from the first reading to the last.
+    static func span(_ readings: [[String: Any]]) -> TimeInterval {
+        (readings.last?["time"] as? Double ?? 0) - (readings.first?["time"] as? Double ?? 0)
+    }
+}
+
+extension LuaInterfaceEvent {
+    /// A reading or a trigger for the listener `id` of `sensors` or `sound`.
+    static func sensing(_ library: String, id: Int, isReading: Bool, value: [String: Any]) -> Self {
+        let fields: [String: LuaWidgetValue] = value.compactMapValues {
+            if let number = $0 as? Double { return .number(number) }
+            if let text = $0 as? String { return .string(text) }
+            return nil
+        }
+        var event = Self(["event": .string(isReading ? "reading" : "trigger"), "id": .number(Double(id)),
+                          "value": .object(fields)])
+        event.library = library
+        return event
+    }
+}

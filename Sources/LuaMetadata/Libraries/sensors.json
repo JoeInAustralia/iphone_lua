@@ -1,0 +1,493 @@
+{
+  "format": 1,
+  "name": "sensors",
+  "origin": "bundled",
+  "summary": "The phone's motion and magnetic field, and triggers such as being picked up.",
+  "description": "Measures how the phone moves and the magnetic field around it, and calls functions when something happens to the phone.\n\nA script that watches a sensor or waits for a trigger goes on after its last line. It ends when every listener is stopped, or when you tap Stop. The screen stays on meanwhile. iOS stops the sensors when the app leaves the screen, and scripts that a shortcut runs in the background cannot use them.\n\nWith the phone upright in front of you, x points to the right, y up and z out of the screen towards you. `time` in readings and events is in seconds since the script started, on the same clock as in `sound`.\n\nThe Simulator has no sensors. There, readings are made up.",
+  "types": [
+    {
+      "name": "listener",
+      "luaType": "table",
+      "summary": "Calls a function with readings or triggers until it is stopped."
+    }
+  ],
+  "entries": [
+    {
+      "name": "sensors.on",
+      "kind": "function",
+      "category": "Triggers",
+      "summary": "Calls a function each time something happens to the phone.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "trigger",
+              "type": "string",
+              "description": "What to wait for, such as \"picked_up\" or \"shaken\".",
+              "suggestions": [
+                {
+                  "insert": "\"picked_up\"",
+                  "description": "Lifted from where it lay."
+                },
+                {
+                  "insert": "\"put_down\"",
+                  "description": "Laid down, and still."
+                },
+                {
+                  "insert": "\"moved\"",
+                  "description": "Any movement after lying still, a knock on the table too."
+                },
+                {
+                  "insert": "\"shaken\"",
+                  "description": "Shaken hard, back and forth."
+                },
+                {
+                  "insert": "\"dropped\"",
+                  "description": "Falling, for at least 0.15 seconds."
+                },
+                {
+                  "insert": "\"face_down\"",
+                  "description": "Turned with the screen down."
+                },
+                {
+                  "insert": "\"face_up\"",
+                  "description": "Turned with the screen up."
+                },
+                {
+                  "insert": "\"magnet\"",
+                  "description": "A magnet came within a few centimetres."
+                }
+              ]
+            },
+            {
+              "name": "fn",
+              "type": "function",
+              "description": "Called each time, with a table that has the `time`.",
+              "suggestions": [
+                {
+                  "insert": "function(event)\n  ${1:print(event.time)}\nend",
+                  "label": "function(event) ... end",
+                  "description": "Called with the time."
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "listener",
+              "description": "Call its `stop` method to stop."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "sensors.on(\"picked_up\", function()\n  print(\"Put me down!\")\nend)"
+        },
+        {
+          "code": "local shakes = 0\nlocal listener\nlistener = sensors.on(\"shaken\", function()\n  shakes = shakes + 1\n  print(\"shake\", shakes)\n  if shakes == 3 then listener:stop() end\nend)",
+          "description": "Stops after three shakes, which ends the script."
+        }
+      ],
+      "seeAlso": [
+        "sensors.wait_for",
+        "sound.on",
+        "listener:stop"
+      ]
+    },
+    {
+      "name": "sensors.wait_for",
+      "kind": "function",
+      "category": "Triggers",
+      "summary": "Waits until something happens to the phone.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "trigger",
+              "type": "string",
+              "description": "What to wait for, such as \"picked_up\" or \"shaken\".",
+              "suggestions": [
+                {
+                  "insert": "\"picked_up\"",
+                  "description": "Lifted from where it lay."
+                },
+                {
+                  "insert": "\"put_down\"",
+                  "description": "Laid down, and still."
+                },
+                {
+                  "insert": "\"moved\"",
+                  "description": "Any movement after lying still, a knock on the table too."
+                },
+                {
+                  "insert": "\"shaken\"",
+                  "description": "Shaken hard, back and forth."
+                },
+                {
+                  "insert": "\"dropped\"",
+                  "description": "Falling, for at least 0.15 seconds."
+                },
+                {
+                  "insert": "\"face_down\"",
+                  "description": "Turned with the screen down."
+                },
+                {
+                  "insert": "\"face_up\"",
+                  "description": "Turned with the screen up."
+                },
+                {
+                  "insert": "\"magnet\"",
+                  "description": "A magnet came within a few centimetres."
+                }
+              ]
+            },
+            {
+              "name": "seconds",
+              "type": "number",
+              "description": "How long to wait at most. Without it, as long as it takes.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "table?",
+              "description": "A table with the `time`, or nil when nothing happened in the time given."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(\"Pick me up\")\nif sensors.wait_for(\"picked_up\", 10) then\n  print(\"Thank you\")\nelse\n  print(\"Nobody came\")\nend"
+        }
+      ],
+      "seeAlso": [
+        "sensors.on",
+        "sound.wait_for"
+      ]
+    },
+    {
+      "name": "sensors.read",
+      "kind": "function",
+      "category": "Measuring",
+      "summary": "Measures once.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "sensor",
+              "type": "string",
+              "description": "What to measure, such as \"acceleration\" or \"tilt\".",
+              "suggestions": [
+                {
+                  "insert": "\"acceleration\"",
+                  "description": "How its speed changes, without gravity, in m/s²."
+                },
+                {
+                  "insert": "\"accelerometer\"",
+                  "description": "Acceleration with gravity, in m/s²: 9.8 at rest, 0 while falling."
+                },
+                {
+                  "insert": "\"gravity\"",
+                  "description": "Which way is down, in m/s²."
+                },
+                {
+                  "insert": "\"rotation\"",
+                  "description": "How fast it turns, in degrees per second."
+                },
+                {
+                  "insert": "\"tilt\"",
+                  "description": "How it is held: pitch, roll and yaw in degrees."
+                },
+                {
+                  "insert": "\"magnetic_field\"",
+                  "description": "Magnetic field in microtesla. The Earth's is 25 to 65."
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "description": "The reading: `x`, `y`, `z`, `total` (the size of the three together) and `time`. For \"tilt\": `pitch`, `roll`, `yaw` and `time`. For \"magnetic_field\" also `accuracy`: high, medium, low or uncalibrated."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local tilt = sensors.read(\"tilt\")\nprint(tilt.pitch, tilt.roll)"
+        },
+        {
+          "code": "local field = sensors.read(\"magnetic_field\")\nprint(field.total, field.accuracy)",
+          "description": "If it says uncalibrated, the phone's own magnetism is included; move the phone in a figure of eight."
+        }
+      ],
+      "seeAlso": [
+        "sensors.watch",
+        "sensors.record"
+      ]
+    },
+    {
+      "name": "sensors.watch",
+      "kind": "function",
+      "category": "Measuring",
+      "summary": "Calls a function with one reading after another.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "sensor",
+              "type": "string",
+              "description": "What to measure, such as \"acceleration\" or \"tilt\".",
+              "suggestions": [
+                {
+                  "insert": "\"acceleration\"",
+                  "description": "How its speed changes, without gravity, in m/s²."
+                },
+                {
+                  "insert": "\"accelerometer\"",
+                  "description": "Acceleration with gravity, in m/s²: 9.8 at rest, 0 while falling."
+                },
+                {
+                  "insert": "\"gravity\"",
+                  "description": "Which way is down, in m/s²."
+                },
+                {
+                  "insert": "\"rotation\"",
+                  "description": "How fast it turns, in degrees per second."
+                },
+                {
+                  "insert": "\"tilt\"",
+                  "description": "How it is held: pitch, roll and yaw in degrees."
+                },
+                {
+                  "insert": "\"magnetic_field\"",
+                  "description": "Magnetic field in microtesla. The Earth's is 25 to 65."
+                }
+              ]
+            },
+            {
+              "name": "fn",
+              "type": "function",
+              "description": "Called with each reading, a table like that of `sensors.read`.",
+              "suggestions": [
+                {
+                  "insert": "function(reading)\n  ${1:print(reading.total)}\nend",
+                  "label": "function(reading) ... end",
+                  "description": "Called with each reading."
+                }
+              ]
+            },
+            {
+              "name": "rate",
+              "type": "number",
+              "description": "Readings per second, from 0.1 to 100. A function that takes too long misses some.",
+              "optional": true,
+              "default": "10"
+            }
+          ],
+          "returns": [
+            {
+              "type": "listener",
+              "description": "Call its `stop` method to stop."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "sensors.watch(\"tilt\", function(tilt)\n  print(tilt.pitch // 1, tilt.roll // 1)\nend, 2)"
+        }
+      ],
+      "seeAlso": [
+        "sensors.read",
+        "sensors.graph",
+        "listener:stop"
+      ]
+    },
+    {
+      "name": "sensors.record",
+      "kind": "function",
+      "category": "Measuring",
+      "summary": "Collects readings for some time, and can save them as a table for a spreadsheet.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "options",
+              "type": "table",
+              "description": "The sensor's name first, then `seconds` (default 5), `rate` (readings per second, default 50, at most 100) and `save` (a file name; the file is CSV, which spreadsheets open)."
+            }
+          ],
+          "returns": [
+            {
+              "type": "table[]",
+              "description": "The readings, like those of `sensors.read`. Their `time` starts at 0."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "sensors.record{\"acceleration\", seconds = 10, save = \"swing.csv\"}"
+        },
+        {
+          "code": "local fall = 0\nfor _, r in ipairs(sensors.record{\"accelerometer\", seconds = 3, rate = 100}) do\n  if r.total < 3 then fall = fall + 1 / 100 end\nend\nprint(\"fell for\", fall, \"seconds\")\nprint(\"from\", 9.81 * fall ^ 2 / 2, \"metres\")",
+          "description": "Drop the phone onto a pillow. While it falls it feels no weight."
+        }
+      ],
+      "seeAlso": [
+        "sensors.read",
+        "sensors.graph"
+      ]
+    },
+    {
+      "name": "sensors.graph",
+      "kind": "function",
+      "category": "Measuring",
+      "summary": "Shows a live graph of a sensor on the whole screen.",
+      "description": "To draw your own, use `sensors.watch` with the `graphics` library.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "sensor",
+              "type": "string",
+              "description": "What to measure, such as \"acceleration\" or \"tilt\".",
+              "suggestions": [
+                {
+                  "insert": "\"acceleration\"",
+                  "description": "How its speed changes, without gravity, in m/s²."
+                },
+                {
+                  "insert": "\"accelerometer\"",
+                  "description": "Acceleration with gravity, in m/s²: 9.8 at rest, 0 while falling."
+                },
+                {
+                  "insert": "\"gravity\"",
+                  "description": "Which way is down, in m/s²."
+                },
+                {
+                  "insert": "\"rotation\"",
+                  "description": "How fast it turns, in degrees per second."
+                },
+                {
+                  "insert": "\"tilt\"",
+                  "description": "How it is held: pitch, roll and yaw in degrees."
+                },
+                {
+                  "insert": "\"magnetic_field\"",
+                  "description": "Magnetic field in microtesla. The Earth's is 25 to 65."
+                }
+              ]
+            },
+            {
+              "name": "seconds",
+              "type": "number",
+              "description": "How many seconds the graph covers, from 1 to 60.",
+              "optional": true,
+              "default": "10"
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "sensors.graph(\"acceleration\")"
+        },
+        {
+          "code": "sensors.graph(\"magnetic_field\", 20)",
+          "description": "Move the phone along a wall to look for metal."
+        }
+      ],
+      "seeAlso": [
+        "sensors.watch",
+        "sound.graph"
+      ]
+    },
+    {
+      "name": "sensors.available",
+      "kind": "function",
+      "category": "Measuring",
+      "summary": "Whether this device has a sensor.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "sensor",
+              "type": "string",
+              "description": "What to measure, such as \"acceleration\" or \"tilt\".",
+              "suggestions": [
+                {
+                  "insert": "\"acceleration\"",
+                  "description": "How its speed changes, without gravity, in m/s²."
+                },
+                {
+                  "insert": "\"accelerometer\"",
+                  "description": "Acceleration with gravity, in m/s²: 9.8 at rest, 0 while falling."
+                },
+                {
+                  "insert": "\"gravity\"",
+                  "description": "Which way is down, in m/s²."
+                },
+                {
+                  "insert": "\"rotation\"",
+                  "description": "How fast it turns, in degrees per second."
+                },
+                {
+                  "insert": "\"tilt\"",
+                  "description": "How it is held: pitch, roll and yaw in degrees."
+                },
+                {
+                  "insert": "\"magnetic_field\"",
+                  "description": "Magnetic field in microtesla. The Earth's is 25 to 65."
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "description": "Whether it can be measured here."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "if not sensors.available(\"magnetic_field\") then\n  print(\"This device has no compass\")\nend"
+        }
+      ],
+      "seeAlso": [
+        "sensors.read"
+      ]
+    },
+    {
+      "name": "listener:stop",
+      "kind": "method",
+      "category": "Listeners",
+      "summary": "Stops calling the function.",
+      "description": "When no listener is left and no interface is shown, the script ends. Stopping twice does nothing.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "local listener = sensors.watch(\"rotation\", function(r) print(r.total) end)\nif sensors.wait_for(\"put_down\", 60) then print(\"done\") end\nlistener:stop()"
+        }
+      ],
+      "seeAlso": [
+        "sensors.on",
+        "sensors.watch",
+        "sound.on",
+        "sound.watch"
+      ]
+    }
+  ]
+}

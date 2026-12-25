@@ -9,8 +9,8 @@ import SwiftUI
 /// its timers and dialogs. `LuaInterfaceView` draws it.
 ///
 /// Give `host` to the interpreter's configuration (`interface`), run the
-/// script, then call `start` if `wasShown` says the script showed a screen,
-/// so that events reach it.
+/// script, then call `start` if `isActive` says the script showed a screen or
+/// waits for sensors, so that events reach it.
 @MainActor
 @Observable
 public final class LuaInterfaceSession {
@@ -29,6 +29,9 @@ public final class LuaInterfaceSession {
     @ObservationIgnored private let bridge: Bridge
     /// The `graphics` library's canvas, shown over any screens.
     @ObservationIgnored public nonisolated let canvas: LuaCanvasController
+
+    /// Give this to `LuaConfiguration.sensing`, if there is one.
+    @ObservationIgnored public nonisolated let sensing: LuaSensing?
 
     @ObservationIgnored private var interpreter: LuaInterpreter?
     @ObservationIgnored private var onEnd: (@MainActor (Result<Void, Error>) -> Void)?
@@ -53,8 +56,11 @@ public final class LuaInterfaceSession {
     @ObservationIgnored private var settled = Date.distantPast
     private static let transitionTime: TimeInterval = 0.65
 
-    public init(fileDirectory: URL? = nil) {
+    /// `sensing` reads the sensors and the microphone for the `sensors` and
+    /// `sound` libraries; the session delivers its events and stops it.
+    public init(fileDirectory: URL? = nil, sensing: LuaSensing? = nil) {
         self.fileDirectory = fileDirectory
+        self.sensing = sensing
         let bridge = Bridge()
         canvas = LuaCanvasController()
         self.bridge = bridge
@@ -63,6 +69,11 @@ public final class LuaInterfaceSession {
         canvas.onEvent = { [weak self] in self?.send($0) }
         canvas.onOpen = { [weak self] in self?.canvasOpened() }
         canvas.onClose = { [weak self] in self?.closeRequested() }
+        sensing?.onEvent = { [weak self] event in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { self?.send(event) }
+            }
+        }
     }
 
     /// Give this to `LuaConfiguration.canvas`.
@@ -72,6 +83,10 @@ public final class LuaInterfaceSession {
     /// Safe to read from any thread.
     public nonisolated var wasShown: Bool { bridge.isShown || canvas.isShown }
 
+    /// Whether the script goes on after its last line: it shows something,
+    /// or waits for sensors or sounds. Safe to read from any thread.
+    public nonisolated var isActive: Bool { wasShown || sensing?.isListening == true }
+
     /// Starts delivering events to `interpreter`, which ran the script.
     /// `onEnd` is called once, when the script closes the interface or
     /// calls `os.exit` (success) or a callback fails.
@@ -80,7 +95,7 @@ public final class LuaInterfaceSession {
         self.interpreter = interpreter
         self.onEnd = onEnd
         events.start()
-        if wasShown {
+        if isActive {
             canvas.eventsStarted()
         } else {
             end(.success(()))
@@ -128,7 +143,7 @@ public final class LuaInterfaceSession {
                 case .success where interpreter.didExit:
                     self.end(.success(()))
                 case .success:
-                    if !self.wasShown { self.end(.success(())) }
+                    if !self.isActive { self.end(.success(())) }
                 }
             }
         } work: { event in
@@ -343,6 +358,7 @@ public final class LuaInterfaceSession {
 
     private func finish() {
         events.stop()
+        sensing?.stop()
         for timer in timers.values { timer.cancel() }
         timers.removeAll()
         answer(LuaDialogResponse(button: 1))
