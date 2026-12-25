@@ -354,3 +354,28 @@ final class CompletionPerformanceTests: XCTestCase {
         print("Completion on 6,000 lines took \(seconds) s")
     }
 }
+
+final class ConsoleEntryCompletionTests: XCTestCase {
+    func testTopLevelLocals() {
+        func locals(_ text: String) -> [String] { DocumentIndex.topLevelLocals(in: text).sorted() }
+        XCTAssertEqual(locals("local a, b = 1, 2"), ["a", "b"])
+        XCTAssertEqual(locals("local function f(x) local y = x return y end"), ["f"])
+        XCTAssertEqual(locals("local x <const> = 1 -- one"), ["x"])
+        XCTAssertEqual(locals("if true then local y = 1 end"), [])
+        XCTAssertEqual(locals("for i = 1, 3 do local z = i end"), [])
+        XCTAssertEqual(locals("x = 1 print(x)"), [])
+    }
+
+    func testCompletesNamesFromEarlierCode() {
+        let engine = CompletionEngine(catalog: catalog)
+        let script = "do\nlocal hiddenValue = 1\nfunction hiddenly() end\nplayer = { health = 3 }\nend"
+        var result = engine.complete(text: "print(hid", cursor: 9, after: script)
+        XCTAssertEqual(result.items.map(\.label), ["hiddenly"])
+        XCTAssertEqual(result.context.replacement, 6..<9)
+        result = engine.complete(text: "player.", cursor: 7, after: script)
+        XCTAssertEqual(result.items.map(\.label), ["health"])
+        XCTAssertEqual(result.context.replacement, 7..<7)
+        result = engine.complete(text: "x", cursor: 1, after: "s = [[unfinished")
+        XCTAssertGreaterThanOrEqual(result.context.replacement.lowerBound, 0)
+    }
+}

@@ -18,6 +18,9 @@ final class CompletionController {
     /// Asks for the documentation of a catalogue entry.
     var onShowDocumentation: ((_ entryName: String) -> Void)?
 
+    /// Code that comes before the text, whose names can be completed too.
+    var earlierCode: (() -> String)?
+
     private weak var textView: TextView?
     private weak var accessory: KeyboardAccessoryView?
     private let engine: CompletionEngine
@@ -288,7 +291,8 @@ final class CompletionController {
             bar.show([], caption: caption, highlightFirst: false)
             return
         }
-        let result = engine.complete(text: textView.text, cursor: selection.location, explicit: true)
+        let result = engine.complete(text: textView.text, cursor: selection.location, explicit: true,
+                                     after: earlierCode?() ?? "")
         mode = .completions(result.context)
         items = result.items
         if caption == nil, let first = items.first {
@@ -357,6 +361,8 @@ extension TextView {
 final class LuaTextView: TextView {
     weak var completion: CompletionController?
     weak var blockMarkers: BlockMarkersController?
+    /// Set when this is the console prompt's text view.
+    weak var prompt: ConsolePrompt?
     var onFixIndentation: (() -> Void)?
 
     override func layoutSubviews() {
@@ -364,6 +370,7 @@ final class LuaTextView: TextView {
         // Scrolling lays the view out again: keep the markers over the
         // visible text.
         blockMarkers?.layoutMarkers()
+        prompt?.contentHeightDidChange(contentSize.height)
     }
 
     override var keyCommands: [UIKeyCommand]? {
@@ -376,7 +383,28 @@ final class LuaTextView: TextView {
                                      input: " ", modifierFlags: .control)
         let reindent = UIKeyCommand(title: "Fix Indentation", action: #selector(fixIndentationPressed),
                                     input: "i", modifierFlags: .control)
-        return (super.keyCommands ?? []) + [tab, shiftTab, escape, catalogue, reindent]
+        var commands = (super.keyCommands ?? []) + [tab, shiftTab, escape, catalogue, reindent]
+        // Only while there is an entry to go to, so that the arrows still
+        // move the caret otherwise.
+        if prompt?.canRecall(.previous) == true {
+            let up = UIKeyCommand(input: UIKeyCommand.inputUpArrow, modifierFlags: [], action: #selector(upPressed))
+            up.wantsPriorityOverSystemBehavior = true
+            commands.append(up)
+        }
+        if prompt?.canRecall(.next) == true {
+            let down = UIKeyCommand(input: UIKeyCommand.inputDownArrow, modifierFlags: [], action: #selector(downPressed))
+            down.wantsPriorityOverSystemBehavior = true
+            commands.append(down)
+        }
+        return commands
+    }
+
+    @objc private func upPressed() {
+        prompt?.recall(.previous)
+    }
+
+    @objc private func downPressed() {
+        prompt?.recall(.next)
     }
 
     @objc private func tabPressed() {

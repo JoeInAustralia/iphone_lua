@@ -8,10 +8,13 @@ final class OpenScript: Hashable {
     let name: String
     let editor: EditorController
     let runner = RunController()
+    /// The console's input line.
+    let prompt: ConsolePrompt
 
     init(_ name: String) throws {
         self.name = name
         editor = try EditorController(opening: name)
+        prompt = ConsolePrompt(runner: runner, scriptName: name)
         runner.configuration.findModules(besideScript: name, in: ScriptLibrary.directory)
     }
 
@@ -19,11 +22,13 @@ final class OpenScript: Hashable {
     init(_ name: String, text: String) {
         self.name = name
         editor = EditorController(opening: name, text: text)
+        prompt = ConsolePrompt(runner: runner, scriptName: name)
     }
 
     /// Saves the script and runs it, unless it is running.
     func run() {
         editor.endEditing()
+        prompt.editor.endEditing()
         editor.save()
         runner.run(editor.text, chunkName: name)
     }
@@ -32,6 +37,7 @@ final class OpenScript: Hashable {
     func close() {
         runner.stop()
         editor.close()
+        prompt.editor.close()
     }
 
     nonisolated static func == (a: OpenScript, b: OpenScript) -> Bool { a === b }
@@ -54,8 +60,9 @@ struct EditorView: View {
             VStack(spacing: 0) {
                 CodeEditorView(controller: editor)
                 ConsoleView(runner: runner,
+                            prompt: script.prompt,
                             isExpanded: $isConsoleExpanded,
-                            height: max(120, geometry.size.height * 0.4),
+                            height: consoleHeight(in: geometry.size.height),
                             onSelectLine: { editor.showLine($0) })
             }
         }
@@ -97,7 +104,7 @@ struct EditorView: View {
                 .accessibilityIdentifier("blockMarkersToggle")
             }
             ToolbarItem(placement: .primaryAction) {
-                if runner.isRunning {
+                if runner.showsProgress {
                     Button(action: runner.stop) {
                         Label("Stop", systemImage: "stop.fill")
                     }
@@ -119,7 +126,13 @@ struct EditorView: View {
                 LuaInterfaceView(session: session, onClose: runner.stop)
             }
         }
-        .modifier(ScriptDialogs(session: runner.isShowingInterface ? nil : runner.session))
+        // Behind the view and not around it: adding dialogs around it for each
+        // run would build it anew and put the keyboard away.
+        .background {
+            if let session = runner.session, !runner.isShowingInterface {
+                Color.clear.luaDialogs(session)
+            }
+        }
         .sheet(isPresented: $isShowingSettings) {
             SettingsView(settings: settings)
                 .presentationDetents([.medium, .large])
@@ -129,7 +142,8 @@ struct EditorView: View {
         }
         .sheet(item: $catalogueRequest) { request in
             CatalogueView(catalog: CompletionController.catalog, request: request) { entry in
-                editor.insert(entry, replacingWord: request.replacesWord)
+                (request.isForPrompt ? script.prompt.editor : editor)
+                    .insert(entry, replacingWord: request.replacesWord)
             }
             .presentationDetents([.medium, .large])
         }
@@ -140,6 +154,13 @@ struct EditorView: View {
             editor.completion.onShowDocumentation = { name in
                 catalogueRequest = CatalogueRequest(entryName: name)
             }
+            let promptCompletion = script.prompt.editor.completion
+            promptCompletion.onShowCatalogue = { query in
+                catalogueRequest = CatalogueRequest(query: query ?? "", replacesWord: query != nil, isForPrompt: true)
+            }
+            promptCompletion.onShowDocumentation = { name in
+                catalogueRequest = CatalogueRequest(entryName: name, isForPrompt: true)
+            }
             // The keyboard leaves little room on an iPhone, so the console
             // folds away while editing and opens again on Run.
             editor.onBeginEditing = {
@@ -148,22 +169,16 @@ struct EditorView: View {
         }
     }
 
+    /// The height of the console's output. While its prompt is in use, the
+    /// keyboard takes half the screen and the output most of the rest.
+    private func consoleHeight(in height: CGFloat) -> CGFloat {
+        guard script.prompt.isFocused else { return max(120, height * 0.4) }
+        // The console's header and prompt take about 80 points.
+        return max(40, min(height * 0.55, height - 80))
+    }
+
     private func run() {
         withAnimation(.snappy) { isConsoleExpanded = true }
         script.run()
-    }
-}
-
-/// Questions a script asks (`ui.alert` and the rest) while it has no screen
-/// of its own showing; its interface presents them otherwise.
-private struct ScriptDialogs: ViewModifier {
-    let session: LuaInterfaceSession?
-
-    func body(content: Content) -> some View {
-        if let session {
-            content.luaDialogs(session)
-        } else {
-            content
-        }
     }
 }

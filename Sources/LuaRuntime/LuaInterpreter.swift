@@ -156,6 +156,48 @@ public final class LuaInterpreter: @unchecked Sendable {
         }
     }
 
+    /// Runs one REPL entry on the interpreter's queue, as `evaluate` does,
+    /// and returns the values it returns as text to show: tables with their
+    /// contents, as in `{1, 2, name = "x"}`, unless they have a `__tostring`
+    /// of their own, and other values as `tostring` shows them. Cancelling
+    /// the task cancels the execution.
+    public func evaluateDescribing(_ code: String, chunkName: String = "stdin") async throws -> [String] {
+        try await runAsync { token in
+            try self.run(code, chunkName: chunkName, repl: true, token: token) { L, index, display in
+                let text = self.string(L, at: display)
+                guard lua_type(L, index) == LUA_TTABLE, text.hasPrefix("table: 0x") else { return text }
+                var describer = TableDescriber(L)
+                return describer.describe(index)
+            }
+        }
+    }
+
+    /// The syntax error in a REPL entry, or `nil` when it compiles. Nothing
+    /// is run.
+    public static func syntaxError(inEntry code: String, chunkName: String = "stdin") -> LuaError? {
+        guard let lua = try? LuaInterpreter(configuration: LuaConfiguration(libraries: [])) else { return nil }
+        // Code after a return is compiled but never reached.
+        func check(_ start: String) -> LuaError? {
+            do {
+                _ = try lua.run("do return end " + start + code, chunkName: chunkName, repl: false, token: nil)
+                return nil
+            } catch {
+                return error as? LuaError
+            }
+        }
+        guard let asExpression = check("return "), let asStatement = check("") else { return nil }
+        // `1 +` is only unfinished as an expression.
+        return asExpression.isIncompleteInput && !asStatement.isIncompleteInput ? asExpression : asStatement
+    }
+
+    /// Whether a REPL entry needs more lines: it is the start of valid code.
+    /// A quoted string without its closing quote does not count, since it
+    /// cannot go on in the next line.
+    public static func isIncomplete(entry code: String) -> Bool {
+        guard let error = syntaxError(inEntry: code) else { return false }
+        return error.isIncompleteInput && !error.message.contains("unfinished string")
+    }
+
     // MARK: - Interface events
 
     /// Whether the last execution ended because the script called

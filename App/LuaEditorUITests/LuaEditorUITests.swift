@@ -36,6 +36,44 @@ final class LuaEditorUITests: XCTestCase {
         attachScreenshot("error-after-tap")
     }
 
+    func testConsolePrompt() {
+        let app = launch(source: "prices = { tea = 3, coffee = 4 }\n\nfunction total(a, b)\n  return a + b\nend\n")
+        app.buttons["Run"].tap()
+        let prompt = app.descendants(matching: .any)["consolePrompt"].firstMatch
+        XCTAssertTrue(prompt.waitForExistence(timeout: 10))
+        prompt.tap()
+        let onboarding = app.buttons["Continue"]
+        if onboarding.waitForExistence(timeout: 2) {
+            onboarding.tap()
+        }
+        func waitFor(_ text: String) {
+            XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+                .waitForExistence(timeout: 10), text)
+        }
+        app.typeText("prices\n")
+        waitFor("{coffee = 4, tea = 3}")
+        app.typeText("local n = 5\n")
+        // The script's own function is offered; the keyboard stays up.
+        app.typeText("tot")
+        let completion = app.buttons["completion.total"]
+        XCTAssertTrue(completion.waitForExistence(timeout: 5))
+        attachScreenshot("console-prompt")
+        completion.tap()
+        app.typeText("n")
+        app.buttons["nextPlaceholder"].tap()
+        app.typeText("20")
+        app.buttons["runEntry"].tap()
+        waitFor("25")
+        app.typeText("for i = 1, 2 do\nprint('line', i)\n")
+        sleep(1)
+        attachScreenshot("console-prompt-lines")
+        app.typeText("end\n")
+        waitFor("line")
+        app.buttons["previousEntry"].tap()
+        sleep(1)
+        attachScreenshot("console-prompt-history")
+    }
+
     func testKeyboardBar() {
         let app = launch(source: "local x = 1\nprint(x)\n")
         app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.15)).tap()

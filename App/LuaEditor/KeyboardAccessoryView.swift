@@ -28,6 +28,7 @@ final class KeyboardAccessoryView: UIInputView, UIInputViewAudioFeedback {
     private var nextButton: UIButton?
 
     private weak var textView: TextView?
+    private var prompt: ConsolePrompt? { (textView as? LuaTextView)?.prompt }
     private var keys: [Key] = []
     /// Holds the scrolling keys; its right edge fades out to show that more
     /// keys are off screen.
@@ -194,6 +195,10 @@ final class KeyboardAccessoryView: UIInputView, UIInputViewAudioFeedback {
             textView.shiftRight()
         case .outdent:
             textView.shiftLeft()
+        case .move(.up) where prompt?.canRecall(.previous) == true:
+            prompt?.recall(.previous)
+        case .move(.down) where prompt?.canRecall(.next) == true:
+            prompt?.recall(.next)
         case .move(let direction):
             moveCaret(in: textView, direction: direction)
         case .undo:
