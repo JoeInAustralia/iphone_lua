@@ -10,6 +10,10 @@ import AppKit
 #if canImport(UserNotifications)
 import UserNotifications
 #endif
+#if canImport(Security)
+import CryptoKit
+import Security
+#endif
 
 // MARK: - HTTP
 
@@ -21,14 +25,19 @@ public struct LuaHTTPRequest: Sendable, Equatable {
     public var body: Data?
     /// Seconds to wait for the server.
     public var timeout: TimeInterval
+    /// The SHA-256 fingerprint (64 lower case hex digits) of the only
+    /// certificate to accept, instead of those the system trusts. A client
+    /// that cannot check it must refuse the request.
+    public var trustedFingerprint: String?
 
     public init(method: String = "GET", url: URL, headers: [String: String] = [:], body: Data? = nil,
-                timeout: TimeInterval = 60) {
+                timeout: TimeInterval = 60, trustedFingerprint: String? = nil) {
         self.method = method
         self.url = url
         self.headers = headers
         self.body = body
         self.timeout = timeout
+        self.trustedFingerprint = trustedFingerprint
     }
 }
 
@@ -54,10 +63,21 @@ public struct LuaHTTPResponse: Sendable, Equatable {
 /// the messages that scripts see.
 public protocol LuaHTTPClient: Sendable {
     func send(_ request: LuaHTTPRequest) async throws -> LuaHTTPResponse
+    /// The SHA-256 fingerprint (64 lower case hex digits) of the certificate
+    /// that the server at an `https` address presents, trusted or not.
+    /// Nothing is sent to the server.
+    func fingerprint(of url: URL, timeout: TimeInterval) async throws -> String
+}
+
+extension LuaHTTPClient {
+    public func fingerprint(of url: URL, timeout: TimeInterval) async throws -> String {
+        throw LuaServiceError("reading certificates is not available here")
+    }
 }
 
 /// Makes requests with `URLSession`. On iOS, App Transport Security allows
-/// only `https` addresses unless the app's Info.plist says otherwise.
+/// only `https` addresses unless the app's Info.plist says otherwise, and
+/// `NSAllowsLocalNetworking` there is needed to reach IP addresses.
 public final class LuaURLSessionClient: LuaHTTPClient, @unchecked Sendable {
     /// A client with an ephemeral session: no cookies or cache kept on disk.
     public static let shared = LuaURLSessionClient(configuration: .ephemeral)
@@ -75,12 +95,63 @@ public final class LuaURLSessionClient: LuaHTTPClient, @unchecked Sendable {
             urlRequest.setValue(value, forHTTPHeaderField: name)
         }
         urlRequest.httpBody = request.body
+        guard request.trustedFingerprint != nil else {
+            return try await Self.send(urlRequest, in: session)
+        }
+        #if canImport(Security)
+        let check = CertificateCheck(expected: request.trustedFingerprint)
+        do {
+            let response = try await withSession(checkedBy: check) { try await Self.send(urlRequest, in: $0) }
+            // Should the system ever connect without asking, do not pass the
+            // answer off as the trusted device's.
+            guard check.hasAccepted else { throw LuaServiceError("the server's certificate could not be checked") }
+            return response
+        } catch {
+            guard check.hasRefused else { throw error }
+            throw LuaServiceError("the server's certificate is not the one given in 'trust'")
+        }
+        #else
+        throw LuaServiceError("the 'trust' option is not available on this system")
+        #endif
+    }
+
+    #if canImport(Security)
+    public func fingerprint(of url: URL, timeout: TimeInterval) async throws -> String {
+        let check = CertificateCheck(expected: nil)
+        do {
+            _ = try await withSession(checkedBy: check) {
+                try await Self.send(URLRequest(url: url, timeoutInterval: timeout), in: $0)
+            }
+        } catch {
+            // The check always ends the connection once it has the certificate.
+            guard check.seen != nil else { throw error }
+        }
+        guard let seen = check.seen else { throw LuaServiceError("the server showed no certificate") }
+        return seen
+    }
+
+    /// Runs `body` with a session of its own, which `check` decides for.
+    /// Sharing no connections, cached responses or credentials keeps what is
+    /// trusted here from being trusted by any other request.
+    private func withSession<T>(checkedBy check: CertificateCheck,
+                                _ body: (URLSession) async throws -> T) async throws -> T {
+        // A copy, with the same cookies: devices may use them to sign in.
+        let configuration = session.configuration
+        configuration.urlCache = nil
+        configuration.urlCredentialStorage = nil
+        let own = URLSession(configuration: configuration, delegate: check, delegateQueue: nil)
+        defer { own.invalidateAndCancel() }
+        return try await body(own)
+    }
+    #endif
+
+    private static func send(_ urlRequest: URLRequest, in session: URLSession) async throws -> LuaHTTPResponse {
         let holder = DataTaskHolder()
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 let task = session.dataTask(with: urlRequest) { data, response, error in
                     if let error {
-                        continuation.resume(throwing: error)
+                        continuation.resume(throwing: explained(error))
                         return
                     }
                     guard let response = response as? HTTPURLResponse else {
@@ -103,6 +174,70 @@ public final class LuaURLSessionClient: LuaHTTPClient, @unchecked Sendable {
         }
     }
 }
+
+/// iOS reports a connection that its Local Network permission forbids as
+/// having no internet connection; only the details tell them apart.
+private func explained(_ error: Error) -> Error {
+    guard "\((error as NSError).userInfo)".localizedCaseInsensitiveContains("local network prohibited") else {
+        return error
+    }
+    return LuaServiceError("""
+        this app is not allowed to use the local network. Run the script in the app and choose Allow when asked, \
+        or turn the app on in Settings > Privacy & Security > Local Network, then try again
+        """)
+}
+
+#if canImport(Security)
+/// Accepts one certificate only, whatever the system thinks of it. With
+/// none expected, it notes the certificate and ends the connection.
+private final class CertificateCheck: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    private let expected: String?
+    private let lock = NSLock()
+    private var latest: String?
+    private var accepted = false
+    private var refused = false
+
+    init(expected: String?) {
+        self.expected = expected
+    }
+
+    var seen: String? { lock.lock(); defer { lock.unlock() }; return latest }
+    var hasAccepted: Bool { lock.lock(); defer { lock.unlock() }; return accepted }
+    var hasRefused: Bool { lock.lock(); defer { lock.unlock() }; return refused }
+
+    func urlSession(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge,
+                    completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+        guard challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust else {
+            completionHandler(.performDefaultHandling, nil)
+            return
+        }
+        guard let trust = challenge.protectionSpace.serverTrust,
+              let chain = SecTrustCopyCertificateChain(trust) as? [SecCertificate], let leaf = chain.first else {
+            completionHandler(.cancelAuthenticationChallenge, nil)
+            return
+        }
+        let digest = SHA256.hash(data: SecCertificateCopyData(leaf) as Data)
+        let fingerprint = digest.map { String(format: "%02x", $0) }.joined()
+        let matches = fingerprint == expected
+        lock.lock()
+        latest = fingerprint
+        if matches { accepted = true } else { refused = true }
+        lock.unlock()
+        if matches {
+            completionHandler(.useCredential, URLCredential(trust: trust))
+        } else {
+            completionHandler(.cancelAuthenticationChallenge, nil)
+        }
+    }
+
+    /// Follows redirections only to where the certificate is checked too.
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
+                    completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(request.url?.scheme?.lowercased() == "https" ? request : nil)
+    }
+}
+#endif
 
 private final class DataTaskHolder: @unchecked Sendable {
     private let lock = NSLock()

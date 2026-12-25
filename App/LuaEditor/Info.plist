@@ -3,6 +3,12 @@
 <plist version="1.0">
 <dict>
 	<!-- The other keys are generated from the INFOPLIST_KEY_ settings in project.yml. -->
+	<!-- Scripts can reach devices on the home network. Other servers are checked as usual. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<!-- Read by SharedFolder. -->
 	<key>LuaAppGroup</key>
 	<string>$(APP_GROUP_ID)</string>
