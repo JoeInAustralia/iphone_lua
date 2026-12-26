@@ -647,6 +647,7 @@ static int rt_open (lua_State *L) {
     /* after 'graphics', which draws their graphs */
     {LUART_LIB_SENSORS, "sensors", luart_open_sensors},
     {LUART_LIB_SOUND, "sound", luart_open_sound},
+    {LUART_LIB_NEARBY, "nearby", luart_open_nearby},
   };
   open_args *args = (open_args *)lua_touserdata(L, 1);
   unsigned libraries = args->libraries | LUART_LIB_BASE;

@@ -37,8 +37,8 @@ struct ConsoleEntry: Identifiable, Equatable {
 ///
 /// A script that shows a screen with the `ui` library, or a canvas with
 /// `graphics`, keeps running after its last line, handling the interface's
-/// events, until the interface is closed. So does one that waits for sensors
-/// or sounds, until it stops listening or is stopped.
+/// events, until the interface is closed. So does one that waits for sensors,
+/// sounds or other phones, until it stops listening or is stopped.
 @MainActor
 @Observable
 final class RunController {
@@ -77,6 +77,11 @@ final class RunController {
     /// the background neither.
     var motion: (any LuaMotionSource)? = AppMotionSource.shared
     var microphone: (any LuaMicrophone)? = AppMicrophone.shared
+    /// Finds other phones for the `nearby` library, and remembers them.
+    /// Scripts that shortcuts run do without: iOS suspends apps in the
+    /// background, and nobody could answer the questions.
+    var nearbyNetwork: any LuaNearbyNetwork = LuaSystemNearbyNetwork.shared
+    var nearbyPhones: any LuaNearbyMemory = NearbyPhones.shared
 
     /// The interface of the running script. It has screens once the script
     /// calls `ui.show`, or a canvas; its dialogs may appear before that.
@@ -194,6 +199,7 @@ final class RunController {
                 if !session.wasShown {
                     self.append(.info, "Listening. Tap Stop to end.\n")
                 }
+                KeepAwake.set(.nearby, session.nearby?.isListening == true)
                 session.start(environment.interpreter) { [weak self] outcome in
                     environment.buffer.flush()
                     self?.finish(outcome.map { nil })
@@ -210,12 +216,15 @@ final class RunController {
             self?.append(stream == .standardError ? .errorOutput : .output, text)
         }
         let session = LuaInterfaceSession(fileDirectory: configuration.fileAccess.first?.directory,
-                                          sensing: LuaSensing(motion: motion, microphone: microphone))
+                                          sensing: LuaSensing(motion: motion, microphone: microphone),
+                                          nearby: LuaNearby(script: chunkName, network: nearbyNetwork,
+                                                            memory: nearbyPhones))
         let widgets = HomeWidgets.host(for: chunkName)
         var configuration = configuration
         configuration.interface = session.host
         configuration.canvas = session.canvasHost
         configuration.sensing = session.sensing
+        configuration.nearby = session.nearby
         configuration.widgets = widgets
         let interpreter = try LuaInterpreter(configuration: configuration, output: { buffer.write($0, $1) })
         return Environment(interpreter: interpreter, session: session, widgets: widgets, buffer: buffer,
@@ -297,6 +306,7 @@ final class RunController {
         task = nil
         session?.stop()
         session = nil
+        KeepAwake.set(.nearby, false)
         tidy()
     }
 

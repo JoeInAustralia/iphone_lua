@@ -54,7 +54,7 @@ targets:
         # Adds the URL scheme that the Shortcuts app calls back on.
         INFOPLIST_FILE: LuaEditor/Info.plist
         INFOPLIST_KEY_NSHomeKitUsageDescription: "Lua scripts that use the homekit library can read and control your accessories and run your scenes."
-        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Lua scripts that use the http library can reach devices on your home network."
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Lua scripts can reach devices on your home network with the http library, and other phones near you with the nearby library."
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "Lua scripts that use the sound library can measure loudness, listen for claps and make recordings."
         INFOPLIST_KEY_NSMotionUsageDescription: "Lua scripts that use the sensors library can read how the phone moves."
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
@@ -114,6 +114,8 @@ targets:
     sources: [LuaEditorUITests]
     dependencies:
       - target: LuaEditor
+      # Plays the other phone in the tests of the nearby library.
+      - package: LuaRuntime
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).LuaEditorUITests

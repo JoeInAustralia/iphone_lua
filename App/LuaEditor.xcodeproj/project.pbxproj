@@ -7,8 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		B7A1C0E45D2F4E9A8C3160D2 /* ConsolePrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A1C0E45D2F4E9A8C3160D1 /* ConsolePrompt.swift */; };
 		087EE622B9DCCBA18E5B8471 /* ConsoleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 629D1FBEB2A911D3D2318C6C /* ConsoleView.swift */; };
+		090E39A517CF00EB7B66AF0A /* KeepAwake.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21FEA8AC0960F4D890B8471C /* KeepAwake.swift */; };
 		0AFFF967510C602336391760 /* ShortcutsActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9CD9F965306A7491F5A603D /* ShortcutsActions.swift */; };
 		0DF0A2A75DC77C52C7C34CFD /* CompletionBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD3D0D246EDFC3F408F500A5 /* CompletionBarView.swift */; };
 		1C6A9468B4EC288E85C6D190 /* HighlightsQueryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9019A9ADF595E5E001C764D3 /* HighlightsQueryTests.swift */; };
@@ -16,9 +16,11 @@
 		24A442A3AECEF183D026CB9A /* TreeSitterLuaQueries in Frameworks */ = {isa = PBXBuildFile; productRef = 27EC5888775A111E6F0A3C5B /* TreeSitterLuaQueries */; };
 		260253EB6D1A4E7AD2DB3F65 /* LuaRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = D609A46EA20BF7BB3F7C636F /* LuaRuntime */; };
 		288D5053DF7FB00D1DEC04D9 /* HighlightsQuery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 537A4778D944DEFE7DF0566B /* HighlightsQuery.swift */; };
+		2F25D4411B1A1B811A9FF246 /* LuaRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = 96C9811845E3F37A26996BFF /* LuaRuntime */; };
 		2F3D084C6D1AB749BD79E7E6 /* ScriptImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC750BAF5500A2BE7F5D6BBE /* ScriptImport.swift */; };
 		368065E1F543A4059211ADC2 /* CompletionUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 599486531759FDA5990667BF /* CompletionUITests.swift */; };
 		38CFE1521A2F234D99C66176 /* LuaWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A45602A86A41BFE196E3430D /* LuaWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		3A317621A30DC70AA948979E /* NearbyUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAF580E8EE039EE3F3E8064C /* NearbyUITests.swift */; };
 		43D6DEC1CF2D67C2DC3CD513 /* WidgetActionIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = C373DE873809E1D26D82A4ED /* WidgetActionIntent.swift */; };
 		497823FDFD8BED858FABF63A /* PasteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B18FE61BB3B6052A8CC53B9F /* PasteTests.swift */; };
 		4A69C6C7C212C7E864498D4E /* SharedFolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D23172E0C97F23580108973 /* SharedFolder.swift */; };
@@ -34,22 +36,21 @@
 		6ADCEEA0B9E83251C451292E /* WidgetActionIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = C373DE873809E1D26D82A4ED /* WidgetActionIntent.swift */; };
 		6CCBDF913D3A12EF477EF5F3 /* Runestone in Frameworks */ = {isa = PBXBuildFile; productRef = A4E1B94EEF9A6B7B00839966 /* Runestone */; };
 		6F3113C8939F4251A6E26F81 /* HomeWidgetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC67150992CF6A15FA6FBC37 /* HomeWidgetTests.swift */; };
-		7A51E00000000000000D0001 /* HomeDeviceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A51E00000000000000D0002 /* HomeDeviceTests.swift */; };
-		7A51E00000000000000D0003 /* DeviceServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A51E00000000000000D0004 /* DeviceServer.swift */; };
 		72FFE4240640F7980F9B4F09 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F695CCA67B33A2B0EF59BA9 /* SettingsView.swift */; };
 		79CF23875FC294F3AFB79942 /* LuaInterface in Frameworks */ = {isa = PBXBuildFile; productRef = 1994D26CA23D2EF3FACEE177 /* LuaInterface */; };
+		80A694DCAADDD7A81DA35B79 /* NearbyPhones.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BCCEC685FDE2597CC7911E8 /* NearbyPhones.swift */; };
+		8302C6DB9FDBF5D0F77E9216 /* NearbyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9596776BA330DFE196294A99 /* NearbyTests.swift */; };
 		85AF48E003976A6BE199CC09 /* ScriptImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E2EF54445183C899FF641C /* ScriptImportTests.swift */; };
 		87B972C981764832D7EDC1B0 /* BlockMarkers.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0AED7F81D50D91B924F1389 /* BlockMarkers.swift */; };
 		8926FB837C331A4949B6EDAB /* LuaRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = D5554F61B66FE468ABBF509B /* LuaRuntime */; };
 		8A4838FD3B3146E1AB4731E0 /* LuaIndenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D91AA7D0E05993CDFF2DDBD7 /* LuaIndenter.swift */; };
 		8A7976F50AAB04033291FEF5 /* GraphicsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D689FB4C3070AB2A280F633 /* GraphicsUITests.swift */; };
 		8D0366EF193F732DB028BF91 /* RunControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78C6B5758309C024EB680021 /* RunControllerTests.swift */; };
+		8EEF84CD854E50B1148C6D30 /* DeviceServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F89D6F7B87BAE13535572ADB /* DeviceServer.swift */; };
 		9040862F23C86631ED8AB1A5 /* HomeKitController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA639825F63DA177C88D0784 /* HomeKitController.swift */; };
-		7A51E0000000000000005A3B /* KeepAwake.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A51E0000000000000005A3F /* KeepAwake.swift */; };
-		7A51E0000000000000005A2B /* Microphone.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A51E0000000000000005A2F /* Microphone.swift */; };
-		7A51E0000000000000005A1B /* MotionSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A51E0000000000000005A1F /* MotionSource.swift */; };
 		93EE708E7F7349AA427B9AC0 /* EditorSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A1F1CBE2E8B443D72133A5 /* EditorSettings.swift */; };
 		97BF6FDD22B5453B90711458 /* EditorController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58DD7ECEFFD7FE920F141CA3 /* EditorController.swift */; };
+		A01A197CFA67FA7888F245FB /* SensorsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41E55587FC65A2CF02546052 /* SensorsUITests.swift */; };
 		A0BDF35BC9667E1D04012C17 /* LuaWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = C42209332FB78196B36CCCCE /* LuaWidgets.swift */; };
 		A1909A78EA2648D2540ED315 /* CompletionController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 648C237A181D36BFC14FDCD5 /* CompletionController.swift */; };
 		A2A7D8A31F3C6883A163D1A5 /* HomeWidgetUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9864CF53EB2FABB1788F63DF /* HomeWidgetUITests.swift */; };
@@ -61,16 +62,19 @@
 		B8EB78746B6DE306CF04FDE1 /* ShortcutLauncher.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5A320AB3ED281A8B0F2BA40 /* ShortcutLauncher.swift */; };
 		BCB3A978427B51A93C9579DE /* HomeKitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 822FF1385155CCFF95A5F31C /* HomeKitTests.swift */; };
 		BD714C550ADA82D024496228 /* ScriptsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2AAF80B3FA5DF47C329C905 /* ScriptsView.swift */; };
+		C70F32B65E009A39431845D3 /* ConsolePrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 115F815C61A9A84B69823B93 /* ConsolePrompt.swift */; };
 		CFF89B26FDA2132A9AEE5F0C /* RunController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED9205A426FAF599C32E8437 /* RunController.swift */; };
 		D0A8749C0BABD87023B31A97 /* LuaEditorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BDDC3F3B0524BA5154DDE78 /* LuaEditorApp.swift */; };
 		D307043C4B9F1BD03A69E040 /* ShortcutsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E70703D17176E6D6147D4F51 /* ShortcutsTests.swift */; };
 		D637D15076E84397037A24E5 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8A2614EB41566F615861A419 /* WidgetKit.framework */; };
+		DB5A4715920C3322E91809FD /* MotionSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06630E42DCC1DA4D8C930672 /* MotionSource.swift */; };
 		E0D4D9498BC516AFC0116B5B /* LuaMetadata in Frameworks */ = {isa = PBXBuildFile; productRef = F9E75E41061A08744B8A7FC6 /* LuaMetadata */; };
+		E9A9256959745D0FC4660E3D /* HomeDeviceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 004CFFE25775AB5D223A8738 /* HomeDeviceTests.swift */; };
 		EFDA2402A5ADEFDD7A215CAE /* LuaHomeWidget in Frameworks */ = {isa = PBXBuildFile; productRef = 6DB70C84D7B474156E40A7F8 /* LuaHomeWidget */; };
 		F032F384E030824D5A365D99 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F7E36F733C3FFDC0D054DDAA /* SwiftUI.framework */; };
 		F154D2781A7C09CBA015BA11 /* LuaCompletion in Frameworks */ = {isa = PBXBuildFile; productRef = 8FAD975AF1E301822612CA23 /* LuaCompletion */; };
+		F8107CFC91EFE6D4712E9AEB /* Microphone.swift in Sources */ = {isa = PBXBuildFile; fileRef = C970FE6FCF206AB9FA95BA81 /* Microphone.swift */; };
 		F84973C314221644CC29DBC8 /* HomeKitUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99109EE4E0DA691A06B4D765 /* HomeKitUITests.swift */; };
-		7A51E0000000000000005C1B /* SensorsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A51E0000000000000005C1F /* SensorsUITests.swift */; };
 		FC4FF45EF287F031CF525A02 /* CatalogueView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 966733822CD9C7FCA20EEB40 /* CatalogueView.swift */; };
 		FDA115DA793D8481D52BBDEF /* HomeWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = C85AF469597B25B0085576AC /* HomeWidgets.swift */; };
 /* End PBXBuildFile section */
@@ -114,14 +118,20 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		004CFFE25775AB5D223A8738 /* HomeDeviceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeDeviceTests.swift; sourceTree = "<group>"; };
+		06630E42DCC1DA4D8C930672 /* MotionSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionSource.swift; sourceTree = "<group>"; };
 		0D689FB4C3070AB2A280F633 /* GraphicsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphicsUITests.swift; sourceTree = "<group>"; };
 		10B35A8C6D94955ADCA80FD5 /* InterfaceUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InterfaceUITests.swift; sourceTree = "<group>"; };
+		115F815C61A9A84B69823B93 /* ConsolePrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsolePrompt.swift; sourceTree = "<group>"; };
 		1851517D2EB894D6EFD89B9E /* LuaWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LuaWidgets.entitlements; sourceTree = "<group>"; };
 		1BDDC3F3B0524BA5154DDE78 /* LuaEditorApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LuaEditorApp.swift; sourceTree = "<group>"; };
 		1E78747EB68AF6532E92280E /* LuaEditor.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = LuaEditor.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		21FEA8AC0960F4D890B8471C /* KeepAwake.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeepAwake.swift; sourceTree = "<group>"; };
 		28AABCCE29611559C5B5653F /* ScriptsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptsUITests.swift; sourceTree = "<group>"; };
 		2BF2D3F64060A08C04563165 /* EditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorView.swift; sourceTree = "<group>"; };
+		3BCCEC685FDE2597CC7911E8 /* NearbyPhones.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyPhones.swift; sourceTree = "<group>"; };
 		3F695CCA67B33A2B0EF59BA9 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		41E55587FC65A2CF02546052 /* SensorsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorsUITests.swift; sourceTree = "<group>"; };
 		500F4D91C272C3F4506ADFC1 /* LuaEditorUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = LuaEditorUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5015FC137B63D95CDE369519 /* ScriptLibraryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptLibraryTests.swift; sourceTree = "<group>"; };
 		519628A8177D359B933C2796 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -131,7 +141,6 @@
 		599486531759FDA5990667BF /* CompletionUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletionUITests.swift; sourceTree = "<group>"; };
 		5B848F223AC00D2EFA29F6F4 /* ScriptLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptLibrary.swift; sourceTree = "<group>"; };
 		5D110D95D44B50F864959237 /* LuaEditor.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LuaEditor.entitlements; sourceTree = "<group>"; };
-		B7A1C0E45D2F4E9A8C3160D1 /* ConsolePrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsolePrompt.swift; sourceTree = "<group>"; };
 		629D1FBEB2A911D3D2318C6C /* ConsoleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsoleView.swift; sourceTree = "<group>"; };
 		648C237A181D36BFC14FDCD5 /* CompletionController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletionController.swift; sourceTree = "<group>"; };
 		6DC0E6F3C598F7FBD07C4D17 /* LuaEditorUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LuaEditorUITests.swift; sourceTree = "<group>"; };
@@ -140,18 +149,16 @@
 		8A2614EB41566F615861A419 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		9019A9ADF595E5E001C764D3 /* HighlightsQueryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HighlightsQueryTests.swift; sourceTree = "<group>"; };
 		948B7AE205D25196C1D05F30 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		9596776BA330DFE196294A99 /* NearbyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyTests.swift; sourceTree = "<group>"; };
 		95C4A291D9F92D36D0A49C01 /* KeyboardAccessoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardAccessoryView.swift; sourceTree = "<group>"; };
 		966733822CD9C7FCA20EEB40 /* CatalogueView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogueView.swift; sourceTree = "<group>"; };
 		9864CF53EB2FABB1788F63DF /* HomeWidgetUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWidgetUITests.swift; sourceTree = "<group>"; };
 		99109EE4E0DA691A06B4D765 /* HomeKitUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeKitUITests.swift; sourceTree = "<group>"; };
-		7A51E0000000000000005C1F /* SensorsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorsUITests.swift; sourceTree = "<group>"; };
 		9D23172E0C97F23580108973 /* SharedFolder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedFolder.swift; sourceTree = "<group>"; };
 		A45602A86A41BFE196E3430D /* LuaWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = LuaWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A5A320AB3ED281A8B0F2BA40 /* ShortcutLauncher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutLauncher.swift; sourceTree = "<group>"; };
 		AA639825F63DA177C88D0784 /* HomeKitController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeKitController.swift; sourceTree = "<group>"; };
-		7A51E0000000000000005A3F /* KeepAwake.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeepAwake.swift; sourceTree = "<group>"; };
-		7A51E0000000000000005A2F /* Microphone.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Microphone.swift; sourceTree = "<group>"; };
-		7A51E0000000000000005A1F /* MotionSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionSource.swift; sourceTree = "<group>"; };
+		AAF580E8EE039EE3F3E8064C /* NearbyUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyUITests.swift; sourceTree = "<group>"; };
 		AE0FE60F3AEE2E198D2A79F5 /* LuaTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LuaTheme.swift; sourceTree = "<group>"; };
 		B18FE61BB3B6052A8CC53B9F /* PasteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteTests.swift; sourceTree = "<group>"; };
 		B2ABF5A2D0421D8F1320E89E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -160,6 +167,7 @@
 		C373DE873809E1D26D82A4ED /* WidgetActionIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetActionIntent.swift; sourceTree = "<group>"; };
 		C42209332FB78196B36CCCCE /* LuaWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LuaWidgets.swift; sourceTree = "<group>"; };
 		C85AF469597B25B0085576AC /* HomeWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWidgets.swift; sourceTree = "<group>"; };
+		C970FE6FCF206AB9FA95BA81 /* Microphone.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Microphone.swift; sourceTree = "<group>"; };
 		CD3D0D246EDFC3F408F500A5 /* CompletionBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletionBarView.swift; sourceTree = "<group>"; };
 		D1A1F1CBE2E8B443D72133A5 /* EditorSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorSettings.swift; sourceTree = "<group>"; };
 		D2AAF80B3FA5DF47C329C905 /* ScriptsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptsView.swift; sourceTree = "<group>"; };
@@ -170,11 +178,10 @@
 		E686A4B70BE8AB84D412C53C /* src */ = {isa = PBXFileReference; lastKnownFileType = folder; name = src; path = ..; sourceTree = SOURCE_ROOT; };
 		E70703D17176E6D6147D4F51 /* ShortcutsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutsTests.swift; sourceTree = "<group>"; };
 		EC67150992CF6A15FA6FBC37 /* HomeWidgetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWidgetTests.swift; sourceTree = "<group>"; };
-		7A51E00000000000000D0002 /* HomeDeviceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeDeviceTests.swift; sourceTree = "<group>"; };
-		7A51E00000000000000D0004 /* DeviceServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DeviceServer.swift; path = ../Tests/LuaRuntimeTests/DeviceServer.swift; sourceTree = SOURCE_ROOT; };
 		EC750BAF5500A2BE7F5D6BBE /* ScriptImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptImport.swift; sourceTree = "<group>"; };
 		ED9205A426FAF599C32E8437 /* RunController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunController.swift; sourceTree = "<group>"; };
 		F7E36F733C3FFDC0D054DDAA /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		F89D6F7B87BAE13535572ADB /* DeviceServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceServer.swift; sourceTree = "<group>"; };
 		FD1CB8286F0BD1CD806A3280 /* LuaEditorTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = LuaEditorTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -194,6 +201,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5CC3E8A4C6FD1445D20F4C87 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2F25D4411B1A1B811A9FF246 /* LuaRuntime in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		ECFDF64408DEDD7CD5A9F0AC /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -209,6 +224,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		1CED8F86E45F60D6ABDED224 /* LuaRuntimeTests */ = {
+			isa = PBXGroup;
+			children = (
+				F89D6F7B87BAE13535572ADB /* DeviceServer.swift */,
+			);
+			path = LuaRuntimeTests;
+			sourceTree = "<group>";
+		};
 		233687231BE0CF3C7356F69E /* LuaWidgets */ = {
 			isa = PBXGroup;
 			children = (
@@ -228,19 +251,37 @@
 			path = Shared;
 			sourceTree = "<group>";
 		};
+		475FA1AD01996055B84A72BB /* src */ = {
+			isa = PBXGroup;
+			children = (
+				74A3CC33A3B2CB6A0DDF7B6D /* Tests */,
+			);
+			name = src;
+			path = ..;
+			sourceTree = "<group>";
+		};
 		73EC7A2977813BB7197DCD7A /* LuaEditorUITests */ = {
 			isa = PBXGroup;
 			children = (
 				599486531759FDA5990667BF /* CompletionUITests.swift */,
 				0D689FB4C3070AB2A280F633 /* GraphicsUITests.swift */,
 				99109EE4E0DA691A06B4D765 /* HomeKitUITests.swift */,
-				7A51E0000000000000005C1F /* SensorsUITests.swift */,
 				9864CF53EB2FABB1788F63DF /* HomeWidgetUITests.swift */,
 				10B35A8C6D94955ADCA80FD5 /* InterfaceUITests.swift */,
 				6DC0E6F3C598F7FBD07C4D17 /* LuaEditorUITests.swift */,
+				AAF580E8EE039EE3F3E8064C /* NearbyUITests.swift */,
 				28AABCCE29611559C5B5653F /* ScriptsUITests.swift */,
+				41E55587FC65A2CF02546052 /* SensorsUITests.swift */,
 			);
 			path = LuaEditorUITests;
+			sourceTree = "<group>";
+		};
+		74A3CC33A3B2CB6A0DDF7B6D /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				1CED8F86E45F60D6ABDED224 /* LuaRuntimeTests */,
+			);
+			path = Tests;
 			sourceTree = "<group>";
 		};
 		7D295D419C3F84D725ACB15D /* Packages */ = {
@@ -258,7 +299,7 @@
 				966733822CD9C7FCA20EEB40 /* CatalogueView.swift */,
 				CD3D0D246EDFC3F408F500A5 /* CompletionBarView.swift */,
 				648C237A181D36BFC14FDCD5 /* CompletionController.swift */,
-				B7A1C0E45D2F4E9A8C3160D1 /* ConsolePrompt.swift */,
+				115F815C61A9A84B69823B93 /* ConsolePrompt.swift */,
 				629D1FBEB2A911D3D2318C6C /* ConsoleView.swift */,
 				948B7AE205D25196C1D05F30 /* ContentView.swift */,
 				58DD7ECEFFD7FE920F141CA3 /* EditorController.swift */,
@@ -266,16 +307,17 @@
 				2BF2D3F64060A08C04563165 /* EditorView.swift */,
 				537A4778D944DEFE7DF0566B /* HighlightsQuery.swift */,
 				AA639825F63DA177C88D0784 /* HomeKitController.swift */,
-				7A51E0000000000000005A3F /* KeepAwake.swift */,
-				7A51E0000000000000005A2F /* Microphone.swift */,
-				7A51E0000000000000005A1F /* MotionSource.swift */,
 				C85AF469597B25B0085576AC /* HomeWidgets.swift */,
 				519628A8177D359B933C2796 /* Info.plist */,
+				21FEA8AC0960F4D890B8471C /* KeepAwake.swift */,
 				95C4A291D9F92D36D0A49C01 /* KeyboardAccessoryView.swift */,
 				5D110D95D44B50F864959237 /* LuaEditor.entitlements */,
 				1BDDC3F3B0524BA5154DDE78 /* LuaEditorApp.swift */,
 				D91AA7D0E05993CDFF2DDBD7 /* LuaIndenter.swift */,
 				AE0FE60F3AEE2E198D2A79F5 /* LuaTheme.swift */,
+				C970FE6FCF206AB9FA95BA81 /* Microphone.swift */,
+				06630E42DCC1DA4D8C930672 /* MotionSource.swift */,
+				3BCCEC685FDE2597CC7911E8 /* NearbyPhones.swift */,
 				ED9205A426FAF599C32E8437 /* RunController.swift */,
 				EC750BAF5500A2BE7F5D6BBE /* ScriptImport.swift */,
 				5B848F223AC00D2EFA29F6F4 /* ScriptLibrary.swift */,
@@ -292,11 +334,11 @@
 			children = (
 				54859EF8B60055E4C4F7E1AF /* BlockMarkersTests.swift */,
 				9019A9ADF595E5E001C764D3 /* HighlightsQueryTests.swift */,
+				004CFFE25775AB5D223A8738 /* HomeDeviceTests.swift */,
 				822FF1385155CCFF95A5F31C /* HomeKitTests.swift */,
 				EC67150992CF6A15FA6FBC37 /* HomeWidgetTests.swift */,
-				7A51E00000000000000D0002 /* HomeDeviceTests.swift */,
-				7A51E00000000000000D0004 /* DeviceServer.swift */,
 				B9ED800ED5BD7A7B8BF0E347 /* LuaIndenterTests.swift */,
+				9596776BA330DFE196294A99 /* NearbyTests.swift */,
 				B18FE61BB3B6052A8CC53B9F /* PasteTests.swift */,
 				78C6B5758309C024EB680021 /* RunControllerTests.swift */,
 				D2E2EF54445183C899FF641C /* ScriptImportTests.swift */,
@@ -344,6 +386,7 @@
 				233687231BE0CF3C7356F69E /* LuaWidgets */,
 				7D295D419C3F84D725ACB15D /* Packages */,
 				280AB4A3B0AA3940B27F4547 /* Shared */,
+				475FA1AD01996055B84A72BB /* src */,
 				C1BC509DBC3A93F7BCFB6A31 /* Frameworks */,
 				EF69CDBF7D230C6EA01A0D37 /* Products */,
 			);
@@ -396,6 +439,7 @@
 			buildConfigurationList = FE5B4EE24FF26E42EDEE3BBC /* Build configuration list for PBXNativeTarget "LuaEditorUITests" */;
 			buildPhases = (
 				B5F5F490E0E0737B7DB1AB91 /* Sources */,
+				5CC3E8A4C6FD1445D20F4C87 /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -404,6 +448,7 @@
 			);
 			name = LuaEditorUITests;
 			packageProductDependencies = (
+				96C9811845E3F37A26996BFF /* LuaRuntime */,
 			);
 			productName = LuaEditorUITests;
 			productReference = 500F4D91C272C3F4506ADFC1 /* LuaEditorUITests.xctest */;
@@ -494,12 +539,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				2464CA274A996D254D874F52 /* BlockMarkersTests.swift in Sources */,
+				8EEF84CD854E50B1148C6D30 /* DeviceServer.swift in Sources */,
 				1C6A9468B4EC288E85C6D190 /* HighlightsQueryTests.swift in Sources */,
+				E9A9256959745D0FC4660E3D /* HomeDeviceTests.swift in Sources */,
 				BCB3A978427B51A93C9579DE /* HomeKitTests.swift in Sources */,
 				6F3113C8939F4251A6E26F81 /* HomeWidgetTests.swift in Sources */,
-				7A51E00000000000000D0001 /* HomeDeviceTests.swift in Sources */,
-				7A51E00000000000000D0003 /* DeviceServer.swift in Sources */,
 				67803C3A9F6FBDDD5D92C0A1 /* LuaIndenterTests.swift in Sources */,
+				8302C6DB9FDBF5D0F77E9216 /* NearbyTests.swift in Sources */,
 				497823FDFD8BED858FABF63A /* PasteTests.swift in Sources */,
 				8D0366EF193F732DB028BF91 /* RunControllerTests.swift in Sources */,
 				85AF48E003976A6BE199CC09 /* ScriptImportTests.swift in Sources */,
@@ -525,11 +571,12 @@
 				368065E1F543A4059211ADC2 /* CompletionUITests.swift in Sources */,
 				8A7976F50AAB04033291FEF5 /* GraphicsUITests.swift in Sources */,
 				F84973C314221644CC29DBC8 /* HomeKitUITests.swift in Sources */,
-				7A51E0000000000000005C1B /* SensorsUITests.swift in Sources */,
 				A2A7D8A31F3C6883A163D1A5 /* HomeWidgetUITests.swift in Sources */,
 				A5AF0A72DFCAC51A85160FF7 /* InterfaceUITests.swift in Sources */,
 				A66C031EBC88086C76200D85 /* LuaEditorUITests.swift in Sources */,
+				3A317621A30DC70AA948979E /* NearbyUITests.swift in Sources */,
 				6AAEF08A30D83CF9D3D21808 /* ScriptsUITests.swift in Sources */,
+				A01A197CFA67FA7888F245FB /* SensorsUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -541,7 +588,7 @@
 				FC4FF45EF287F031CF525A02 /* CatalogueView.swift in Sources */,
 				0DF0A2A75DC77C52C7C34CFD /* CompletionBarView.swift in Sources */,
 				A1909A78EA2648D2540ED315 /* CompletionController.swift in Sources */,
-				B7A1C0E45D2F4E9A8C3160D2 /* ConsolePrompt.swift in Sources */,
+				C70F32B65E009A39431845D3 /* ConsolePrompt.swift in Sources */,
 				087EE622B9DCCBA18E5B8471 /* ConsoleView.swift in Sources */,
 				55A30B569ABACD3D30973C84 /* ContentView.swift in Sources */,
 				97BF6FDD22B5453B90711458 /* EditorController.swift in Sources */,
@@ -549,14 +596,15 @@
 				4C9C92838F3418780D6BD2CD /* EditorView.swift in Sources */,
 				288D5053DF7FB00D1DEC04D9 /* HighlightsQuery.swift in Sources */,
 				9040862F23C86631ED8AB1A5 /* HomeKitController.swift in Sources */,
-				7A51E0000000000000005A3B /* KeepAwake.swift in Sources */,
-				7A51E0000000000000005A2B /* Microphone.swift in Sources */,
-				7A51E0000000000000005A1B /* MotionSource.swift in Sources */,
 				FDA115DA793D8481D52BBDEF /* HomeWidgets.swift in Sources */,
+				090E39A517CF00EB7B66AF0A /* KeepAwake.swift in Sources */,
 				5B379C9745DE7F6EE191299C /* KeyboardAccessoryView.swift in Sources */,
 				D0A8749C0BABD87023B31A97 /* LuaEditorApp.swift in Sources */,
 				8A4838FD3B3146E1AB4731E0 /* LuaIndenter.swift in Sources */,
 				4DCC2F7EFAE5BAF81376D951 /* LuaTheme.swift in Sources */,
+				F8107CFC91EFE6D4712E9AEB /* Microphone.swift in Sources */,
+				DB5A4715920C3322E91809FD /* MotionSource.swift in Sources */,
+				80A694DCAADDD7A81DA35B79 /* NearbyPhones.swift in Sources */,
 				CFF89B26FDA2132A9AEE5F0C /* RunController.swift in Sources */,
 				2F3D084C6D1AB749BD79E7E6 /* ScriptImport.swift in Sources */,
 				B6CB443D29FC5D2B4D6D2759 /* ScriptLibrary.swift in Sources */,
@@ -639,7 +687,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Lua;
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_NSHomeKitUsageDescription = "Lua scripts that use the homekit library can read and control your accessories and run your scenes.";
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Lua scripts that use the http library can reach devices on your home network.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Lua scripts can reach devices on your home network with the http library, and other phones near you with the nearby library.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Lua scripts that use the sound library can measure loudness, listen for claps and make recordings.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "Lua scripts that use the sensors library can read how the phone moves.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -875,7 +923,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Lua;
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_NSHomeKitUsageDescription = "Lua scripts that use the homekit library can read and control your accessories and run your scenes.";
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Lua scripts that use the http library can reach devices on your home network.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Lua scripts can reach devices on your home network with the http library, and other phones near you with the nearby library.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Lua scripts that use the sound library can measure loudness, listen for claps and make recordings.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "Lua scripts that use the sensors library can read how the phone moves.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -997,6 +1045,10 @@
 		8FAD975AF1E301822612CA23 /* LuaCompletion */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = LuaCompletion;
+		};
+		96C9811845E3F37A26996BFF /* LuaRuntime */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LuaRuntime;
 		};
 		A4E1B94EEF9A6B7B00839966 /* Runestone */ = {
 			isa = XCSwiftPackageProductDependency;

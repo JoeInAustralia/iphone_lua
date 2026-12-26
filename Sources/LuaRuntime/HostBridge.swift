@@ -3,8 +3,8 @@ import Foundation
 
 /// The services that scripts reach through the runtime's host callback
 /// (luart_set_host): the `http`, `clipboard`, `notifications`, `ui`,
-/// `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors` and
-/// `sound` libraries.
+/// `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors`,
+/// `sound` and `nearby` libraries.
 struct HostServices: Sendable {
     var http: (any LuaHTTPClient)?
     var clipboard: (any LuaClipboard)?
@@ -14,6 +14,7 @@ struct HostServices: Sendable {
     var homes: (any LuaHomeController)?
     var widgets: (any LuaHomeWidgetHost)?
     var sensing: LuaSensing?
+    var nearby: LuaNearby?
     var graphics: GraphicsService
 
     init(_ configuration: LuaConfiguration, graphics: GraphicsService) {
@@ -25,6 +26,7 @@ struct HostServices: Sendable {
         homes = configuration.homes
         widgets = configuration.widgets
         sensing = configuration.sensing
+        nearby = configuration.nearby
         self.graphics = graphics
         graphics.factory = configuration.graphics
         graphics.canvas = configuration.canvas
@@ -129,6 +131,9 @@ enum HostBridge {
             case "sound":
                 guard let sensing = services.sensing else { return .failure("sound is not available here") }
                 return try sensing.sound(call, request, keepGoing: keepGoing)
+            case "nearby":
+                guard let nearby = services.nearby else { return .failure("nearby is not available here") }
+                return try nearby.handle(call, request, payload: payload, keepGoing: keepGoing)
             default:
                 return .failure("unknown service '\(service)'")
             }
