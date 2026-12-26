@@ -25,12 +25,15 @@ final class OpenScript: Hashable {
         prompt = ConsolePrompt(runner: runner, scriptName: name)
     }
 
-    /// Saves the script and runs it, unless it is running.
-    func run() {
+    /// Saves the script and runs it, unless it is running. `input` is what
+    /// it gets from `shortcuts.input` this time.
+    func run(input: String? = nil) {
         editor.endEditing()
         prompt.editor.endEditing()
         editor.save()
+        runner.configuration.shortcutInput = input
         runner.run(editor.text, chunkName: name)
+        runner.configuration.shortcutInput = nil
     }
 
     /// Stops the script if it is running, saves it and closes it.

@@ -2,8 +2,10 @@ import AppIntents
 import Foundation
 import LuaHomeWidget
 import LuaRuntime
+import Observation
 
-// The app's actions in the Shortcuts app. They run without opening the app.
+// The app's actions in the Shortcuts app and for Siri. All but Open Lua Script
+// run without opening the app.
 
 /// A Lua script in the app's Documents folder.
 struct LuaScriptEntity: AppEntity {
@@ -15,7 +17,9 @@ struct LuaScriptEntity: AppEntity {
     var id: String
 
     var displayRepresentation: DisplayRepresentation {
-        DisplayRepresentation(title: "\(ScriptLibrary.current(id))")
+        let name = ScriptLibrary.current(id)
+        // Siri listens for the title, so it is something to say.
+        return DisplayRepresentation(title: "\(ScriptLibrary.spokenName(name))", subtitle: "\(name)")
     }
 }
 
@@ -30,7 +34,10 @@ struct LuaScriptQuery: EntityStringQuery {
 
     func entities(matching string: String) async throws -> [LuaScriptEntity] {
         ScriptLibrary.scripts()
-            .filter { $0.localizedCaseInsensitiveContains(string) }
+            .filter {
+                $0.localizedCaseInsensitiveContains(string)
+                    || ScriptLibrary.spokenName($0).localizedCaseInsensitiveContains(string)
+            }
             .map(LuaScriptEntity.init)
     }
 }
@@ -68,6 +75,54 @@ struct RunLuaScriptIntent: AppIntent {
         let name = (script as NSString).lastPathComponent
         return .result(value: try await ShortcutScriptRun.run(code, chunkName: name, input: input, script: script))
     }
+}
+
+struct OpenLuaScriptIntent: AppIntent {
+    static var title: LocalizedStringResource = "Open Lua Script"
+    static var description = IntentDescription(
+        """
+        Opens the app and runs one of your Lua scripts on screen, where it can show an interface \
+        or a canvas, control your home and use the sensors, for as long as it likes. \
+        The script gets the input from shortcuts.input(). The shortcut does not wait for it, \
+        and gets no result: use Run Lua Script for that.
+        """,
+        categoryName: "Scripts")
+    static var openAppWhenRun = true
+
+    @Parameter(title: "Script")
+    var script: LuaScriptEntity
+
+    @Parameter(title: "Input", inputOptions: String.IntentInputOptions(multiline: true))
+    var input: String?
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Open \(\.$script) with \(\.$input)")
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        let name = ScriptLibrary.current(script.id)
+        guard ScriptLibrary.exists(name) else {
+            throw ShortcutActionError("There is no script named \(name).")
+        }
+        ScriptRequests.shared.pending = ScriptRequest(script: name, input: input)
+        return .result()
+    }
+}
+
+/// A script that Siri or a shortcut wants run on screen.
+struct ScriptRequest: Equatable {
+    var script: String
+    var input: String?
+}
+
+/// Hands requests to the app's screen (`ContentView`), which may not be there
+/// yet when the action runs.
+@MainActor
+@Observable
+final class ScriptRequests {
+    static let shared = ScriptRequests()
+    var pending: ScriptRequest?
 }
 
 struct RunLuaCodeIntent: AppIntent {
@@ -155,7 +210,16 @@ struct SetLuaValueIntent: AppIntent {
 }
 
 struct LuaShortcuts: AppShortcutsProvider {
+    // Siri learns every phrase with every script's name, at most 1,000 in all.
+    // `updateAppShortcutParameters` tells it when the names change.
     static var appShortcuts: [AppShortcut] {
+        AppShortcut(intent: OpenLuaScriptIntent(),
+                    phrases: ["Open \(\.$script) in \(.applicationName)",
+                              "Run \(\.$script) in \(.applicationName)",
+                              "Start \(\.$script) in \(.applicationName)",
+                              "Open a script in \(.applicationName)"],
+                    shortTitle: "Open Lua Script",
+                    systemImageName: "play.rectangle")
         AppShortcut(intent: RunLuaScriptIntent(),
                     phrases: ["Run a script in \(.applicationName)"],
                     shortTitle: "Run Lua Script",

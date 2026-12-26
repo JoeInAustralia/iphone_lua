@@ -3,7 +3,7 @@
   "name": "homekit",
   "origin": "bundled",
   "summary": "Lights, locks, sensors and scenes in the Home app.",
-  "description": "Reads and controls the accessories in the Home app, and runs its scenes. The first use asks for access to your homes.\n\niOS allows this only while the app is open on screen. In a script that a shortcut runs in the background, these functions stop the script with an error; there, return a value and let Shortcuts' own Home actions act on it.\n\nAn accessory that does not answer, for example because it is unplugged, does not stop the script: reading or changing it returns nil and the reason. When an accessory has several parts with the same kind of value, its methods use the first; use its `services` for the others.",
+  "description": "Reads and controls the accessories in the Home app, and runs its scenes. The first use asks for access to your homes.\n\niOS allows this only while the app is open on screen. In a script that a shortcut runs in the background, these functions stop the script with an error; there, return a value and let Shortcuts' own Home actions act on it, or use the Open Lua Script action, which opens the app.\n\nAn accessory that does not answer, for example because it is unplugged, does not stop the script: reading or changing it returns nil and the reason. When an accessory has several parts with the same kind of value, its methods use the first; use its `services` for the others.",
   "types": [
     {
       "name": "accessory",
