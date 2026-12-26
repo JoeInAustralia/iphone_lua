@@ -2,7 +2,8 @@ import Foundation
 
 // The `sensors` and `sound` libraries' view of the phone. The package does
 // not use Core Motion or the microphone itself: the app gives a
-// `LuaMotionSource` and a `LuaMicrophone` that do.
+// `LuaMotionSource` and a `LuaMicrophone` that do. Camera.swift is the same
+// for `camera`.
 
 /// What `sensors` can read.
 public enum LuaSensor: String, Sendable, CaseIterable {
@@ -66,7 +67,7 @@ public protocol LuaMicrophone: Sendable {
     func stopPlaying()
 }
 
-/// What the `sensors` and `sound` libraries of one run need from the phone:
+/// What the `sensors`, `sound` and `camera` libraries of one run need from the phone:
 /// passes readings and triggers on to the script. Give a new one to each
 /// interpreter (`LuaConfiguration.sensing`). `onEvent` receives the events
 /// to deliver with `LuaInterpreter.send(_:)`; `LuaInterfaceSession` does so.
@@ -102,6 +103,7 @@ public final class LuaSensing: @unchecked Sendable {
 
     private let motion: (any LuaMotionSource)?
     private let microphone: (any LuaMicrophone)?
+    private(set) var camera: CameraService?
     private let started: TimeInterval
 
     /// Guards the listeners. Never held while calling out.
@@ -132,10 +134,16 @@ public final class LuaSensing: @unchecked Sendable {
 
     /// Times in readings count from `started`.
     public init(motion: (any LuaMotionSource)?, microphone: (any LuaMicrophone)?,
+                camera: (any LuaCameraSource)? = nil,
                 started: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         self.motion = motion
         self.microphone = microphone
         self.started = started
+        self.camera = camera.map { source in
+            CameraService(source: source, microphone: microphone, started: started) { [weak self] id, value in
+                self?.onEvent?(.sensing("camera", id: id, isReading: false, value: value))
+            }
+        }
     }
 
     /// Receives events for the script, on any thread.
@@ -147,11 +155,13 @@ public final class LuaSensing: @unchecked Sendable {
     /// Whether the script waits for readings or triggers, so that it has
     /// not finished when its last line has run.
     public var isListening: Bool {
-        lock.withLock { motionListeners.keys.contains { $0 > 0 } || soundListeners.keys.contains { $0 > 0 } }
+        camera?.isListening == true
+            || lock.withLock { motionListeners.keys.contains { $0 > 0 } || soundListeners.keys.contains { $0 > 0 } }
     }
 
     /// Stops everything: the script has ended.
     public func stop() {
+        camera?.stop()
         control.lock()
         defer { control.unlock() }
         lock.withLock {
@@ -175,6 +185,15 @@ public final class LuaSensing: @unchecked Sendable {
             microphone?.stop()
         }
     }
+
+    /// Switches the camera on for a view that shows its picture. Returns
+    /// what to give to `closeCameraPreview`.
+    public func openCameraPreview() async throws -> Int {
+        guard let camera else { throw LuaServiceError("the camera is not available here") }
+        return try await camera.openPreview()
+    }
+
+    public func closeCameraPreview(_ id: Int) { camera?.closePreview(id) }
 
     // MARK: Motion
 
@@ -345,22 +364,6 @@ public final class LuaSensing: @unchecked Sendable {
         }
     }
 
-    /// Waits until `isDone`, at most `seconds`; throws when the script has
-    /// been stopped.
-    private func wait(atMost seconds: TimeInterval?, keepGoing: () -> Bool, for inbox: Inbox) throws {
-        let deadline = seconds.map { Date().addingTimeInterval($0) }
-        while !inbox.isDone {
-            guard keepGoing() else { throw Stopped() }
-            var step = 0.05
-            if let deadline {
-                let left = deadline.timeIntervalSinceNow
-                if left <= 0 { return }
-                step = min(step, left)
-            }
-            _ = inbox.arrived.wait(timeout: .now() + step)
-        }
-    }
-
     private func number(_ request: [String: Any], _ name: String) -> Double? { HostBridge.number(request[name]) }
 
     func sensors(_ call: String, _ request: [String: Any], keepGoing: () -> Bool) throws -> Answer {
@@ -395,7 +398,7 @@ public final class LuaSensing: @unchecked Sendable {
             let waiter = newWaiter()
             try addMotionListener(waiter, .readings(sensor, rate: rate), deliver: inbox.add)
             defer { removeMotionListener(waiter) }
-            try wait(atMost: seconds + 3, keepGoing: keepGoing, for: inbox)
+            try inbox.wait(atMost: seconds + 3, keepGoing: keepGoing)
             var readings = inbox.all
             guard let first = readings.first else {
                 return .failure("no reading from '\(sensor.rawValue)'; the app must be open on screen")
@@ -418,7 +421,7 @@ public final class LuaSensing: @unchecked Sendable {
             let waiter = newWaiter()
             try addMotionListener(waiter, .trigger(try trigger()), deliver: inbox.add)
             defer { removeMotionListener(waiter) }
-            try wait(atMost: number(request, "timeout"), keepGoing: keepGoing, for: inbox)
+            try inbox.wait(atMost: number(request, "timeout"), keepGoing: keepGoing)
             return Answer(value: inbox.all.first)
         case "stop":
             removeMotionListener(id)
@@ -482,7 +485,7 @@ public final class LuaSensing: @unchecked Sendable {
             let waiter = newWaiter()
             try addSoundListener(waiter, kind, microphone: microphone, deliver: inbox.add)
             defer { removeSoundListener(waiter) }
-            try wait(atMost: isLevel ? 3 : number(request, "timeout"), keepGoing: keepGoing, for: inbox)
+            try inbox.wait(atMost: isLevel ? 3 : number(request, "timeout"), keepGoing: keepGoing)
             guard isLevel else { return Answer(value: inbox.all.first) }
             guard let level = inbox.all.first?["level"] else { return .failure("the microphone gave no sound") }
             return Answer(value: level)
@@ -502,7 +505,7 @@ public final class LuaSensing: @unchecked Sendable {
         case "record":
             try startRecording()
             do {
-                try wait(atMost: number(request, "seconds") ?? 5, keepGoing: keepGoing, for: Inbox { _ in false })
+                try Inbox { _ in false }.wait(atMost: number(request, "seconds") ?? 5, keepGoing: keepGoing)
             } catch {
                 _ = try? stopRecording()
                 throw error
@@ -535,8 +538,8 @@ public final class LuaSensing: @unchecked Sendable {
 }
 
 /// Collects readings for a script that waits for them.
-private final class Inbox: @unchecked Sendable {
-    let arrived = DispatchSemaphore(value: 0)
+final class Inbox: @unchecked Sendable {
+    private let arrived = DispatchSemaphore(value: 0)
     private let lock = NSLock()
     private var readings: [[String: Any]] = []
     private var done = false
@@ -544,7 +547,7 @@ private final class Inbox: @unchecked Sendable {
 
     init(isEnough: @escaping ([[String: Any]]) -> Bool) { self.isEnough = isEnough }
 
-    var isDone: Bool { lock.withLock { done } }
+    private var isDone: Bool { lock.withLock { done } }
     var all: [[String: Any]] { lock.withLock { readings } }
 
     func add(_ reading: [String: Any]) {
@@ -557,6 +560,22 @@ private final class Inbox: @unchecked Sendable {
         if finished { arrived.signal() }
     }
 
+    /// Waits until there is enough, at most `seconds`; throws when the script
+    /// has been stopped.
+    func wait(atMost seconds: TimeInterval?, keepGoing: () -> Bool) throws {
+        let deadline = seconds.map { Date().addingTimeInterval($0) }
+        while !isDone {
+            guard keepGoing() else { throw Stopped() }
+            var step = 0.05
+            if let deadline {
+                let left = deadline.timeIntervalSinceNow
+                if left <= 0 { return }
+                step = min(step, left)
+            }
+            _ = arrived.wait(timeout: .now() + step)
+        }
+    }
+
     /// Seconds from the first reading to the last.
     static func span(_ readings: [[String: Any]]) -> TimeInterval {
         (readings.last?["time"] as? Double ?? 0) - (readings.first?["time"] as? Double ?? 0)
@@ -564,7 +583,8 @@ private final class Inbox: @unchecked Sendable {
 }
 
 extension LuaInterfaceEvent {
-    /// A reading or a trigger for the listener `id` of `sensors` or `sound`.
+    /// A reading or a trigger for the listener `id` of `sensors`, `sound` or
+    /// `camera`.
     static func sensing(_ library: String, id: Int, isReading: Bool, value: [String: Any]) -> Self {
         let fields: [String: LuaWidgetValue] = value.compactMapValues {
             if let number = $0 as? Double { return .number(number) }

@@ -227,6 +227,7 @@ static const char ui_script[] =
   "  list = {props = {items = \"items\", style = list(\"inset\", \"plain\"), chevron = \"boolean\",\n"
   "                   on_select = \"function\", on_delete = \"function\"}},\n"
   "  image = {props = {symbol = \"text\", file = \"text\", data = \"bytes\", fit = list(\"fit\", \"fill\")}},\n"
+  "  camera = {props = {fit = list(\"fit\", \"fill\")}},\n"
   "  progress = {props = {value = \"number\", title = \"text\"}},\n"
   "  spacer = {props = {}},\n"
   "  divider = {props = {}},\n"

@@ -1,0 +1,193 @@
+import AVFoundation
+import LuaRuntime
+import SwiftUI
+
+/// The camera's live picture, for `ui.camera` and `camera.show`.
+struct CameraPreview: View {
+    /// Whether to fill the space, cutting off the edges.
+    let fills: Bool
+
+    var body: some View {
+        #if targetEnvironment(simulator)
+        TimelineView(.periodic(from: .now, by: 0.1)) { _ in
+            Image(uiImage: SimulatedCamera.picture(at: ProcessInfo.processInfo.systemUptime, height: 640))
+                .resizable()
+                .aspectRatio(contentMode: fills ? .fill : .fit)
+        }
+        #else
+        PreviewLayer(gravity: fills ? .resizeAspectFill : .resizeAspect)
+        #endif
+    }
+}
+
+private struct PreviewLayer: UIViewRepresentable {
+    let gravity: AVLayerVideoGravity
+
+    func makeUIView(context: Context) -> PreviewView { PreviewView() }
+
+    func updateUIView(_ view: PreviewView, context: Context) {
+        view.previewLayer.videoGravity = gravity
+    }
+
+    static func dismantleUIView(_ view: PreviewView, coordinator: ()) {
+        view.previewLayer.session = nil
+    }
+}
+
+private final class PreviewView: UIView {
+    override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
+    var previewLayer: AVCaptureVideoPreviewLayer { layer as! AVCaptureVideoPreviewLayer }
+
+    private var rotation: AVCaptureDevice.RotationCoordinator?
+    private var observation: NSKeyValueObservation?
+
+    init() {
+        super.init(frame: .zero)
+        previewLayer.session = AppCamera.shared.session
+        NotificationCenter.default.addObserver(self, selector: #selector(deviceChanged),
+                                               name: AppCamera.deviceChanged, object: nil)
+        followRotation()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    @objc private nonisolated func deviceChanged() {
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated { self?.followRotation() }
+        }
+    }
+
+    /// Keeps the picture upright however the phone is held.
+    private func followRotation() {
+        guard let device = AppCamera.shared.device else { return }
+        let rotation = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: previewLayer)
+        self.rotation = rotation
+        observation = rotation.observe(\.videoRotationAngleForHorizonLevelPreview, options: [.initial, .new]) {
+            [weak self] _, change in
+            guard let angle = change.newValue else { return }
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    guard let connection = self?.previewLayer.connection,
+                          connection.isVideoRotationAngleSupported(angle) else { return }
+                    connection.videoRotationAngle = angle
+                }
+            }
+        }
+    }
+}
+
+#if targetEnvironment(simulator)
+/// The Simulator has no camera. This makes up one, to try scripts with: in
+/// every ten seconds a ball crosses the picture and a QR code is held up.
+final class SimulatedCamera: LuaCameraSource, @unchecked Sendable {
+    static let shared = SimulatedCamera()
+    static let code = "Hello from the Simulator"
+
+    private let lock = NSLock()
+    private var timer: DispatchSourceTimer?
+
+    func authorize() async -> Bool { true }
+
+    func use(_ settings: LuaCameraSettings) throws {
+        guard settings.zoom >= 0.5, settings.zoom <= 10 else {
+            throw LuaServiceError("the zoom must be from 0.5 to 10 on this camera")
+        }
+    }
+
+    func start(handler: @escaping @Sendable (LuaCameraFrame) -> Void) throws {
+        stop()
+        let timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "SimulatedCamera"))
+        timer.schedule(deadline: .now(), repeating: 0.1)
+        timer.setEventHandler { handler(Self.frame(at: ProcessInfo.processInfo.systemUptime)) }
+        timer.resume()
+        lock.withLock { self.timer = timer }
+    }
+
+    func stop() {
+        lock.withLock {
+            timer?.cancel()
+            timer = nil
+        }
+    }
+
+    func takePhoto(to url: URL) async throws {
+        let picture = Self.picture(at: ProcessInfo.processInfo.systemUptime, height: 1600)
+        guard let data = url.pathExtension.lowercased() == "heic" ? picture.heicData()
+            : picture.jpegData(compressionQuality: 0.9) else {
+            throw LuaServiceError("the camera took no photo")
+        }
+        try data.write(to: url, options: .atomic)
+    }
+
+    func startRecording(to url: URL, withSound: Bool) async throws {
+        throw LuaServiceError("the Simulator cannot record video")
+    }
+
+    func stopRecording() async throws -> TimeInterval { throw LuaServiceError("not recording") }
+
+    func saveToPhotos(_ url: URL) async throws { try await AppCamera.shared.saveToPhotos(url) }
+
+    // MARK: The scene
+
+    /// The ball's centre across the picture, while there is one.
+    private static func ball(at time: TimeInterval) -> Double? {
+        let t = time.truncatingRemainder(dividingBy: 10)
+        return t >= 3 && t < 6 ? (t - 3) / 3 : nil
+    }
+
+    private static func showsCode(at time: TimeInterval) -> Bool {
+        let t = time.truncatingRemainder(dividingBy: 10)
+        return t >= 7 && t < 9
+    }
+
+    private static func frame(at time: TimeInterval) -> LuaCameraFrame {
+        let width = 48, height = 64
+        var cells = [UInt8](repeating: 110, count: width * height)
+        if let ball = ball(at: time) {
+            let centre = ball * Double(width)
+            for y in 0..<height {
+                for x in 0..<width where hypot(Double(x) - centre, Double(y) - 32) < 7 { cells[y * width + x] = 230 }
+            }
+        }
+        let codes = showsCode(at: time) ? [LuaBarcode(text: code, kind: "qr", x: 0.5, y: 0.75)] : []
+        return LuaCameraFrame(time: time, width: width, height: height, brightness: cells, barcodes: codes)
+    }
+
+    private static let codeImage: CGImage? = {
+        let filter = CIFilter(name: "CIQRCodeGenerator")
+        filter?.setValue(Data(code.utf8), forKey: "inputMessage")
+        guard let image = filter?.outputImage else { return nil }
+        return CIContext().createCGImage(image, from: image.extent)
+    }()
+
+    static func picture(at time: TimeInterval, height: CGFloat) -> UIImage {
+        let size = CGSize(width: height * 3 / 4, height: height)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: size, format: format).image { context in
+            UIColor(red: 0.36, green: 0.45, blue: 0.52, alpha: 1).setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            UIColor(red: 0.45, green: 0.38, blue: 0.30, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: height * 0.62, width: size.width, height: height * 0.38))
+            NSAttributedString(string: "Simulated camera", attributes: [
+                .font: UIFont.systemFont(ofSize: height / 24, weight: .semibold), .foregroundColor: UIColor.white,
+            ]).draw(at: CGPoint(x: height / 32, y: height / 32))
+            if let ball = ball(at: time) {
+                let radius = height * 0.11
+                UIColor(red: 0.95, green: 0.76, blue: 0.31, alpha: 1).setFill()
+                context.cgContext.fillEllipse(in: CGRect(x: ball * size.width - radius, y: height / 2 - radius,
+                                                         width: radius * 2, height: radius * 2))
+            }
+            if showsCode(at: time), let codeImage {
+                let side = height * 0.3
+                let place = CGRect(x: (size.width - side) / 2, y: height * 0.75 - side / 2, width: side, height: side)
+                UIColor.white.setFill()
+                context.fill(place)
+                context.cgContext.interpolationQuality = .none
+                UIImage(cgImage: codeImage).draw(in: place.insetBy(dx: side * 0.08, dy: side * 0.08))
+            }
+        }
+    }
+}
+#endif

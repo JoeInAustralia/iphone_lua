@@ -1,0 +1,453 @@
+{
+  "format": 1,
+  "name": "camera",
+  "origin": "bundled",
+  "summary": "Photos and videos, and triggers for movement and barcodes in view.",
+  "description": "Takes photos and records videos, and calls functions when something moves in front of the camera or a barcode comes into view. By default the phone chooses the focus, exposure and lens, as the Camera app does. The first use asks for access to the camera. The pictures stay on the phone.\n\nPhotos and videos are saved in the folder of your scripts. To take one at a set time, use the `delay` of `camera.take_photo`, or `ui.after`; on a clap or a loud noise, `sound.on`; when the phone moves, `sensors.on`.\n\nA script that watches for something goes on after its last line. It ends when every listener is stopped, or when you tap Stop. iOS lets apps use the camera only while they are on screen, so the phone stays awake meanwhile.",
+  "entries": [
+    {
+      "name": "camera.take_photo",
+      "kind": "function",
+      "category": "Photos",
+      "summary": "Takes a photo with automatic focus, exposure and flash.",
+      "description": "The phone decides everything, unless you use `camera.set`. The first photo takes a second or so longer, while the camera comes on and adapts to the light. Photos are saved in the folder of your scripts, not in the Photos app. iOS plays its shutter sound.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "The file to make, ending in .jpg or .heic. Without it, a new file named after the date and time.",
+              "optional": true
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`delay`: how many seconds to wait first.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "string",
+              "description": "The photo's path, to give to `ui.image` or `camera.save_to_photos`."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "camera.take_photo()"
+        },
+        {
+          "code": "local photo = camera.take_photo(\"group.jpg\", {delay = 10})\ncamera.save_to_photos(photo)",
+          "description": "Time to get into the picture."
+        },
+        {
+          "code": "for i = 1, 10 do\n  camera.take_photo(\"plant\" .. i .. \".jpg\", {delay = 60})\nend",
+          "description": "A photo a minute."
+        }
+      ],
+      "seeAlso": [
+        "camera.on",
+        "camera.set",
+        "camera.save_to_photos"
+      ]
+    },
+    {
+      "name": "camera.save_to_photos",
+      "kind": "function",
+      "category": "Photos",
+      "summary": "Adds a copy of a photo or video to the Photos app.",
+      "description": "The first use asks for permission to add to your photo library.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "The file: .jpg, .heic, .png, .mov or .mp4."
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "camera.save_to_photos(camera.take_photo())"
+        }
+      ],
+      "seeAlso": [
+        "camera.take_photo",
+        "camera.record"
+      ]
+    },
+    {
+      "name": "camera.on",
+      "kind": "function",
+      "category": "Triggers",
+      "summary": "Calls a function each time the camera sees something.",
+      "description": "Movement counts once: the function is called again only after the picture has been still for a while. In the same way a barcode counts once for as long as it stays in view.\n\nFor movement, the table has `amount` (how much of the watched area changed, from 0 to 1), and `x` and `y`, the middle of it. For a barcode it has `text`, `kind` (such as \"qr\" or \"ean13\", the barcode on most products), and `x` and `y`. Both have the `time`. Positions are fractions of the picture from the top left.\n\nThe front camera's live picture is a mirror image, but positions are those in the photo.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "trigger",
+              "type": "string",
+              "description": "What to look for: \"movement\" or \"barcode\".",
+              "suggestions": [
+                {
+                  "insert": "\"movement\"",
+                  "description": "Something moves in the picture. The phone itself must be still."
+                },
+                {
+                  "insert": "\"barcode\"",
+                  "description": "A QR code or another barcode comes into view."
+                }
+              ]
+            },
+            {
+              "name": "fn",
+              "type": "function",
+              "description": "Called each time, with a table about what it saw.",
+              "suggestions": [
+                {
+                  "insert": "function(event)\n  ${1:camera.take_photo()}\nend",
+                  "label": "function(event) ... end",
+                  "description": "Called with what the camera saw."
+                }
+              ]
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "For both: `area`, the part of the picture to watch, as a table with `x`, `y`, `width` and `height` in fractions from the top left (`{y = 0.5}` is the lower half); and `gap`, how many seconds without it make the next one new (2 by default). For \"movement\": `sensitivity`, from 0 to 1 (0.5 by default). For \"barcode\": `text`, to react only to that code.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "listener",
+              "description": "Call its `stop` method to stop."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "camera.on(\"movement\", function()\n  print(\"Saved\", camera.take_photo())\nend)",
+          "description": "A wildlife camera."
+        },
+        {
+          "code": "camera.on(\"movement\", function(event)\n  print(\"At the door:\", event.amount)\nend, {area = {x = 0.3, width = 0.4}, sensitivity = 0.8})",
+          "description": "Watches only the middle of the picture."
+        },
+        {
+          "code": "camera.on(\"barcode\", function(code)\n  print(code.kind, code.text)\nend)",
+          "description": "Reads codes as they are held up."
+        },
+        {
+          "code": "sound.on(\"clap\", function()\n  camera.take_photo()\nend)",
+          "description": "To take a photo on a clap, listen with `sound`."
+        }
+      ],
+      "seeAlso": [
+        "camera.wait_for",
+        "camera.show",
+        "sound.on",
+        "listener:stop"
+      ]
+    },
+    {
+      "name": "camera.wait_for",
+      "kind": "function",
+      "category": "Triggers",
+      "summary": "Waits until the camera sees something.",
+      "description": "A barcode that stays in view is returned once, also when you wait again.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "trigger",
+              "type": "string",
+              "description": "What to look for: \"movement\" or \"barcode\".",
+              "suggestions": [
+                {
+                  "insert": "\"movement\"",
+                  "description": "Something moves in the picture. The phone itself must be still."
+                },
+                {
+                  "insert": "\"barcode\"",
+                  "description": "A QR code or another barcode comes into view."
+                }
+              ]
+            },
+            {
+              "name": "seconds",
+              "type": "number",
+              "description": "How long to wait at most. Without it, as long as it takes.",
+              "optional": true
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "Which movement or barcode counts, as for `camera.on`.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "table?",
+              "description": "What it saw, as for `camera.on`, or nil when there was nothing in the time given."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local code = camera.wait_for(\"barcode\", 30)\nprint(code and code.text or \"No code\")"
+        },
+        {
+          "code": "while true do\n  camera.wait_for(\"movement\")\n  camera.take_photo()\nend",
+          "description": "Takes photos for as long as something moves."
+        }
+      ],
+      "seeAlso": [
+        "camera.on"
+      ]
+    },
+    {
+      "name": "camera.record",
+      "kind": "function",
+      "category": "Videos",
+      "summary": "Records a video for some time.",
+      "description": "The script waits meanwhile. In a script with buttons, use `camera.start_recording`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "The file to make, ending in .mov. Without it, a new file named after the date and time.",
+              "optional": true
+            },
+            {
+              "name": "seconds",
+              "type": "number",
+              "description": "How long to record, at most an hour.",
+              "optional": true,
+              "default": "10"
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`sound = false` records no sound.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "string",
+              "description": "The video's path."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "camera.save_to_photos(camera.record(\"cat.mov\", 5))"
+        },
+        {
+          "code": "camera.on(\"movement\", function()\n  camera.record(nil, 20)\nend)",
+          "description": "A video of each visitor."
+        }
+      ],
+      "seeAlso": [
+        "camera.start_recording",
+        "camera.save_to_photos"
+      ]
+    },
+    {
+      "name": "camera.start_recording",
+      "kind": "function",
+      "category": "Videos",
+      "summary": "Starts recording a video, and goes on with the script.",
+      "description": "The end of the script ends the recording. You can take photos meanwhile, of the size of the video.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "The file to make, ending in .mov. Without it, a new file named after the date and time.",
+              "optional": true
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`sound = false` records no sound.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "string",
+              "description": "The video's path."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "ui.show(ui.screen{\n  title = \"Video\",\n  ui.camera{},\n  ui.button{title = \"Record\", on_tap = function() camera.start_recording() end},\n  ui.button{title = \"Stop\", on_tap = function() print(camera.stop_recording()) end},\n})"
+        }
+      ],
+      "seeAlso": [
+        "camera.stop_recording",
+        "camera.record"
+      ]
+    },
+    {
+      "name": "camera.stop_recording",
+      "kind": "function",
+      "category": "Videos",
+      "summary": "Ends the recording and finishes its file.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "number",
+              "description": "How many seconds were recorded."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "camera.start_recording(\"door.mov\")\nsound.wait_for(\"clap\", 60)\nprint(camera.stop_recording(), \"seconds\")"
+        }
+      ],
+      "seeAlso": [
+        "camera.start_recording"
+      ]
+    },
+    {
+      "name": "camera.show",
+      "kind": "function",
+      "category": "Live view",
+      "summary": "Shows what the camera sees on the whole screen, to aim the phone.",
+      "description": "For a live picture among other things on a screen, use `ui.camera`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "title",
+              "type": "string",
+              "description": "The title of the screen.",
+              "optional": true,
+              "default": "\"Camera\""
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The screen. Add buttons and labels to it with `add`."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "camera.show()\ncamera.on(\"movement\", function() camera.take_photo() end)"
+        },
+        {
+          "code": "local screen = camera.show(\"Selfie\")\ncamera.set{camera = \"front\"}\nscreen:add(ui.button{title = \"Take photo\", on_tap = function() camera.take_photo() end})"
+        }
+      ],
+      "seeAlso": [
+        "ui.camera",
+        "camera.on"
+      ]
+    },
+    {
+      "name": "camera.set",
+      "kind": "function",
+      "category": "Settings",
+      "summary": "Changes the camera's settings.",
+      "description": "They last until the script ends, and apply to photos, videos and triggers.\n\n- `camera`: \"back\" or \"front\". Changing it puts the other settings back, except for the flash.\n- `zoom`: 1 is the main lens, 0.5 the wide one where there is one.\n- `flash`: \"auto\", \"on\" or \"off\", for photos.\n- `torch`: true, false or a brightness from 0 to 1. It shines while the camera is on.\n- `exposure`: lighter (up to 8) or darker (down to -8) than the phone would choose. 1 is twice as light.\n\nThe rest are for taking over from the phone. Each can also be \"auto\", and not every camera has them:\n\n- `focus`: from 0 (as near as possible) to 1 (far).\n- `shutter`: the exposure time in seconds, such as 1/500.\n- `iso`: the sensitivity to light, such as 100.\n- `white_balance`: the colour of the light in kelvin, from 2000 (candles) to 10000 (blue sky).",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "settings",
+              "type": "table",
+              "description": "The settings to change; the others stay as they are.",
+              "suggestions": [
+                {
+                  "insert": "{camera = \"front\"}",
+                  "description": "Use the camera on the screen's side."
+                },
+                {
+                  "insert": "{flash = \"off\"}",
+                  "description": "Never flash."
+                },
+                {
+                  "insert": "{zoom = ${1:2}}",
+                  "description": "Zoom in."
+                }
+              ]
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "camera.set{camera = \"front\"}"
+        },
+        {
+          "code": "camera.set{zoom = 2, flash = \"off\"}"
+        },
+        {
+          "code": "camera.set{shutter = 1, iso = 50, focus = 1}\ncamera.take_photo(\"night.jpg\", {delay = 5})",
+          "description": "A long exposure. Phones allow different longest times; the error says which."
+        },
+        {
+          "code": "camera.set{shutter = \"auto\", iso = \"auto\", focus = \"auto\"}",
+          "description": "Back to automatic."
+        }
+      ],
+      "seeAlso": [
+        "camera.take_photo",
+        "camera.record"
+      ]
+    },
+    {
+      "name": "camera.authorize",
+      "kind": "function",
+      "category": "Permission",
+      "summary": "Asks for access to the camera, if not asked before.",
+      "description": "The other functions ask by themselves; call this to ask at a better moment, or to check first.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "boolean",
+              "description": "Whether access is allowed."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "if not camera.authorize() then\n  print(\"Allow the camera for this app in Settings\")\nend"
+        }
+      ],
+      "seeAlso": [
+        "camera.take_photo"
+      ]
+    }
+  ]
+}

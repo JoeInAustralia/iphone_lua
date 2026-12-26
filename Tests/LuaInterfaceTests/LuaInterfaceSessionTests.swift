@@ -217,6 +217,17 @@ final class LuaInterfaceSessionTests: XCTestCase {
 
     // MARK: Canvas
 
+    func testACameraScreenIsShown() async throws {
+        let session = LuaInterfaceSession()
+        let lua = try LuaInterpreter(configuration: LuaConfiguration(interface: session.host))
+        try await lua.execute("camera.show('Aim'):add(ui.label{text = 'Hold still'})")
+        session.start(lua) { _ in }
+        try await waitUntil { session.screens.first?.children.count == 2 }
+        XCTAssertEqual(session.screens.first?.string("title"), "Aim")
+        XCTAssertEqual(session.screens.first?.children.first?.type, "camera")
+        session.stop()
+    }
+
     func testSensorsKeepAScriptGoingWithoutAScreen() async throws {
         let motion = TestMotion()
         let session = LuaInterfaceSession(sensing: LuaSensing(motion: motion, microphone: nil))

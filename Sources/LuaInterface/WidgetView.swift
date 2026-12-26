@@ -109,6 +109,8 @@ struct WidgetView: View {
             ListWidget(widget: widget, session: session)
         case "image":
             ImageWidget(widget: widget, fileDirectory: session.fileDirectory)
+        case "camera":
+            CameraWidget(widget: widget, session: session)
         case "progress":
             if let value = widget.number("value") {
                 ProgressView(value: min(max(value, 0), 1)) {
@@ -932,6 +934,65 @@ private struct ListWidget: View {
                 session.send(.delete(widget.id, index: rows[offset].index))
             }
         } : nil)
+    }
+}
+
+/// The camera's live picture, or why there is none.
+private struct CameraWidget: View {
+    let widget: LuaWidget
+    let session: LuaInterfaceSession
+    @State private var isOn = false
+    @State private var failure: String?
+
+    var body: some View {
+        sized
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(failure ?? "Camera")
+            .accessibilityIdentifier("cameraPreview")
+            .task { await show() }
+    }
+
+    /// As tall as an upright photo, unless the script gives a height.
+    @ViewBuilder
+    private var sized: some View {
+        if widget.number("height") == nil {
+            picture.aspectRatio(3 / 4, contentMode: .fit)
+        } else {
+            picture
+        }
+    }
+
+    private var picture: some View {
+        ZStack {
+            Color.black
+            if isOn, let preview = session.cameraPreview {
+                preview(widget.string("fit") == "fill")
+            } else if let failure {
+                Text(failure)
+                    .font(.callout)
+                    .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
+                    .padding()
+            }
+        }
+        .clipped()
+    }
+
+    /// Keeps the camera on until the widget goes, which cancels the task.
+    private func show() async {
+        guard let sensing = session.sensing, session.cameraPreview != nil else {
+            failure = "the camera is not available here"
+            return
+        }
+        do {
+            let id = try await sensing.openCameraPreview()
+            isOn = true
+            while !Task.isCancelled { try? await Task.sleep(nanoseconds: 3_600_000_000_000) }
+            isOn = false
+            sensing.closeCameraPreview(id)
+        } catch {
+            failure = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+        }
     }
 }
 

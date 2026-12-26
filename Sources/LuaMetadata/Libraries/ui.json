@@ -716,6 +716,41 @@
       ]
     },
     {
+      "name": "ui.camera",
+      "kind": "function",
+      "category": "Media",
+      "summary": "Shows what the camera sees, live.",
+      "description": "Properties: `fit` (`\"fit\"` for the whole picture or `\"fill\"` to fill the space). Without a `height` it is as tall as an upright photo. The camera is on while the widget is on the screen; choose which one with `camera.set`.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.camera{}",
+      "examples": [
+        {
+          "code": "ui.show(ui.screen{\n  title = \"My camera\",\n  ui.camera{},\n  ui.button{title = \"Take photo\", on_tap = function() camera.take_photo() end},\n})"
+        }
+      ],
+      "seeAlso": [
+        "camera.take_photo",
+        "camera.show"
+      ]
+    },
+    {
       "name": "ui.progress",
       "kind": "function",
       "category": "Media",

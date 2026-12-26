@@ -11,6 +11,8 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
     private var engine: AVAudioEngine?
     private var handler: (@Sendable (LuaSoundChunk) -> Void)?
     private var player: AVAudioPlayer?
+    /// Whether the camera records sound, which needs the audio session too.
+    private var isShared = false
 
     /// Guards the recording, which the engine's thread writes.
     private let lock = NSLock()
@@ -68,6 +70,32 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
         KeepAwake.set(.microphone, false)
     }
 
+    /// Prepares the audio session for a video with sound, or lets it go.
+    func shareWithCamera(_ shares: Bool) throws {
+        try control.sync {
+            guard shares != isShared else { return }
+            isShared = shares
+            guard shares else {
+                releaseSession()
+                return
+            }
+            // Listening for claps goes on, with the session as it is.
+            guard engine == nil else { return }
+            do {
+                let session = AVAudioSession.sharedInstance()
+                try session.setCategory(.playAndRecord, mode: .videoRecording, options: [.defaultToSpeaker])
+                try session.setActive(true)
+            } catch {
+                isShared = false
+                throw LuaServiceError("the microphone cannot be used now: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    /// The camera took or gave back the microphone, which can stop the
+    /// engine.
+    func cameraChanged() { resume(always: false) }
+
     private func resume(always: Bool) {
         control.async { [self] in
             guard handler != nil, always || engine?.isRunning != true else { return }
@@ -119,7 +147,7 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
 
     /// Lets other apps' sound go on.
     private func releaseSession() {
-        guard engine == nil, player?.isPlaying != true else { return }
+        guard engine == nil, !isShared, player?.isPlaying != true else { return }
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
@@ -184,7 +212,7 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
     func play(_ url: URL, waits: Bool) async throws {
         let player = try control.sync {
             let session = AVAudioSession.sharedInstance()
-            if engine == nil {
+            if engine == nil, !isShared {
                 try session.setCategory(.playback)
                 try session.setActive(true)
             }
