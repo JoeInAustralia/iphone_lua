@@ -463,7 +463,7 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
             return
         }
         session.beginConfiguration()
-        session.removeOutput(movieOutput)
+        if session.outputs.contains(movieOutput) { session.removeOutput(movieOutput) }
         if let audioInput { session.removeInput(audioInput) }
         audioInput = nil
         session.sessionPreset = .photo
