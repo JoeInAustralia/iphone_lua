@@ -133,7 +133,9 @@ final class NearbyUITests: XCTestCase {
         question.buttons["Allow"].tap()
         let roll = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS %@", "Sam's iPhone rolled")).firstMatch
-        XCTAssertTrue(roll.waitForExistence(timeout: 20), sam.output)
+        let rolled = roll.waitForExistence(timeout: 20)
+        if !rolled { attachScreenshot("nearby-dice-problem") }
+        XCTAssertTrue(rolled, sam.output)
         app.buttons["d20"].tap()
         sleep(1)
         attachScreenshot("nearby-dice")

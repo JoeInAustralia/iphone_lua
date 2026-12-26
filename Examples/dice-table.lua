@@ -3,7 +3,7 @@
 -- The host's phone does the rolling, so nobody can make up a six.
 
 local rolls = {}
-local list = ui.list{}
+local list = ui.list{hidden = true}
 local nothing = ui.empty{icon = "dice", title = "No Rolls Yet", message = "Tap a die below."}
 
 local function show_roll(roll)
@@ -14,11 +14,12 @@ local function show_roll(roll)
   })
   rolls[51] = nil
   list.items = rolls
+  list.hidden = false
   nothing.hidden = true
 end
 
 local function show_table(title, roll)
-  local dice = ui.hstack{}
+  local dice = ui.toolbar{place = "bottom"}
   for _, sides in ipairs{4, 6, 8, 12, 20} do
     dice:add(ui.button{title = "d" .. sides, on_tap = function() roll(sides) end})
   end
