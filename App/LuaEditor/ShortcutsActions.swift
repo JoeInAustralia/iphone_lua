@@ -18,8 +18,14 @@ struct LuaScriptEntity: AppEntity {
 
     var displayRepresentation: DisplayRepresentation {
         let name = ScriptLibrary.current(id)
-        // Siri listens for the title, so it is something to say.
-        return DisplayRepresentation(title: "\(ScriptLibrary.spokenName(name))", subtitle: "\(name)")
+        // Siri listens for the title and synonyms, so they are things to say.
+        // They must not be interpolated, as in "\(name)": Siri would learn
+        // the format, "%@", in place of the name.
+        let spoken = ScriptLibrary.spokenNames(name)
+        return DisplayRepresentation(title: LocalizedStringResource(stringLiteral: spoken[0]),
+                                     subtitle: LocalizedStringResource(stringLiteral: name),
+                                     image: nil,
+                                     synonyms: spoken.dropFirst().map(LocalizedStringResource.init(stringLiteral:)))
     }
 }
 
@@ -36,7 +42,7 @@ struct LuaScriptQuery: EntityStringQuery {
         ScriptLibrary.scripts()
             .filter {
                 $0.localizedCaseInsensitiveContains(string)
-                    || ScriptLibrary.spokenName($0).localizedCaseInsensitiveContains(string)
+                    || ScriptLibrary.spokenNames($0).contains { $0.localizedCaseInsensitiveContains(string) }
             }
             .map(LuaScriptEntity.init)
     }

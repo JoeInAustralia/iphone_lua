@@ -40,7 +40,7 @@ Input and result, with the `shortcuts` library:
 
 Open Lua Script is for scripts that need the screen: `ui` interfaces, `graphics`, `homekit`, `sensors` and `sound`. It has no time limit; the shortcut goes on without waiting and gets no result.
 
-Siri knows it without a shortcut: "Hey Siri, open *dont wake the dragon* in Lua". "Run" and "start" work too, and so do "Lua Editor" and "Lua Scripts" for the app. Say the script's file name without `.lua` and its folder; `-` and `_` count as spaces. "Open a script in Lua" makes Siri ask which. Short, ordinary words make the best names. Siri learns the names of new scripts from the app, which can take a moment.
+Siri knows it without a shortcut: "Hey Siri, open *don't wake the dragon* in Lua" for `dont-wake-the-dragon.lua`. "Run" and "start" work too, and so do "Lua Editor" and "Lua Scripts" for the app. Say the script's file name without `.lua` and its folder; `-` and `_` count as spaces. "Open a script in Lua" makes Siri ask which. Short, ordinary words make the best names. Siri learns the names of new scripts from the app, which can take a moment.
 
 For example, to pass the current location to a script: Get Current Location; Dictionary with `latitude` set to the location's Latitude and `longitude` to its Longitude; Run Lua Script with the Dictionary as input; Get Dictionary from Input; Get Dictionary Value.
 
