@@ -42,7 +42,7 @@ Open Lua Script is for scripts that need the screen: `ui` interfaces, `graphics`
 
 With Siri, two ways work without touching Shortcuts each time:
 
-- "Open a script in Lua" makes Siri list the scripts to choose from.
+- "Open a script in Lua" makes Siri list the scripts. Say or tap the one you want: the file name without `.lua`, with `-` and `_` as spaces. Names of one short syllable, such as "main" and "temp", did not work when spoken.
 - A shortcut with the Open Lua Script action and a script chosen runs when you say the shortcut's own name, such as "Dragon game".
 
 The app also gives Siri phrases that name the script, "Open *don't wake the dragon* in Lua" for `dont-wake-the-dragon.lua` ("run" and "start" too). On an iPhone with iOS 27.2.1 Siri did not recognise them, though it had the scripts' names.
