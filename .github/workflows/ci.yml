@@ -63,8 +63,16 @@ jobs:
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           # Shows the app's own warnings and the test summary, not the full log.
           xcodebuild test -project App/LuaEditor.xcodeproj -scheme LuaEditor -destination "id=$udid" \
-            -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" 2>&1 \
+            -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" 2>&1 | tee "$RUNNER_TEMP/build.log" \
             | { grep -E "App/LuaEditor.*warning:|error:|Executed [0-9]+ test|Test Case .* (passed|failed)|\*\* TEST" || true; }
+      # On a phone with Siri in Australian English, phrases with a script's name
+      # did not work while the app had only general English.
+      - name: Siri phrases in each language
+        run: |
+          log="$RUNNER_TEMP/build.log"
+          grep "appintentsnltrainingprocessor.* Training" "$log"
+          grep -q "Training 'Open .* for en$" "$log"
+          grep -q "Training 'Open .* for en-AU$" "$log"
       - name: Screenshots
         if: always()
         run: |

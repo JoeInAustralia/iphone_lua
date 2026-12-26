@@ -82,9 +82,18 @@ final class ShortcutsTests: XCTestCase {
     }
 
     func testSpokenNames() {
-        XCTAssertEqual(ScriptLibrary.spokenName("games/dont-wake_the-dragon.lua"), "dont wake the dragon")
-        XCTAssertEqual(ScriptLibrary.spokenName("main copy 2.lua"), "main copy 2")
-        XCTAssertEqual(ScriptLibrary.spokenName("-.lua"), "-")
+        XCTAssertEqual(ScriptLibrary.spokenNames("games/dont-wake_the-dragon.lua"),
+                       ["don't wake the dragon", "dont wake the dragon"])
+        XCTAssertEqual(ScriptLibrary.spokenNames("main copy 2.lua"), ["main copy 2"])
+        XCTAssertEqual(ScriptLibrary.spokenNames("-.lua"), ["-"])
+    }
+
+    /// Siri learns the names from the keys, not from what they expand to.
+    func testSiriGetsTheNamesThemselves() {
+        let shown = LuaScriptEntity(id: "games/dont-wake.lua").displayRepresentation
+        XCTAssertEqual(shown.title.key, "don't wake")
+        XCTAssertEqual(shown.synonyms.map(\.key), ["dont wake"])
+        XCTAssertEqual(shown.subtitle?.key, "games/dont-wake.lua")
     }
 
     @MainActor
