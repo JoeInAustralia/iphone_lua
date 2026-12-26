@@ -73,6 +73,7 @@
 		7A51E0000000000000005C1B /* SensorsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A51E0000000000000005C1F /* SensorsUITests.swift */; };
 		FC4FF45EF287F031CF525A02 /* CatalogueView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 966733822CD9C7FCA20EEB40 /* CatalogueView.swift */; };
 		FDA115DA793D8481D52BBDEF /* HomeWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = C85AF469597B25B0085576AC /* HomeWidgets.swift */; };
+		51A1E0000000000000000B01 /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = 51A1E0000000000000000A01 /* AppShortcuts.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -176,6 +177,8 @@
 		ED9205A426FAF599C32E8437 /* RunController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunController.swift; sourceTree = "<group>"; };
 		F7E36F733C3FFDC0D054DDAA /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		FD1CB8286F0BD1CD806A3280 /* LuaEditorTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = LuaEditorTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		51A1E0000000000000000E01 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		51A1E0000000000000000E02 /* en-AU */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en-AU"; path = "en-AU.lproj/AppShortcuts.strings"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -254,6 +257,7 @@
 		903DCA79FCF71BD5CC8552E0 /* LuaEditor */ = {
 			isa = PBXGroup;
 			children = (
+				51A1E0000000000000000A01 /* AppShortcuts.strings */,
 				E0AED7F81D50D91B924F1389 /* BlockMarkers.swift */,
 				966733822CD9C7FCA20EEB40 /* CatalogueView.swift */,
 				CD3D0D246EDFC3F408F500A5 /* CompletionBarView.swift */,
@@ -414,6 +418,7 @@
 			buildConfigurationList = EE2923F67B7863B47D865E7C /* Build configuration list for PBXNativeTarget "LuaEditor" */;
 			buildPhases = (
 				E15772C68DB01CFEDF47CBE3 /* Sources */,
+				51A1E0000000000000000C01 /* Resources */,
 				13153ED84F0210EEC387CD65 /* Frameworks */,
 				BF57CB20DAF2B45CBC41BB14 /* Embed Foundation Extensions */,
 			);
@@ -468,6 +473,7 @@
 			knownRegions = (
 				Base,
 				en,
+				"en-AU",
 			);
 			mainGroup = F6987A9EF4680EEA234D4247;
 			minimizedProjectReferenceProxies = 1;
@@ -487,6 +493,17 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		51A1E0000000000000000C01 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				51A1E0000000000000000B01 /* AppShortcuts.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		0C3DF79A9F6338E55842E0AA /* Sources */ = {
@@ -588,6 +605,18 @@
 			targetProxy = D188ED4BFE605B529C560AB3 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		51A1E0000000000000000A01 /* AppShortcuts.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				51A1E0000000000000000E01 /* en */,
+				51A1E0000000000000000E02 /* en-AU */,
+			);
+			name = AppShortcuts.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
 		172F64F2566D4283D4A13C20 /* Debug */ = {

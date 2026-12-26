@@ -156,13 +156,22 @@ enum ScriptLibrary {
         name.lowercased().hasSuffix(".lua") ? String(name.dropLast(4)) : name
     }
 
-    /// What to call the script `name` when talking to Siri: `games/dont-wake.lua`
-    /// is "dont wake".
-    static func spokenName(_ name: String) -> String {
+    /// What to call the script `name` when talking to Siri, best first:
+    /// `games/dont-wake.lua` is "don't wake" or "dont wake".
+    static func spokenNames(_ name: String) -> [String] {
         let file = displayName((name as NSString).lastPathComponent)
-        let words = file.split { $0 == "-" || $0 == "_" || $0.isWhitespace }
-        return words.isEmpty ? file : words.joined(separator: " ")
+        let words = file.split { $0 == "-" || $0 == "_" || $0.isWhitespace }.map(String.init)
+        guard !words.isEmpty else { return [file] }
+        let plain = words.joined(separator: " ")
+        // Siri writes what it hears with apostrophes, which file names leave out.
+        let spoken = words.map { word in
+            negations.contains(word.lowercased()) ? "\(word.dropLast())'\(word.suffix(1))" : word
+        }.joined(separator: " ")
+        return spoken == plain ? [plain] : [spoken, plain]
     }
+
+    private static let negations: Set = ["dont", "doesnt", "didnt", "cant", "couldnt", "wont", "wouldnt",
+                                         "shouldnt", "isnt", "arent", "wasnt", "werent", "hasnt", "havent"]
 
     /// Puts a sample `main.lua` in the folder the first time the app opens,
     /// unless there are scripts already.

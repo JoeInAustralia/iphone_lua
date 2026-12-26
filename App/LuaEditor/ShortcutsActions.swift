@@ -9,7 +9,8 @@ import Observation
 
 /// A Lua script in the app's Documents folder.
 struct LuaScriptEntity: AppEntity {
-    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Lua Script"
+    /// Siri takes this for a script's name too, so it leaves out the app's.
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Script"
     static var defaultQuery = LuaScriptQuery()
 
     /// The script's name in the Documents folder, such as `tools/sunset.lua`,
@@ -18,8 +19,14 @@ struct LuaScriptEntity: AppEntity {
 
     var displayRepresentation: DisplayRepresentation {
         let name = ScriptLibrary.current(id)
-        // Siri listens for the title, so it is something to say.
-        return DisplayRepresentation(title: "\(ScriptLibrary.spokenName(name))", subtitle: "\(name)")
+        // Siri listens for the title and synonyms, so they are things to say.
+        // They must not be interpolated, as in "\(name)": Siri would learn
+        // the format, "%@", in place of the name.
+        let spoken = ScriptLibrary.spokenNames(name)
+        return DisplayRepresentation(title: LocalizedStringResource(stringLiteral: spoken[0]),
+                                     subtitle: LocalizedStringResource(stringLiteral: name),
+                                     image: nil,
+                                     synonyms: spoken.dropFirst().map(LocalizedStringResource.init(stringLiteral:)))
     }
 }
 
@@ -36,7 +43,7 @@ struct LuaScriptQuery: EntityStringQuery {
         ScriptLibrary.scripts()
             .filter {
                 $0.localizedCaseInsensitiveContains(string)
-                    || ScriptLibrary.spokenName($0).localizedCaseInsensitiveContains(string)
+                    || ScriptLibrary.spokenNames($0).contains { $0.localizedCaseInsensitiveContains(string) }
             }
             .map(LuaScriptEntity.init)
     }
@@ -212,6 +219,7 @@ struct SetLuaValueIntent: AppIntent {
 struct LuaShortcuts: AppShortcutsProvider {
     // Siri learns every phrase with every script's name, at most 1,000 in all.
     // `updateAppShortcutParameters` tells it when the names change.
+    // The AppShortcuts.strings files repeat the phrases for each language.
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: OpenLuaScriptIntent(),
                     phrases: ["Open \(\.$script) in \(.applicationName)",
