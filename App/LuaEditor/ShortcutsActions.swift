@@ -219,13 +219,12 @@ struct SetLuaValueIntent: AppIntent {
 struct LuaShortcuts: AppShortcutsProvider {
     // Siri learns every phrase with every script's name, at most 1,000 in all.
     // `updateAppShortcutParameters` tells it when the names change.
+    // Siri in iOS 27.2.1 only recognised the phrases without a script.
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: OpenLuaScriptIntent(),
                     phrases: ["Open \(\.$script) in \(.applicationName)",
                               "Run \(\.$script) in \(.applicationName)",
                               "Start \(\.$script) in \(.applicationName)",
-                              // Unlike "Open", not how Siri's own requests start.
-                              "Use \(.applicationName) to run \(\.$script)",
                               "Open a script in \(.applicationName)"],
                     shortTitle: "Open Lua Script",
                     systemImageName: "play.rectangle")
