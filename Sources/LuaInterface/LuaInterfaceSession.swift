@@ -23,6 +23,9 @@ public final class LuaInterfaceSession {
     /// Where `image` widgets' relative `file` paths start. Images outside
     /// it are not shown.
     public var fileDirectory: URL?
+    /// Makes the live picture of `camera` widgets, which fills its space if
+    /// the argument says so. The camera is on while one is shown.
+    @ObservationIgnored public var cameraPreview: (@MainActor (_ fills: Bool) -> AnyView)?
 
     /// Give this to `LuaConfiguration.interface`.
     @ObservationIgnored public nonisolated let host: any LuaInterfaceHost
@@ -56,8 +59,8 @@ public final class LuaInterfaceSession {
     @ObservationIgnored private var settled = Date.distantPast
     private static let transitionTime: TimeInterval = 0.65
 
-    /// `sensing` reads the sensors and the microphone for the `sensors` and
-    /// `sound` libraries; the session delivers its events and stops it.
+    /// `sensing` reads the sensors, the microphone and the camera for the
+    /// `sensors`, `sound` and `camera` libraries; the session delivers its events and stops it.
     public init(fileDirectory: URL? = nil, sensing: LuaSensing? = nil) {
         self.fileDirectory = fileDirectory
         self.sensing = sensing

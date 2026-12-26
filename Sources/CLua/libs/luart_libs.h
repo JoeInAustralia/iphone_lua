@@ -27,6 +27,7 @@ int luart_open_homekit (lua_State *L);
 int luart_open_widgets (lua_State *L);
 int luart_open_sensors (lua_State *L);
 int luart_open_sound (lua_State *L);
+int luart_open_camera (lua_State *L);
 
 /*
 ** Registers a library that receives events with the runtime: pops its idle

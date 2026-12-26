@@ -1,11 +1,11 @@
 import UIKit
 
-/// Keeps the screen on while scripts use the sensors or the microphone: a
-/// phone that lies still for an experiment would lock itself, and iOS stops
-/// both then.
+/// Keeps the screen on while scripts use the sensors, the microphone or the
+/// camera: a phone that nobody touches would lock itself, and iOS stops them
+/// then.
 enum KeepAwake {
     enum Reason {
-        case motion, microphone
+        case motion, microphone, camera
     }
 
     @MainActor private static var reasons: Set<Reason> = []

@@ -53,10 +53,12 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         # Adds the URL scheme that the Shortcuts app calls back on.
         INFOPLIST_FILE: LuaEditor/Info.plist
+        INFOPLIST_KEY_NSCameraUsageDescription: "Lua scripts that use the camera library can take photos and videos, and notice movement and barcodes."
         INFOPLIST_KEY_NSHomeKitUsageDescription: "Lua scripts that use the homekit library can read and control your accessories and run your scenes."
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Lua scripts that use the http library can reach devices on your home network."
-        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Lua scripts that use the sound library can measure loudness, listen for claps and make recordings."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Lua scripts can measure loudness, listen for claps and make recordings, and videos with sound."
         INFOPLIST_KEY_NSMotionUsageDescription: "Lua scripts that use the sensors library can read how the phone moves."
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Lua scripts that use the camera library can add photos and videos they have made."
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES

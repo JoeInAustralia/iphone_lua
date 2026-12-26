@@ -1,0 +1,374 @@
+import Foundation
+import XCTest
+@testable import LuaRuntime
+
+/// A camera that sees what tests give it.
+final class FakeCamera: LuaCameraSource, @unchecked Sendable {
+    private let lock = NSLock()
+    private var handler: (@Sendable (LuaCameraFrame) -> Void)?
+    private var timer: DispatchSourceTimer?
+    private var _log: [String] = []
+    private var _settings = LuaCameraSettings()
+    var isAllowed = true
+    /// Makes the picture for a time since the start, faster than real time.
+    var scene: (@Sendable (TimeInterval) -> LuaCameraFrame)?
+
+    var log: [String] { lock.withLock { _log } }
+    var settings: LuaCameraSettings { lock.withLock { _settings } }
+    var isOn: Bool { lock.withLock { handler != nil } }
+    private func note(_ text: String) { lock.withLock { _log.append(text) } }
+
+    func authorize() async -> Bool { isAllowed }
+
+    func use(_ settings: LuaCameraSettings) throws {
+        if settings.zoom > 10 { throw LuaServiceError("the zoom must be from 0.5 to 10") }
+        lock.withLock { _settings = settings }
+    }
+
+    func start(handler: @escaping @Sendable (LuaCameraFrame) -> Void) throws {
+        note("on")
+        lock.withLock {
+            self.handler = handler
+            guard let scene else { return }
+            let timer = DispatchSource.makeTimerSource()
+            var count = 0.0
+            timer.schedule(deadline: .now(), repeating: .milliseconds(5))
+            timer.setEventHandler {
+                handler(scene(count / 10))
+                count += 1
+            }
+            timer.resume()
+            self.timer = timer
+        }
+    }
+
+    func stop() {
+        note("off")
+        lock.withLock {
+            timer?.cancel()
+            timer = nil
+            handler = nil
+        }
+    }
+
+    func takePhoto(to url: URL) async throws {
+        note("photo \(url.lastPathComponent)")
+        try Data([1]).write(to: url)
+    }
+
+    func startRecording(to url: URL, withSound: Bool) async throws {
+        note("record \(url.lastPathComponent) \(withSound)")
+    }
+
+    func stopRecording() async throws -> TimeInterval { note("recorded"); return 2.5 }
+    func saveToPhotos(_ url: URL) async throws { note("saved \(url.lastPathComponent)") }
+
+    func show(_ frame: LuaCameraFrame) { lock.withLock { handler }?(frame) }
+}
+
+/// Made-up pictures: 48 by 64 cells with a pattern and a little noise.
+enum Scene {
+    static func frame(_ time: TimeInterval, light: Int = 0, codes: [String] = [],
+                      object: (x: Int, y: Int, size: Int)? = nil) -> LuaCameraFrame {
+        var state = UInt64(time * 1000) &+ 7
+        var cells = [UInt8]()
+        for y in 0..<64 {
+            for x in 0..<48 {
+                state = state &* 6364136223846793005 &+ 1442695040888963407
+                var value = 90 + (x * 3 + y * 2) % 40 + Int(state >> 40) % 4 + light
+                if let object, x >= object.x, x < object.x + object.size, y >= object.y, y < object.y + object.size {
+                    value = 230
+                }
+                cells.append(UInt8(min(max(value, 0), 255)))
+            }
+        }
+        return LuaCameraFrame(time: time, width: 48, height: 64, brightness: cells,
+                              barcodes: codes.map { LuaBarcode(text: $0, kind: "qr", x: 0.5, y: 0.25) })
+    }
+}
+
+final class CameraDetectorTests: XCTestCase {
+    private func movements(_ seconds: Double, sensitivity: Double = 0.5, area: LuaCameraArea = .all,
+                           _ scene: (Double) -> LuaCameraFrame) -> [(time: Double, MovementDetector.Movement)] {
+        var detector = MovementDetector(sensitivity: sensitivity, area: area)
+        return stride(from: 0, to: seconds, by: 0.1).compactMap { t in detector.process(scene(t)).map { (t, $0) } }
+    }
+
+    /// Crosses the picture from left to right between two times.
+    private func passing(_ t: Double, from start: Double, to end: Double, size: Int = 12) -> (Int, Int, Int)? {
+        guard t >= start, t < end else { return nil }
+        return (Int((t - start) / (end - start) * 48), 20, size)
+    }
+
+    func testSomethingPassingIsOneMovement() throws {
+        let found = movements(12) { Scene.frame($0, object: self.passing($0, from: 2, to: 5)) }
+        XCTAssertEqual(found.count, 1)
+        let first = try XCTUnwrap(found.first)
+        XCTAssertEqual(first.time, 2.1, accuracy: 0.15)
+        XCTAssertEqual(first.1.x, 0.14, accuracy: 0.06)
+        XCTAssertEqual(first.1.y, 26 / 64.0, accuracy: 0.02)
+        XCTAssertEqual(first.1.amount, 144 / 3072.0, accuracy: 0.01)
+    }
+
+    func testMovingAgainAfterAPauseIsAnother() {
+        let found = movements(15) {
+            Scene.frame($0, object: self.passing($0, from: 2, to: 4) ?? self.passing($0, from: 10, to: 12))
+        }
+        XCTAssertEqual(found.count, 2)
+    }
+
+    func testAStillSceneAndSlowLight() {
+        XCTAssertTrue(movements(20, sensitivity: 1) { Scene.frame($0) }.isEmpty)
+        // Clouds, and the camera's exposure adapting.
+        XCTAssertTrue(movements(20) { Scene.frame($0, light: Int(20 * sin($0))) }.isEmpty)
+        XCTAssertTrue(movements(10) { Scene.frame($0, light: $0 > 5 ? 20 : 0) }.isEmpty)
+    }
+
+    func testSensitivity() {
+        let small: (Double) -> LuaCameraFrame = { Scene.frame($0, object: self.passing($0, from: 2, to: 5, size: 4)) }
+        XCTAssertEqual(movements(8, small).count, 0)
+        XCTAssertEqual(movements(8, sensitivity: 0.9, small).count, 1)
+        XCTAssertEqual(movements(8, sensitivity: 0) { Scene.frame($0, object: self.passing($0, from: 2, to: 5)) }.count, 0)
+        XCTAssertEqual(movements(8, sensitivity: 0) {
+            Scene.frame($0, object: self.passing($0, from: 2, to: 5, size: 40))
+        }.count, 1)
+    }
+
+    func testOnlyTheAreaCounts() {
+        let scene: (Double) -> LuaCameraFrame = { Scene.frame($0, object: self.passing($0, from: 2, to: 5)) }
+        XCTAssertEqual(movements(8, area: LuaCameraArea(x: 0, y: 0.6, width: 1, height: 0.4), scene).count, 0)
+        XCTAssertEqual(movements(8, area: LuaCameraArea(x: 0.5, y: 0.3, width: 0.1, height: 0.1), scene).count, 1)
+        // Beyond the edges, and thinner than a cell.
+        XCTAssertEqual(movements(8, area: LuaCameraArea(x: 1, y: 1, width: 0.001, height: 1), scene).count, 0)
+    }
+
+    func testSkippingTheFlash() {
+        var detector = MovementDetector(sensitivity: 0.5)
+        var found = 0
+        for i in 0..<60 {
+            if i == 30 { detector.skip(0.5) }
+            let frame = Scene.frame(Double(i) / 10, light: (30..<34).contains(i) ? 120 : 0)
+            if detector.process(frame) != nil { found += 1 }
+        }
+        XCTAssertEqual(found, 0)
+    }
+
+    func testBarcodesAreReportedOnceWhileInView() {
+        var tracker = BarcodeTracker(gap: 2)
+        var reported: [Double] = []
+        for i in 0..<120 {
+            let t = Double(i) / 10
+            // In view, with a gap too short to count, then gone and back.
+            let isVisible = t < 3 || t > 4 && t < 5 || t > 9
+            let frame = Scene.frame(t, codes: isVisible ? ["A"] : [])
+            tracker.update(frame)
+            for code in frame.barcodes where tracker.take(code) { reported.append(t) }
+        }
+        XCTAssertEqual(reported.count, 2)
+        XCTAssertEqual(reported.last ?? 0, 9.1, accuracy: 0.05)
+    }
+
+    func testTurningTheGrid() {
+        let frame = LuaCameraFrame(time: 0, width: 3, height: 2, brightness: [1, 2, 3, 4, 5, 6],
+                                   barcodes: [LuaBarcode(text: "a", kind: "qr", x: 0.25, y: 0.125)])
+        let turned = frame.rotated(by: 90)
+        XCTAssertEqual([turned.width, turned.height], [2, 3])
+        XCTAssertEqual(turned.brightness, [4, 1, 5, 2, 6, 3])
+        XCTAssertEqual(turned.barcodes, [LuaBarcode(text: "a", kind: "qr", x: 0.875, y: 0.25)])
+        XCTAssertEqual(frame.rotated(by: 180).brightness, [6, 5, 4, 3, 2, 1])
+        XCTAssertEqual(frame.rotated(by: 360), frame)
+        XCTAssertEqual(turned.rotated(by: -90), frame)
+    }
+}
+
+final class CameraLibraryTests: XCTestCase {
+    private var directory: URL!
+
+    override func setUpWithError() throws {
+        directory = FileManager.default.temporaryDirectory.appendingPathComponent("camera-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    }
+
+    override func tearDown() {
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    private func make(_ camera: FakeCamera, _ microphone: FakeMicrophone? = FakeMicrophone(),
+                      timeLimit: TimeInterval = 20) throws -> (LuaInterpreter, LuaSensing) {
+        let sensing = LuaSensing(motion: nil, microphone: microphone, camera: camera, started: 0)
+        let lua = try LuaInterpreter(configuration: LuaConfiguration(
+            timeLimit: timeLimit, fileAccess: [LuaFileAccess(directory)], sensing: sensing))
+        return (lua, sensing)
+    }
+
+    private func message(_ lua: LuaInterpreter, _ code: String) -> String {
+        do {
+            try lua.execute(code)
+            return "no error"
+        } catch {
+            return (error as? LuaError)?.message ?? "\(error)"
+        }
+    }
+
+    func testPhotos() throws {
+        let camera = FakeCamera()
+        let (lua, sensing) = try make(camera)
+        let result = try lua.execute("""
+            local a, b = camera.take_photo(), camera.take_photo()
+            local start = date.now()
+            local c = camera.take_photo("group.jpg", {delay = 0.3})
+            assert(date.now() - start > 0.28)
+            assert(files.exists(a) and files.exists(b) and a ~= b)
+            assert(a:find("^Photo %d%d%d%d%-%d%d%-%d%d at .*%.jpg$"), a)
+            camera.save_to_photos(c)
+            return c, camera.take_photo{delay = 0}:sub(1, 5)
+            """)
+        XCTAssertEqual(result, [.string("group.jpg"), .string("Photo")])
+        XCTAssertEqual(camera.log.filter { $0 == "on" }.count, 1, "switched off and on between photos")
+        XCTAssertTrue(camera.log.contains("saved group.jpg"))
+        XCTAssertFalse(sensing.isListening)
+        sensing.stop()
+        XCTAssertFalse(camera.isOn)
+    }
+
+    func testVideos() throws {
+        let camera = FakeCamera()
+        let (lua, _) = try make(camera)
+        let result = try lua.execute("""
+            local name = camera.record("a.mov", 0.5)
+            local other = camera.start_recording{sound = false}
+            local _, busy = pcall(camera.start_recording, "c.mov")
+            local _, fixed = pcall(camera.set, {camera = "front"})
+            camera.set{zoom = 2}
+            camera.take_photo("still.jpg")
+            return name, other:sub(1, 5), camera.stop_recording(), busy, fixed
+            """)
+        XCTAssertEqual(result, [.string("a.mov"), .string("Video"), .number(2.5), .string("already recording"),
+                                .string("this cannot be changed while recording")])
+        XCTAssertEqual(camera.log.filter { $0.hasPrefix("record") }.count, 4)
+        XCTAssertEqual(camera.log.first { $0.hasPrefix("record ") }, "record a.mov true")
+    }
+
+    func testSettings() throws {
+        let camera = FakeCamera()
+        let (lua, sensing) = try make(camera)
+        try lua.execute("""
+            camera.set{zoom = 2, flash = "off", torch = true, focus = 0.5, iso = 100, shutter = 1/50, exposure = -1}
+            """)
+        XCTAssertFalse(camera.isOn)
+        XCTAssertEqual(camera.settings.zoom, 2)
+        XCTAssertEqual(camera.settings.torch, 1)
+        XCTAssertTrue(camera.settings.isManual)
+        try lua.execute("camera.set{focus = 'auto', iso = 'auto', shutter = 'auto', torch = false}")
+        XCTAssertFalse(camera.settings.isManual)
+        XCTAssertEqual(camera.settings.exposure, -1)
+        // The other camera starts afresh, but for the flash.
+        try lua.execute("camera.set{camera = 'front', white_balance = 5000}")
+        XCTAssertEqual(camera.settings.position, .front)
+        XCTAssertEqual(camera.settings.zoom, 1)
+        XCTAssertEqual(camera.settings.whiteBalance, 5000)
+        XCTAssertEqual(camera.settings.flash, .off)
+        XCTAssertEqual(message(lua, "camera.set{zoom = 50}"), "main:1: the zoom must be from 0.5 to 10")
+        XCTAssertEqual(camera.settings.zoom, 1)
+        sensing.stop()
+        XCTAssertEqual(camera.settings, LuaCameraSettings())
+    }
+
+    func testTriggers() throws {
+        let camera = FakeCamera()
+        let (lua, sensing) = try make(camera)
+        sensing.onEvent = { event in try? lua.send(event) }
+        try lua.execute("""
+            moved, codes, mine = 0, {}, 0
+            a = camera.on("movement", function(e) moved = moved + 1; where = e end)
+            b = camera.on("barcode", function(e) codes[#codes + 1] = e.text; kind = e.kind end)
+            c = camera.on("barcode", function() mine = mine + 1 end, {text = "door", gap = 1})
+            d = camera.on("barcode", function() error("not here") end, {area = {y = 0.5}})
+            """)
+        XCTAssertTrue(sensing.isListening)
+        for i in 0..<100 {
+            let t = Double(i) / 10
+            camera.show(Scene.frame(t, codes: t < 3 ? ["door", "milk"] : t > 4.5 ? ["door"] : [],
+                                    object: t > 6 && t < 7 ? (i % 40, 10, 14) : nil))
+        }
+        XCTAssertEqual(try lua.execute("return moved, table.concat(codes, ' '), kind, mine, where.x > 0"),
+                       [.integer(1), .string("door milk"), .string("qr"), .integer(2), .boolean(true)])
+        try lua.execute("a:stop() b:stop() c:stop() d:stop()")
+        XCTAssertFalse(sensing.isListening)
+    }
+
+    func testWaits() throws {
+        let camera = FakeCamera()
+        camera.scene = { t in
+            Scene.frame(t, codes: t < 20 ? ["one"] : ["one", "two"], object: t > 3 && t < 6 ? (Int(t * 5), 10, 14) : nil)
+        }
+        let (lua, _) = try make(camera)
+        // A code that stays in view is not returned by the next wait.
+        let result = try lua.execute("""
+            local first, moved = camera.wait_for("barcode"), camera.wait_for("movement")
+            local second = camera.wait_for("barcode", 10)
+            return first.text, moved.time > 3, second.text, camera.wait_for("barcode", 0.2)
+            """)
+        XCTAssertEqual(result, [.string("one"), .boolean(true), .string("two"), .nil])
+    }
+
+    func testPreviewKeepsTheCameraOn() async throws {
+        let camera = FakeCamera()
+        let (_, sensing) = try make(camera)
+        let id = try await sensing.openCameraPreview()
+        XCTAssertTrue(camera.isOn)
+        sensing.closeCameraPreview(id)
+        sensing.closeCameraPreview(id)
+        sensing.stop()
+        XCTAssertFalse(camera.isOn)
+        camera.isAllowed = false
+        do {
+            _ = try await sensing.openCameraPreview()
+            XCTFail("no error")
+        } catch {}
+    }
+
+    func testStoppingEndsAWait() throws {
+        let (lua, _) = try make(FakeCamera(), timeLimit: 0.3)
+        XCTAssertThrowsError(try lua.execute("camera.take_photo('a.jpg', {delay = 100})")) {
+            XCTAssertEqual(($0 as? LuaError)?.kind, .timeLimit)
+        }
+    }
+
+    func testErrorsNameTheLineOfTheScript() throws {
+        let camera = FakeCamera()
+        let microphone = FakeMicrophone()
+        let (lua, _) = try make(camera, microphone)
+        let cases = [
+            "camera.take_photo('a.png')": "a.png: the name must end in .jpg or .heic",
+            "camera.take_photo('/etc/a.jpg')": "/etc/a.jpg: outside the permitted directories",
+            "camera.take_photo(5)": "bad argument #1 to 'take_photo' (string expected, got number)",
+            "camera.take_photo{dely = 1}": "camera.take_photo has no option 'dely'",
+            "camera.record('a.mp4')": "a.mp4: the name must end in .mov",
+            "camera.record('a.mov', 0)": "seconds must be from 0.5 to 3600, not 0",
+            "x = camera.stop_recording()": "not recording",
+            "camera.on('smile', print)": "there is no camera trigger 'smile' (use movement, barcode)",
+            "camera.on('movement')": "bad argument #2 to 'on' (function expected, got no value)",
+            "camera.on('movement', print, {text = 'a'})": "camera.on has no option 'text'",
+            "camera.on('movement', print, {sensitivity = 5})": "option 'sensitivity' must be from 0 to 1, not 5",
+            "camera.wait_for('movement', 1, {area = {x = 2}})": "'x' of the area must be from 0 to 1, not 2",
+            "camera.wait_for('movement', 1, {area = {x = 1}})": "the area is empty",
+            "camera.set{speed = 1}": "the camera has no setting 'speed'",
+            "camera.set{flash = 'maybe'}": "there is no value for 'flash': 'maybe' (use auto, on, off)",
+            "camera.set{zoom = 'far'}": "'zoom' must be a number, not string",
+            "camera.set{focus = 7}": "'focus' must be from 0 to 1, not 7",
+            "camera.save_to_photos('none.jpg')": "none.jpg: no such file",
+            "camera.show()": "the interface is not available here",
+        ]
+        for (code, expected) in cases {
+            XCTAssertEqual(message(lua, "\n" + code), "main:2: " + expected, code)
+        }
+        microphone.isAllowed = false
+        XCTAssertTrue(message(lua, "camera.record('a.mov')").hasPrefix("main:1: this app may not use the microphone"))
+        camera.isAllowed = false
+        XCTAssertTrue(message(lua, "camera.take_photo()").hasPrefix("main:1: this app may not use the camera"))
+        XCTAssertEqual(try lua.execute("return camera.authorize()"), [.boolean(false)])
+        let bare = try LuaInterpreter(configuration: LuaConfiguration(fileAccess: [LuaFileAccess(directory)]))
+        XCTAssertEqual(message(bare, "camera.take_photo()"), "main:1: the camera is not available here")
+    }
+}

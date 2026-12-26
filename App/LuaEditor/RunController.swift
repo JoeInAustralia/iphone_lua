@@ -4,6 +4,7 @@ import LuaHomeWidget
 import LuaInterface
 import LuaRuntime
 import Observation
+import SwiftUI
 
 /// One block of console text.
 struct ConsoleEntry: Identifiable, Equatable {
@@ -37,8 +38,8 @@ struct ConsoleEntry: Identifiable, Equatable {
 ///
 /// A script that shows a screen with the `ui` library, or a canvas with
 /// `graphics`, keeps running after its last line, handling the interface's
-/// events, until the interface is closed. So does one that waits for sensors
-/// or sounds, until it stops listening or is stopped.
+/// events, until the interface is closed. So does one that waits for sensors,
+/// sounds or the camera, until it stops listening or is stopped.
 @MainActor
 @Observable
 final class RunController {
@@ -72,11 +73,16 @@ final class RunController {
         )
     }
 
-    /// Read the sensors and the microphone of the `sensors` and `sound`
-    /// libraries. Scripts that shortcuts run do without: iOS gives apps in
-    /// the background neither.
+    /// Read the sensors, the microphone and the camera for the `sensors`,
+    /// `sound` and `camera` libraries. Scripts that shortcuts run do without: iOS gives apps in
+    /// the background none of them.
     var motion: (any LuaMotionSource)? = AppMotionSource.shared
     var microphone: (any LuaMicrophone)? = AppMicrophone.shared
+    #if targetEnvironment(simulator)
+    var camera: (any LuaCameraSource)? = SimulatedCamera.shared
+    #else
+    var camera: (any LuaCameraSource)? = AppCamera.shared
+    #endif
 
     /// The interface of the running script. It has screens once the script
     /// calls `ui.show`, or a canvas; its dialogs may appear before that.
@@ -210,7 +216,8 @@ final class RunController {
             self?.append(stream == .standardError ? .errorOutput : .output, text)
         }
         let session = LuaInterfaceSession(fileDirectory: configuration.fileAccess.first?.directory,
-                                          sensing: LuaSensing(motion: motion, microphone: microphone))
+                                          sensing: LuaSensing(motion: motion, microphone: microphone, camera: camera))
+        session.cameraPreview = { AnyView(CameraPreview(fills: $0)) }
         let widgets = HomeWidgets.host(for: chunkName)
         var configuration = configuration
         configuration.interface = session.host

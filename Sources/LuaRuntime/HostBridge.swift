@@ -3,8 +3,8 @@ import Foundation
 
 /// The services that scripts reach through the runtime's host callback
 /// (luart_set_host): the `http`, `clipboard`, `notifications`, `ui`,
-/// `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors` and
-/// `sound` libraries.
+/// `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors`, `sound`
+/// and `camera` libraries.
 struct HostServices: Sendable {
     var http: (any LuaHTTPClient)?
     var clipboard: (any LuaClipboard)?
@@ -129,6 +129,9 @@ enum HostBridge {
             case "sound":
                 guard let sensing = services.sensing else { return .failure("sound is not available here") }
                 return try sensing.sound(call, request, keepGoing: keepGoing)
+            case "camera":
+                guard let camera = services.sensing?.camera else { return .failure("the camera is not available here") }
+                return try camera.handle(call, request, keepGoing: keepGoing)
             default:
                 return .failure("unknown service '\(service)'")
             }

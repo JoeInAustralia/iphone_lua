@@ -224,6 +224,7 @@ local kinds = {
   list = {props = {items = "items", style = list("inset", "plain"), chevron = "boolean",
                    on_select = "function", on_delete = "function"}},
   image = {props = {symbol = "text", file = "text", data = "bytes", fit = list("fit", "fill")}},
+  camera = {props = {fit = list("fit", "fill")}},
   progress = {props = {value = "number", title = "text"}},
   spacer = {props = {}},
   divider = {props = {}},
