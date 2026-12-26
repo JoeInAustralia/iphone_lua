@@ -21,7 +21,8 @@ let package = Package(
             name: "CLua",
             path: "Sources/CLua",
             // Compiled in through the generated libs/*_script.h headers.
-            exclude: ["libs/ui.lua", "libs/graphics.lua", "libs/homekit.lua", "libs/widgets.lua"],
+            exclude: ["libs/ui.lua", "libs/graphics.lua", "libs/homekit.lua", "libs/widgets.lua",
+                      "libs/nearby.lua"],
             cSettings: [
                 .define("LUA_USE_POSIX", .when(platforms: [.macOS, .linux, .macCatalyst])),
                 // LUA_USE_IOS implies LUA_USE_POSIX and stubs out system().

@@ -1,0 +1,340 @@
+{
+  "format": 1,
+  "name": "nearby",
+  "origin": "bundled",
+  "summary": "Messages between scripts on phones near each other.",
+  "description": "One script hosts under a name and others join it. They send each other strings, numbers and tables, and can ask each other questions.\n\nThe phones find each other on the same Wi-Fi network, or directly when there is none; Wi-Fi must be switched on, but no server or account is involved. Every phone needs the script open on screen.\n\nThe first time two phones meet, both show the same six-digit code and ask. After that they know each other and connect without a question, in that script only: a phone allowed in your game cannot use your camera script. Settings, in the editor's ··· menu, lists the phones and removes them. Everything sent is encrypted.\n\nEvery phone has an `id` that stays the same and that no other phone can pretend to have. Its `name` is what its user calls it, which anyone can choose, so use the `id` to recognise a player.\n\nA script that hosts, or that joined with functions for messages, goes on after its last line, until you tap Stop. The first use asks for access to the local network.",
+  "types": [
+    {
+      "name": "host",
+      "luaType": "table",
+      "summary": "What `nearby.host` returns, for the phones that join: it has the `name` it hosts under."
+    },
+    {
+      "name": "phone",
+      "luaType": "table",
+      "summary": "Another phone that is connected: its `id` and `name`."
+    }
+  ],
+  "entries": [
+    {
+      "name": "nearby.host",
+      "kind": "function",
+      "category": "Connecting",
+      "summary": "Lets scripts on other phones join this one.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "What the others join, such as \"dragon cave\". At most 60 bytes."
+            },
+            {
+              "name": "options",
+              "type": "table|function",
+              "description": "A function called with each message and the phone it came from, or a table of functions.\n`on_message`: that function. What it returns is the answer when the other phone uses `phone:ask`.\n`on_join` and `on_leave`: called with a phone that has come or gone.\n`allow`: a function that decides who may connect. It gets a table with the phone's `id` and `name` and returns true, false, or \"ask\" to have the library ask the user. With it, the library remembers nobody: keep your own list of IDs.",
+              "suggestions": [
+                {
+                  "insert": "function(message, phone)\n  ${1:print(phone.name, message)}\nend",
+                  "label": "function(message, phone) ... end",
+                  "description": "Called with each message."
+                },
+                {
+                  "insert": "{\n  on_join = function(phone)\n    ${1:print(phone.name .. \" is here\")}\n  end,\n  on_message = function(message, phone)\n    ${2:print(phone.name, message)}\n  end,\n}",
+                  "label": "{on_join = ..., on_message = ...}",
+                  "description": "Several functions."
+                }
+              ],
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "host",
+              "description": "Sends to everyone who joined, and closes."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "nearby.host(\"echo\", function(message, phone)\n  print(phone.name .. \" says \" .. tostring(message))\n  return \"You said \" .. tostring(message)\nend)"
+        },
+        {
+          "code": "local players = storage.get(\"players\") or {}\nnearby.host(\"dragon cave\", {\n  allow = function(phone)\n    -- Known players rejoin as themselves; the user is asked about others.\n    return players[phone.id] ~= nil or \"ask\"\n  end,\n  on_join = function(phone)\n    if not players[phone.id] then\n      players[phone.id] = ui.prompt(\"Who does \" .. phone.name .. \" play?\") or phone.name\n      storage.set(\"players\", players)\n    end\n    print(players[phone.id] .. \" enters\")\n  end,\n})",
+          "description": "The script keeps its own list of players."
+        }
+      ],
+      "seeAlso": [
+        "nearby.join",
+        "host:send",
+        "host:phones"
+      ]
+    },
+    {
+      "name": "nearby.join",
+      "kind": "function",
+      "category": "Connecting",
+      "summary": "Joins a script that hosts on another phone.",
+      "description": "Waits until the phones are connected, which includes the users' answers the first time. If several phones host the name, the user chooses.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "What the other script hosts under."
+            },
+            {
+              "name": "options",
+              "type": "table|function",
+              "description": "A function called with each message and the phone it came from, or a table.\n`on_message`: that function. What it returns is the answer when the host uses `phone:ask`.\n`on_leave`: called when the connection has ended.\n`timeout`: how many seconds to look for the other phone; 15 if left out.\n`allow`: a function that decides who may connect. It gets a table with the phone's `id` and `name` and returns true, false, or \"ask\" to have the library ask the user. With it, the library remembers nobody: keep your own list of IDs.",
+              "suggestions": [
+                {
+                  "insert": "function(message, phone)\n  ${1:print(phone.name, message)}\nend",
+                  "label": "function(message, phone) ... end",
+                  "description": "Called with each message."
+                }
+              ],
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "phone?",
+              "description": "The phone that hosts, or nil when there is none or it refused."
+            },
+            {
+              "type": "string?",
+              "description": "What went wrong."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local camera = assert(nearby.join(\"group camera\"))\nprint(camera:ask(\"take photo\"))"
+        },
+        {
+          "code": "local cave = assert(nearby.join(\"dragon cave\", {\n  on_message = function(message) print(message) end,\n  on_leave = function() print(\"The cave is closed\") end,\n}))\ncave:send{roll = math.random(20)}",
+          "description": "Goes on after the last line, to hear from the host."
+        }
+      ],
+      "seeAlso": [
+        "nearby.host",
+        "phone:ask",
+        "phone:send"
+      ]
+    },
+    {
+      "name": "nearby.me",
+      "kind": "function",
+      "category": "Connecting",
+      "summary": "Gives this phone's own ID and name.",
+      "description": "Asks for the name if this phone has none yet.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "table",
+              "description": "The `id` and `name` that other phones see."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local me = nearby.me()\nprint(me.name, me.id)"
+        }
+      ],
+      "seeAlso": [
+        "nearby.host"
+      ]
+    },
+    {
+      "name": "phone:send",
+      "kind": "method",
+      "category": "Messages",
+      "summary": "Sends a message to one phone.",
+      "description": "Does not wait for the message to arrive. Messages arrive in the order they were sent.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "value",
+              "type": "boolean|number|string|table",
+              "description": "What to send. A string can hold any bytes, such as a picture's. Tables can hold what `json.encode` takes. At most 16 MB."
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "True, or nil when the phone is no longer connected."
+            },
+            {
+              "type": "string?",
+              "description": "What went wrong."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "nearby.host(\"dice\", function(message, phone)\n  if message == \"roll\" then phone:send(math.random(6)) end\nend)"
+        },
+        {
+          "code": "local screen = assert(nearby.join(\"slideshow\"))\nscreen:send(files.read(\"holiday.jpg\"))",
+          "description": "A picture, as the file's bytes."
+        }
+      ],
+      "seeAlso": [
+        "phone:ask",
+        "host:send"
+      ]
+    },
+    {
+      "name": "phone:ask",
+      "kind": "method",
+      "category": "Messages",
+      "summary": "Sends a message and waits for the answer.",
+      "description": "The other script answers once it has nothing else to do. Two scripts that ask each other at the same moment both wait in vain.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "value",
+              "type": "boolean|number|string|table",
+              "description": "What to send. A string can hold any bytes, such as a picture's. Tables can hold what `json.encode` takes. At most 16 MB."
+            },
+            {
+              "name": "seconds",
+              "type": "number",
+              "description": "How long to wait for the answer.",
+              "optional": true,
+              "default": "10"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean|number|string|table|nil",
+              "description": "What the other script's `on_message` function returned, or nil when there was no answer."
+            },
+            {
+              "type": "string?",
+              "description": "What went wrong."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local quizmaster = assert(nearby.join(\"quiz\"))\nlocal answer, problem = quizmaster:ask({answer = \"Canberra\"}, 30)\nprint(answer or problem)"
+        }
+      ],
+      "seeAlso": [
+        "phone:send",
+        "nearby.host"
+      ]
+    },
+    {
+      "name": "phone:disconnect",
+      "kind": "method",
+      "category": "Connecting",
+      "summary": "Ends the connection to one phone.",
+      "description": "Messages already sent still arrive. The end of the script does the same.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "local camera = assert(nearby.join(\"group camera\"))\ncamera:ask(\"take photo\")\ncamera:disconnect()"
+        }
+      ],
+      "seeAlso": [
+        "host:close"
+      ]
+    },
+    {
+      "name": "host:send",
+      "kind": "method",
+      "category": "Messages",
+      "summary": "Sends a message to every phone that joined.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "value",
+              "type": "boolean|number|string|table",
+              "description": "What to send. A string can hold any bytes, such as a picture's. Tables can hold what `json.encode` takes. At most 16 MB."
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer",
+              "description": "How many phones it was sent to."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local game = nearby.host(\"countdown\")\nui.after(10, function() game:send(\"Go!\") end)"
+        }
+      ],
+      "seeAlso": [
+        "phone:send",
+        "host:phones"
+      ]
+    },
+    {
+      "name": "host:phones",
+      "kind": "method",
+      "category": "Connecting",
+      "summary": "Lists the phones that are connected.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "phone[]",
+              "description": "In the order they joined."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local game = nearby.host(\"dragon cave\")\nui.every(5, function()\n  for _, phone in ipairs(game:phones()) do print(phone.name) end\nend)"
+        }
+      ],
+      "seeAlso": [
+        "host:send"
+      ]
+    },
+    {
+      "name": "host:close",
+      "kind": "method",
+      "category": "Connecting",
+      "summary": "Stops hosting and ends the connections.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "local game\ngame = nearby.host(\"one question\", function(message)\n  print(message)\n  game:close()\nend)"
+        }
+      ],
+      "seeAlso": [
+        "phone:disconnect"
+      ]
+    }
+  ]
+}

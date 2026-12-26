@@ -106,6 +106,25 @@ final class LuaInterfaceSessionTests: XCTestCase {
         XCTAssertEqual(values, [.string("Ada")])
     }
 
+    func testDialogsTakeTurns() async throws {
+        let session = LuaInterfaceSession()
+        let first = LuaDialog(kind: .alert, title: "First"), second = LuaDialog(kind: .alert, title: "Second")
+        let one = Task { await session.host.present(first) }
+        try await waitUntil { session.dialog == first }
+        let two = Task { await session.host.present(second) }
+        let given = Task { await session.host.present(LuaDialog(kind: .alert, title: "Given up")) }
+        try await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertEqual(session.dialog, first)
+        given.cancel()
+        session.answer(LuaDialogResponse(button: 2))
+        let answer = await one.value
+        XCTAssertEqual(answer.button, 2)
+        try await waitUntil { session.dialog == second }
+        session.answer(LuaDialogResponse(button: 3))
+        let last = await two.value
+        XCTAssertEqual(last.button, 3)
+    }
+
     func testStoppingEndsAWaitingDialog() async throws {
         let session = LuaInterfaceSession()
         let lua = try LuaInterpreter(configuration: LuaConfiguration(interface: session.host))

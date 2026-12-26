@@ -27,6 +27,7 @@ int luart_open_homekit (lua_State *L);
 int luart_open_widgets (lua_State *L);
 int luart_open_sensors (lua_State *L);
 int luart_open_sound (lua_State *L);
+int luart_open_nearby (lua_State *L);
 
 /*
 ** Registers a library that receives events with the runtime: pops its idle
@@ -74,9 +75,11 @@ int luart_host_request (lua_State *L, const char *payload, size_t length);
 /*
 ** For libraries written in Lua: request(call, fields, payload) calls the
 ** host's service named by the function's first upvalue. Returns true and the
-** answer's value, or false and the error message.
+** answer's value, or false and the error message. luart_script_exchange
+** also returns the answer's bytes, after the value.
 */
 int luart_script_request (lua_State *L);
+int luart_script_exchange (lua_State *L);
 
 /* Registry key of the function with which 'ui' describes a widget tree. */
 #define LUART_DESCRIBE_KEY "luart.ui.describe"

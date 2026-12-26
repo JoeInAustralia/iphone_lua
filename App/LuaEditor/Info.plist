@@ -9,6 +9,11 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<!-- The nearby library: LuaSystemNearbyNetwork.serviceType. -->
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_lua-nearby._tcp</string>
+	</array>
 	<!-- Read by SharedFolder. -->
 	<key>LuaAppGroup</key>
 	<string>$(APP_GROUP_ID)</string>
