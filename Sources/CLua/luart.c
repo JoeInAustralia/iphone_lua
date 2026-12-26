@@ -648,6 +648,7 @@ static int rt_open (lua_State *L) {
     {LUART_LIB_SENSORS, "sensors", luart_open_sensors},
     {LUART_LIB_SOUND, "sound", luart_open_sound},
     {LUART_LIB_CAMERA, "camera", luart_open_camera},
+    {LUART_LIB_NEARBY, "nearby", luart_open_nearby},
   };
   open_args *args = (open_args *)lua_touserdata(L, 1);
   unsigned libraries = args->libraries | LUART_LIB_BASE;

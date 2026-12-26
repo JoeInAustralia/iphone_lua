@@ -36,6 +36,9 @@ public final class LuaInterfaceSession {
     /// Give this to `LuaConfiguration.sensing`, if there is one.
     @ObservationIgnored public nonisolated let sensing: LuaSensing?
 
+    /// Give this to `LuaConfiguration.nearby`, if there is one.
+    @ObservationIgnored public nonisolated let nearby: LuaNearby?
+
     @ObservationIgnored private var interpreter: LuaInterpreter?
     @ObservationIgnored private var onEnd: (@MainActor (Result<Void, Error>) -> Void)?
     @ObservationIgnored private let events = EventQueue()
@@ -60,10 +63,12 @@ public final class LuaInterfaceSession {
     private static let transitionTime: TimeInterval = 0.65
 
     /// `sensing` reads the sensors, the microphone and the camera for the
-    /// `sensors`, `sound` and `camera` libraries; the session delivers its events and stops it.
-    public init(fileDirectory: URL? = nil, sensing: LuaSensing? = nil) {
+    /// `sensors`, `sound` and `camera` libraries, and `nearby` connects to other phones; the session
+    /// delivers their events and stops them.
+    public init(fileDirectory: URL? = nil, sensing: LuaSensing? = nil, nearby: LuaNearby? = nil) {
         self.fileDirectory = fileDirectory
         self.sensing = sensing
+        self.nearby = nearby
         let bridge = Bridge()
         canvas = LuaCanvasController()
         self.bridge = bridge
@@ -72,11 +77,14 @@ public final class LuaInterfaceSession {
         canvas.onEvent = { [weak self] in self?.send($0) }
         canvas.onOpen = { [weak self] in self?.canvasOpened() }
         canvas.onClose = { [weak self] in self?.closeRequested() }
-        sensing?.onEvent = { [weak self] event in
+        let deliver: @Sendable (LuaInterfaceEvent) -> Void = { [weak self] event in
             DispatchQueue.main.async {
                 MainActor.assumeIsolated { self?.send(event) }
             }
         }
+        sensing?.onEvent = deliver
+        nearby?.onEvent = deliver
+        nearby?.present = { await bridge.present($0) }
     }
 
     /// Give this to `LuaConfiguration.canvas`.
@@ -87,8 +95,11 @@ public final class LuaInterfaceSession {
     public nonisolated var wasShown: Bool { bridge.isShown || canvas.isShown }
 
     /// Whether the script goes on after its last line: it shows something,
-    /// or waits for sensors or sounds. Safe to read from any thread.
-    public nonisolated var isActive: Bool { wasShown || sensing?.isListening == true }
+    /// or waits for sensors, sounds or other phones. Safe to read from any
+    /// thread.
+    public nonisolated var isActive: Bool {
+        wasShown || sensing?.isListening == true || nearby?.isListening == true
+    }
 
     /// Starts delivering events to `interpreter`, which ran the script.
     /// `onEnd` is called once, when the script closes the interface or
@@ -100,6 +111,7 @@ public final class LuaInterfaceSession {
         events.start()
         if isActive {
             canvas.eventsStarted()
+            nearby?.eventsStarted()
         } else {
             end(.success(()))
         }
@@ -308,10 +320,15 @@ public final class LuaInterfaceSession {
     }
 
     fileprivate func present(_ dialog: LuaDialog) async -> LuaDialogResponse {
-        answer(LuaDialogResponse(button: 1))  // never two at once
-        while !Task.isCancelled, pending != nil || Date() < settled {
-            await waitUntilSettled()
-            advance()
+        // Never two at once: `nearby` asks its questions while the script
+        // may be asking its own.
+        while !Task.isCancelled, self.dialog != nil || pending != nil || Date() < settled {
+            if self.dialog != nil {
+                try? await Task.sleep(nanoseconds: 50_000_000)
+            } else {
+                await waitUntilSettled()
+                advance()
+            }
         }
         // A script stopped in the meantime wants no dialog.
         guard !Task.isCancelled else { return LuaDialogResponse(button: 1) }
@@ -362,6 +379,7 @@ public final class LuaInterfaceSession {
     private func finish() {
         events.stop()
         sensing?.stop()
+        nearby?.stop()
         for timer in timers.values { timer.cancel() }
         timers.removeAll()
         answer(LuaDialogResponse(button: 1))

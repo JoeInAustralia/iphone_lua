@@ -38,7 +38,7 @@ Input and result, with the `shortcuts` library:
 - What the script returns is the action's result: text as it is, numbers and booleans as text, and tables as JSON. Get Dictionary from Input turns JSON into a Shortcuts dictionary, and Get Dictionary Value reads its fields. A script that returns nothing gives back what it printed.
 - Scripts run from Shortcuts have 25 seconds and 128 MB, since Shortcuts gives an action about 30 seconds in the background. They cannot show `ui` screens, dialogs or a `graphics` canvas, but can draw into images and save them. Errors stop the shortcut with the Lua error message, such as `sunset.lua:12: attempt to index a nil value`.
 
-Open Lua Script is for scripts that need the screen: `ui` interfaces, `graphics`, `homekit`, `sensors`, `sound` and `camera`. It has no time limit; the shortcut goes on without waiting and gets no result.
+Open Lua Script is for scripts that need the screen: `ui` interfaces, `graphics`, `homekit`, `sensors`, `sound`, `camera` and `nearby`. It has no time limit; the shortcut goes on without waiting and gets no result.
 
 Siri knows it without a shortcut: "Hey Siri, open *dont wake the dragon* in Lua". "Run" and "start" work too, and so do "Lua Editor" and "Lua Scripts" for the app. Say the script's file name without `.lua` and its folder; `-` and `_` count as spaces. "Open a script in Lua" makes Siri ask which. Short, ordinary words make the best names. Siri learns the names of new scripts from the app, which can take a moment.
 
@@ -160,7 +160,7 @@ lua.cancel()                                   // from any thread
 | Limits | Memory (custom allocator), instructions and wall-clock time per execution. All three can be changed between executions |
 | Modules | `require` searches `moduleDirectories` (`name.lua`, `name/init.lua`) and an optional `moduleProvider` closure, for example for unsaved editor buffers |
 | Isolation | Each `LuaInterpreter` is a separate Lua state |
-| Bundled libraries | `json`, `files`, `storage`, `date`, `regex`, `crypto`, `http`, `sqlite`, `clipboard`, `notifications`, `ui`, `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors`, `sound` and `camera` (below) |
+| Bundled libraries | `json`, `files`, `storage`, `date`, `regex`, `crypto`, `http`, `sqlite`, `clipboard`, `notifications`, `ui`, `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors`, `sound`, `camera` and `nearby` (below) |
 
 ### Bundled libraries
 
@@ -186,8 +186,9 @@ Opened by default alongside the standard libraries; choose with `LuaConfiguratio
 | `sensors` | Motion, tilt and magnetic field: `read`, `watch`, `record` (with CSV), `graph`; triggers (`picked_up`, `shaken`, `dropped`...) with `on` and `wait_for` | `sensing`: a `LuaSensing`, none by default, made with a `LuaMotionSource`. The app's uses Core Motion (`MotionSource.swift`) |
 | `sound` | Loudness (`level`, `watch`, `graph`), claps and loud noises with `on` and `wait_for`, recording and playing | `sensing`, made with a `LuaMicrophone`. The app's uses AVAudioEngine (`Microphone.swift`) |
 | `camera` | Photos (`take_photo`), videos (`record`, `start_recording`), movement and barcodes in view with `on` and `wait_for`, a live view (`show`, `ui.camera`), settings (`set`) and `save_to_photos` | `sensing`, made with a `LuaCameraSource`. The app's uses AVFoundation (`Camera.swift`) |
+| `nearby` | Messages between scripts on phones near each other: `host`, `join`, `me`; phones with `send`, `ask` and `disconnect` | `nearby`: a `LuaNearby`, none by default, made with a `LuaNearbyNetwork` (`LuaSystemNearbyNetwork.shared` uses the Network framework) and a `LuaNearbyMemory`. The app's keeps the phone's key and the allowed phones in the keychain (`NearbyPhones.swift`) |
 
-They are written in C (`Sources/CLua/libs`) so that Lua errors never unwind through Swift frames. The one exception is matching in `regex`, which calls NSRegularExpression through a C callback that does not touch the Lua state, so patterns behave the same on Apple platforms and Linux. `http`, `clipboard`, `notifications`, `ui`, `graphics`, `homekit`, `sensors`, `sound`, `camera` and `shortcuts.run` reach Swift through one host callback that exchanges JSON (and raw bytes for HTTP bodies); while the host waits, stopping the script or its time limit ends the wait. Long SQLite queries are stopped the same way.
+They are written in C (`Sources/CLua/libs`) so that Lua errors never unwind through Swift frames. The one exception is matching in `regex`, which calls NSRegularExpression through a C callback that does not touch the Lua state, so patterns behave the same on Apple platforms and Linux. `http`, `clipboard`, `notifications`, `ui`, `graphics`, `homekit`, `sensors`, `sound`, `camera`, `nearby` and `shortcuts.run` reach Swift through one host callback that exchanges JSON (and raw bytes for HTTP bodies); while the host waits, stopping the script or its time limit ends the wait. Long SQLite queries are stopped the same way.
 
 ### Devices on the home network
 
@@ -233,6 +234,28 @@ camera.set{camera = "front", zoom = 2, shutter = 1/500}
 - The back camera is the phone's combination of lenses, so it changes lens as the Camera app does. Manual focus, shutter, ISO and white balance need a single lens, which the app then switches to.
 - iOS gives the camera only to apps on the screen, so scripts that a shortcut runs in the background cannot use it. The Simulator has none: there the app makes up a scene with a moving ball and a QR code, without video.
 - `Examples/camera-triggers.lua` takes photos on a tap, a clap, movement or a QR code.
+
+### Phones nearby
+
+```lua
+-- On one phone
+nearby.host("group camera", function(message, phone)
+  print(phone.name .. " says " .. message)
+  return "done"
+end)
+-- On another
+local camera = assert(nearby.join("group camera"))
+print(camera:ask("take photo"))
+```
+
+- Phones find each other with Bonjour, on the same Wi-Fi network or directly over peer-to-peer Wi-Fi, and connect over TCP. This needs `NSBonjourServices` and `NSLocalNetworkUsageDescription` in the app's `Info.plist` but no entitlement, so a free Apple account will do.
+- Every phone has a permanent Curve25519 signing key, and its ID is a hash of the public key. Both phones prove their IDs with signatures at the start of each connection, and everything after the first key exchange is encrypted (`NearbyChannel.swift`, on CryptoKit).
+- When either phone does not know the other, both show a six-digit code to compare. The key exchange starts with a commitment, so that someone in between has one chance in a million to get the same code on both screens.
+- Answers are remembered for each script separately. A script with an `allow` function decides by itself; returning `"ask"` shows the library's question.
+- A script that hosts, or listens to the host it joined, keeps running after its last line. `LuaInterfaceSession` delivers its events and shows the questions: give the session the `LuaNearby`, and the interpreter `session.nearby`.
+- iOS suspends the app soon after it leaves the screen, which ends the connections. Scripts that a shortcut runs in the background do without the library.
+- `NearbyLibraryTests` connects simulated phones in memory. It needs CryptoKit, so it does not run on Linux.
+- `Examples/dice-table.lua` is a dice table for role-playing games.
 
 ### Home accessories
 

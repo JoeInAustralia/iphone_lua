@@ -58,6 +58,9 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     /// Photos, videos and what the camera sees, through
     /// `LuaConfiguration.sensing`.
     public static let camera = LuaLibraries(rawValue: 1 << 27)
+    /// Messages between scripts on phones near each other, through
+    /// `LuaConfiguration.nearby`.
+    public static let nearby = LuaLibraries(rawValue: 1 << 28)
 
     /// Every Lua standard library.
     public static let standard: LuaLibraries = [
@@ -66,7 +69,7 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     /// Every library bundled with the app.
     public static let bundled: LuaLibraries = [
         .json, .crypto, .date, .regex, .files, .storage, .http, .sqlite, .clipboard, .notifications, .ui,
-        .shortcuts, .graphics, .homekit, .widgets, .sensors, .sound, .camera,
+        .shortcuts, .graphics, .homekit, .widgets, .sensors, .sound, .camera, .nearby,
     ]
     /// Every library.
     public static let all: LuaLibraries = [.standard, .bundled]
@@ -153,6 +156,10 @@ public struct LuaConfiguration: Sendable {
     /// available".
     public var sensing: LuaSensing?
 
+    /// Connects the `nearby` library to other phones. `nil` (the default)
+    /// makes its functions fail with "not available".
+    public var nearby: LuaNearby?
+
     /// Directories searched by `require` for `name.lua` and
     /// `name/init.lua` (dots in module names become directory separators).
     public var moduleDirectories: [URL]
@@ -174,7 +181,8 @@ public struct LuaConfiguration: Sendable {
                 canvas: (any LuaCanvasHost)? = nil,
                 homes: (any LuaHomeController)? = nil,
                 widgets: (any LuaHomeWidgetHost)? = nil,
-                sensing: LuaSensing? = nil) {
+                sensing: LuaSensing? = nil,
+                nearby: LuaNearby? = nil) {
         self.libraries = libraries
         self.memoryLimit = memoryLimit
         self.instructionLimit = instructionLimit
@@ -193,6 +201,7 @@ public struct LuaConfiguration: Sendable {
         self.homes = homes
         self.widgets = widgets
         self.sensing = sensing
+        self.nearby = nearby
     }
 
     /// The `package.path` for `moduleDirectories`.

@@ -220,7 +220,7 @@ public struct LuaInterfaceLayer: Sendable, Equatable, Identifiable, Decodable {
 /// `LuaInterpreter.send(_:)`, which calls the widget's callback.
 public struct LuaInterfaceEvent: Sendable, Equatable {
     /// The library that takes the event: `ui`, `graphics`, `sensors`,
-    /// `sound` or `camera`.
+    /// `sound`, `camera` or `nearby`.
     var library = "ui"
     var fields: [String: LuaWidgetValue]
 

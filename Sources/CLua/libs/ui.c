@@ -12,7 +12,7 @@
 #include "ui_script.h"
 
 
-int luart_script_request (lua_State *L) {
+int luart_script_exchange (lua_State *L) {
   const char *call = luaL_checkstring(L, 1);
   size_t length = 0;
   const char *payload = luaL_optlstring(L, 3, NULL, &length);
@@ -37,9 +37,14 @@ int luart_script_request (lua_State *L) {
     lua_insert(L, -2);
     return 2;
   }
-  lua_pop(L, 1);  /* bytes */
   lua_pushboolean(L, 1);
-  lua_insert(L, -2);
+  lua_insert(L, -3);
+  return 3;  /* true, value, bytes */
+}
+
+
+int luart_script_request (lua_State *L) {
+  if (luart_script_exchange(L) == 3) lua_pop(L, 1);  /* bytes */
   return 2;
 }
 
