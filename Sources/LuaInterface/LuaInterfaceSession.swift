@@ -319,8 +319,8 @@ public final class LuaInterfaceSession {
     fileprivate func present(_ dialog: LuaDialog) async -> LuaDialogResponse {
         // Never two at once: `nearby` asks its questions while the script
         // may be asking its own.
-        while !Task.isCancelled, dialog != nil || pending != nil || Date() < settled {
-            if dialog != nil {
+        while !Task.isCancelled, self.dialog != nil || pending != nil || Date() < settled {
+            if self.dialog != nil {
                 try? await Task.sleep(nanoseconds: 50_000_000)
             } else {
                 await waitUntilSettled()
