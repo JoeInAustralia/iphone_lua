@@ -165,7 +165,7 @@ enum ScriptLibrary {
         let plain = words.joined(separator: " ")
         // Siri writes what it hears with apostrophes, which file names leave out.
         let spoken = words.map { word in
-            negations.contains(word.lowercased()) ? word.dropLast() + "'" + word.suffix(1) : word
+            negations.contains(word.lowercased()) ? "\(word.dropLast())'\(word.suffix(1))" : word
         }.joined(separator: " ")
         return spoken == plain ? [plain] : [spoken, plain]
     }
