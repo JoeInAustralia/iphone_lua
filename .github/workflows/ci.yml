@@ -61,21 +61,8 @@ jobs:
           echo "Using simulator $udid"
           # Use the on-screen keyboard, as on a phone.
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
-          log="$RUNNER_TEMP/build.log"
-          xcodebuild build-for-testing -project App/LuaEditor.xcodeproj -scheme LuaEditor -destination "id=$udid" \
-            -derivedDataPath "$RUNNER_TEMP/DerivedData" > "$log" 2>&1 || failed=1
-          grep -E "App/LuaEditor.*warning:|error:|\*\* TEST" "$log" || true
-          [ -z "${failed:-}" ] || exit 1
-          # Siri knows the app's phrases from this file, which Xcode can fail
-          # to make without failing the build.
-          app="$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/LuaEditor.app"
-          echo "--- App Intents steps"
-          grep -iE -A12 "appintents(metadata|nl|ssu)" "$log" | cut -c1-600 | head -150 || true
-          find "$app" -path "*.appintents*" -type f -exec ls -l {} +
-          python3 -m json.tool "$app/Metadata.appintents/extract.actionsdata" | grep -A60 '"autoShortcuts"' | head -90 || true
           # Shows the app's own warnings and the test summary, not the full log.
-          xcodebuild test-without-building -project App/LuaEditor.xcodeproj -scheme LuaEditor -destination "id=$udid" \
-            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+          xcodebuild test -project App/LuaEditor.xcodeproj -scheme LuaEditor -destination "id=$udid" \
             -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" 2>&1 \
             | { grep -E "App/LuaEditor.*warning:|error:|Executed [0-9]+ test|Test Case .* (passed|failed)|\*\* TEST" || true; }
       - name: Screenshots

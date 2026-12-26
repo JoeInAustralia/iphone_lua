@@ -9,7 +9,8 @@ import Observation
 
 /// A Lua script in the app's Documents folder.
 struct LuaScriptEntity: AppEntity {
-    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Lua Script"
+    /// Siri takes this for a script's name too, so it leaves out the app's.
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Script"
     static var defaultQuery = LuaScriptQuery()
 
     /// The script's name in the Documents folder, such as `tools/sunset.lua`,
@@ -223,6 +224,8 @@ struct LuaShortcuts: AppShortcutsProvider {
                     phrases: ["Open \(\.$script) in \(.applicationName)",
                               "Run \(\.$script) in \(.applicationName)",
                               "Start \(\.$script) in \(.applicationName)",
+                              // Unlike "Open", not how Siri's own requests start.
+                              "Use \(.applicationName) to run \(\.$script)",
                               "Open a script in \(.applicationName)"],
                     shortTitle: "Open Lua Script",
                     systemImageName: "play.rectangle")
