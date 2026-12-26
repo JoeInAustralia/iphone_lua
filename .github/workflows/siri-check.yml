@@ -1,0 +1,15 @@
+name: Siri check
+on:
+  push:
+    branches: [claude/project-thread-er5h16]
+jobs:
+  siri:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          D="$RUNNER_TEMP/DerivedData"
+          xcodebuild build -project App/LuaEditor.xcodeproj -scheme LuaEditor -destination "generic/platform=iOS Simulator" \
+            ARCHS=arm64 -derivedDataPath "$D" > build.log 2>&1 || { grep error: build.log; exit 1; }
+          python3 Scripts/siri-check.py build.log "$D/Build/Products/Debug-iphonesimulator/LuaEditor.app"
