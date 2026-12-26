@@ -1,9 +1,9 @@
 -- sensing.lua
--- What the 'sensors' and 'sound' libraries share: listeners (watching
+-- What the 'sensors', 'sound' and 'camera' libraries share: listeners (watching
 -- readings, and triggers), waiting for a trigger, and live graphs.
 --
 -- This file is compiled into the runtime (sensing_script.h, made by
--- Scripts/embed-lua.py) and runs once for each of the two libraries, with:
+-- Scripts/embed-lua.py) and runs once for each of the libraries, with:
 --   service    the library's name, which is also the app's service
 --   request    calls the app; returns true and its answer's value, or false
 --              and an error

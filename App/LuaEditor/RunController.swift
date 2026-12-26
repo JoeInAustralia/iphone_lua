@@ -4,6 +4,7 @@ import LuaHomeWidget
 import LuaInterface
 import LuaRuntime
 import Observation
+import SwiftUI
 
 /// One block of console text.
 struct ConsoleEntry: Identifiable, Equatable {
@@ -38,7 +39,7 @@ struct ConsoleEntry: Identifiable, Equatable {
 /// A script that shows a screen with the `ui` library, or a canvas with
 /// `graphics`, keeps running after its last line, handling the interface's
 /// events, until the interface is closed. So does one that waits for sensors,
-/// sounds or other phones, until it stops listening or is stopped.
+/// sounds, the camera or other phones, until it stops listening or is stopped.
 @MainActor
 @Observable
 final class RunController {
@@ -72,11 +73,16 @@ final class RunController {
         )
     }
 
-    /// Read the sensors and the microphone of the `sensors` and `sound`
-    /// libraries. Scripts that shortcuts run do without: iOS gives apps in
-    /// the background neither.
+    /// Read the sensors, the microphone and the camera for the `sensors`,
+    /// `sound` and `camera` libraries. Scripts that shortcuts run do without: iOS gives apps in
+    /// the background none of them.
     var motion: (any LuaMotionSource)? = AppMotionSource.shared
     var microphone: (any LuaMicrophone)? = AppMicrophone.shared
+    #if targetEnvironment(simulator)
+    var camera: (any LuaCameraSource)? = SimulatedCamera.shared
+    #else
+    var camera: (any LuaCameraSource)? = AppCamera.shared
+    #endif
     /// Finds other phones for the `nearby` library, and remembers them.
     /// Scripts that shortcuts run do without: iOS suspends apps in the
     /// background, and nobody could answer the questions.
@@ -216,9 +222,11 @@ final class RunController {
             self?.append(stream == .standardError ? .errorOutput : .output, text)
         }
         let session = LuaInterfaceSession(fileDirectory: configuration.fileAccess.first?.directory,
-                                          sensing: LuaSensing(motion: motion, microphone: microphone),
+                                          sensing: LuaSensing(motion: motion, microphone: microphone,
+                                                              camera: camera),
                                           nearby: LuaNearby(script: chunkName, network: nearbyNetwork,
                                                             memory: nearbyPhones))
+        session.cameraPreview = { AnyView(CameraPreview(fills: $0)) }
         let widgets = HomeWidgets.host(for: chunkName)
         var configuration = configuration
         configuration.interface = session.host

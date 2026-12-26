@@ -9,6 +9,8 @@
 /* Begin PBXBuildFile section */
 		087EE622B9DCCBA18E5B8471 /* ConsoleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 629D1FBEB2A911D3D2318C6C /* ConsoleView.swift */; };
 		090E39A517CF00EB7B66AF0A /* KeepAwake.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21FEA8AC0960F4D890B8471C /* KeepAwake.swift */; };
+		7A51E00000000000CA3E0001 /* Camera.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A51E00000000000CA3E0002 /* Camera.swift */; };
+		7A51E00000000000CA3E0003 /* CameraPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A51E00000000000CA3E0004 /* CameraPreview.swift */; };
 		0AFFF967510C602336391760 /* ShortcutsActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9CD9F965306A7491F5A603D /* ShortcutsActions.swift */; };
 		0DF0A2A75DC77C52C7C34CFD /* CompletionBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD3D0D246EDFC3F408F500A5 /* CompletionBarView.swift */; };
 		1C6A9468B4EC288E85C6D190 /* HighlightsQueryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9019A9ADF595E5E001C764D3 /* HighlightsQueryTests.swift */; };
@@ -51,6 +53,7 @@
 		93EE708E7F7349AA427B9AC0 /* EditorSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A1F1CBE2E8B443D72133A5 /* EditorSettings.swift */; };
 		97BF6FDD22B5453B90711458 /* EditorController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58DD7ECEFFD7FE920F141CA3 /* EditorController.swift */; };
 		A01A197CFA67FA7888F245FB /* SensorsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41E55587FC65A2CF02546052 /* SensorsUITests.swift */; };
+		7A51E00000000000CA3E0005 /* CameraUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A51E00000000000CA3E0006 /* CameraUITests.swift */; };
 		A0BDF35BC9667E1D04012C17 /* LuaWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = C42209332FB78196B36CCCCE /* LuaWidgets.swift */; };
 		A1909A78EA2648D2540ED315 /* CompletionController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 648C237A181D36BFC14FDCD5 /* CompletionController.swift */; };
 		A2A7D8A31F3C6883A163D1A5 /* HomeWidgetUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9864CF53EB2FABB1788F63DF /* HomeWidgetUITests.swift */; };
@@ -127,11 +130,14 @@
 		1BDDC3F3B0524BA5154DDE78 /* LuaEditorApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LuaEditorApp.swift; sourceTree = "<group>"; };
 		1E78747EB68AF6532E92280E /* LuaEditor.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = LuaEditor.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		21FEA8AC0960F4D890B8471C /* KeepAwake.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeepAwake.swift; sourceTree = "<group>"; };
+		7A51E00000000000CA3E0002 /* Camera.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Camera.swift; sourceTree = "<group>"; };
+		7A51E00000000000CA3E0004 /* CameraPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraPreview.swift; sourceTree = "<group>"; };
 		28AABCCE29611559C5B5653F /* ScriptsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptsUITests.swift; sourceTree = "<group>"; };
 		2BF2D3F64060A08C04563165 /* EditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorView.swift; sourceTree = "<group>"; };
 		3BCCEC685FDE2597CC7911E8 /* NearbyPhones.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyPhones.swift; sourceTree = "<group>"; };
 		3F695CCA67B33A2B0EF59BA9 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		41E55587FC65A2CF02546052 /* SensorsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorsUITests.swift; sourceTree = "<group>"; };
+		7A51E00000000000CA3E0006 /* CameraUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraUITests.swift; sourceTree = "<group>"; };
 		500F4D91C272C3F4506ADFC1 /* LuaEditorUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = LuaEditorUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5015FC137B63D95CDE369519 /* ScriptLibraryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptLibraryTests.swift; sourceTree = "<group>"; };
 		519628A8177D359B933C2796 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -272,6 +278,7 @@
 				AAF580E8EE039EE3F3E8064C /* NearbyUITests.swift */,
 				28AABCCE29611559C5B5653F /* ScriptsUITests.swift */,
 				41E55587FC65A2CF02546052 /* SensorsUITests.swift */,
+				7A51E00000000000CA3E0006 /* CameraUITests.swift */,
 			);
 			path = LuaEditorUITests;
 			sourceTree = "<group>";
@@ -310,6 +317,8 @@
 				C85AF469597B25B0085576AC /* HomeWidgets.swift */,
 				519628A8177D359B933C2796 /* Info.plist */,
 				21FEA8AC0960F4D890B8471C /* KeepAwake.swift */,
+				7A51E00000000000CA3E0002 /* Camera.swift */,
+				7A51E00000000000CA3E0004 /* CameraPreview.swift */,
 				95C4A291D9F92D36D0A49C01 /* KeyboardAccessoryView.swift */,
 				5D110D95D44B50F864959237 /* LuaEditor.entitlements */,
 				1BDDC3F3B0524BA5154DDE78 /* LuaEditorApp.swift */,
@@ -577,6 +586,7 @@
 				3A317621A30DC70AA948979E /* NearbyUITests.swift in Sources */,
 				6AAEF08A30D83CF9D3D21808 /* ScriptsUITests.swift in Sources */,
 				A01A197CFA67FA7888F245FB /* SensorsUITests.swift in Sources */,
+				7A51E00000000000CA3E0005 /* CameraUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -598,6 +608,8 @@
 				9040862F23C86631ED8AB1A5 /* HomeKitController.swift in Sources */,
 				FDA115DA793D8481D52BBDEF /* HomeWidgets.swift in Sources */,
 				090E39A517CF00EB7B66AF0A /* KeepAwake.swift in Sources */,
+				7A51E00000000000CA3E0001 /* Camera.swift in Sources */,
+				7A51E00000000000CA3E0003 /* CameraPreview.swift in Sources */,
 				5B379C9745DE7F6EE191299C /* KeyboardAccessoryView.swift in Sources */,
 				D0A8749C0BABD87023B31A97 /* LuaEditorApp.swift in Sources */,
 				8A4838FD3B3146E1AB4731E0 /* LuaIndenter.swift in Sources */,
@@ -686,13 +698,15 @@
 				INFOPLIST_FILE = LuaEditor/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Lua;
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Lua scripts that use the camera library can take photos and videos, and notice movement and barcodes.";
 				INFOPLIST_KEY_NSHomeKitUsageDescription = "Lua scripts that use the homekit library can read and control your accessories and run your scenes.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Lua scripts can reach devices on your home network with the http library, and other phones near you with the nearby library.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Lua scripts that use the sound library can measure loudness, listen for claps and make recordings.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Lua scripts can measure loudness, listen for claps and make recordings, and videos with sound.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "Lua scripts that use the sensors library can read how the phone moves.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UIFileSharingEnabled = YES;
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Lua scripts that use the camera library can add photos and videos they have made.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -922,13 +936,15 @@
 				INFOPLIST_FILE = LuaEditor/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Lua;
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Lua scripts that use the camera library can take photos and videos, and notice movement and barcodes.";
 				INFOPLIST_KEY_NSHomeKitUsageDescription = "Lua scripts that use the homekit library can read and control your accessories and run your scenes.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Lua scripts can reach devices on your home network with the http library, and other phones near you with the nearby library.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Lua scripts that use the sound library can measure loudness, listen for claps and make recordings.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Lua scripts can measure loudness, listen for claps and make recordings, and videos with sound.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "Lua scripts that use the sensors library can read how the phone moves.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UIFileSharingEnabled = YES;
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Lua scripts that use the camera library can add photos and videos they have made.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";

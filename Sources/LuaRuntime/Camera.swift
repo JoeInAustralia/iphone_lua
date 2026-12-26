@@ -1,0 +1,541 @@
+import Foundation
+
+// The `camera` library's view of the phone. The package does not use
+// AVFoundation itself: the app gives a `LuaCameraSource` that does.
+
+/// What `camera.set` chooses. `nil` leaves a setting to the phone.
+public struct LuaCameraSettings: Sendable, Equatable {
+    public enum Position: String, Sendable { case back, front }
+    public enum Flash: String, Sendable { case auto, on, off }
+
+    public var position = Position.back
+    /// As the Camera app counts: 1 is the main lens, 0.5 the ultra wide one.
+    public var zoom = 1.0
+    public var flash = Flash.auto
+    /// The brightness of the light, from 0 (off) to 1.
+    public var torch = 0.0
+    /// Makes pictures lighter or darker than the phone would, in stops.
+    public var exposure = 0.0
+    /// From 0 (near) to 1 (far).
+    public var focus: Double?
+    /// In seconds.
+    public var shutter: Double?
+    public var iso: Double?
+    /// In kelvin.
+    public var whiteBalance: Double?
+
+    public init() {}
+
+    /// Whether a setting is chosen that only a single lens can have, not the
+    /// phone's combination of lenses.
+    public var isManual: Bool { focus != nil || shutter != nil || iso != nil || whiteBalance != nil }
+}
+
+/// A barcode in the camera's view.
+public struct LuaBarcode: Sendable, Equatable {
+    public var text: String
+    /// Such as `qr` or `ean13`.
+    public var kind: String
+    /// The centre, as a fraction of the picture from the top left.
+    public var x: Double
+    public var y: Double
+
+    public init(text: String, kind: String, x: Double, y: Double) {
+        self.text = text
+        self.kind = kind
+        self.x = x
+        self.y = y
+    }
+}
+
+/// What the camera sees at one moment: a coarse grid of brightness, from
+/// which movement shows, and the barcodes in view.
+public struct LuaCameraFrame: Sendable, Equatable {
+    /// Seconds, on the same clock as `ProcessInfo.systemUptime`.
+    public var time: TimeInterval
+    /// The size of the grid.
+    public var width: Int
+    public var height: Int
+    /// `width * height` values, row by row from the top left.
+    public var brightness: [UInt8]
+    public var barcodes: [LuaBarcode]
+
+    public init(time: TimeInterval, width: Int, height: Int, brightness: [UInt8], barcodes: [LuaBarcode] = []) {
+        precondition(brightness.count == width * height)
+        self.time = time
+        self.width = width
+        self.height = height
+        self.brightness = brightness
+        self.barcodes = barcodes
+    }
+
+    /// Turned clockwise by a multiple of 90 degrees: camera sensors lie on
+    /// their side when the phone is upright.
+    public func rotated(by degrees: Int) -> LuaCameraFrame {
+        let turns = ((degrees / 90) % 4 + 4) % 4
+        guard turns > 0 else { return self }
+        var result = self
+        for _ in 0..<turns { result = result.turned() }
+        return result
+    }
+
+    private func turned() -> LuaCameraFrame {
+        var turned = [UInt8]()
+        turned.reserveCapacity(brightness.count)
+        for y in 0..<width {
+            for x in 0..<height { turned.append(brightness[(height - 1 - x) * width + y]) }
+        }
+        let codes = barcodes.map { LuaBarcode(text: $0.text, kind: $0.kind, x: 1 - $0.y, y: $0.x) }
+        return LuaCameraFrame(time: time, width: height, height: width, brightness: turned, barcodes: codes)
+    }
+}
+
+/// The phone's camera.
+public protocol LuaCameraSource: Sendable {
+    /// Asks the user for permission, if they have not been asked; returns
+    /// whether it is allowed.
+    func authorize() async -> Bool
+    /// Takes these settings, now if the camera is on and otherwise for when
+    /// it is. Throws, and changes nothing, when it does not have them.
+    func use(_ settings: LuaCameraSettings) throws
+    /// Switches the camera on and sends about ten frames a second to
+    /// `handler`, on any thread, until `stop`.
+    func start(handler: @escaping @Sendable (LuaCameraFrame) -> Void) throws
+    /// Switches the camera off, finishing a video that is being recorded.
+    func stop()
+    /// Takes a photo, once the picture has settled if the camera has only
+    /// just come on. The name's extension says which kind.
+    func takePhoto(to url: URL) async throws
+    /// Returns once the recording has started.
+    func startRecording(to url: URL, withSound: Bool) async throws
+    /// Finishes the file and returns the seconds recorded.
+    func stopRecording() async throws -> TimeInterval
+    /// Adds a copy of a photo or video to the photo library.
+    func saveToPhotos(_ url: URL) async throws
+}
+
+/// What the `camera` library of one run needs; part of a `LuaSensing`.
+final class CameraService: @unchecked Sendable {
+    private struct Listener {
+        enum Kind {
+            case movement(MovementDetector)
+            case barcode(BarcodeTracker, text: String?, area: LuaCameraArea)
+            /// `wait_for`, whose calls share `waited`.
+            case nextBarcode(gap: Double, text: String?, area: LuaCameraArea)
+        }
+        var kind: Kind
+        var deliver: ([String: Any]) -> Void
+    }
+
+    private let source: any LuaCameraSource
+    private let microphone: (any LuaMicrophone)?
+    private let started: TimeInterval
+    /// Sends an event for a listener.
+    private let send: @Sendable (Int, [String: Any]) -> Void
+
+    /// Guards the listeners. Never held while calling out.
+    private let lock = NSLock()
+    private var listeners: [Int: Listener] = [:]
+    /// The codes that `wait_for` has returned and that are still in view, so
+    /// that a script that waits in a loop gets each one once.
+    private var waited = BarcodeTracker(gap: BarcodeTracker.standardGap)
+    private var nextID = -1
+    /// Photos being taken. The flash is not movement.
+    private var photos = 0
+
+    /// Makes switching the camera on and off happen in order.
+    private let control = NSRecursiveLock()
+    // Guarded by `control`.
+    private var settings = LuaCameraSettings()
+    /// Who needs the camera on: listeners, photos, live views and videos.
+    private var users: Set<Int> = []
+    private var isOn = false
+    private var uses = 0
+    /// The user that is the video being recorded.
+    private var recording: Int?
+    /// Counts `stop`s, so that what was starting then does not go on.
+    private var generation = 0
+
+    /// How long the camera stays on when nothing uses it, so that a script
+    /// that takes photos in a loop does not wait for it each time.
+    private static let linger: TimeInterval = 3
+
+    init(source: any LuaCameraSource, microphone: (any LuaMicrophone)?, started: TimeInterval,
+         send: @escaping @Sendable (Int, [String: Any]) -> Void) {
+        self.source = source
+        self.microphone = microphone
+        self.started = started
+        self.send = send
+    }
+
+    var isListening: Bool { lock.withLock { listeners.keys.contains { $0 > 0 } } }
+
+    /// Stops everything: the script has ended.
+    func stop() {
+        control.lock()
+        defer { control.unlock() }
+        generation += 1
+        lock.withLock {
+            listeners.removeAll()
+            waited = BarcodeTracker(gap: BarcodeTracker.standardGap)
+        }
+        users.removeAll()
+        recording = nil
+        uses += 1
+        if isOn {
+            isOn = false
+            source.stop()
+        }
+        if settings != LuaCameraSettings() {
+            settings = LuaCameraSettings()
+            try? source.use(settings)
+        }
+    }
+
+    // MARK: On and off
+
+    private func newID() -> Int {
+        lock.withLock {
+            nextID -= 1
+            return nextID
+        }
+    }
+
+    private func acquire(_ user: Int) throws {
+        control.lock()
+        defer { control.unlock() }
+        uses += 1
+        if !isOn {
+            // Other scripts may have left theirs.
+            try source.use(settings)
+            try source.start { [weak self] in self?.receive($0) }
+            isOn = true
+        }
+        users.insert(user)
+    }
+
+    private func release(_ user: Int) {
+        control.lock()
+        defer { control.unlock() }
+        guard users.remove(user) != nil, users.isEmpty else { return }
+        let uses = uses
+        DispatchQueue.global().asyncAfter(deadline: .now() + Self.linger) { [weak self] in
+            guard let self else { return }
+            control.lock()
+            defer { control.unlock() }
+            guard self.uses == uses, isOn else { return }
+            isOn = false
+            source.stop()
+        }
+    }
+
+    // MARK: Live view
+
+    /// Switches the camera on for a view that shows its picture. Returns
+    /// what to give to `closePreview`.
+    func openPreview() async throws -> Int {
+        guard await source.authorize() else { throw Self.notAllowed }
+        let id = newID()
+        // Starting takes a moment, which would hold up other tasks.
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            DispatchQueue.global(qos: .userInitiated).async {
+                continuation.resume(with: Result { try self.acquire(id) })
+            }
+        }
+        return id
+    }
+
+    func closePreview(_ id: Int) { release(id) }
+
+    // MARK: What the camera sees
+
+    private func receive(_ frame: LuaCameraFrame) {
+        var deliveries: [() -> Void] = []
+        lock.withLock {
+            let time = Self.rounded(frame.time - started)
+            waited.update(frame)
+            for (id, var listener) in listeners {
+                let deliver = listener.deliver
+                switch listener.kind {
+                case .movement(var detector):
+                    guard photos == 0 else { continue }
+                    if let movement = detector.process(frame) {
+                        let event = ["time": time, "amount": Self.rounded(movement.amount),
+                                     "x": Self.rounded(movement.x), "y": Self.rounded(movement.y)]
+                        deliveries.append { deliver(event) }
+                    }
+                    listener.kind = .movement(detector)
+                case .barcode(var tracker, let text, let area):
+                    tracker.update(frame)
+                    for code in frame.barcodes where Self.matches(code, text, area) && tracker.take(code) {
+                        let event = Self.event(code, time: time)
+                        deliveries.append { deliver(event) }
+                    }
+                    listener.kind = .barcode(tracker, text: text, area: area)
+                case .nextBarcode(let gap, let text, let area):
+                    waited.gap = gap
+                    if let code = frame.barcodes.first(where: { Self.matches($0, text, area) && waited.take($0) }) {
+                        let event = Self.event(code, time: time)
+                        deliveries.append { deliver(event) }
+                        listeners[id] = nil  // it wants only one
+                        continue
+                    }
+                }
+                listeners[id] = listener
+            }
+        }
+        deliveries.forEach { $0() }
+    }
+
+    private static func matches(_ code: LuaBarcode, _ text: String?, _ area: LuaCameraArea) -> Bool {
+        (text == nil || text == code.text) && area.contains(code.x, code.y)
+    }
+
+    private static func event(_ code: LuaBarcode, time: Double) -> [String: Any] {
+        ["time": time, "text": code.text, "kind": code.kind, "x": rounded(code.x), "y": rounded(code.y)]
+    }
+
+    private static func rounded(_ value: Double) -> Double {
+        value.isFinite ? (value * 10_000).rounded() / 10_000 : 0
+    }
+
+    /// The picture is about to change, or has just changed, because of the
+    /// camera itself.
+    private func forEachMovement(_ change: (inout MovementDetector) -> Void) {
+        lock.withLock {
+            for (id, listener) in listeners {
+                guard case .movement(var detector) = listener.kind else { continue }
+                change(&detector)
+                listeners[id]?.kind = .movement(detector)
+            }
+        }
+    }
+
+    private func add(_ id: Int, _ kind: Listener.Kind, deliver: @escaping ([String: Any]) -> Void) throws {
+        try acquire(id)
+        lock.withLock { listeners[id] = Listener(kind: kind, deliver: deliver) }
+    }
+
+    private func remove(_ id: Int) {
+        lock.withLock { listeners[id] = nil }
+        release(id)
+    }
+
+    // MARK: Requests
+
+    private static let notAllowed =
+        LuaServiceError("this app may not use the camera; allow it in Settings, under Privacy & Security")
+
+    func handle(_ call: String, _ request: [String: Any], keepGoing: () -> Bool) throws -> Answer {
+        let source = source
+        func number(_ name: String) -> Double? { HostBridge.number(request[name]) }
+        let id = Int(number("id") ?? 0)
+        let name = request["name"] as? String ?? ""
+        let url = URL(fileURLWithPath: request["path"] as? String ?? "")
+        func authorize() throws {
+            guard try HostBridge.wait(keepGoing: keepGoing, { await source.authorize() }) else {
+                throw Self.notAllowed
+            }
+        }
+
+        switch call {
+        case "authorize":
+            return Answer(value: try HostBridge.wait(keepGoing: keepGoing) { await source.authorize() })
+        case "new_name":
+            let isVideo = request["kind"] as? String == "video"
+            return Answer(value: Self.newName(isVideo ? "Video" : "Photo", isVideo ? "mov" : "jpg",
+                                              in: URL(fileURLWithPath: request["folder"] as? String ?? "")))
+        case "take_photo":
+            guard ["jpg", "jpeg", "heic"].contains(url.pathExtension.lowercased()) else {
+                return .failure("\(name): the name must end in .jpg or .heic")
+            }
+            try authorize()
+            let user = newID()
+            // On during the delay too, so that the picture has settled.
+            try acquire(user)
+            defer { release(user) }
+            if let delay = number("delay"), delay > 0 {
+                try Inbox { _ in false }.wait(atMost: delay, keepGoing: keepGoing)
+            }
+            lock.withLock { photos += 1 }
+            defer {
+                lock.withLock { photos -= 1 }
+                forEachMovement { $0.skip(0.5) }
+            }
+            try HostBridge.wait(keepGoing: keepGoing) { try await source.takePhoto(to: url) }
+            return Answer()
+        case "record":
+            let run = try startRecording(url, name, request, authorize, keepGoing)
+            do {
+                try Inbox { _ in false }.wait(atMost: number("seconds") ?? 10, keepGoing: keepGoing)
+            } catch {
+                // The script has been stopped, which its owner also tells
+                // us; finish the file without waiting.
+                Task { _ = try? await source.stopRecording() }
+                endRecording(run)
+                throw error
+            }
+            _ = try stopRecording(keepGoing)
+            return Answer()
+        case "start_recording":
+            _ = try startRecording(url, name, request, authorize, keepGoing)
+            return Answer()
+        case "stop_recording":
+            return Answer(value: Self.rounded(try stopRecording(keepGoing)))
+        case "save_to_photos":
+            guard FileManager.default.fileExists(atPath: url.path) else { return .failure("\(name): no such file") }
+            guard ["jpg", "jpeg", "heic", "png", "mov", "mp4"].contains(url.pathExtension.lowercased()) else {
+                return .failure("\(name): not a photo or a video")
+            }
+            try HostBridge.wait(keepGoing: keepGoing) { try await source.saveToPhotos(url) }
+            return Answer()
+        case "set":
+            try change(request)
+            return Answer()
+        case "on", "wait":
+            let waits = call == "wait"
+            let kind = try trigger(request, waits: waits)
+            try authorize()
+            guard waits else {
+                let send = send
+                try add(id, kind) { send(id, $0) }
+                // Stopped meanwhile: nobody would switch the camera off.
+                if !keepGoing() { remove(id) }
+                return Answer()
+            }
+            let inbox = Inbox { !$0.isEmpty }
+            let waiter = newID()
+            try add(waiter, kind, deliver: inbox.add)
+            defer { remove(waiter) }
+            try inbox.wait(atMost: number("timeout"), keepGoing: keepGoing)
+            return Answer(value: inbox.all.first)
+        case "stop":
+            remove(id)
+            return Answer()
+        default:
+            return .failure("unknown camera call '\(call)'")
+        }
+    }
+
+    private func trigger(_ request: [String: Any], waits: Bool) throws -> Listener.Kind {
+        func number(_ name: String, in fields: [String: Any]) -> Double? { HostBridge.number(fields[name]) }
+        var area = LuaCameraArea.all
+        if let given = request["area"] as? [String: Any] {
+            area = LuaCameraArea(x: number("x", in: given) ?? 0, y: number("y", in: given) ?? 0,
+                                 width: number("width", in: given) ?? 1, height: number("height", in: given) ?? 1)
+        }
+        let gap = number("gap", in: request) ?? BarcodeTracker.standardGap
+        switch request["trigger"] as? String {
+        case "movement":
+            return .movement(MovementDetector(sensitivity: number("sensitivity", in: request) ?? 0.5, area: area,
+                                              gap: gap))
+        case "barcode":
+            let text = request["text"] as? String
+            return waits ? .nextBarcode(gap: gap, text: text, area: area)
+                : .barcode(BarcodeTracker(gap: gap), text: text, area: area)
+        default:
+            throw LuaServiceError("there is no camera trigger '\(request["trigger"] as? String ?? "")'")
+        }
+    }
+
+    private func change(_ request: [String: Any]) throws {
+        control.lock()
+        defer { control.unlock() }
+        var new = settings
+        /// `nil` for "auto".
+        func number(_ name: String, _ old: Double?) -> Double? {
+            guard let value = request[name] else { return old }
+            return value is String ? nil : HostBridge.number(value)
+        }
+        if let position = (request["camera"] as? String).flatMap(LuaCameraSettings.Position.init) {
+            if position != new.position {
+                // What suits one camera is not what suits the other.
+                let flash = new.flash
+                new = LuaCameraSettings()
+                new.flash = flash
+            }
+            new.position = position
+        }
+        if let flash = (request["flash"] as? String).flatMap(LuaCameraSettings.Flash.init) { new.flash = flash }
+        new.zoom = number("zoom", new.zoom) ?? 1
+        new.torch = number("torch", new.torch) ?? 0
+        new.exposure = number("exposure", new.exposure) ?? 0
+        new.focus = number("focus", new.focus)
+        new.shutter = number("shutter", new.shutter)
+        new.iso = number("iso", new.iso)
+        new.whiteBalance = number("white_balance", new.whiteBalance)
+        guard new != settings else { return }
+        if recording != nil, new.position != settings.position || new.isManual != settings.isManual {
+            throw LuaServiceError("this cannot be changed while recording")
+        }
+        try source.use(new)
+        settings = new
+        forEachMovement { $0.restart() }
+    }
+
+    // MARK: Videos
+
+    /// Returns the camera's user for this video.
+    private func startRecording(_ url: URL, _ name: String, _ request: [String: Any], _ authorize: () throws -> Void,
+                                _ keepGoing: () -> Bool) throws -> Int {
+        guard url.pathExtension.lowercased() == "mov" else {
+            throw LuaServiceError("\(name): the name must end in .mov")
+        }
+        let withSound = request["sound"] as? Bool ?? true
+        try authorize()
+        if withSound {
+            let microphone = microphone
+            guard try HostBridge.wait(keepGoing: keepGoing, { await microphone?.authorize() ?? false }) else {
+                throw LuaServiceError("this app may not use the microphone; allow it in Settings, under "
+                    + "Privacy & Security, or record with sound = false")
+            }
+        }
+        let user = newID()
+        let generation: Int = try control.withLock {
+            guard recording == nil else { throw LuaServiceError("already recording") }
+            try acquire(user)
+            recording = user
+            return self.generation
+        }
+        do {
+            let source = source
+            try HostBridge.wait(keepGoing: keepGoing) { try await source.startRecording(to: url, withSound: withSound) }
+        } catch {
+            endRecording(user)
+            throw error
+        }
+        guard control.withLock({ self.generation == generation }) else { throw Stopped() }
+        // Videos show less of the scene than photos.
+        forEachMovement { $0.restart() }
+        return user
+    }
+
+    private func endRecording(_ user: Int) {
+        control.withLock { if recording == user { recording = nil } }
+        release(user)
+        forEachMovement { $0.restart() }
+    }
+
+    private func stopRecording(_ keepGoing: () -> Bool) throws -> TimeInterval {
+        guard let user = control.withLock({ recording }) else { throw LuaServiceError("not recording") }
+        defer { endRecording(user) }
+        let source = source
+        return try HostBridge.wait(keepGoing: keepGoing) { try await source.stopRecording() }
+    }
+
+    /// A name that no file in the folder has, such as
+    /// `Photo 2026-12-26 at 14.05.09.jpg`.
+    static func newName(_ kind: String, _ ending: String, in folder: URL, at date: Date = Date()) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd 'at' HH.mm.ss"
+        let base = "\(kind) \(formatter.string(from: date))"
+        var name = "\(base).\(ending)"
+        var count = 1
+        while FileManager.default.fileExists(atPath: folder.appendingPathComponent(name).path) {
+            count += 1
+            name = "\(base) \(count).\(ending)"
+        }
+        return name
+    }
+}

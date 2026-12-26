@@ -55,6 +55,9 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     public static let sensors = LuaLibraries(rawValue: 1 << 25)
     /// The microphone and playing sounds, through `LuaConfiguration.sensing`.
     public static let sound = LuaLibraries(rawValue: 1 << 26)
+    /// Photos, videos and what the camera sees, through
+    /// `LuaConfiguration.sensing`.
+    public static let camera = LuaLibraries(rawValue: 1 << 27)
     /// Messages between scripts on phones near each other, through
     /// `LuaConfiguration.nearby`.
     public static let nearby = LuaLibraries(rawValue: 1 << 28)
@@ -66,7 +69,7 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     /// Every library bundled with the app.
     public static let bundled: LuaLibraries = [
         .json, .crypto, .date, .regex, .files, .storage, .http, .sqlite, .clipboard, .notifications, .ui,
-        .shortcuts, .graphics, .homekit, .widgets, .sensors, .sound, .nearby,
+        .shortcuts, .graphics, .homekit, .widgets, .sensors, .sound, .camera, .nearby,
     ]
     /// Every library.
     public static let all: LuaLibraries = [.standard, .bundled]
