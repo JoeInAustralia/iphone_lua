@@ -163,6 +163,47 @@ final class ShortcutsTests: XCTestCase {
         _ = try await ShortcutScriptRun.run("storage.remove('\(id)')", chunkName: "code", input: nil)
     }
 
+    /// The tests run inside the app, whose screen passes the signal on.
+    @MainActor
+    func testTriggerActionSignalsTheRunningScript() async throws {
+        let id = UUID().uuidString
+        let name = "ShortcutsTests-\(id).lua"
+        try ScriptLibrary.create(name, text: """
+            trigger.on(function(event) storage.set('\(id)', event.source) end)
+            trigger.use("siri")
+            """)
+        defer { try? ScriptLibrary.delete(name) }
+        let run = OpenLuaScriptIntent()
+        run.script = LuaScriptEntity(id: name)
+        _ = try await run.perform()
+        func isWaiting() -> Bool {
+            ScriptRequests.shared.openScript == name
+                && ScriptRequests.shared.runner?.isListening(for: .siri) == true
+        }
+        for _ in 0..<100 where !isWaiting() { try await Task.sleep(for: .seconds(0.2)) }
+        XCTAssertTrue(isWaiting())
+        // The script's last line has run by then.
+        try await Task.sleep(for: .seconds(0.5))
+
+        _ = try await TriggerLuaScriptIntent().perform()
+        var source = ""
+        for _ in 0..<100 where source.isEmpty {
+            try await Task.sleep(for: .seconds(0.2))
+            source = try await ShortcutScriptRun.run("return storage.get('\(id)')", chunkName: "code", input: nil)
+        }
+        XCTAssertEqual(source, "siri")
+        _ = try await ShortcutScriptRun.run("storage.remove('\(id)')", chunkName: "code", input: nil)
+
+        ScriptRequests.shared.runner?.stop()
+        do {
+            _ = try await TriggerLuaScriptIntent().perform()
+            XCTFail("expected an error")
+        } catch {
+            XCTAssertEqual(error.localizedDescription, "No running script is waiting for a trigger from Siri.")
+        }
+        XCTAssertNil(ScriptRequests.shared.signal)
+    }
+
     /// Siri takes each kind of English for a language of its own.
     func testEveryLanguageHasThePhrases() throws {
         func phrases(_ language: String) throws -> [String: String] {
@@ -171,7 +212,7 @@ final class ShortcutsTests: XCTestCase {
             return try XCTUnwrap(NSDictionary(contentsOf: url) as? [String: String], language)
         }
         let english = try phrases("en")
-        XCTAssertEqual(english.count, 12)
+        XCTAssertEqual(english.count, 13)
         for language in ["en-AU", "en-CA", "en-GB", "en-IE", "en-IN", "en-NZ", "en-SG", "en-ZA"] {
             XCTAssertEqual(try phrases(language), english, language)
         }

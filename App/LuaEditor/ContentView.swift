@@ -35,15 +35,20 @@ struct ContentView: View {
             for script in old where !new.contains(script) { script.close() }
             reload()
         }
-        .onChange(of: path, initial: true) { ScriptRequests.shared.openScript = path.first?.name }
+        .onChange(of: path, initial: true) {
+            ScriptRequests.shared.openScript = path.first?.name
+            ScriptRequests.shared.runner = path.first?.runner
+        }
         // The Files app and shortcuts can change the folder meanwhile.
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 reload()
                 runRequested()
+                passSignalOn()
             }
         }
         .onChange(of: ScriptRequests.shared.pending, initial: true) { runRequested() }
+        .onChange(of: ScriptRequests.shared.signal) { passSignalOn() }
         .onAppear {
             ScriptLibrary.createSampleOnFirstLaunch()
             reload()
@@ -240,6 +245,14 @@ struct ContentView: View {
         } else {
             show(request.script)
         }
+    }
+
+    /// Gives Siri's signal to the running script, once the app is in front
+    /// and the script can use the camera and the microphone again.
+    private func passSignalOn() {
+        guard scenePhase == .active, let signal = ScriptRequests.shared.signal else { return }
+        ScriptRequests.shared.signal = nil
+        path.first?.runner.signal(signal)
     }
 
     /// Opens the script `name` and runs it. If it is running already it goes

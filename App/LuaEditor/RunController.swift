@@ -74,7 +74,7 @@ final class RunController {
     }
 
     /// Read the sensors, the microphone and the camera for the `sensors`,
-    /// `sound` and `camera` libraries. Scripts that shortcuts run do without: iOS gives apps in
+    /// `sound`, `camera` and `trigger` libraries. Scripts that shortcuts run do without: iOS gives apps in
     /// the background none of them.
     var motion: (any LuaMotionSource)? = AppMotionSource.shared
     var microphone: (any LuaMicrophone)? = AppMicrophone.shared
@@ -206,6 +206,7 @@ final class RunController {
                     self.append(.info, "Listening. Tap Stop to end.\n")
                 }
                 KeepAwake.set(.nearby, session.nearby?.isListening == true)
+                KeepAwake.set(.signal, session.sensing?.isListening(for: .siri) == true)
                 session.start(environment.interpreter) { [weak self] outcome in
                     environment.buffer.flush()
                     self?.finish(outcome.map { nil })
@@ -270,6 +271,17 @@ final class RunController {
         }
     }
 
+    /// Whether the running script waits for this signal.
+    func isListening(for signal: LuaSignal) -> Bool {
+        isRunning && session?.sensing?.isListening(for: signal) == true
+    }
+
+    /// Passes a signal on to the running script, if it waits for it.
+    func signal(_ signal: LuaSignal) {
+        guard isRunning else { return }
+        session?.sensing?.signal(signal)
+    }
+
     /// Waits for the current run to end.
     func waitUntilFinished() async {
         await task?.value
@@ -315,6 +327,7 @@ final class RunController {
         session?.stop()
         session = nil
         KeepAwake.set(.nearby, false)
+        KeepAwake.set(.signal, false)
         tidy()
     }
 
