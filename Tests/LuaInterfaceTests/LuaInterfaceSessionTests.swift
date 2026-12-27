@@ -265,7 +265,8 @@ final class LuaInterfaceSessionTests: XCTestCase {
         session.sensing?.signal(.siri)
         try await waitUntil { ended != nil }
         XCTAssertNoThrow(try ended?.get())
-        XCTAssertEqual(try lua.execute("return source"), [.string("siri")])
+        let source = try await lua.execute("return source")
+        XCTAssertEqual(source, [.string("siri")])
     }
 
     private func makeLua(_ session: LuaInterfaceSession) throws -> LuaInterpreter {
