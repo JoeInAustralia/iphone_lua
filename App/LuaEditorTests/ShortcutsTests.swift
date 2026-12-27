@@ -131,6 +131,52 @@ final class ShortcutsTests: XCTestCase {
         _ = try await ShortcutScriptRun.run("storage.remove('\(id)')", chunkName: "code", input: nil)
     }
 
+    /// "Open" shows a script without running it; "run" without a name then
+    /// runs that one.
+    @MainActor
+    func testOpenThenRunTheOpenScript() async throws {
+        let id = UUID().uuidString
+        let name = "ShortcutsTests-\(id).lua"
+        try ScriptLibrary.create(name, text: "storage.set('\(id)', 'ran')")
+        defer { try? ScriptLibrary.delete(name) }
+        func stored() async throws -> String {
+            try await ShortcutScriptRun.run("return storage.get('\(id)')", chunkName: "code", input: nil)
+        }
+        let show = ShowLuaScriptIntent()
+        show.script = LuaScriptEntity(id: name)
+        _ = try await show.perform()
+        for _ in 0..<100 where ScriptRequests.shared.openScript != name {
+            try await Task.sleep(for: .seconds(0.2))
+        }
+        XCTAssertEqual(ScriptRequests.shared.openScript, name)
+        try await Task.sleep(for: .seconds(2))
+        let before = try await stored()
+        XCTAssertEqual(before, "", "opening ran the script")
+
+        _ = try await RunShownLuaScriptIntent().perform()
+        var after = ""
+        for _ in 0..<100 where after.isEmpty {
+            try await Task.sleep(for: .seconds(0.2))
+            after = try await stored()
+        }
+        XCTAssertEqual(after, "ran")
+        _ = try await ShortcutScriptRun.run("storage.remove('\(id)')", chunkName: "code", input: nil)
+    }
+
+    /// Siri takes each kind of English for a language of its own.
+    func testEveryLanguageHasThePhrases() throws {
+        func phrases(_ language: String) throws -> [String: String] {
+            let url = try XCTUnwrap(Bundle.main.url(forResource: "AppShortcuts", withExtension: "strings",
+                                                    subdirectory: nil, localization: language), language)
+            return try XCTUnwrap(NSDictionary(contentsOf: url) as? [String: String], language)
+        }
+        let english = try phrases("en")
+        XCTAssertEqual(english.count, 12)
+        for language in ["en-AU", "en-CA", "en-GB", "en-IE", "en-IN", "en-NZ", "en-SG", "en-ZA"] {
+            XCTAssertEqual(try phrases(language), english, language)
+        }
+    }
+
     @MainActor
     func testInputIsForOneRun() async throws {
         let script = OpenScript("ShortcutsTests-input.lua", text: "print(shortcuts.input())")

@@ -71,8 +71,9 @@ jobs:
         run: |
           log="$RUNNER_TEMP/build.log"
           grep "appintentsnltrainingprocessor.* Training" "$log"
-          grep -q "Training 'Open .* for en$" "$log"
-          grep -q "Training 'Open .* for en-AU$" "$log"
+          for language in en en-AU en-CA en-GB en-IE en-IN en-NZ en-SG en-ZA; do
+            grep -q "Training 'Run .* for $language$" "$log" || { echo "No phrases for $language"; exit 1; }
+          done
       - name: Screenshots
         if: always()
         run: |

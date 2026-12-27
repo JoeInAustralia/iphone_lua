@@ -192,6 +192,13 @@
 		FD1CB8286F0BD1CD806A3280 /* LuaEditorTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = LuaEditorTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		51A1E0000000000000000E01 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
 		51A1E0000000000000000E02 /* en-AU */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en-AU"; path = "en-AU.lproj/AppShortcuts.strings"; sourceTree = "<group>"; };
+		51A1E0000000000000000E03 /* en-CA */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en-CA"; path = "en-CA.lproj/AppShortcuts.strings"; sourceTree = "<group>"; };
+		51A1E0000000000000000E04 /* en-GB */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en-GB"; path = "en-GB.lproj/AppShortcuts.strings"; sourceTree = "<group>"; };
+		51A1E0000000000000000E05 /* en-IE */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en-IE"; path = "en-IE.lproj/AppShortcuts.strings"; sourceTree = "<group>"; };
+		51A1E0000000000000000E06 /* en-IN */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en-IN"; path = "en-IN.lproj/AppShortcuts.strings"; sourceTree = "<group>"; };
+		51A1E0000000000000000E07 /* en-NZ */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en-NZ"; path = "en-NZ.lproj/AppShortcuts.strings"; sourceTree = "<group>"; };
+		51A1E0000000000000000E08 /* en-SG */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en-SG"; path = "en-SG.lproj/AppShortcuts.strings"; sourceTree = "<group>"; };
+		51A1E0000000000000000E09 /* en-ZA */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en-ZA"; path = "en-ZA.lproj/AppShortcuts.strings"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -528,6 +535,13 @@
 				Base,
 				en,
 				"en-AU",
+				"en-CA",
+				"en-GB",
+				"en-IE",
+				"en-IN",
+				"en-NZ",
+				"en-SG",
+				"en-ZA",
 			);
 			mainGroup = F6987A9EF4680EEA234D4247;
 			minimizedProjectReferenceProxies = 1;
@@ -672,6 +686,13 @@
 			children = (
 				51A1E0000000000000000E01 /* en */,
 				51A1E0000000000000000E02 /* en-AU */,
+				51A1E0000000000000000E03 /* en-CA */,
+				51A1E0000000000000000E04 /* en-GB */,
+				51A1E0000000000000000E05 /* en-IE */,
+				51A1E0000000000000000E06 /* en-IN */,
+				51A1E0000000000000000E07 /* en-NZ */,
+				51A1E0000000000000000E08 /* en-SG */,
+				51A1E0000000000000000E09 /* en-ZA */,
 			);
 			name = AppShortcuts.strings;
 			sourceTree = "<group>";

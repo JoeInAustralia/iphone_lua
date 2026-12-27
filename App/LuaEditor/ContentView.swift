@@ -35,6 +35,7 @@ struct ContentView: View {
             for script in old where !new.contains(script) { script.close() }
             reload()
         }
+        .onChange(of: path, initial: true) { ScriptRequests.shared.openScript = path.first?.name }
         // The Files app and shortcuts can change the folder meanwhile.
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
@@ -234,7 +235,11 @@ struct ContentView: View {
     private func runRequested() {
         guard scenePhase == .active, let request = ScriptRequests.shared.pending else { return }
         ScriptRequests.shared.pending = nil
-        Task { await run(request.script, input: request.input) }
+        if request.runs {
+            Task { await run(request.script, input: request.input) }
+        } else {
+            show(request.script)
+        }
     }
 
     /// Opens the script `name` and runs it. If it is running already it goes
