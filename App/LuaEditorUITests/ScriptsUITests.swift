@@ -209,6 +209,7 @@ final class ScriptsUITests: XCTestCase {
                 sleep(UInt32(second))
                 attachScreenshot("shared-\(round)-\(second)")
             }
+            print("error: - TMPDIAG round \(round): \(app.staticTexts["tmpdiag"].label.replacingOccurrences(of: "\n", with: " ; "))")
             if app.navigationBars["main.lua"].exists { goBack(app) }
         }
         XCTFail("see the log")
@@ -244,6 +245,9 @@ final class ScriptsUITests: XCTestCase {
         XCTAssertTrue(file.waitForExistence(timeout: 10), outline(of: files))
         attachScreenshot("files-folder")
         file.tap()
+        // Files shows the script, with a button that opens it in the app.
+        let open = files.buttons["QLOverlayOpenInButtonAccessibilityIdentifier"]
+        if open.waitForExistence(timeout: 5) { open.tap() }
         XCTAssertTrue(app.navigationBars["main.lua"].waitForExistence(timeout: 20), outline(of: files))
         XCTAssertEqual(app.state, .runningForeground)
         attachScreenshot("opened-from-files")

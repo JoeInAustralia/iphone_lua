@@ -20,7 +20,6 @@ jobs:
           xcodebuild test -project App/LuaEditor.xcodeproj -scheme LuaEditor -destination "id=$udid" -parallel-testing-enabled NO \
             -only-testing:LuaEditorUITests/ScriptsUITests/testOpeningFromFiles -only-testing:LuaEditorUITests/ScriptsUITests/testTemporarySharing -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" 2>&1 \
             | { grep -E "error:|Test Case .* (passed|failed)|\*\* TEST" || true; } || true
-          xcrun simctl spawn "$udid" log show --last 10m --style compact --predicate 'eventMessage CONTAINS "TMPDIAG"' || true
       - name: Screenshots
         if: always()
         run: |
