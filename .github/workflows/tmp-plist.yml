@@ -1,0 +1,24 @@
+name: Temporary Info.plist check
+on:
+  pull_request:
+jobs:
+  plist:
+    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [main, claude/project-thread-l20082]
+        platform: [iOS, iOS Simulator]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcodebuild build -project App/LuaEditor.xcodeproj -scheme LuaEditor -destination 'generic/platform=${{ matrix.platform }}' \
+            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO -quiet > "$RUNNER_TEMP/log" 2>&1 || { grep error: "$RUNNER_TEMP/log"; exit 1; }
+          plist=$(find "$RUNNER_TEMP/dd/Build/Products" -path '*LuaEditor.app/Info.plist' | head -1)
+          for key in UIFileSharingEnabled LSSupportsOpeningDocumentsInPlace NSCameraUsageDescription; do
+            echo "RESULT $key = $(plutil -extract $key raw "$plist" 2>&1 || true)"
+          done
