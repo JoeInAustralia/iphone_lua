@@ -1,5 +1,5 @@
 -- A camera that focuses where you touch the live picture. A double tap goes
--- back to the menu, and a tap with two fingers takes a photo.
+-- back to the menu, and a long press takes a photo of what you press on.
 
 local last = ui.image{height = 200, hidden = true}
 local status = ui.label{text = "Touch the picture to focus", align = "center"}
@@ -35,6 +35,6 @@ trigger.on(function(event)
   end
 end)
 trigger.use("double_tap")
-trigger.use("tap", {fingers = 2})
+trigger.use("long_press")
 
 ui.show(menu)

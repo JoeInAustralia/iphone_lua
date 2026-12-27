@@ -370,6 +370,11 @@ private final class PictureTouchView: UIView {
         self.send = send
         super.init(frame: .zero)
         isMultipleTouchEnabled = true
+        // With VoiceOver, touches still go to the script, as on the canvas.
+        isAccessibilityElement = true
+        accessibilityLabel = "Picture"
+        accessibilityIdentifier = "touchPicture"
+        accessibilityTraits = [.image, .allowsDirectInteraction]
         recognizer.reporter = TouchReporter(view: self, touches: touches) { [weak self] touch in
             guard let self else { return }
             self.send(touch, bounds.size)

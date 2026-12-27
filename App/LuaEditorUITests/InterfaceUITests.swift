@@ -119,7 +119,7 @@ final class InterfaceUITests: XCTestCase {
         attachScreenshot("touch-triggers")
 
         // Dragging on the picture goes to the script and is no tap.
-        let picture = app.images.firstMatch
+        let picture = app.descendants(matching: .any)["touchPicture"].firstMatch
         picture.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
             .press(forDuration: 0.05, thenDragTo: picture.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)))
         XCTAssertTrue(text("Dragged: ended 0.8 0").waitForExistence(timeout: 5),
@@ -144,7 +144,6 @@ final class InterfaceUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Run"].waitForExistence(timeout: 5))
     }
 
-    /// Symbols have space around them, which is part of the picture.
     func testTouchingASymbol() {
         let app = XCUIApplication()
         app.launchEnvironment["LUA_EDITOR_SOURCE"] = """
@@ -158,7 +157,7 @@ final class InterfaceUITests: XCTestCase {
             """
         app.launch()
         app.buttons["Run"].tap()
-        let picture = app.images.firstMatch
+        let picture = app.descendants(matching: .any)["touchPicture"].firstMatch
         XCTAssertTrue(picture.waitForExistence(timeout: 10))
         sleep(1)
         for (x, y) in [(0.5, 0.5), (0.25, 0.75)] {

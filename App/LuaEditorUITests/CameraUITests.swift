@@ -74,10 +74,8 @@ final class CameraUITests: XCTestCase {
         XCTAssertEqual(numbers.first ?? 0, 25, accuracy: 2)
         XCTAssertEqual(numbers.last ?? 0, 75, accuracy: 2)
         attachScreenshot("touch-camera")
-        // Two fingers take a photo, and two taps go back.
-        // XCTest finds no place for two fingers on the picture alone. The
-        // middle of the screen is on it.
-        app.tap(withNumberOfTaps: 1, numberOfTouches: 2)
+        // A long press takes a photo, and two taps go back.
+        live.press(forDuration: 1)
         XCTAssertTrue(output(app, containing: "Photo taken").waitForExistence(timeout: 10))
         live.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).doubleTap()
         XCTAssertTrue(app.staticTexts["Menu"].waitForExistence(timeout: 5))
