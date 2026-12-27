@@ -83,10 +83,13 @@ final class InterfaceUITests: XCTestCase {
             trigger.use("tap")
             trigger.use("long_press")
             local cancelled = 0
+            local square = graphics.new_image(200, 200)
+            square:draw(function() graphics.clear("orange") end)
             ui.show(ui.screen{title = "Touch", close_button = false, seen, dragged,
               ui.button{title = "Ask", on_tap = function() ui.alert("Sure?") end},
-              ui.image{symbol = "square.fill", width = 200, height = 200, on_touch = function(touch)
+              ui.image{data = square:encode(), width = 200, height = 200, on_touch = function(touch)
                 if touch.phase == "cancelled" then cancelled = cancelled + 1 end
+                print(touch.phase, touch.x, touch.y, touch.picture_x, touch.picture_y)
                 if touch.phase ~= "moved" then
                   dragged.text = ("Dragged: %s %.1f %d"):format(touch.phase, touch.picture_y or -1, cancelled)
                 end
@@ -113,17 +116,19 @@ final class InterfaceUITests: XCTestCase {
         text("Seen: tap 1").press(forDuration: 1)
         XCTAssertTrue(text("Seen: long_press 2").waitForExistence(timeout: 5))
 
+        attachScreenshot("touch-triggers")
+
         // Dragging on the picture goes to the script and is no tap.
         let picture = app.images.firstMatch
         picture.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
             .press(forDuration: 0.05, thenDragTo: picture.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)))
-        XCTAssertTrue(text("Dragged: ended 0.8 0").waitForExistence(timeout: 5), dragged(app))
+        XCTAssertTrue(text("Dragged: ended 0.8 0").waitForExistence(timeout: 5),
+                      "\(dragged(app)), picture at \(picture.frame)")
         XCTAssertTrue(text("Seen: long_press 2").exists)
         // A long press on it is the trigger's.
         picture.press(forDuration: 1)
         XCTAssertTrue(text("Seen: long_press 3").waitForExistence(timeout: 5))
         XCTAssertTrue(text("Dragged: cancelled 0.5 1").waitForExistence(timeout: 5), dragged(app))
-        attachScreenshot("touch-triggers")
 
         // All of a form's row is the button.
         app.buttons["Form"].tap()
@@ -137,6 +142,34 @@ final class InterfaceUITests: XCTestCase {
         XCTAssertTrue(app.buttons["closeInterface"].waitForExistence(timeout: 5))
         app.buttons["closeInterface"].tap()
         XCTAssertTrue(app.buttons["Run"].waitForExistence(timeout: 5))
+    }
+
+    /// Symbols have space around them, which is part of the picture.
+    func testTouchingASymbol() {
+        let app = XCUIApplication()
+        app.launchEnvironment["LUA_EDITOR_SOURCE"] = """
+            local place = ui.label{text = "Dragged: none"}
+            ui.show(ui.screen{title = "Symbol", place,
+              ui.image{symbol = "square.fill", width = 200, height = 200, on_touch = function(touch)
+                place.text = ("Dragged: %s %.2f %.2f, %.0f %.0f"):format(
+                  touch.phase, touch.picture_x or -1, touch.picture_y or -1, touch.x, touch.y)
+              end},
+            })
+            """
+        app.launch()
+        app.buttons["Run"].tap()
+        let picture = app.images.firstMatch
+        XCTAssertTrue(picture.waitForExistence(timeout: 10))
+        sleep(1)
+        for (x, y) in [(0.5, 0.5), (0.25, 0.75)] {
+            picture.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).tap()
+            sleep(1)
+            let words = dragged(app).split(whereSeparator: { " ,".contains($0) }).compactMap { Double($0) }
+            attachScreenshot("touch-symbol")
+            XCTAssertEqual(words.first ?? 0, x, accuracy: 0.07, "\(dragged(app)), picture at \(picture.frame)")
+            XCTAssertEqual(words.dropFirst().first ?? 0, y, accuracy: 0.07,
+                           "\(dragged(app)), picture at \(picture.frame)")
+        }
     }
 
     private func dragged(_ app: XCUIApplication) -> String {
