@@ -25,6 +25,13 @@ final class ScriptLibraryTests: XCTestCase {
         editor.textView.replace(NSRange(location: 0, length: 0), withText: text)
     }
 
+    /// The Files app only shows the app's folder when the built app has both keys.
+    func testFilesAppShowsScripts() {
+        for key in ["UIFileSharingEnabled", "LSSupportsOpeningDocumentsInPlace"] {
+            XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: key) as? Bool, true, key)
+        }
+    }
+
     func testRename() throws {
         let old = try script("old.lua")
         let new = try ScriptLibrary.rename(old, to: "\(folder)/sub/new")
