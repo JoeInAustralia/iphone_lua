@@ -196,18 +196,32 @@ final class ScriptsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Browse"].waitForExistence(timeout: 20), outline(of: app))
     }
 
+    func testTemporarySharing() {
+        let app = XCUIApplication()
+        app.launch()
+        for round in 1...2 {
+            openActions(app, of: "main.lua")
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Share'")).firstMatch.tap()
+            XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 20))
+            sleep(2)
+            app.cells.matching(NSPredicate(format: "label == 'Lua'")).firstMatch.tap()
+            for second in [1, 3, 8] {
+                sleep(UInt32(second))
+                attachScreenshot("shared-\(round)-\(second)")
+            }
+            if app.navigationBars["main.lua"].exists { goBack(app) }
+        }
+        XCTFail("see the log")
+    }
+
     /// Opens a script in the Files app, which is how iOS hands over files
     /// from other apps as well.
     func testOpeningFromFiles() {
         let app = XCUIApplication()
         app.launch()
         XCTAssertTrue(app.navigationBars["Scripts"].waitForExistence(timeout: 10))
-        let script = "files-\(Int.random(in: 1000...9999))"
-        app.buttons["newScriptButton"].tap()
-        name(script, in: app, then: "Create")
-        XCTAssertTrue(app.navigationBars["\(script).lua"].waitForExistence(timeout: 5))
-        goBack(app)
-
+        // Made on the first launch.
+        XCTAssertTrue(app.buttons["script-main.lua"].waitForExistence(timeout: 5))
         app.terminate()
 
         let files = XCUIApplication(bundleIdentifier: "com.apple.DocumentsApp")
@@ -226,11 +240,11 @@ final class ScriptsUITests: XCTestCase {
         }
         XCTAssertTrue(lua.waitForExistence(timeout: 10), outline(of: files))
         lua.tap()
-        let file = item(script, in: files)
+        let file = item("main", in: files)
         XCTAssertTrue(file.waitForExistence(timeout: 10), outline(of: files))
         attachScreenshot("files-folder")
         file.tap()
-        XCTAssertTrue(app.navigationBars["\(script).lua"].waitForExistence(timeout: 20), outline(of: files))
+        XCTAssertTrue(app.navigationBars["main.lua"].waitForExistence(timeout: 20), outline(of: files))
         XCTAssertEqual(app.state, .runningForeground)
         attachScreenshot("opened-from-files")
     }

@@ -4,10 +4,6 @@ on:
 jobs:
   files:
     runs-on: macos-15
-    strategy:
-      fail-fast: false
-      matrix:
-        test: [testOpeningFromFiles, testFoldersAndSharing]
     steps:
       - uses: actions/checkout@v4
       - name: Test
@@ -22,9 +18,9 @@ jobs:
           echo "Using simulator $udid"
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           xcodebuild test -project App/LuaEditor.xcodeproj -scheme LuaEditor -destination "id=$udid" -parallel-testing-enabled NO \
-            -only-testing:LuaEditorUITests/ScriptsUITests/${{ matrix.test }} -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" 2>&1 \
-            | { grep -E "error:|Test Case .* (passed|failed)|\*\* TEST" || true; }
-          xcrun simctl spawn "$udid" log show --last 6m --style compact --predicate 'eventMessage CONTAINS "TMPDIAG"' || true
+            -only-testing:LuaEditorUITests/ScriptsUITests/testOpeningFromFiles -only-testing:LuaEditorUITests/ScriptsUITests/testTemporarySharing -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" 2>&1 \
+            | { grep -E "error:|Test Case .* (passed|failed)|\*\* TEST" || true; } || true
+          xcrun simctl spawn "$udid" log show --last 10m --style compact --predicate 'eventMessage CONTAINS "TMPDIAG"' || true
       - name: Screenshots
         if: always()
         run: |
