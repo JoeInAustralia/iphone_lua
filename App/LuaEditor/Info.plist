@@ -62,6 +62,14 @@
 	<array>
 		<dict>
 			<key>INAlternativeAppName</key>
+			<string>LuaScript</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Lua Script</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
 			<string>Lua Editor</string>
 		</dict>
 	</array>
