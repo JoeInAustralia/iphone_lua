@@ -13,3 +13,4 @@
 "Run ${applicationName}" = "Run ${applicationName}";
 "Execute ${applicationName}" = "Execute ${applicationName}";
 "Open ${applicationName}" = "Open ${applicationName}";
+"Trigger ${applicationName}" = "Trigger ${applicationName}";

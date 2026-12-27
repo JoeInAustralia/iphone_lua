@@ -335,6 +335,10 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
     }
 
     func takePhoto(to url: URL) async throws {
+        // After a request to Siri iOS can take a moment to give it back.
+        for _ in 0..<60 where session.isInterrupted || !session.isRunning {
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
         try await settle()
         let data: Data = try await withCheckedThrowingContinuation { continuation in
             control.async { [self] in

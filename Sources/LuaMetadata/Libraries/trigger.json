@@ -1,0 +1,188 @@
+{
+  "format": 1,
+  "name": "trigger",
+  "origin": "bundled",
+  "summary": "Functions that respond to triggers, whatever sets them off.",
+  "description": "Keeps apart what a script does and what sets it off. `trigger.on` gives the function that responds, and `trigger.use` chooses what counts as a trigger: Siri, a clap, movement in front of the camera and more. For anything else, such as a button, a timer or a message from another phone, call `trigger.fire`.\n\nA script that uses a trigger goes on after its last line. It ends when every listener is stopped, or when you tap Stop. Triggers are noticed only while the app is on screen.\n\n`sound.on`, `camera.on` and `sensors.on` are for functions that respond to one thing only.",
+  "entries": [
+    {
+      "name": "trigger.on",
+      "kind": "function",
+      "category": "Responding",
+      "summary": "Calls a function at every trigger.",
+      "description": "The function responds to all triggers that the script uses. There can be several such functions; they are called in order.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "fn",
+              "type": "function",
+              "description": "Called each time, with a table. Its `source` says what the trigger was, such as \"clap\"; the rest is what `sound.on`, `camera.on` or `sensors.on` would give, such as the `text` of a barcode.",
+              "suggestions": [
+                {
+                  "insert": "function(event)\n  ${1:print(event.source)}\nend",
+                  "label": "function(event) ... end",
+                  "description": "Called with what set it off."
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "listener",
+              "description": "Call its `stop` method to stop responding. The triggers stay in use."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "trigger.on(function()\n  camera.take_photo()\nend)\ntrigger.use(\"siri\")\ntrigger.use(\"clap\")",
+          "description": "Takes a photo when you clap, or say \"Trigger LuaScript\" to Siri."
+        },
+        {
+          "code": "trigger.on(function(event)\n  if event.source == \"barcode\" then\n    print(\"Code:\", event.text)\n  else\n    print(\"Set off by\", event.source)\n  end\nend)\ntrigger.use(\"barcode\")\ntrigger.use(\"shaken\")"
+        }
+      ],
+      "seeAlso": [
+        "trigger.use",
+        "trigger.fire",
+        "listener:stop"
+      ]
+    },
+    {
+      "name": "trigger.use",
+      "kind": "function",
+      "category": "Choosing triggers",
+      "summary": "Makes something count as a trigger.",
+      "description": "Call it once for each thing. \"siri\" is the phrase \"Trigger LuaScript\", and also the Trigger Lua Script action in the Shortcuts app. Siri needs the microphone while it listens, so claps may be missed then.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "source",
+              "type": "string",
+              "description": "What sets it off.",
+              "suggestions": [
+                {
+                  "insert": "\"siri\"",
+                  "description": "\"Trigger LuaScript\", said to Siri, or the action in a shortcut."
+                },
+                {
+                  "insert": "\"clap\"",
+                  "description": "A short, sharp sound. A knock counts too."
+                },
+                {
+                  "insert": "\"loud\"",
+                  "description": "Any loud sound."
+                },
+                {
+                  "insert": "\"movement\"",
+                  "description": "Something moves in the camera's view."
+                },
+                {
+                  "insert": "\"barcode\"",
+                  "description": "A barcode or QR code comes into view."
+                },
+                {
+                  "insert": "\"moved\"",
+                  "description": "The phone is moved."
+                },
+                {
+                  "insert": "\"picked_up\"",
+                  "description": "The phone is picked up."
+                },
+                {
+                  "insert": "\"put_down\"",
+                  "description": "The phone is put down."
+                },
+                {
+                  "insert": "\"shaken\"",
+                  "description": "The phone is shaken."
+                },
+                {
+                  "insert": "\"dropped\"",
+                  "description": "The phone falls."
+                },
+                {
+                  "insert": "\"face_down\"",
+                  "description": "The phone is turned face down."
+                },
+                {
+                  "insert": "\"face_up\"",
+                  "description": "The phone is turned face up."
+                },
+                {
+                  "insert": "\"magnet\"",
+                  "description": "A magnet comes near."
+                }
+              ]
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "optional": true,
+              "description": "For \"clap\" and \"loud\" those of `sound.on`, such as `level`; for \"movement\" and \"barcode\" those of `camera.on`, such as `sensitivity`. The others have none."
+            }
+          ],
+          "returns": [
+            {
+              "type": "listener",
+              "description": "Call its `stop` method, and it no longer counts."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "trigger.on(function(event) print(event.source) end)\ntrigger.use(\"clap\", {level = -40})\ntrigger.use(\"movement\", {sensitivity = 0.7})"
+        },
+        {
+          "code": "trigger.on(function() print(\"Triggered\") end)\nlocal clap\nui.show(ui.screen{\n  ui.switch{title = \"Clap\", on_change = function(on)\n    if on then clap = trigger.use(\"clap\") else clap:stop() end\n  end},\n})",
+          "description": "A switch decides whether claps count."
+        }
+      ],
+      "seeAlso": [
+        "trigger.on",
+        "sound.on",
+        "camera.on",
+        "sensors.on",
+        "listener:stop"
+      ]
+    },
+    {
+      "name": "trigger.fire",
+      "kind": "function",
+      "category": "Choosing triggers",
+      "summary": "Sets off the trigger from the script itself.",
+      "description": "Calls the functions given to `trigger.on` at once, and returns when they have finished.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "source",
+              "type": "string",
+              "optional": true,
+              "default": "\"script\"",
+              "description": "The `source` that the functions get. Any name will do."
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "trigger.on(function(event) print(event.source) end)\nui.show(ui.screen{\n  ui.button{title = \"Go\", on_tap = function() trigger.fire(\"button\") end},\n})"
+        },
+        {
+          "code": "trigger.on(function() camera.take_photo() end)\nnearby.host(\"group camera\", function()\n  trigger.fire(\"phone\")\n  return \"done\"\nend)",
+          "description": "A message from another phone sets it off."
+        }
+      ],
+      "seeAlso": [
+        "trigger.on",
+        "trigger.use"
+      ]
+    }
+  ]
+}

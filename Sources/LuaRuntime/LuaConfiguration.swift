@@ -61,6 +61,10 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     /// Messages between scripts on phones near each other, through
     /// `LuaConfiguration.nearby`.
     public static let nearby = LuaLibraries(rawValue: 1 << 28)
+    /// Functions that respond to triggers, whatever these are: something the
+    /// `sensors`, `sound` and `camera` libraries notice, or a signal from
+    /// outside (`LuaSensing.signal(_:)`), through `LuaConfiguration.sensing`.
+    public static let trigger = LuaLibraries(rawValue: 1 << 29)
 
     /// Every Lua standard library.
     public static let standard: LuaLibraries = [
@@ -69,7 +73,7 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     /// Every library bundled with the app.
     public static let bundled: LuaLibraries = [
         .json, .crypto, .date, .regex, .files, .storage, .http, .sqlite, .clipboard, .notifications, .ui,
-        .shortcuts, .graphics, .homekit, .widgets, .sensors, .sound, .camera, .nearby,
+        .shortcuts, .graphics, .homekit, .widgets, .sensors, .sound, .camera, .nearby, .trigger,
     ]
     /// Every library.
     public static let all: LuaLibraries = [.standard, .bundled]
@@ -151,9 +155,9 @@ public struct LuaConfiguration: Sendable {
     /// default) makes it fail with "not available".
     public var widgets: (any LuaHomeWidgetHost)?
 
-    /// Reads the sensors and the microphone of the `sensors` and `sound`
-    /// libraries. `nil` (the default) makes their functions fail with "not
-    /// available".
+    /// Reads the sensors, the microphone and the camera of the `sensors`,
+    /// `sound` and `camera` libraries, and passes signals on to `trigger`.
+    /// `nil` (the default) makes their functions fail with "not available".
     public var sensing: LuaSensing?
 
     /// Connects the `nearby` library to other phones. `nil` (the default)

@@ -31,6 +31,7 @@ The app adds these actions to the Shortcuts app. The first and the last three ru
 | Open Lua Script | Opens the app with one of your scripts in the editor, without running it |
 | Run Open Lua Script | Opens the app and runs the script that is open in the editor |
 | Open Lua | Opens the app |
+| Trigger Lua Script | Opens the app and signals the running script, if it uses the trigger "siri" (see Triggers) |
 | Run Lua Code | Does what Run Lua Script does, for code typed into the action |
 | Get Lua Value | Reads a value kept with `storage.set` (text as it is, other values as JSON) |
 | Set Lua Value | Keeps text under a name for `storage.get`; without a value, removes it |
@@ -41,7 +42,7 @@ Input and result, with the `shortcuts` library:
 - What the script returns is the action's result: text as it is, numbers and booleans as text, and tables as JSON. Get Dictionary from Input turns JSON into a Shortcuts dictionary, and Get Dictionary Value reads its fields. A script that returns nothing gives back what it printed.
 - Scripts run from Shortcuts have 25 seconds and 128 MB, since Shortcuts gives an action about 30 seconds in the background. They cannot show `ui` screens, dialogs or a `graphics` canvas, but can draw into images and save them. Errors stop the shortcut with the Lua error message, such as `sunset.lua:12: attempt to index a nil value`.
 
-Run Lua Script on Screen is for scripts that need the screen: `ui` interfaces, `graphics`, `homekit`, `sensors`, `sound`, `camera` and `nearby`. It has no time limit; the shortcut goes on without waiting and gets no result.
+Run Lua Script on Screen is for scripts that need the screen: `ui` interfaces, `graphics`, `homekit`, `sensors`, `sound`, `camera`, `nearby` and `trigger`. It has no time limit; the shortcut goes on without waiting and gets no result.
 
 Siri knows these without a shortcut:
 
@@ -51,6 +52,7 @@ Siri knows these without a shortcut:
 | "Open LuaScript *shabbat*", "Open *shabbat* in Lua" | Opens the script without running it |
 | "Run LuaScript", "Execute LuaScript" | Runs the script that is open in the editor; when none is, asks which |
 | "Open LuaScript" | Opens the app |
+| "Trigger LuaScript" | Sets off the trigger "siri" of the running script |
 | "Run a script in Lua", "Open a script in Lua" | Asks which script |
 
 The script's name is its file name without `.lua` and its folder, with `-` and `_` as spaces: "LuaScript *don't wake the dragon*" is `dont-wake-the-dragon.lua`. Short names such as "main" and "temp" are hard for Siri to match. "Lua", "LuaScript" and "Lua Editor" all mean the app. A shortcut with the Run Lua Script on Screen action also runs when you say the shortcut's own name.
@@ -175,7 +177,7 @@ lua.cancel()                                   // from any thread
 | Limits | Memory (custom allocator), instructions and wall-clock time per execution. All three can be changed between executions |
 | Modules | `require` searches `moduleDirectories` (`name.lua`, `name/init.lua`) and an optional `moduleProvider` closure, for example for unsaved editor buffers |
 | Isolation | Each `LuaInterpreter` is a separate Lua state |
-| Bundled libraries | `json`, `files`, `storage`, `date`, `regex`, `crypto`, `http`, `sqlite`, `clipboard`, `notifications`, `ui`, `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors`, `sound`, `camera` and `nearby` (below) |
+| Bundled libraries | `json`, `files`, `storage`, `date`, `regex`, `crypto`, `http`, `sqlite`, `clipboard`, `notifications`, `ui`, `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors`, `sound`, `camera`, `nearby` and `trigger` (below) |
 
 ### Bundled libraries
 
@@ -202,6 +204,7 @@ Opened by default alongside the standard libraries; choose with `LuaConfiguratio
 | `sound` | Loudness (`level`, `watch`, `graph`), claps and loud noises with `on` and `wait_for`, recording and playing | `sensing`, made with a `LuaMicrophone`. The app's uses AVAudioEngine (`Microphone.swift`) |
 | `camera` | Photos (`take_photo`), videos (`record`, `start_recording`), movement and barcodes in view with `on` and `wait_for`, a live view (`show`, `ui.camera`), settings (`set`) and `save_to_photos` | `sensing`, made with a `LuaCameraSource`. The app's uses AVFoundation (`Camera.swift`) |
 | `nearby` | Messages between scripts on phones near each other: `host`, `join`, `me`; phones with `send`, `ask` and `disconnect` | `nearby`: a `LuaNearby`, none by default, made with a `LuaNearbyNetwork` (`LuaSystemNearbyNetwork.shared` uses the Network framework) and a `LuaNearbyMemory`. The app's keeps the phone's key and the allowed phones in the keychain (`NearbyPhones.swift`) |
+| `trigger` | Functions that respond to triggers (`on`), apart from the choice of what counts as one (`use`); `fire` for the script's own | `sensing`. `LuaSensing.signal(_:)` passes signals on from outside, such as Siri's |
 
 They are written in C (`Sources/CLua/libs`) so that Lua errors never unwind through Swift frames. The one exception is matching in `regex`, which calls NSRegularExpression through a C callback that does not touch the Lua state, so patterns behave the same on Apple platforms and Linux. `http`, `clipboard`, `notifications`, `ui`, `graphics`, `homekit`, `sensors`, `sound`, `camera`, `nearby` and `shortcuts.run` reach Swift through one host callback that exchanges JSON (and raw bytes for HTTP bodies); while the host waits, stopping the script or its time limit ends the wait. Long SQLite queries are stopped the same way.
 
@@ -248,7 +251,24 @@ camera.set{camera = "front", zoom = 2, shutter = 1/500}
 - The camera is on only while a listener, a photo, a video or a live view needs it, and for 3 seconds more. A photo waits until focus and exposure have settled.
 - The back camera is the phone's combination of lenses, so it changes lens as the Camera app does. Manual focus, shutter, ISO and white balance need a single lens, which the app then switches to.
 - iOS gives the camera only to apps on the screen, so scripts that a shortcut runs in the background cannot use it. The Simulator has none: there the app makes up a scene with a moving ball and a QR code, without video.
-- `Examples/camera-triggers.lua` takes photos on a tap, a clap, movement or a QR code.
+- `Examples/camera-triggers.lua` takes photos on a tap, a clap, a request to Siri, movement or a QR code.
+
+### Triggers
+
+```lua
+trigger.on(function(event)
+  print("Set off by " .. event.source)
+  camera.take_photo()
+end)
+trigger.use("siri")                             -- "Trigger LuaScript"
+trigger.use("clap", {level = -40})
+trigger.use("movement", {sensitivity = 0.7})
+ui.show(ui.screen{ui.button{title = "Photo", on_tap = function() trigger.fire("button") end}})
+```
+
+- `trigger.use` takes every trigger of `sound.on`, `camera.on` and `sensors.on`, with the same options and event fields, and "siri". Those functions work as before, for scripts that respond to one thing only.
+- "siri" is the Trigger Lua Script action, so a shortcut or an automation can set it off too. The action opens the app, and the script gets the signal once the app is in front, when iOS lets it use the camera again. When no script waits for the signal, the action says so.
+- Siri has the microphone while it listens, so claps may be missed then. What that does to a video being recorded can only be tried on a phone.
 
 ### Phones nearby
 

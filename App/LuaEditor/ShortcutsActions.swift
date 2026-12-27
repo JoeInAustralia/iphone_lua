@@ -172,6 +172,28 @@ struct OpenLuaAppIntent: AppIntent {
     func perform() async throws -> some IntentResult { .result() }
 }
 
+/// Sets off the trigger "siri" of the running script.
+struct TriggerLuaScriptIntent: AppIntent {
+    static var title: LocalizedStringResource = "Trigger Lua Script"
+    static var description = IntentDescription(
+        """
+        Signals the script that is running in the app. Scripts choose to respond to this \
+        with trigger.use("siri"), and trigger.on says what they do then.
+        """,
+        categoryName: "Scripts")
+    /// iOS lets scripts use the camera and the microphone only on screen.
+    static var openAppWhenRun = true
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        guard ScriptRequests.shared.runner?.isListening(for: .siri) == true else {
+            throw ShortcutActionError("No running script is waiting for a trigger from Siri.")
+        }
+        ScriptRequests.shared.signal = .siri
+        return .result()
+    }
+}
+
 /// A script that Siri or a shortcut wants on screen.
 struct ScriptRequest: Equatable {
     var script: String
@@ -189,6 +211,10 @@ final class ScriptRequests {
     var pending: ScriptRequest?
     /// The script open in the editor, if any.
     var openScript: String?
+    /// Runs that script.
+    weak var runner: RunController?
+    /// A signal for the running script.
+    var signal: LuaSignal?
 
     func request(_ script: LuaScriptEntity, input: String? = nil, runs: Bool = true) throws {
         let name = ScriptLibrary.current(script.id)
@@ -316,6 +342,10 @@ struct LuaShortcuts: AppShortcutsProvider {
                     phrases: ["Open \(.applicationName)"],
                     shortTitle: "Open Lua",
                     systemImageName: "app")
+        AppShortcut(intent: TriggerLuaScriptIntent(),
+                    phrases: ["Trigger \(.applicationName)"],
+                    shortTitle: "Trigger Script",
+                    systemImageName: "bolt")
     }
 }
 
