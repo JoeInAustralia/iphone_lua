@@ -9,7 +9,8 @@ public struct LuaInterfaceView: View {
     let onClose: (() -> Void)?
 
     /// - Parameter onClose: Adds a Close button to the first screen, unless
-    ///   the script turns it off with `close_button = false`.
+    ///   the script turns it off with `close_button = false`. It stays while
+    ///   the script uses touches as triggers, so that nobody is shut in.
     public init(session: LuaInterfaceSession, onClose: (() -> Void)? = nil) {
         self.session = session
         self.onClose = onClose
@@ -25,9 +26,10 @@ public struct LuaInterfaceView: View {
                     .luaDialogs(session)
             }
             if let options = session.canvas.options {
-                CanvasScreen(options: options, canvas: session.canvas, onClose: onClose)
+                CanvasScreen(options: options, canvas: session.canvas, touches: session.touches, onClose: onClose)
             }
         }
+        .watchingTouches(session.touches)
     }
 }
 
@@ -144,10 +146,14 @@ private struct StackView: View {
     private var root: some View {
         if let screen = session.screen(rootID) {
             ScreenView(screen: screen, session: session,
-                       onClose: screen.boolean("close_button") == false ? nil : onClose)
+                       onClose: hidesClose(screen) ? nil : onClose)
         } else {
             Color.clear
         }
+    }
+
+    private func hidesClose(_ screen: LuaWidget) -> Bool {
+        screen.boolean("close_button") == false && !session.touches.isWatching
     }
 
     /// The ids of the screens above the first.
@@ -179,6 +185,7 @@ struct ScreenView: View {
 
     var body: some View {
         content
+            .touchRegion(.content, session.touches)
             .navigationTitle(screen.string("title") ?? "")
             #if os(iOS)
             .navigationBarTitleDisplayMode(screen.boolean("large_title") == true ? .large : .inline)

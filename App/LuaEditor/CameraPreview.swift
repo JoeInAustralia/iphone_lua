@@ -18,6 +18,27 @@ struct CameraPreview: View {
         PreviewLayer(gravity: fills ? .resizeAspectFill : .resizeAspect)
         #endif
     }
+
+    /// Turns a place on a live picture of this size into one in the photo,
+    /// or `nil` beside the picture.
+    static func picturePoint(_ place: CGPoint, _ size: CGSize, _ fills: Bool) -> LuaPicturePoint? {
+        #if targetEnvironment(simulator)
+        let scale = fills ? max(size.width / 3, size.height / 4) : min(size.width / 3, size.height / 4)
+        let picture = CGRect(x: (size.width - 3 * scale) / 2, y: (size.height - 4 * scale) / 2,
+                             width: 3 * scale, height: 4 * scale)
+        let isMirrored = false
+        #else
+        guard let layer = PreviewView.current?.previewLayer else { return nil }
+        let picture = layer.layerRectConverted(fromMetadataOutputRect: CGRect(x: 0, y: 0, width: 1, height: 1))
+        // The front camera's picture is a mirror, its photos are not.
+        let isMirrored = layer.connection?.isVideoMirrored ?? false
+        #endif
+        // Not what is cut off, either.
+        guard picture.width > 0, picture.height > 0, picture.contains(place),
+              CGRect(origin: .zero, size: size).contains(place) else { return nil }
+        let x = (place.x - picture.minX) / picture.width
+        return LuaPicturePoint(x: isMirrored ? 1 - x : x, y: (place.y - picture.minY) / picture.height)
+    }
 }
 
 private struct PreviewLayer: UIViewRepresentable {
@@ -38,11 +59,15 @@ private final class PreviewView: UIView {
     override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
     var previewLayer: AVCaptureVideoPreviewLayer { layer as! AVCaptureVideoPreviewLayer }
 
+    /// The one shown last.
+    private(set) static weak var current: PreviewView?
+
     private var rotation: AVCaptureDevice.RotationCoordinator?
     private var observation: NSKeyValueObservation?
 
     init() {
         super.init(frame: .zero)
+        Self.current = self
         previewLayer.session = AppCamera.shared.session
         NotificationCenter.default.addObserver(self, selector: #selector(deviceChanged),
                                                name: AppCamera.deviceChanged, object: nil)

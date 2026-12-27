@@ -229,7 +229,7 @@ public struct LuaInterfaceEvent: Sendable, Equatable {
     }
 
     /// `tap`, `change`, `submit`, `select`, `delete`, `search`, `refresh`,
-    /// `pop`, `dismiss` or `timer`; for the canvas, `frame`, `touch`, `key`
+    /// `touch`, `pop`, `dismiss` or `timer`; for the canvas, `frame`, `touch`, `key`
     /// or `resize`.
     public var name: String { fields["event"]?.string ?? "" }
     /// The widget (or timer) the event is for.

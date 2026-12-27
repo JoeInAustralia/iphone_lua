@@ -136,7 +136,11 @@ public final class LuaCanvasController {
     }
 
     func touch(_ id: Int, _ phase: LuaInterfaceEvent.TouchPhase, x: Double, y: Double) {
-        onEvent(.touch(id, phase, x: x, y: y))
+        touch(LuaTouch(id: id, phase: phase, x: x, y: y))
+    }
+
+    func touch(_ touch: LuaTouch) {
+        onEvent(.touch(touch))
     }
 
     func key(_ event: LuaInterfaceEvent) {

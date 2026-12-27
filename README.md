@@ -251,6 +251,7 @@ camera.set{camera = "front", zoom = 2, shutter = 1/500}
 - The camera is on only while a listener, a photo, a video or a live view needs it, and for 3 seconds more. A photo waits until focus and exposure have settled.
 - The back camera is the phone's combination of lenses, so it changes lens as the Camera app does. Manual focus, shutter, ISO and white balance need a single lens, which the app then switches to.
 - iOS gives the camera only to apps on the screen, so scripts that a shortcut runs in the background cannot use it. The Simulator has none: there the app makes up a scene with a moving ball and a QR code, without video.
+- `camera.set{focus = {x = 0.5, y = 0.2}}` focuses on a place in the picture. `on_touch` of `ui.camera` gives such places as `picture_x` and `picture_y`: `Examples/touch-camera.lua` focuses where you touch.
 - `Examples/camera-triggers.lua` takes photos on a tap, a clap, a request to Siri, movement or a QR code.
 
 ### Triggers
@@ -267,6 +268,8 @@ ui.show(ui.screen{ui.button{title = "Photo", on_tap = function() trigger.fire("b
 ```
 
 - `trigger.use` takes every trigger of `sound.on`, `camera.on` and `sensors.on`, with the same options and event fields, and "siri". Those functions work as before, for scripts that respond to one thing only.
+- "tap", "double_tap" and "long_press" (with `fingers`) are touches on the canvas or the script's screens. The app only watches for them (`LuaTouchController.swift`), so buttons and scrolling work as ever. Touches on controls, bars and the Close button never count, and the Close button stays while touches are triggers.
+- `on_touch`, of the canvas, `ui.image` and `ui.camera`, says where a touch was and works beside these triggers. It hears of every touch at once; the touch that completes a double tap or long press ends as "cancelled" for it.
 - "siri" is the Trigger Lua Script action, so a shortcut or an automation can set it off too. The action opens the app, and the script gets the signal once the app is in front, when iOS lets it use the camera again. When no script waits for the signal, the action says so.
 - Siri has the microphone while it listens, so claps may be missed then. What that does to a video being recorded can only be tried on a phone.
 
@@ -355,7 +358,7 @@ ui.show(ui.tabs{
 | Contents | `ui.label`, `ui.button`, `ui.row`, `ui.list`, `ui.textfield`, `ui.numberfield`, `ui.slider`, `ui.switch`, `ui.checkbox`, `ui.stepper`, `ui.picker`, `ui.datepicker`, `ui.image`, `ui.progress` |
 | Questions | `ui.alert`, `ui.confirm`, `ui.prompt` |
 
-The first screen has a Close button that returns to the editor; `close_button = false` removes it, for a script that calls `ui.close` itself. Without either, quit the app from the app switcher.
+The first screen has a Close button that returns to the editor; `close_button = false` removes it, for a script that calls `ui.close` itself, but not while touches are triggers (see Triggers). Without either, quit the app from the app switcher.
 
 [Examples/tasks.lua](Examples/tasks.lua) is a complete to-do app made this way. The interface tests run it.
 

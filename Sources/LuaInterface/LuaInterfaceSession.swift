@@ -33,6 +33,14 @@ public final class LuaInterfaceSession {
     /// The `graphics` library's canvas, shown over any screens.
     @ObservationIgnored public nonisolated let canvas: LuaCanvasController
 
+    /// Touches on pictures, and those that are triggers.
+    @ObservationIgnored let touches: LuaTouchController
+
+    /// Turns a place on a live picture of this size into one in the photo,
+    /// or `nil` beside the picture. By default the picture fills the space.
+    @ObservationIgnored public var cameraPicturePoint: (@MainActor (_ place: CGPoint, _ size: CGSize,
+                                                                    _ fills: Bool) -> LuaPicturePoint?)?
+
     /// Give this to `LuaConfiguration.sensing`, if there is one.
     @ObservationIgnored public nonisolated let sensing: LuaSensing?
 
@@ -71,6 +79,7 @@ public final class LuaInterfaceSession {
         self.nearby = nearby
         let bridge = Bridge()
         canvas = LuaCanvasController()
+        touches = LuaTouchController(sensing: sensing)
         self.bridge = bridge
         self.host = bridge
         bridge.session = self

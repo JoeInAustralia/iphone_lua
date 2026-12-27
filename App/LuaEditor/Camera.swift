@@ -78,7 +78,7 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
                 return
             }
             try connect(device)
-            try Self.apply(settings, to: device)
+            try apply(settings, to: device)
             self.settings = settings
             noteChange()
         }
@@ -97,7 +97,7 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
                 throw LuaServiceError("the camera cannot be used now; the app must be open on screen")
             }
             // The light goes off with the session, so this comes after it.
-            try? Self.apply(settings, to: device)
+            try? apply(settings, to: device)
             noteChange()
         }
         KeepAwake.set(.camera, true)
@@ -161,6 +161,10 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
         if settings.focus != nil, !device.isLockingFocusWithCustomLensPositionSupported {
             throw LuaServiceError("this camera's focus cannot be set")
         }
+        if settings.focusPoint != nil, !device.isFocusPointOfInterestSupported,
+           !device.isExposurePointOfInterestSupported {
+            throw LuaServiceError("this camera cannot focus on a place")
+        }
         if settings.shutter != nil || settings.iso != nil {
             guard device.isExposureModeSupported(.custom) else {
                 throw LuaServiceError("this camera's shutter and iso cannot be set")
@@ -187,12 +191,20 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
 
     /// Values are kept in range here too: AVFoundation ends the app for
     /// others, and the range depends on the format in use.
-    private static func apply(_ settings: LuaCameraSettings, to device: AVCaptureDevice) throws {
+    private func apply(_ settings: LuaCameraSettings, to device: AVCaptureDevice) throws {
         try device.lockForConfiguration()
         defer { device.unlockForConfiguration() }
 
-        let zoom = CGFloat(settings.zoom * mainZoom(of: device))
+        let zoom = CGFloat(settings.zoom * Self.mainZoom(of: device))
         device.videoZoomFactor = min(max(zoom, device.minAvailableVideoZoomFactor), device.maxAvailableVideoZoomFactor)
+
+        // Used from the next change of mode on, so these come first.
+        let place = settings.focusPoint.map { point in
+            let sensor = point.beforeRotation(by: Int(angle))
+            return CGPoint(x: sensor.x, y: sensor.y)
+        } ?? CGPoint(x: 0.5, y: 0.5)
+        if device.isFocusPointOfInterestSupported { device.focusPointOfInterest = place }
+        if device.isExposurePointOfInterestSupported { device.exposurePointOfInterest = place }
 
         if let focus = settings.focus, device.isLockingFocusWithCustomLensPositionSupported {
             device.setFocusModeLocked(lensPosition: Float(focus), completionHandler: nil)
@@ -436,7 +448,7 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
         session.commitConfiguration()
         AppMicrophone.shared.cameraChanged()
         choosePhotoSize()
-        if let device = input?.device { try? Self.apply(settings, to: device) }
+        if let device = input?.device { try? apply(settings, to: device) }
         noteChange()
         guard isPossible, let connection = turn(movieOutput) else {
             throw LuaServiceError("this device cannot record video now")
@@ -476,7 +488,7 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
         AppMicrophone.shared.cameraChanged()
         choosePhotoSize()
         if isWanted {
-            if let device = input?.device { try? Self.apply(settings, to: device) }
+            if let device = input?.device { try? apply(settings, to: device) }
             noteChange()
         } else {
             session.stopRunning()

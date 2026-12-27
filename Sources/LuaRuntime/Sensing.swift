@@ -110,7 +110,8 @@ public final class LuaSensing: @unchecked Sendable {
     private let motion: (any LuaMotionSource)?
     private let microphone: (any LuaMicrophone)?
     private(set) var camera: CameraService?
-    private let started: TimeInterval
+    /// When the times in readings, triggers and touches start.
+    public let started: TimeInterval
 
     /// Guards the listeners. Never held while calling out.
     private let lock = NSLock()
@@ -121,6 +122,8 @@ public final class LuaSensing: @unchecked Sendable {
     private var motionListeners: [Int: MotionListener] = [:]
     private var soundListeners: [Int: SoundListener] = [:]
     private var signalListeners: [Int: LuaSignal] = [:]
+    private var touchListeners: [Int: LuaTouchGesture] = [:]
+    private var _onTouchGesturesChange: (@Sendable () -> Void)?
     private var detector: MotionDetector?
     /// Samples a second that the motion source sends.
     private var sourceRate = 100.0
@@ -169,6 +172,35 @@ public final class LuaSensing: @unchecked Sendable {
             }
     }
 
+    /// The gestures that count as triggers. They do not count for
+    /// `isListening`: there must be something on the screen to touch, and
+    /// the script ends with that.
+    public var touchGestures: Set<LuaTouchGesture> { lock.withLock { Set(touchListeners.values) } }
+
+    /// Called, on any thread, when `touchGestures` may have changed.
+    public var onTouchGesturesChange: (@Sendable () -> Void)? {
+        get { lock.withLock { _onTouchGesturesChange } }
+        set { lock.withLock { _onTouchGesturesChange = newValue } }
+    }
+
+    private func setTouchListener(_ id: Int, _ gesture: LuaTouchGesture?) {
+        let (changed, notify) = lock.withLock {
+            let changed = touchListeners[id] != gesture
+            touchListeners[id] = gesture
+            return (changed, _onTouchGesturesChange)
+        }
+        if changed { notify?() }
+    }
+
+    /// The person made this gesture. Does nothing when it is no trigger.
+    public func touched(_ gesture: LuaTouchGesture) {
+        let time = rounded(ProcessInfo.processInfo.systemUptime - started)
+        let ids = lock.withLock { touchListeners.filter { $0.value == gesture }.keys.sorted() }
+        for id in ids {
+            send("trigger", id, isReading: false)(["time": time, "fingers": Double(gesture.fingers)])
+        }
+    }
+
     /// Whether the script waits for this signal.
     public func isListening(for signal: LuaSignal) -> Bool {
         lock.withLock { signalListeners.values.contains(signal) }
@@ -191,6 +223,7 @@ public final class LuaSensing: @unchecked Sendable {
             motionListeners.removeAll()
             soundListeners.removeAll()
             signalListeners.removeAll()
+            touchListeners.removeAll()
             detector = nil
         }
         motionUses += 1
@@ -460,6 +493,10 @@ public final class LuaSensing: @unchecked Sendable {
         switch call {
         case "on":
             let name = request["trigger"] as? String ?? ""
+            if let touch = LuaTouchTrigger(rawValue: name) {
+                setTouchListener(id, LuaTouchGesture(touch, fingers: Int(number(request, "fingers") ?? 1)))
+                return Answer()
+            }
             guard let signal = LuaSignal(rawValue: name) else {
                 throw LuaServiceError("there is no trigger '\(name)'")
             }
@@ -467,6 +504,7 @@ public final class LuaSensing: @unchecked Sendable {
             return Answer()
         case "stop":
             lock.withLock { signalListeners[id] = nil }
+            setTouchListener(id, nil)
             return Answer()
         default:
             return .failure("unknown trigger call '\(call)'")

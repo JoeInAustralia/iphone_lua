@@ -249,6 +249,19 @@ final class CameraLibraryTests: XCTestCase {
         XCTAssertEqual(camera.log.first { $0.hasPrefix("record ") }, "record a.mov true")
     }
 
+    /// A place in the picture goes back to where the sensor sees it, the way
+    /// barcodes came.
+    func testPlacesBeforeRotation() {
+        for angle in [0, 90, 180, 270] {
+            let code = LuaBarcode(text: "", kind: "qr", x: 0.2, y: 0.7)
+            let frame = LuaCameraFrame(time: 0, width: 1, height: 1, brightness: [0], barcodes: [code])
+            let seen = frame.rotated(by: angle).barcodes[0]
+            let point = LuaPicturePoint(x: seen.x, y: seen.y).beforeRotation(by: angle)
+            XCTAssertEqual(point.x, 0.2, accuracy: 1e-9)
+            XCTAssertEqual(point.y, 0.7, accuracy: 1e-9)
+        }
+    }
+
     func testSettings() throws {
         let camera = FakeCamera()
         let (lua, sensing) = try make(camera)
@@ -262,6 +275,20 @@ final class CameraLibraryTests: XCTestCase {
         try lua.execute("camera.set{focus = 'auto', iso = 'auto', shutter = 'auto', torch = false}")
         XCTAssertFalse(camera.settings.isManual)
         XCTAssertEqual(camera.settings.exposure, -1)
+        try lua.execute("camera.set{focus = {x = 0.25, y = 1}}")
+        XCTAssertEqual(camera.settings.focusPoint, LuaPicturePoint(x: 0.25, y: 1))
+        XCTAssertFalse(camera.settings.isManual)
+        try lua.execute("camera.set{zoom = 3}")
+        XCTAssertNotNil(camera.settings.focusPoint)
+        try lua.execute("camera.set{focus = 0.5}")
+        XCTAssertNil(camera.settings.focusPoint)
+        try lua.execute("camera.set{focus = {x = 0, y = 0}} camera.set{focus = 'auto'}")
+        XCTAssertNil(camera.settings.focusPoint)
+        XCTAssertNil(camera.settings.focus)
+        XCTAssertEqual(message(lua, "camera.set{focus = {x = 0.5}}"),
+                       "main:1: a place to focus on needs an 'x' and a 'y'")
+        XCTAssertEqual(message(lua, "camera.set{focus = {x = 0.5, y = 2}}"),
+                       "main:1: 'y' of the focus must be from 0 to 1, not 2")
         // The other camera starts afresh, but for the flash.
         try lua.execute("camera.set{camera = 'front', white_balance = 5000}")
         XCTAssertEqual(camera.settings.position, .front)
