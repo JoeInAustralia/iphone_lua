@@ -29,6 +29,7 @@ int luart_open_sensors (lua_State *L);
 int luart_open_sound (lua_State *L);
 int luart_open_camera (lua_State *L);
 int luart_open_nearby (lua_State *L);
+int luart_open_trigger (lua_State *L);
 
 /*
 ** Registers a library that receives events with the runtime: pops its idle

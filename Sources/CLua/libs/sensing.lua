@@ -1,5 +1,5 @@
 -- sensing.lua
--- What the 'sensors', 'sound' and 'camera' libraries share: listeners (watching
+-- What the 'sensors', 'sound', 'camera' and 'trigger' libraries share: listeners (watching
 -- readings, and triggers), waiting for a trigger, and live graphs.
 --
 -- This file is compiled into the runtime (sensing_script.h, made by

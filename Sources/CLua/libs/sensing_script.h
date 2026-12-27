@@ -2,7 +2,7 @@
 
 static const char sensing_script[] =
   "-- sensing.lua\n"
-  "-- What the 'sensors', 'sound' and 'camera' libraries share: listeners (watching\n"
+  "-- What the 'sensors', 'sound', 'camera' and 'trigger' libraries share: listeners (watching\n"
   "-- readings, and triggers), waiting for a trigger, and live graphs.\n"
   "--\n"
   "-- This file is compiled into the runtime (sensing_script.h, made by\n"

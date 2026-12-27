@@ -486,7 +486,9 @@
         "sensors.on",
         "sensors.watch",
         "sound.on",
-        "sound.watch"
+        "sound.watch",
+        "trigger.on",
+        "trigger.use"
       ]
     }
   ]

@@ -1,8 +1,10 @@
 /*
 ** sensing.c
 ** The 'sensors', 'sound' and 'camera' libraries: the phone's motion,
-** magnetic field, microphone and camera. The libraries are Lua (sensors.lua,
-** sound.lua and camera.lua, on top of sensing.lua, compiled in as *_script.h); this file gives them the app
+** magnetic field, microphone and camera; and 'trigger', which responds to
+** what they notice. The libraries are Lua (sensors.lua, sound.lua, camera.lua
+** and trigger.lua, on top of sensing.lua, compiled in as *_script.h); this
+** file gives them the app
 ** (through luart_set_host), JSON and files, and registers their event
 ** dispatchers with the runtime (see luart_dispatch).
 */
@@ -16,6 +18,7 @@
 #include "sensing_script.h"
 #include "sensors_script.h"
 #include "sound_script.h"
+#include "trigger_script.h"
 
 
 /* Returns nil and "<path>: <why>". */
@@ -81,8 +84,8 @@ static int open_library (lua_State *L, const char *name, const char *chunk,
   lua_pushcfunction(L, s_write);
   luaL_getsubtable(L, LUA_REGISTRYINDEX, LUA_LOADED_TABLE);
   lua_getfield(L, -1, "ui");  /* nil when not open */
-  lua_remove(L, -2);
-  lua_call(L, 4, 3);  /* library, dispatch, idle */
+  lua_insert(L, -2);  /* the table of open libraries comes last */
+  lua_call(L, 5, 3);  /* library, dispatch, idle */
   luart_set_events(L, name);
   return 1;
 }
@@ -103,4 +106,10 @@ int luart_open_sound (lua_State *L) {
 int luart_open_camera (lua_State *L) {
   return open_library(L, "camera", "=camera", camera_script,
                       sizeof(camera_script) - 1);
+}
+
+
+int luart_open_trigger (lua_State *L) {
+  return open_library(L, "trigger", "=trigger", trigger_script,
+                      sizeof(trigger_script) - 1);
 }

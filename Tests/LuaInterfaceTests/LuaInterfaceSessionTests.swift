@@ -249,6 +249,25 @@ final class LuaInterfaceSessionTests: XCTestCase {
         XCTAssertFalse(motion.isOn)
     }
 
+    func testASignalReachesAScriptThatWaitsForIt() async throws {
+        let session = LuaInterfaceSession(sensing: LuaSensing(motion: nil, microphone: nil))
+        let lua = try LuaInterpreter(configuration: LuaConfiguration(interface: session.host, sensing: session.sensing))
+        try await lua.execute("""
+            local siri = trigger.use("siri")
+            trigger.on(function(event)
+              source = event.source
+              siri:stop()
+            end)
+            """)
+        XCTAssertTrue(session.isActive)
+        var ended: Result<Void, Error>?
+        session.start(lua) { ended = $0 }
+        session.sensing?.signal(.siri)
+        try await waitUntil { ended != nil }
+        XCTAssertNoThrow(try ended?.get())
+        XCTAssertEqual(try lua.execute("return source"), [.string("siri")])
+    }
+
     private func makeLua(_ session: LuaInterfaceSession) throws -> LuaInterpreter {
         try LuaInterpreter(configuration: LuaConfiguration(interface: session.host, canvas: session.canvasHost))
     }

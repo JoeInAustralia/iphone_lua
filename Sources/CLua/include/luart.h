@@ -74,8 +74,9 @@ enum {
   LUART_LIB_SOUND     = 1 << 26,
   LUART_LIB_CAMERA    = 1 << 27,
   LUART_LIB_NEARBY    = 1 << 28,
-  LUART_LIB_BUNDLED   = 0x1FFFFC00,
-  LUART_LIB_ALL       = 0x1FFFFFFF
+  LUART_LIB_TRIGGER   = 1 << 29,
+  LUART_LIB_BUNDLED   = 0x3FFFFC00,
+  LUART_LIB_ALL       = 0x3FFFFFFF
 };
 
 /* Receives text written by print, io.write, io.stdout and io.stderr. */
@@ -241,7 +242,7 @@ void luart_set_regex_engine(luart_regex_fn engine);
 
 /*
 ** Services of the host (network, clipboard, notifications, interface,
-** shortcuts, graphics, homekit, widgets, sensors, sound, camera, nearby),
+** shortcuts, graphics, homekit, widgets, sensors, sound, camera, nearby, trigger),
 ** reached through one callback. The runtime fills in a request: JSON text naming the service and the call,
 ** with its arguments, and optional bytes (such as an HTTP body). The host
 ** answers with JSON text, {"value": ...} or

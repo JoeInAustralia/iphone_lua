@@ -67,7 +67,13 @@ public protocol LuaMicrophone: Sendable {
     func stopPlaying()
 }
 
-/// What the `sensors`, `sound` and `camera` libraries of one run need from the phone:
+/// A trigger that comes from outside the script, for the `trigger` library.
+public enum LuaSignal: String, Sendable, CaseIterable {
+    /// The user asked Siri, or a shortcut did.
+    case siri
+}
+
+/// What the `sensors`, `sound`, `camera` and `trigger` libraries of one run need from the phone:
 /// passes readings and triggers on to the script. Give a new one to each
 /// interpreter (`LuaConfiguration.sensing`). `onEvent` receives the events
 /// to deliver with `LuaInterpreter.send(_:)`; `LuaInterfaceSession` does so.
@@ -114,6 +120,7 @@ public final class LuaSensing: @unchecked Sendable {
     private var _onEvent: (@Sendable (LuaInterfaceEvent) -> Void)?
     private var motionListeners: [Int: MotionListener] = [:]
     private var soundListeners: [Int: SoundListener] = [:]
+    private var signalListeners: [Int: LuaSignal] = [:]
     private var detector: MotionDetector?
     /// Samples a second that the motion source sends.
     private var sourceRate = 100.0
@@ -156,7 +163,23 @@ public final class LuaSensing: @unchecked Sendable {
     /// not finished when its last line has run.
     public var isListening: Bool {
         camera?.isListening == true
-            || lock.withLock { motionListeners.keys.contains { $0 > 0 } || soundListeners.keys.contains { $0 > 0 } }
+            || lock.withLock {
+                motionListeners.keys.contains { $0 > 0 } || soundListeners.keys.contains { $0 > 0 }
+                    || !signalListeners.isEmpty
+            }
+    }
+
+    /// Whether the script waits for this signal.
+    public func isListening(for signal: LuaSignal) -> Bool {
+        lock.withLock { signalListeners.values.contains(signal) }
+    }
+
+    /// Passes a signal on to the script. Does nothing when the script does
+    /// not wait for it.
+    public func signal(_ signal: LuaSignal) {
+        let time = rounded(ProcessInfo.processInfo.systemUptime - started)
+        let ids = lock.withLock { signalListeners.filter { $0.value == signal }.keys.sorted() }
+        for id in ids { send("trigger", id, isReading: false)(["time": time]) }
     }
 
     /// Stops everything: the script has ended.
@@ -167,6 +190,7 @@ public final class LuaSensing: @unchecked Sendable {
         lock.withLock {
             motionListeners.removeAll()
             soundListeners.removeAll()
+            signalListeners.removeAll()
             detector = nil
         }
         motionUses += 1
@@ -431,6 +455,24 @@ public final class LuaSensing: @unchecked Sendable {
         }
     }
 
+    func trigger(_ call: String, _ request: [String: Any]) throws -> Answer {
+        let id = Int(number(request, "id") ?? 0)
+        switch call {
+        case "on":
+            let name = request["trigger"] as? String ?? ""
+            guard let signal = LuaSignal(rawValue: name) else {
+                throw LuaServiceError("there is no trigger '\(name)'")
+            }
+            lock.withLock { signalListeners[id] = signal }
+            return Answer()
+        case "stop":
+            lock.withLock { signalListeners[id] = nil }
+            return Answer()
+        default:
+            return .failure("unknown trigger call '\(call)'")
+        }
+    }
+
     func sound(_ call: String, _ request: [String: Any], keepGoing: () -> Bool) throws -> Answer {
         guard let microphone else { return .failure("sound is not available here") }
         let id = Int(number(request, "id") ?? 0)
@@ -583,8 +625,8 @@ final class Inbox: @unchecked Sendable {
 }
 
 extension LuaInterfaceEvent {
-    /// A reading or a trigger for the listener `id` of `sensors`, `sound` or
-    /// `camera`.
+    /// A reading or a trigger for the listener `id` of `sensors`, `sound`,
+    /// `camera` or `trigger`.
     static func sensing(_ library: String, id: Int, isReading: Bool, value: [String: Any]) -> Self {
         let fields: [String: LuaWidgetValue] = value.compactMapValues {
             if let number = $0 as? Double { return .number(number) }
