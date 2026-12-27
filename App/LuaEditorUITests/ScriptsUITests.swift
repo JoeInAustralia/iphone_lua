@@ -196,6 +196,50 @@ final class ScriptsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Browse"].waitForExistence(timeout: 20), outline(of: app))
     }
 
+    /// Opens a script in the Files app, which is how iOS hands over files
+    /// from other apps as well.
+    func testOpeningFromFiles() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.navigationBars["Scripts"].waitForExistence(timeout: 10))
+        let script = "files-\(Int.random(in: 1000...9999))"
+        app.buttons["newScriptButton"].tap()
+        name(script, in: app, then: "Create")
+        XCTAssertTrue(app.navigationBars["\(script).lua"].waitForExistence(timeout: 5))
+        goBack(app)
+
+        app.terminate()
+
+        let files = XCUIApplication(bundleIdentifier: "com.apple.DocumentsApp")
+        files.launch()
+        let browse = files.buttons["Browse"].firstMatch
+        XCTAssertTrue(browse.waitForExistence(timeout: 10), outline(of: files))
+        browse.tap()
+        sleep(2)
+        attachScreenshot("files-browse")
+        // It may show the places to browse, or the last one straight away.
+        let lua = item("Lua", in: files)
+        if !lua.waitForExistence(timeout: 3) {
+            let place = item("On My iPhone", in: files)
+            XCTAssertTrue(place.waitForExistence(timeout: 5), outline(of: files))
+            place.tap()
+        }
+        XCTAssertTrue(lua.waitForExistence(timeout: 10), outline(of: files))
+        lua.tap()
+        let file = item(script, in: files)
+        XCTAssertTrue(file.waitForExistence(timeout: 10), outline(of: files))
+        attachScreenshot("files-folder")
+        file.tap()
+        XCTAssertTrue(app.navigationBars["\(script).lua"].waitForExistence(timeout: 20), outline(of: files))
+        XCTAssertEqual(app.state, .runningForeground)
+        attachScreenshot("opened-from-files")
+    }
+
+    /// A file or folder in the Files app, whose labels go on with its kind.
+    private func item(_ name: String, in files: XCUIApplication) -> XCUIElement {
+        files.cells.matching(NSPredicate(format: "label BEGINSWITH %@ OR identifier BEGINSWITH %@", name, name)).firstMatch
+    }
+
     /// What is on screen, on one line so that the test log keeps it.
     private func outline(of app: XCUIApplication) -> String {
         app.debugDescription.replacingOccurrences(of: "\n", with: " | ")

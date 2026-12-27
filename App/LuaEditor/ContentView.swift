@@ -32,6 +32,7 @@ struct ContentView: View {
                 }
         }
         .onChange(of: path) { old, new in
+            NSLog("TMPDIAG path %d -> %d", old.count, new.count)
             for script in old where !new.contains(script) { script.close() }
             reload()
         }
@@ -55,6 +56,7 @@ struct ContentView: View {
         }
         .task { await receiveTestFile() }
         .onOpenURL { url in
+            NSLog("TMPDIAG open %@ path=%@", url.absoluteString, ScriptLibrary.path(of: url) ?? "nil")
             if url.isFileURL {
                 Task { await receive(url) }
                 return
@@ -278,6 +280,7 @@ struct ContentView: View {
         do {
             let script = try OpenScript(name)
             path = [script]
+            NSLog("TMPDIAG show %@", name)
             return script
         } catch {
             openProblem = error.localizedDescription
