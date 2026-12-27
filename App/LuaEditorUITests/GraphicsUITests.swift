@@ -91,6 +91,41 @@ final class GraphicsUITests: XCTestCase {
             .firstMatch.waitForExistence(timeout: 5))
     }
 
+    /// A touch on the Close button is the app's, not the script's.
+    func testTouchTriggersLeaveTheCloseButtonAlone() {
+        let app = run("""
+            local taps, phases = 0, {}
+            trigger.on(function(event)
+              taps = taps + 1
+              print("trigger", taps, event.source)
+            end)
+            trigger.use("tap")
+            trigger.use("double_tap")
+            graphics.show{fullscreen = true, on_touch = function(touch)
+              if touch.phase ~= "moved" then print("touch", touch.phase, touch.taps, touch.radius >= 0) end
+            end}
+            """)
+        let canvas = canvas(app)
+        XCTAssertTrue(canvas.waitForExistence(timeout: 10))
+        sleep(1)
+        canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        sleep(1)
+        canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).doubleTap()
+        sleep(1)
+        app.buttons["closeCanvas"].tap()
+        let console = app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'trigger'")).firstMatch
+        XCTAssertTrue(console.waitForExistence(timeout: 5))
+        let lines = console.label.split(separator: "\n").map(String.init).filter {
+            $0.hasPrefix("touch") || $0.hasPrefix("trigger")
+        }
+        XCTAssertEqual(lines.filter { $0.hasPrefix("trigger") }, ["trigger\t1\ttap", "trigger\t2\tdouble_tap"])
+        XCTAssertEqual(lines.filter { $0.hasPrefix("touch") }, [
+            "touch\tbegan\t1\ttrue", "touch\tended\t1\ttrue",
+            "touch\tbegan\t1\ttrue", "touch\tended\t1\ttrue",
+            "touch\tbegan\t2\ttrue", "touch\tcancelled\t2\ttrue",
+        ])
+    }
+
     func testFullScreenAndRotation() {
         let app = run("""
             local function draw(w, h)

@@ -68,6 +68,81 @@ final class InterfaceUITests: XCTestCase {
         add(attachment)
     }
 
+    /// Touches on controls and dialogs are not triggers, touches elsewhere
+    /// are, and the Close button cannot be taken away meanwhile.
+    func testTouchTriggers() {
+        let app = XCUIApplication()
+        app.launchEnvironment["LUA_EDITOR_SOURCE"] = """
+            local taps = 0
+            local seen = ui.label{text = "Seen: none"}
+            local dragged = ui.label{text = "Dragged: none"}
+            trigger.on(function(event)
+              taps = taps + 1
+              seen.text = "Seen: " .. event.source .. " " .. taps
+            end)
+            trigger.use("tap")
+            trigger.use("long_press")
+            local cancelled = 0
+            ui.show(ui.screen{title = "Touch", close_button = false, seen, dragged,
+              ui.button{title = "Ask", on_tap = function() ui.alert("Sure?") end},
+              ui.image{symbol = "square.fill", width = 200, height = 200, on_touch = function(touch)
+                if touch.phase == "cancelled" then cancelled = cancelled + 1 end
+                if touch.phase ~= "moved" then
+                  dragged.text = ("Dragged: %s %.1f %d"):format(touch.phase, touch.picture_y or -1, cancelled)
+                end
+              end},
+              ui.button{title = "Form", on_tap = function()
+                ui.push(ui.screen{title = "Form", ui.form{seen, ui.button{title = "Go"}}})
+              end},
+            })
+            """
+        app.launch()
+        app.buttons["Run"].tap()
+        func text(_ label: String) -> XCUIElement { app.staticTexts[label] }
+        XCTAssertTrue(text("Seen: none").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["closeInterface"].waitForExistence(timeout: 5))
+
+        app.buttons["Ask"].tap()
+        XCTAssertTrue(app.alerts["Sure?"].waitForExistence(timeout: 5))
+        app.alerts.buttons["OK"].tap()
+        sleep(1)
+        XCTAssertTrue(text("Seen: none").exists)
+
+        text("Seen: none").tap()
+        XCTAssertTrue(text("Seen: tap 1").waitForExistence(timeout: 5))
+        text("Seen: tap 1").press(forDuration: 1)
+        XCTAssertTrue(text("Seen: long_press 2").waitForExistence(timeout: 5))
+
+        // Dragging on the picture goes to the script and is no tap.
+        let picture = app.images.firstMatch
+        picture.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+            .press(forDuration: 0.05, thenDragTo: picture.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)))
+        XCTAssertTrue(text("Dragged: ended 0.8 0").waitForExistence(timeout: 5), dragged(app))
+        XCTAssertTrue(text("Seen: long_press 2").exists)
+        // A long press on it is the trigger's.
+        picture.press(forDuration: 1)
+        XCTAssertTrue(text("Seen: long_press 3").waitForExistence(timeout: 5))
+        XCTAssertTrue(text("Dragged: cancelled 0.5 1").waitForExistence(timeout: 5), dragged(app))
+        attachScreenshot("touch-triggers")
+
+        // All of a form's row is the button.
+        app.buttons["Form"].tap()
+        XCTAssertTrue(app.buttons["Go"].waitForExistence(timeout: 5))
+        sleep(1)
+        app.buttons["Go"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .withOffset(CGVector(dx: 100, dy: 0)).tap()
+        sleep(1)
+        XCTAssertTrue(text("Seen: long_press 3").exists)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["closeInterface"].waitForExistence(timeout: 5))
+        app.buttons["closeInterface"].tap()
+        XCTAssertTrue(app.buttons["Run"].waitForExistence(timeout: 5))
+    }
+
+    private func dragged(_ app: XCUIApplication) -> String {
+        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Dragged'")).firstMatch.label
+    }
+
     func testDemoInterface() {
         let app = XCUIApplication()
         app.launchEnvironment["LUA_EDITOR_SOURCE"] = Self.demo

@@ -166,8 +166,12 @@ extension LuaInterfaceEvent {
     /// A finger (or the mouse) touched, moved on or left the canvas. `id`
     /// stays the same from `began` to `ended` and is not used again.
     public static func touch(_ id: Int, _ phase: TouchPhase, x: Double, y: Double) -> Self {
-        canvas("touch", ["id": .number(Double(id)), "phase": .string(phase.rawValue),
-                         "x": .number(x), "y": .number(y)])
+        touch(LuaTouch(id: id, phase: phase, x: x, y: y))
+    }
+
+    /// The same, with all that is known of the touch.
+    public static func touch(_ touch: LuaTouch) -> Self {
+        canvas("touch", touch.fields.merging(["id": .number(Double(touch.id))]) { a, _ in a })
     }
 
     /// A key of a hardware keyboard went down or up. `key` names it, as in
@@ -192,7 +196,9 @@ extension LuaInterfaceEvent {
         case "timer", "change", "search": return "\(name) \(widgetID ?? 0)"
         case "frame", "resize": return name
         case "reading": return "\(library) \(widgetID ?? 0)"
-        case "touch" where fields["phase"] == .string("moved"): return "touch \(widgetID ?? 0)"
+        case "touch" where fields["phase"] == .string("moved"): 
+            // On a picture `id` is the widget, on the canvas the touch.
+            return "\(library) touch \(widgetID ?? 0) \(Int(fields["touch"]?.number ?? 0))"
         default: return nil
         }
     }

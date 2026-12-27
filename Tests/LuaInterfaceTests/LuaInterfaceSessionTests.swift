@@ -310,6 +310,24 @@ final class LuaInterfaceSessionTests: XCTestCase {
         XCTAssertFalse(session.wasShown)
     }
 
+    func testTouchTriggersAreWatchedWhileInUse() async throws {
+        let session = LuaInterfaceSession(sensing: LuaSensing(motion: nil, microphone: nil))
+        let lua = try LuaInterpreter(configuration: LuaConfiguration(interface: session.host,
+                                                                     sensing: session.sensing))
+        try await lua.execute("""
+            trigger.on(function(event) source = event.source; listener:stop() end)
+            listener = trigger.use("double_tap")
+            """)
+        try await waitUntil { session.touches.isWatching }
+        XCTAssertFalse(session.isActive, "there is nothing to touch")
+        try await lua.execute("ui.show(ui.screen{close_button = false})")
+        session.start(lua) { _ in }
+        session.sensing?.touched(LuaTouchGesture(.doubleTap))
+        try await waitUntil { (try? lua.execute("return source")) == [.string("double_tap")] }
+        try await waitUntil { !session.touches.isWatching }
+        session.stop()
+    }
+
     func testCanvasSizeSettlesAndChanges() async throws {
         let session = LuaInterfaceSession()
         let lua = try makeLua(session)

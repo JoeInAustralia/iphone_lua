@@ -57,6 +57,32 @@ final class CameraUITests: XCTestCase {
         attachScreenshot("camera-example")
     }
 
+    func testTouchExample() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Examples/touch-camera.lua")
+        let app = launch(try String(contentsOf: url, encoding: .utf8))
+        XCTAssertTrue(app.staticTexts["Menu"].waitForExistence(timeout: 10))
+        app.buttons["Camera"].firstMatch.tap()
+        let live = app.descendants(matching: .any)["cameraPreview"].firstMatch
+        XCTAssertTrue(live.waitForExistence(timeout: 20))
+        sleep(1)
+        live.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.75)).tap()
+        let status = output(app, containing: "Focus at")
+        XCTAssertTrue(status.waitForExistence(timeout: 5))
+        let numbers = status.label.split(whereSeparator: { !$0.isNumber }).compactMap { Double($0) }
+        XCTAssertEqual(numbers.count, 2, status.label)
+        XCTAssertEqual(numbers.first ?? 0, 25, accuracy: 2)
+        XCTAssertEqual(numbers.last ?? 0, 75, accuracy: 2)
+        attachScreenshot("touch-camera")
+        // Two fingers take a photo, and two taps go back.
+        live.twoFingerTap()
+        XCTAssertTrue(output(app, containing: "Photo taken").waitForExistence(timeout: 10))
+        live.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).doubleTap()
+        XCTAssertTrue(app.staticTexts["Menu"].waitForExistence(timeout: 5))
+        XCTAssertFalse(live.exists)
+        attachScreenshot("touch-camera-menu")
+    }
+
     func testLiveView() {
         let app = launch("camera.show()")
         XCTAssertTrue(app.descendants(matching: .any)["cameraPreview"].firstMatch.waitForExistence(timeout: 20))

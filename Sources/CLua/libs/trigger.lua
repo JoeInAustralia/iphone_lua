@@ -17,9 +17,10 @@ local ipairs, error, pcall, setmetatable = ipairs, error, pcall, setmetatable
 local trigger = {}
 
 -- What can be a trigger, and the library that notices it. The app itself
--- gives those of 'trigger'.
+-- gives those of 'trigger' and 'touch'.
 local sources = {
   {"siri", "trigger"},
+  {"tap", "touch"}, {"double_tap", "touch"}, {"long_press", "touch"},
   {"clap", "sound"}, {"loud", "sound"},
   {"movement", "camera"}, {"barcode", "camera"},
   {"moved", "sensors"}, {"picked_up", "sensors"}, {"put_down", "sensors"}, {"shaken", "sensors"},
@@ -101,6 +102,14 @@ function trigger.use(source, options)
   local function respond(event) fire(source, event) end
   if library == "trigger" or library == "sensors" then
     core.check_options(2, options or {}, {}, "use(\"" .. source .. "\")")
+  end
+  if library == "touch" then
+    options = options or {}
+    core.check_options(2, options, {fingers = "number"}, "use(\"" .. source .. "\")")
+    local fingers = options.fingers or 1
+    if fingers % 1 ~= 0 then error("option 'fingers' must be a whole number, not " .. fingers, 2) end
+    core.check_range(2, fingers, 1, 5, "option 'fingers'")
+    return (core.listen(2, "on", {trigger = source, fingers = fingers}, respond))
   end
   if library == "trigger" then
     return (core.listen(2, "on", {trigger = source}, respond))

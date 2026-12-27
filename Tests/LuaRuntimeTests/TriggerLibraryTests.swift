@@ -85,7 +85,7 @@ final class TriggerLibraryTests: XCTestCase {
 
     /// Whatever the other libraries notice can be a trigger.
     func testKnowsEveryTrigger() throws {
-        let known = LuaSignal.allCases.map(\.rawValue) + LuaMotionTrigger.allCases.map(\.rawValue)
+        let known = LuaSignal.allCases.map(\.rawValue) + LuaTouchTrigger.allCases.map(\.rawValue) + LuaMotionTrigger.allCases.map(\.rawValue)
             + LuaSoundTrigger.allCases.map(\.rawValue) + ["movement", "barcode"]
         let (lua, _) = try make()
         let text = message(lua, "trigger.use('luck')")

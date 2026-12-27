@@ -157,7 +157,14 @@ function camera.set(options)
     local setting = settings[name]
     if setting == nil then error("the camera has no setting '" .. tostring(name) .. "'", 2) end
     if name == "torch" and type(value) == "boolean" then value = value and 1 or 0 end
-    if type(value) == "string" and setting.names then
+    if name == "focus" and type(value) == "table" then
+      -- A place in the picture, such as one that was touched.
+      core.check_options(2, value, {x = "number", y = "number"}, "set: focus")
+      if value.x == nil or value.y == nil then error("a place to focus on needs an 'x' and a 'y'", 2) end
+      core.check_range(2, value.x, 0, 1, "'x' of the focus")
+      core.check_range(2, value.y, 0, 1, "'y' of the focus")
+      value = {x = value.x, y = value.y}
+    elseif type(value) == "string" and setting.names then
       core.check_name(2, value, setting.names, "value for '" .. name .. "':")
     elseif type(value) == "number" and setting.low then
       core.check_range(2, value, setting.low, setting.high, "'" .. name .. "'")

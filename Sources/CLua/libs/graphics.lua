@@ -208,7 +208,8 @@ local function touch(event)
     for i = index, #touches do touches[i] = touches[i + 1] end
   end
   if canvas.on_touch then
-    return canvas.on_touch({id = id, phase = phase, x = x, y = y, dx = dx, dy = dy})
+    return canvas.on_touch({id = id, phase = phase, x = x, y = y, dx = dx, dy = dy,
+                            taps = event.taps, time = event.time, radius = event.radius})
   end
 end
 

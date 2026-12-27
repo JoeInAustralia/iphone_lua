@@ -18,6 +18,9 @@ public struct LuaCameraSettings: Sendable, Equatable {
     public var exposure = 0.0
     /// From 0 (near) to 1 (far).
     public var focus: Double?
+    /// The place that focus and exposure go by, as a fraction of the picture
+    /// from the top left; `nil` for the whole picture.
+    public var focusPoint: LuaPicturePoint?
     /// In seconds.
     public var shutter: Double?
     public var iso: Double?
@@ -29,6 +32,25 @@ public struct LuaCameraSettings: Sendable, Equatable {
     /// Whether a setting is chosen that only a single lens can have, not the
     /// phone's combination of lenses.
     public var isManual: Bool { focus != nil || shutter != nil || iso != nil || whiteBalance != nil }
+}
+
+/// A place in a picture, as a fraction of it from the top left.
+public struct LuaPicturePoint: Sendable, Equatable {
+    public var x: Double
+    public var y: Double
+
+    public init(x: Double, y: Double) {
+        self.x = x
+        self.y = y
+    }
+
+    /// Where this was before the picture was turned clockwise by a multiple
+    /// of 90 degrees, as `LuaCameraFrame.rotated(by:)` does: camera sensors
+    /// lie on their side when the phone is upright.
+    public func beforeRotation(by degrees: Int) -> LuaPicturePoint {
+        let turns = ((degrees / 90) % 4 + 4) % 4
+        return (0..<turns).reduce(self) { point, _ in LuaPicturePoint(x: point.y, y: 1 - point.x) }
+    }
 }
 
 /// A barcode in the camera's view.
@@ -460,7 +482,14 @@ final class CameraService: @unchecked Sendable {
         new.zoom = number("zoom", new.zoom) ?? 1
         new.torch = number("torch", new.torch) ?? 0
         new.exposure = number("exposure", new.exposure) ?? 0
-        new.focus = number("focus", new.focus)
+        if let point = request["focus"] as? [String: Any], let x = HostBridge.number(point["x"]),
+           let y = HostBridge.number(point["y"]) {
+            new.focus = nil
+            new.focusPoint = LuaPicturePoint(x: x, y: y)
+        } else if request["focus"] != nil {
+            new.focus = number("focus", new.focus)
+            new.focusPoint = nil
+        }
         new.shutter = number("shutter", new.shutter)
         new.iso = number("iso", new.iso)
         new.whiteBalance = number("white_balance", new.whiteBalance)

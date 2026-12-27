@@ -689,7 +689,7 @@
       "kind": "function",
       "category": "Media",
       "summary": "Shows an SF Symbol or an image file.",
-      "description": "Properties: `symbol` (an SF Symbol name such as `\"star.fill\"`) or `file` (a PNG or JPEG, relative to the script's folder) or `data` (the bytes of one, such as `image:encode` gives), and `fit` (`\"fit\"` or `\"fill\"`). `colour` tints symbols; `width` and `height` size it.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "description": "Properties: `symbol` (an SF Symbol name such as `\"star.fill\"`) or `file` (a PNG or JPEG, relative to the script's folder) or `data` (the bytes of one, such as `image:encode` gives), and `fit` (`\"fit\"` or `\"fill\"`). `colour` tints symbols; `width` and `height` size it.\n\n`on_touch(touch, widget)` is called when a finger touches the picture, moves or leaves. `touch` has:\n\n- `phase`: `\"began\"`, `\"moved\"`, `\"ended\"` or `\"cancelled\"`.\n- `picture_x` and `picture_y`: the place in the picture, from 0 to 1 from the top left. They are missing beside the picture.\n- `x` and `y`: the same place in points, and `dx` and `dy`, the movement since the last call.\n- `id`, which tells fingers apart, and `taps`, 2 for the second tap of a double tap.\n- `time` in seconds, and `radius`, the rough size of the area the finger covers.\n\nDragging on such a picture does not scroll the screen.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
           "parameters": [
@@ -712,6 +712,10 @@
       "examples": [
         {
           "code": "local logo = ui.image{symbol = \"leaf.fill\", colour = \"green\", width = 60, height = 60}"
+        },
+        {
+          "code": "local spot = ui.label{text = \"Touch the leaf\"}\nui.show(ui.screen{\n  ui.image{symbol = \"leaf\", width = 300, height = 300, on_touch = function(touch)\n    if touch.picture_x then\n      spot.text = (\"%.2f, %.2f\"):format(touch.picture_x, touch.picture_y)\n    end\n  end},\n  spot,\n})",
+          "description": "Says where a picture is touched."
         }
       ]
     },
@@ -720,7 +724,7 @@
       "kind": "function",
       "category": "Media",
       "summary": "Shows what the camera sees, live.",
-      "description": "Properties: `fit` (`\"fit\"` for the whole picture or `\"fill\"` to fill the space). Without a `height` it is as tall as an upright photo. The camera is on while the widget is on the screen; choose which one with `camera.set`.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "description": "Properties: `fit` (`\"fit\"` for the whole picture or `\"fill\"` to fill the space). Without a `height` it is as tall as an upright photo. The camera is on while the widget is on the screen; choose which one with `camera.set`.\n\n`on_touch(touch, widget)` is called when a finger touches the picture, moves or leaves. `touch` has:\n\n- `phase`: `\"began\"`, `\"moved\"`, `\"ended\"` or `\"cancelled\"`.\n- `picture_x` and `picture_y`: the place in the photo, from 0 to 1 from the top left. They are missing beside the picture.\n- `x` and `y`: the same place in points, and `dx` and `dy`, the movement since the last call.\n- `id`, which tells fingers apart, and `taps`, 2 for the second tap of a double tap.\n- `time` in seconds, and `radius`, the rough size of the area the finger covers.\n\nDragging on such a picture does not scroll the screen.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
           "parameters": [
@@ -743,11 +747,16 @@
       "examples": [
         {
           "code": "ui.show(ui.screen{\n  title = \"My camera\",\n  ui.camera{},\n  ui.button{title = \"Take photo\", on_tap = function() camera.take_photo() end},\n})"
+        },
+        {
+          "code": "ui.show(ui.screen{\n  ui.camera{on_touch = function(touch)\n    if touch.phase == \"began\" and touch.picture_x then\n      camera.set{focus = {x = touch.picture_x, y = touch.picture_y}}\n    end\n  end},\n})",
+          "description": "Focuses where you touch the picture."
         }
       ],
       "seeAlso": [
         "camera.take_photo",
-        "camera.show"
+        "camera.show",
+        "camera.set"
       ]
     },
     {

@@ -228,6 +228,7 @@ final class RunController {
                                           nearby: LuaNearby(script: chunkName, network: nearbyNetwork,
                                                             memory: nearbyPhones))
         session.cameraPreview = { AnyView(CameraPreview(fills: $0)) }
+        session.cameraPicturePoint = CameraPreview.picturePoint
         let widgets = HomeWidgets.host(for: chunkName)
         var configuration = configuration
         configuration.interface = session.host

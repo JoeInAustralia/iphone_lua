@@ -223,8 +223,9 @@ local kinds = {
                                            on_change = "function"}},
   list = {props = {items = "items", style = list("inset", "plain"), chevron = "boolean",
                    on_select = "function", on_delete = "function"}},
-  image = {props = {symbol = "text", file = "text", data = "bytes", fit = list("fit", "fill")}},
-  camera = {props = {fit = list("fit", "fill")}},
+  image = {props = {symbol = "text", file = "text", data = "bytes", fit = list("fit", "fill"),
+                     on_touch = "function"}},
+  camera = {props = {fit = list("fit", "fill"), on_touch = "function"}},
   progress = {props = {value = "number", title = "text"}},
   spacer = {props = {}},
   divider = {props = {}},
@@ -831,6 +832,21 @@ local function event_value(r, v)
   return v
 end
 
+-- Where each finger on a picture was last, by the number of the touch.
+local touches = {}
+
+local function touch(w, fn, event)
+  local id, x, y = event.touch, event.x, event.y
+  local known = touches[id]
+  local ends = event.phase == "ended" or event.phase == "cancelled"
+  touches[id] = not ends and {x = x, y = y} or nil
+  if fn == nil then return end
+  return fn({id = id, phase = event.phase, x = x, y = y,
+             dx = known and x - known.x or 0, dy = known and y - known.y or 0,
+             picture_x = event.picture_x, picture_y = event.picture_y,
+             taps = event.taps, time = event.time, radius = event.radius}, w)
+end
+
 local function item_at(r, index)
   local item = (r.props.items or {})[index]
   return item and plain_item(item)
@@ -873,6 +889,8 @@ local function dispatch(text)
   local p = r.props
   if name == "tap" then
     if p.on_tap then return p.on_tap(w) end
+  elseif name == "touch" then
+    return touch(w, p.on_touch, event)
   elseif name == "change" or name == "submit" then
     if kinds[r.type].value == nil then return end
     local v = event_value(r, event.value)

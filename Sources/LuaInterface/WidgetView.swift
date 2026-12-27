@@ -14,8 +14,26 @@ struct WidgetView: View {
 
     var body: some View {
         if widget.boolean("hidden") != true {
-            content
-                .modifier(CommonModifiers(widget: widget))
+            if isControl {
+                content
+                    .modifier(CommonModifiers(widget: widget))
+                    .touchRegion(.control, session.touches)
+            } else {
+                content
+                    .modifier(CommonModifiers(widget: widget))
+            }
+        }
+    }
+
+    /// Whether touches work the widget, and so are not triggers.
+    private var isControl: Bool {
+        switch widget.type {
+        case "button", "menu", "textfield", "numberfield", "slider", "switch", "checkbox", "stepper", "picker",
+             "datepicker":
+            return true
+        case "row": return widget.has("on_tap")
+        case "list": return widget.has("on_select") || widget.has("on_delete")
+        default: return false
         }
     }
 
@@ -108,7 +126,7 @@ struct WidgetView: View {
         case "list":
             ListWidget(widget: widget, session: session)
         case "image":
-            ImageWidget(widget: widget, fileDirectory: session.fileDirectory)
+            ImageWidget(widget: widget, fileDirectory: session.fileDirectory, session: session)
         case "camera":
             CameraWidget(widget: widget, session: session)
         case "progress":
@@ -976,6 +994,11 @@ private struct CameraWidget: View {
             }
         }
         .clipped()
+        .pictureTouches(widget, session) { place, size in
+            let fills = widget.string("fit") == "fill"
+            guard let convert = session.cameraPicturePoint else { return pointInFilledView(place, size) }
+            return convert(place, size, fills)
+        }
     }
 
     /// Keeps the camera on until the widget goes, which cancels the task.
@@ -1000,6 +1023,8 @@ struct ImageWidget: View {
     let widget: LuaWidget
     /// The folder that image files are in.
     let fileDirectory: URL?
+    /// Takes touches; `nil` on the Home Screen.
+    var session: LuaInterfaceSession?
 
     var body: some View {
         if let symbol = widget.string("symbol") {
@@ -1008,11 +1033,13 @@ struct ImageWidget: View {
                 .aspectRatio(contentMode: widget.string("fit") == "fill" ? .fill : .fit)
                 .frame(maxWidth: widget.number("width") == nil ? 44 : nil,
                        maxHeight: widget.number("height") == nil ? 44 : nil)
+                .pictureTouches(widget, session, picturePoint: pointInFilledView)
         } else if let image = loadImage() {
             image
                 .resizable()
                 .aspectRatio(contentMode: widget.string("fit") == "fill" ? .fill : .fit)
                 .clipped()
+                .pictureTouches(widget, session, picturePoint: pointInFilledView)
         } else {
             Image(systemName: "photo")
                 .foregroundStyle(.secondary)

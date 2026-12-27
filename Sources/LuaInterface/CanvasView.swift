@@ -7,11 +7,12 @@ import SwiftUI
 struct CanvasScreen: View {
     let options: LuaCanvasOptions
     let canvas: LuaCanvasController
+    let touches: LuaTouchController
     let onClose: (() -> Void)?
 
     var body: some View {
         if options.isFullScreen {
-            CanvasView(canvas: canvas, options: options)
+            CanvasView(canvas: canvas, touches: touches, options: options)
                 .ignoresSafeArea()
                 .background(background.ignoresSafeArea())
                 .overlay(alignment: .topLeading) { closeButton }
@@ -21,7 +22,7 @@ struct CanvasScreen: View {
                 #endif
         } else {
             NavigationStack {
-                CanvasView(canvas: canvas, options: options)
+                CanvasView(canvas: canvas, touches: touches, options: options)
                     .ignoresSafeArea(.keyboard)
                     .background(background.ignoresSafeArea())
                     .navigationTitle(options.title)
@@ -55,6 +56,7 @@ struct CanvasScreen: View {
             }
             .buttonStyle(.plain)
             .padding(8)
+            .touchRegion(.canvasControl, touches)
             .accessibilityLabel("Close")
             .accessibilityIdentifier("closeCanvas")
         }
@@ -72,9 +74,10 @@ import UIKit
 
 private struct CanvasView: UIViewRepresentable {
     let canvas: LuaCanvasController
+    let touches: LuaTouchController
     let options: LuaCanvasOptions
 
-    func makeUIView(context: Context) -> CanvasUIView { CanvasUIView(canvas: canvas) }
+    func makeUIView(context: Context) -> CanvasUIView { CanvasUIView(canvas: canvas, touches: touches) }
 
     func updateUIView(_ view: CanvasUIView, context: Context) {
         view.setFrameRate(options.isAnimated ? options.frameRate : nil)
@@ -88,18 +91,22 @@ private struct CanvasView: UIViewRepresentable {
 }
 
 /// Shows the pictures and reports touches, keys, frames and its size.
-final class CanvasUIView: UIView, CanvasDisplaying {
+final class CanvasUIView: UIView, CanvasDisplaying, TouchRegion {
+    let region = TouchRegionKind.canvas
+    var area: UIView { self }
+
     private let canvas: LuaCanvasController
     private var displayLink: CADisplayLink?
-    private var touchIDs: [ObjectIdentifier: Int] = [:]
-    private var lastTouchID = 0
+    private var reporter: TouchReporter?
     /// The names of the keys held down, so that they are released under the
     /// name they were pressed with.
     private var pressed: [UIKeyboardHIDUsage: String] = [:]
 
-    init(canvas: LuaCanvasController) {
+    init(canvas: LuaCanvasController, touches: LuaTouchController) {
         self.canvas = canvas
         super.init(frame: .zero)
+        reporter = TouchReporter(view: self, touches: touches) { [weak canvas] in canvas?.touch($0) }
+        touches.add(self)
         isMultipleTouchEnabled = true
         isOpaque = false
         // A new size shows the old picture unstretched until the next.
@@ -171,29 +178,20 @@ final class CanvasUIView: UIView, CanvasDisplaying {
 
     // MARK: Touches
 
-    private func send(_ touches: Set<UITouch>, _ phase: LuaInterfaceEvent.TouchPhase) {
-        // In a steady order when several start together.
-        for touch in touches.sorted(by: { $0.timestamp < $1.timestamp }) {
-            let key = ObjectIdentifier(touch)
-            if phase == .began {
-                lastTouchID += 1
-                touchIDs[key] = lastTouchID
-            }
-            guard let id = touchIDs[key] else { continue }
-            let point = touch.location(in: self)
-            canvas.touch(id, phase, x: point.x, y: point.y)
-            if phase == .ended || phase == .cancelled { touchIDs[key] = nil }
-        }
-    }
-
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         // A dialog may have taken the keyboard.
         if !isFirstResponder { becomeFirstResponder() }
-        send(touches, .began)
+        reporter?.report(touches, .began)
     }
-    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) { send(touches, .moved) }
-    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { send(touches, .ended) }
-    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { send(touches, .cancelled) }
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        reporter?.report(touches, .moved)
+    }
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        reporter?.report(touches, .ended)
+    }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        reporter?.report(touches, .cancelled)
+    }
 
     // MARK: Hardware keyboard
 
@@ -249,9 +247,10 @@ import AppKit
 
 private struct CanvasView: NSViewRepresentable {
     let canvas: LuaCanvasController
+    let touches: LuaTouchController
     let options: LuaCanvasOptions
 
-    func makeNSView(context: Context) -> CanvasNSView { CanvasNSView(canvas: canvas) }
+    func makeNSView(context: Context) -> CanvasNSView { CanvasNSView(canvas: canvas, touches: touches) }
 
     func updateNSView(_ view: CanvasNSView, context: Context) {
         view.setFrameRate(options.isAnimated ? options.frameRate : nil)
@@ -269,10 +268,12 @@ final class CanvasNSView: NSView, CanvasDisplaying {
     private let canvas: LuaCanvasController
     private var picture: CGImage?
     private var link: CADisplayLink?
+    private let touches: LuaTouchController
     private var touchID = 0
 
-    init(canvas: LuaCanvasController) {
+    init(canvas: LuaCanvasController, touches: LuaTouchController) {
         self.canvas = canvas
+        self.touches = touches
         super.init(frame: .zero)
         canvas.view = self
     }
@@ -329,7 +330,8 @@ final class CanvasNSView: NSView, CanvasDisplaying {
 
     private func send(_ event: NSEvent, _ phase: LuaInterfaceEvent.TouchPhase) {
         let point = convert(event.locationInWindow, from: nil)
-        canvas.touch(touchID, phase, x: point.x, y: bounds.height - point.y)
+        canvas.touch(LuaTouch(id: touchID, phase: phase, x: point.x, y: bounds.height - point.y,
+                              taps: max(event.clickCount, 1), time: touches.time(event.timestamp)))
     }
 
     override func mouseDown(with event: NSEvent) {

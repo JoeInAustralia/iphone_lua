@@ -3,7 +3,7 @@
   "name": "trigger",
   "origin": "bundled",
   "summary": "Functions that respond to triggers, whatever sets them off.",
-  "description": "Keeps apart what a script does and what sets it off. `trigger.on` gives the function that responds, and `trigger.use` chooses what counts as a trigger: Siri, a clap, movement in front of the camera and more. For anything else, such as a button, a timer or a message from another phone, call `trigger.fire`.\n\nA script that uses a trigger goes on after its last line. It ends when every listener is stopped, or when you tap Stop. Triggers are noticed only while the app is on screen.\n\n`sound.on`, `camera.on` and `sensors.on` are for functions that respond to one thing only.",
+  "description": "Keeps apart what a script does and what sets it off. `trigger.on` gives the function that responds, and `trigger.use` chooses what counts as a trigger: Siri, a double tap, a clap, movement in front of the camera and more. For anything else, such as a button, a timer or a message from another phone, call `trigger.fire`.\n\nA script that uses a trigger goes on after its last line. It ends when every listener is stopped, or when you tap Stop. Triggers are noticed only while the app is on screen.\n\n`sound.on`, `camera.on` and `sensors.on` are for functions that respond to one thing only.",
   "entries": [
     {
       "name": "trigger.on",
@@ -55,7 +55,7 @@
       "kind": "function",
       "category": "Choosing triggers",
       "summary": "Makes something count as a trigger.",
-      "description": "Call it once for each thing. \"siri\" is the phrase \"Trigger LuaScript\", and also the Trigger Lua Script action in the Shortcuts app. Siri needs the microphone while it listens, so claps may be missed then.",
+      "description": "Call it once for each thing. \"siri\" is the phrase \"Trigger LuaScript\", and also the Trigger Lua Script action in the Shortcuts app. Siri needs the microphone while it listens, so claps may be missed then.\n\n\"tap\", \"double_tap\" and \"long_press\" are touches anywhere on the canvas or on the script's screens. Touches on buttons and other controls, on the bars at the top and bottom and on the app's Close button are never triggers. The Close button is always there while touches are triggers, even with `close_button = false`.\n\nThey go together with `on_touch`, which says where a touch was. `on_touch` hears of every touch at once, so also of the first tap of a double tap; the touch that completes a double tap or a long press ends for it as `\"cancelled\"`. If \"tap\" and \"double_tap\" are both used, a tap counts after 0.3 seconds, when no second one has come.",
       "signatures": [
         {
           "parameters": [
@@ -67,6 +67,18 @@
                 {
                   "insert": "\"siri\"",
                   "description": "\"Trigger LuaScript\", said to Siri, or the action in a shortcut."
+                },
+                {
+                  "insert": "\"tap\"",
+                  "description": "The screen is tapped."
+                },
+                {
+                  "insert": "\"double_tap\"",
+                  "description": "The screen is tapped twice, quickly."
+                },
+                {
+                  "insert": "\"long_press\"",
+                  "description": "A finger stays on the screen for half a second."
                 },
                 {
                   "insert": "\"clap\"",
@@ -122,7 +134,7 @@
               "name": "options",
               "type": "table",
               "optional": true,
-              "description": "For \"clap\" and \"loud\" those of `sound.on`, such as `level`; for \"movement\" and \"barcode\" those of `camera.on`, such as `sensitivity`. The others have none."
+              "description": "For \"clap\" and \"loud\" those of `sound.on`, such as `level`; for \"movement\" and \"barcode\" those of `camera.on`, such as `sensitivity`. For \"tap\", \"double_tap\" and \"long_press\" `fingers`, from 1 to 5. The others have none."
             }
           ],
           "returns": [
@@ -140,9 +152,14 @@
         {
           "code": "trigger.on(function() print(\"Triggered\") end)\nlocal clap\nui.show(ui.screen{\n  ui.switch{title = \"Clap\", on_change = function(on)\n    if on then clap = trigger.use(\"clap\") else clap:stop() end\n  end},\n})",
           "description": "A switch decides whether claps count."
+        },
+        {
+          "code": "trigger.on(function() ui.pop() end)\ntrigger.use(\"double_tap\")\nui.show(ui.screen{title = \"Menu\"})\nui.push(ui.screen{title = \"Camera\", ui.camera{on_touch = function(touch)\n  print(touch.phase, touch.picture_x, touch.picture_y)\nend}})",
+          "description": "Touches go to the picture, but a double tap returns to the menu."
         }
       ],
       "seeAlso": [
+        "ui.camera",
         "trigger.on",
         "sound.on",
         "camera.on",
