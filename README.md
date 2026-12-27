@@ -22,13 +22,16 @@ A self-contained Lua programming environment for macOS and iPhone. This reposito
 
 ### Shortcuts
 
-The app adds five actions to the Shortcuts app. All but Open Lua Script run without opening the app.
+The app adds these actions to the Shortcuts app. The first and the last three run without opening the app.
 
 | Action | What it does |
 |---|---|
 | Run Lua Script | Runs one of your scripts with an optional input and gives back its result |
-| Open Lua Script | Opens the app and runs one of your scripts on screen, with an optional input |
-| Run Lua Code | The same for code typed into the action |
+| Run Lua Script on Screen | Opens the app and runs one of your scripts there, with an optional input |
+| Open Lua Script | Opens the app with one of your scripts in the editor, without running it |
+| Run Open Lua Script | Opens the app and runs the script that is open in the editor |
+| Open Lua | Opens the app |
+| Run Lua Code | Does what Run Lua Script does, for code typed into the action |
 | Get Lua Value | Reads a value kept with `storage.set` (text as it is, other values as JSON) |
 | Set Lua Value | Keeps text under a name for `storage.get`; without a value, removes it |
 
@@ -38,14 +41,21 @@ Input and result, with the `shortcuts` library:
 - What the script returns is the action's result: text as it is, numbers and booleans as text, and tables as JSON. Get Dictionary from Input turns JSON into a Shortcuts dictionary, and Get Dictionary Value reads its fields. A script that returns nothing gives back what it printed.
 - Scripts run from Shortcuts have 25 seconds and 128 MB, since Shortcuts gives an action about 30 seconds in the background. They cannot show `ui` screens, dialogs or a `graphics` canvas, but can draw into images and save them. Errors stop the shortcut with the Lua error message, such as `sunset.lua:12: attempt to index a nil value`.
 
-Open Lua Script is for scripts that need the screen: `ui` interfaces, `graphics`, `homekit`, `sensors`, `sound`, `camera` and `nearby`. It has no time limit; the shortcut goes on without waiting and gets no result.
+Run Lua Script on Screen is for scripts that need the screen: `ui` interfaces, `graphics`, `homekit`, `sensors`, `sound`, `camera` and `nearby`. It has no time limit; the shortcut goes on without waiting and gets no result.
 
-Siri can do it without a shortcut: "Open *don't wake the dragon* in Lua" for `dont-wake-the-dragon.lua`. "Run" and "start" work too. Say the file name without `.lua` and its folder, with `-` and `_` as spaces. Short names such as "main" and "temp" are hard for Siri to match. Two other ways:
+Siri knows these without a shortcut:
 
-- "Open a script in Lua" makes Siri list the scripts. Say or tap the one you want.
-- A shortcut with the Open Lua Script action and a script chosen runs when you say the shortcut's own name, such as "Dragon game".
+| Say | What it does |
+|---|---|
+| "LuaScript *shabbat*", "Run LuaScript *shabbat*", "Execute LuaScript *shabbat*", "Run *shabbat* in Lua" | Runs the script on screen |
+| "Open LuaScript *shabbat*", "Open *shabbat* in Lua" | Opens the script without running it |
+| "Run LuaScript", "Execute LuaScript" | Runs the script that is open in the editor; when none is, asks which |
+| "Open LuaScript" | Opens the app |
+| "Run a script in Lua", "Open a script in Lua" | Asks which script |
 
-Siri has to be set to a language that the app has phrases for, in the `AppShortcuts.strings` files: US or Australian English. In others it may only know "Open a script in Lua".
+The script's name is its file name without `.lua` and its folder, with `-` and `_` as spaces: "LuaScript *don't wake the dragon*" is `dont-wake-the-dragon.lua`. Short names such as "main" and "temp" are hard for Siri to match. "Lua", "LuaScript" and "Lua Editor" all mean the app. A shortcut with the Run Lua Script on Screen action also runs when you say the shortcut's own name.
+
+Siri needs the phrases in the language it is set to (the `AppShortcuts.strings` files): any of its kinds of English.
 
 For example, to pass the current location to a script: Get Current Location; Dictionary with `latitude` set to the location's Latitude and `longitude` to its Longitude; Run Lua Script with the Dictionary as input; Get Dictionary from Input; Get Dictionary Value.
 
@@ -272,7 +282,7 @@ print(homekit.find("Hall Sensor"):get("temperature"))
 homekit.run_scene("Good Night")
 ```
 
-- iOS lets apps reach accessories only while they are on screen. In a script that a shortcut runs in the background, `homekit` functions raise an error. There, return a value and let Shortcuts' own Home actions act on it, or use the Open Lua Script action, which opens the app.
+- iOS lets apps reach accessories only while they are on screen. In a script that a shortcut runs in the background, `homekit` functions raise an error. There, return a value and let Shortcuts' own Home actions act on it, or use the Run Lua Script on Screen action, which opens the app.
 - An accessory that does not answer gives nil and a message. A name or value the accessory does not have is an error that lists what it has.
 - The app needs the HomeKit capability (`LuaEditor.entitlements`), which free Apple accounts may use. The first use asks for permission.
 
