@@ -49,6 +49,64 @@ final class PhoneLibraryUITests: XCTestCase {
         XCTAssertTrue(output(app, containing: "length\t6\ttrue").waitForExistence(timeout: 10))
     }
 
+    /// Another script has to ask, but only once. The settings list the secret.
+    func testUsingASecretOfAnotherScript() {
+        let owner = "owner-\(Int.random(in: 1000...9999)).lua"
+        var app = XCUIApplication()
+        app.launchEnvironment["LUA_EDITOR_IMPORT"] = "secrets.set('test key', 'abc') print('saved')"
+        app.launchEnvironment["LUA_EDITOR_IMPORT_NAME"] = owner
+        app.launch()
+        XCTAssertTrue(app.navigationBars[owner].waitForExistence(timeout: 15))
+        app.buttons["Run"].tap()
+        XCTAssertTrue(output(app, containing: "saved").waitForExistence(timeout: 10))
+        app.terminate()
+
+        app = launch("print(pcall(secrets.get, 'test key'))")
+        let question = app.alerts.firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 10))
+        XCTAssertTrue(question.label.contains("test key"), question.label)
+        attachScreenshot("secret-permission")
+        question.buttons["Don’t Allow"].tap()
+        XCTAssertTrue(output(app, containing: "you did not allow").waitForExistence(timeout: 10))
+        app.buttons["Run"].tap()
+        XCTAssertTrue(question.waitForExistence(timeout: 10))
+        question.buttons["Allow"].tap()
+        XCTAssertTrue(output(app, containing: "true\tabc").waitForExistence(timeout: 10))
+        app.buttons["Run"].tap()
+        XCTAssertTrue(output(app, containing: "true\tabc").waitForExistence(timeout: 10))
+        XCTAssertFalse(question.waitForExistence(timeout: 2), "asked again")
+
+        app.buttons["moreMenu"].firstMatch.tap()
+        app.buttons["settingsButton"].firstMatch.tap()
+        let row = app.staticTexts["test key"].firstMatch
+        XCTAssertTrue(app.switches["showMarkersToggle"].waitForExistence(timeout: 5))
+        for _ in 0..<4 where !(row.exists && row.isHittable) { app.swipeUp() }
+        XCTAssertTrue(row.exists)
+        attachScreenshot("secret-settings")
+        row.swipeLeft()
+        app.buttons["Delete"].firstMatch.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
+    }
+
+    /// iOS asks for the passcode, where there is one.
+    func testSecretThatNeedsConfirmation() {
+        let app = launch("""
+            print(pcall(secrets.set, "locked key", "abc", {confirm = true}))
+            print("read", pcall(secrets.get, "locked key"))
+            """)
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let isAsked = springboard.secureTextFields.firstMatch.waitForExistence(timeout: 10)
+        attachScreenshot("secret-confirmation")
+        print("PHONE asked \(isAsked) \(springboard.debugDescription.prefix(3000).replacingOccurrences(of: "\n", with: " | "))")
+        if isAsked {
+            springboard.secureTextFields.firstMatch.typeText("1\n")
+            XCTAssertTrue(output(app, containing: "read\ttrue\tabc").waitForExistence(timeout: 10))
+        } else {
+            XCTAssertTrue(output(app, containing: "work only on a phone with a passcode").exists)
+        }
+        attachScreenshot("secret-confirmed")
+    }
+
     func testLocation() {
         XCUIDevice.shared.location = XCUILocation(location: CLLocation(latitude: -33.8568, longitude: 151.2153))
         let app = launch("""

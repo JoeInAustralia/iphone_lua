@@ -99,6 +99,8 @@ enum ScriptLibrary {
                                                 withIntermediateDirectories: true)
         // One deleted in the Files app may have had the name.
         if !exists(name) { NearbyPhones.shared.forget(scripts: [name]) }
+        // Text that replaces a script may be from someone else.
+        SharedFolder.secrets.forget(scripts: [name])
         try text.write(to: url, atomically: true, encoding: .utf8)
         try? SharedFolder.moves.forget(name)
     }
@@ -133,6 +135,7 @@ enum ScriptLibrary {
         try? SharedFolder.moves.record(moves)
         HomeWidgets.scriptsMoved(moves)
         NearbyPhones.shared.scriptsMoved(moves)
+        SharedFolder.secrets.scriptsMoved(moves)
     }
 
     /// Copies the script `name` beside itself, as `main copy.lua`, then
@@ -152,6 +155,7 @@ enum ScriptLibrary {
         try FileManager.default.copyItem(at: source, to: destination)
         try? SharedFolder.moves.forget(copy)
         NearbyPhones.shared.forget(scripts: [copy])
+        SharedFolder.secrets.forget(scripts: [copy])
         return copy
     }
 
@@ -192,6 +196,7 @@ enum ScriptLibrary {
         try FileManager.default.removeItem(at: url)
         try? SharedFolder.moves.forget(deleted: [name])
         NearbyPhones.shared.forget(scripts: [name])
+        SharedFolder.secrets.forget(scripts: [name])
     }
 
     // MARK: Folders
@@ -245,6 +250,7 @@ enum ScriptLibrary {
         try FileManager.default.removeItem(at: url)
         try? SharedFolder.moves.forget(deleted: inside)
         NearbyPhones.shared.forget(scripts: inside)
+        SharedFolder.secrets.forget(scripts: inside)
     }
 
     /// How many files a folder holds, those in its folders included.

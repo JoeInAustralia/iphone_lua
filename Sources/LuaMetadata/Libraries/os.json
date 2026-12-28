@@ -188,6 +188,7 @@
       "kind": "function",
       "category": "Files",
       "summary": "Deletes a file or empty directory.",
+      "description": "Scripts (`.lua` files) cannot be deleted this way.",
       "signatures": [
         {
           "parameters": [
@@ -213,6 +214,7 @@
       "kind": "function",
       "category": "Files",
       "summary": "Renames a file or directory.",
+      "description": "Scripts (`.lua` files), and folders that hold them, cannot be renamed or replaced this way.",
       "signatures": [
         {
           "parameters": [

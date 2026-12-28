@@ -22,6 +22,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
@@ -110,6 +111,52 @@ static int canonical (const char *path, char *out) {
 
 
 /*
+** {======================================================
+** Protecting scripts
+** =======================================================
+*/
+
+static int is_script_name (const char *name) {
+  size_t n = strlen(name);
+  return n >= 4 && strcasecmp(name + n - 4, ".lua") == 0;
+}
+
+
+/* Does a directory hold a script, at any depth? */
+static int holds_scripts (const char *path) {
+  struct dirent *e;
+  int found = 0;
+  DIR *dir = opendir(path);
+  if (dir == NULL) return 0;
+  while (!found && (e = readdir(dir)) != NULL) {
+    char child[PATH_MAX];
+    struct stat st;
+    if (strcmp(e->d_name, ".") == 0 || strcmp(e->d_name, "..") == 0) continue;
+    if (snprintf(child, sizeof(child), "%s/%s", path, e->d_name) >= (int)sizeof(child) ||
+        lstat(child, &st) != 0) continue;
+    found = S_ISDIR(st.st_mode) ? holds_scripts(child) : is_script_name(e->d_name);
+  }
+  closedir(dir);
+  return found;
+}
+
+
+const char *luart_script_guard (lua_State *L, const char *path, int whole) {
+  char resolved[PATH_MAX];
+  struct stat st;
+  if (!luart_protects_scripts(L)) return NULL;
+  if (realpath(path, resolved) == NULL || stat(resolved, &st) != 0) return NULL;
+  if (S_ISDIR(st.st_mode))
+    return whole && holds_scripts(resolved)
+      ? "a script cannot move or delete a folder that holds scripts" : NULL;
+  return is_script_name(resolved) || is_script_name(path)
+    ? "a script cannot change, move or delete a script that is already there" : NULL;
+}
+
+/* }====================================================== */
+
+
+/*
 ** Resolves a path argument to a permitted absolute path, pushed on the
 ** stack. Returns NULL (pushing nothing) and sets '*why' when it is refused.
 */
@@ -146,6 +193,8 @@ static const char *resolve (lua_State *L, const char *given, int mode,
         *why = "a permitted directory itself cannot be changed";
         return NULL;
       }
+      if ((mode & WRITE) && (*why = luart_script_guard(L, resolved, 0)) != NULL)
+        return NULL;
       return lua_pushstring(L, resolved);
     }
   }
@@ -410,6 +459,8 @@ static int files_remove (lua_State *L) {
   RESOLVE(path, 1, WRITE);
   if (lstat(path, &st) != 0) return fail_errno(L, path_given);
   if (S_ISDIR(st.st_mode)) {
+    const char *why = recursive ? luart_script_guard(L, path, 1) : NULL;
+    if (why != NULL) return fail(L, path_given, why);
     if (recursive ? !remove_tree(path) : rmdir(path) != 0)
       return fail_errno(L, path_given);
   }
@@ -422,7 +473,9 @@ static int files_remove (lua_State *L) {
 static int files_move (lua_State *L) {
   RESOLVE(from, 1, WRITE);
   {
+    const char *why = luart_script_guard(L, from, 1);
     RESOLVE(to, 2, WRITE);
+    if (why != NULL) return fail(L, from_given, why);
     if (rename(from, to) != 0) return fail_errno(L, from_given);
   }
   lua_pushboolean(L, 1);

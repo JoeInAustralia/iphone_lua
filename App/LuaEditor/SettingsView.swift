@@ -6,6 +6,8 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var phoneName = NearbyPhones.shared.phoneName ?? ""
     @State private var phones = NearbyPhones.shared.allowed
+    /// The secrets, with the scripts that may use them.
+    @State private var secrets = SettingsView.savedSecrets()
 
     var body: some View {
         NavigationStack {
@@ -66,6 +68,29 @@ struct SettingsView: View {
                         Text("These phones connect to the script beside them without a question. Swipe left to remove one; it is then asked about again.")
                     }
                 }
+                if !secrets.isEmpty {
+                    Section {
+                        ForEach(secrets, id: \.name) { secret in
+                            LabeledContent {
+                                Text(secret.info.scripts.joined(separator: ", "))
+                            } label: {
+                                if secret.info.needsConfirmation {
+                                    Label(secret.name, systemImage: "faceid")
+                                } else {
+                                    Text(secret.name)
+                                }
+                            }
+                        }
+                        .onDelete { offsets in
+                            for index in offsets { _ = try? SharedFolder.secrets.removeSecret(named: secrets[index].name) }
+                            secrets = Self.savedSecrets()
+                        }
+                    } header: {
+                        Text("Secrets")
+                    } footer: {
+                        Text("The scripts beside a secret can use it without a question. Those with the Face ID symbol need your confirmation every time. Swipe left to delete one from this phone.")
+                    }
+                }
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
@@ -75,5 +100,9 @@ struct SettingsView: View {
                 }
             }
         }
+    }
+
+    private static func savedSecrets() -> [(name: String, info: LuaSecretInfo)] {
+        ((try? SharedFolder.secrets.secrets()) ?? [:]).sorted { $0.key < $1.key }.map { ($0.key, $0.value) }
     }
 }

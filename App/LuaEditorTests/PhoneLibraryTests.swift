@@ -1,4 +1,5 @@
 import AVFoundation
+import LocalAuthentication
 import LuaRuntime
 import XCTest
 @testable import LuaEditor
@@ -10,18 +11,19 @@ final class PhoneLibraryTests: XCTestCase {
         // The second has a group that the app is not in.
         for group in [nil, "group.not.ours"] {
             let store = LuaKeychainSecrets(service: "tests-\(UUID().uuidString)", accessGroup: group)
-            XCTAssertNil(try store.secret(named: "a"))
-            XCTAssertEqual(try store.secretNames(), [])
+            XCTAssertNil(try store.secret(named: "a", reason: ""))
+            XCTAssertEqual(try store.secrets().mapValues(\.scripts), [:])
             XCTAssertFalse(try store.removeSecret(named: "a"))
-            try store.setSecret("one", named: "a")
-            try store.setSecret("zwei ü", named: "a")
-            try store.setSecret("", named: "b")
-            XCTAssertEqual(try store.secret(named: "a"), "zwei ü")
-            XCTAssertEqual(try store.secret(named: "b"), "")
-            XCTAssertEqual(try store.secretNames().sorted(), ["a", "b"])
+            try store.setSecret("one", named: "a", info: LuaSecretInfo(scripts: []))
+            try store.setSecret("zwei ü", named: "a", info: LuaSecretInfo(scripts: ["a.lua", "ü/b.lua"]))
+            try store.setSecret("", named: "b", info: LuaSecretInfo(scripts: ["a.lua"]))
+            try store.setScripts([], ofSecret: "b")
+            XCTAssertEqual(try store.secret(named: "a", reason: ""), "zwei ü")
+            XCTAssertEqual(try store.secret(named: "b", reason: ""), "")
+            XCTAssertEqual(try store.secrets().mapValues(\.scripts), ["a": ["a.lua", "ü/b.lua"], "b": []])
             XCTAssertTrue(try store.removeSecret(named: "a"))
             XCTAssertTrue(try store.removeSecret(named: "b"))
-            XCTAssertEqual(try store.secretNames(), [])
+            XCTAssertEqual(try store.secrets().mapValues(\.scripts), [:])
         }
     }
 
@@ -36,8 +38,91 @@ final class PhoneLibraryTests: XCTestCase {
             local secret = secrets.get('\(name)')
             secrets.remove('\(name)')
             return secret .. " " .. app.context() .. " " .. tostring(app.on_screen())
-            """, chunkName: "test", input: nil)
+            """, chunkName: "test", input: nil, script: "main.lua")
         XCTAssertEqual(text, "abc shortcut false")
+    }
+
+    /// Reading one asks for the passcode, which only a person can give.
+    func testKeychainWithConfirmation() throws {
+        let service = "tests-\(UUID().uuidString)"
+        let store = LuaKeychainSecrets(service: service, accessGroup: nil)
+        try store.setSecret("open", named: "a", info: LuaSecretInfo(scripts: ["a.lua"]))
+        let info = LuaSecretInfo(scripts: ["a.lua"], needsConfirmation: true)
+        guard LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else {
+            print("PHONE no passcode here")
+            XCTAssertThrowsError(try store.setSecret("hidden", named: "a", info: info)) {
+                XCTAssertTrue($0.localizedDescription.contains("passcode"), $0.localizedDescription)
+            }
+            XCTAssertTrue(try store.removeSecret(named: "a"))
+            return
+        }
+        print("PHONE has a passcode")
+        try store.setSecret("hidden", named: "a", info: info)
+        XCTAssertEqual(try store.secrets(), ["a": info])
+        // Without confirmation there is only an empty value.
+        let query: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: service,
+                                      kSecAttrAccount: "a", kSecReturnData: true]
+        var value: CFTypeRef?
+        XCTAssertEqual(SecItemCopyMatching(query as CFDictionary, &value), errSecSuccess)
+        XCTAssertEqual(value as? Data, Data())
+        // These do not ask.
+        try store.setScripts(["b.lua"], ofSecret: "a")
+        XCTAssertEqual(try store.secrets(), ["a": LuaSecretInfo(scripts: ["b.lua"], needsConfirmation: true)])
+        try store.setSecret("open again", named: "a", info: LuaSecretInfo())
+        XCTAssertEqual(try store.secret(named: "a", reason: ""), "open again")
+        try store.setSecret("hidden", named: "a", info: info)
+        XCTAssertTrue(try store.removeSecret(named: "a"))
+        XCTAssertEqual(try store.secrets(), [:])
+    }
+
+    func testScriptsCannotChangeScripts() async throws {
+        let name = "victim-\(UUID().uuidString).lua"
+        try ScriptLibrary.create(name, text: "return 1")
+        defer { try? ScriptLibrary.delete(name) }
+        let text = try await ShortcutScriptRun.run("""
+            local problem = select(2, files.write("\(name)", ""))
+            assert(not io.open("\(name)", "w") and not os.remove("\(name)"))
+            return problem
+            """, chunkName: "test", input: nil)
+        XCTAssertTrue(text.contains("already there"), text)
+        XCTAssertEqual(try ScriptLibrary.source(of: name), "return 1")
+    }
+
+    func testSecretsBelongToScripts() async throws {
+        let id = UUID().uuidString
+        let (secret, script) = ("test-\(id)", "owner-\(id).lua")
+        let store = SharedFolder.secrets
+        defer {
+            _ = try? store.removeSecret(named: secret)
+            for name in ScriptLibrary.scripts() where name.contains(id) { try? ScriptLibrary.delete(name) }
+        }
+        func scripts() throws -> [String]? { try store.secrets()[secret]?.scripts }
+        func read(as script: String?) async throws -> String {
+            try await ShortcutScriptRun.run("return secrets.get('\(secret)')", chunkName: "test", input: nil, script: script)
+        }
+        try ScriptLibrary.create(script, text: "")
+        _ = try await ShortcutScriptRun.run("secrets.set('\(secret)', 'abc')", chunkName: "test", input: nil, script: script)
+        for other in ["other.lua", nil] {
+            do {
+                _ = try await read(as: other)
+                XCTFail("read by \(other ?? "code")")
+            } catch {
+                XCTAssertTrue(error.localizedDescription.contains("belongs to another script"), error.localizedDescription)
+            }
+        }
+        // It goes with the script to its new name, but not to a copy.
+        let new = try ScriptLibrary.rename(script, to: "renamed-\(id)")
+        XCTAssertEqual(try scripts(), [new])
+        let text = try await read(as: new)
+        XCTAssertEqual(text, "abc")
+        try ScriptLibrary.duplicate(new)
+        XCTAssertEqual(try scripts(), [new])
+        // Text from elsewhere has to ask, as has a new script with the name.
+        try ScriptLibrary.create(new, text: "-- replaced")
+        XCTAssertEqual(try scripts(), [])
+        try store.setScripts([new], ofSecret: secret)
+        try ScriptLibrary.delete(new)
+        XCTAssertEqual(try scripts(), [])
     }
 
     func testStepsInTheBackground() async throws {

@@ -195,6 +195,13 @@ void luart_clear_file_roots(luart_runtime *rt);
 int luart_add_file_root(luart_runtime *rt, const char *path, int writable);
 
 /*
+** Whether to keep the script from changing, replacing, moving or deleting
+** the .lua files that are there, with any library ('io' and 'os' too). It
+** can still make new ones. Off at first.
+*/
+void luart_set_protects_scripts(luart_runtime *rt, int protects);
+
+/*
 ** File holding the 'storage' library's values (a JSON object). NULL keeps
 ** the values in memory for the life of the runtime.
 */

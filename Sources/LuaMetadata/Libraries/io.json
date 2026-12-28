@@ -194,7 +194,7 @@
           ]
         }
       ],
-      "description": "Only files inside the app's permitted locations can be opened.",
+      "description": "Only files inside the app's permitted locations can be opened. An existing `.lua` file can only be read.",
       "examples": [
         {
           "code": "local f, err = io.open(\"missing-file.txt\")\nprint(f, err ~= nil)",

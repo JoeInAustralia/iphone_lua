@@ -206,7 +206,7 @@ Opened by default alongside the standard libraries; choose with `LuaConfiguratio
 | `nearby` | Messages between scripts on phones near each other: `host`, `join`, `me`; phones with `send`, `ask` and `disconnect` | `nearby`: a `LuaNearby`, none by default, made with a `LuaNearbyNetwork` (`LuaSystemNearbyNetwork.shared` uses the Network framework) and a `LuaNearbyMemory`. The app's keeps the phone's key and the allowed phones in the keychain (`NearbyPhones.swift`) |
 | `trigger` | Functions that respond to triggers (`on`), apart from the choice of what counts as one (`use`); `fire` for the script's own | `sensing`. `LuaSensing.signal(_:)` passes signals on from outside, such as Siri's |
 | `app` | How the script was started (`context`: "editor", "shortcut" or "widget") and whether it is `on_screen` | `execution`: a `LuaExecution` |
-| `secrets` | Passwords and keys: `ask` (once, hidden as you type), `get`, `set`, `remove`, `names` | `secrets`: a `LuaSecretStore`, none by default. The app's is `LuaKeychainSecrets`, in a keychain group that it shares with its widgets |
+| `secrets` | Passwords and keys: `ask` (once, hidden as you type), `get`, `set`, `remove`, `names` | `secrets`: `LuaSecrets`, for one script, with a `LuaSecretStore`; none by default. The app's store is `LuaKeychainSecrets`, in a keychain group that it shares with its widgets |
 | `haptics` | Taps and vibrations: `play`, `vibrate`, `pattern`, `stop`, `available` | `haptics`: a `LuaHapticPlayer`, none by default. The app's uses Core Haptics (`Haptics.swift`) |
 | `speech` | Reads text aloud: `say`, `stop`, `speaking`, `voices` | `speech`: a `LuaSpeaker`, none by default. The app's uses `AVSpeechSynthesizer` (`Speaker.swift`) |
 | `location` | Where the phone is (`current`, `watch`), `distance`, `bearing`, `destination`, and addresses (`find`, `address`) | `sensing`, made with a `LuaLocationSource`. The app's uses Core Location (`LocationSource.swift`). Distances need none |
@@ -270,7 +270,12 @@ local key = secrets.ask("weather key", "It is on your account page.")
 ```
 
 - The first run asks for the secret; later ones, also in shortcuts and widgets, read it from the keychain. So the key is never in the script, which can be shared.
-- All scripts share the secrets, as they do `storage`: a script from someone else can read them once you run it.
+- A secret belongs to the script that saved it. When another script wants to read, change or remove it, the app asks once whether it may (`LuaSecrets`). In shortcuts and widgets nobody can be asked, so there it is an error until you have run the script in the app. `secrets.names` leaves out what the script may not use.
+- Scripts keep their secrets when you rename or move them in the app. A deleted, replaced or duplicated script has to ask again. The console counts as the open script, and all code in "Run Lua Code" actions as one script.
+- Settings lists the secrets and who may use them, and deletes them.
+- `secrets.ask(name, message, {confirm = true})`, or `secrets.set` with the same option, makes a secret that needs Face ID, Touch ID or the passcode every time a script reads, changes or removes it. Its value is in a keychain item that iOS itself protects this way (`.userPresence`). It works only on screen, on a phone with a passcode.
+- Scripts cannot change, replace, move or delete `.lua` files that are there (`LuaConfiguration.protectsScripts`), so they cannot make another script hand over its secrets. They can make new ones.
+- This stops a script from simply collecting your keys, no more: code that a script loads with `require` can use what the script can, and a script could make a new module that is found before the one you meant.
 - They stay on this phone (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`).
 
 ### Camera

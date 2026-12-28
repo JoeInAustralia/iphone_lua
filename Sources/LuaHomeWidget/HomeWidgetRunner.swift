@@ -53,13 +53,14 @@ public actor HomeWidgetRunner {
             timeLimit: Self.timeLimit,
             moduleDirectories: [scriptsDirectory],
             fileAccess: [LuaFileAccess(scriptsDirectory, writable: false)],
+            protectsScripts: true,
             storageURL: storageURL,
             http: http,
             clipboard: nil,
             notifications: nil,
             widgets: host,
             execution: LuaExecution(.widget, isOnScreen: false),
-            secrets: secrets)
+            secrets: secrets.map { LuaSecrets(script: script, store: $0) })
         configuration.findModules(besideScript: script, in: scriptsDirectory)
         do {
             let lua = try LuaInterpreter(configuration: configuration)
