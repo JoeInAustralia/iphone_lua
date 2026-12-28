@@ -1,0 +1,67 @@
+{
+  "format": 1,
+  "name": "app",
+  "origin": "bundled",
+  "summary": "How the script was started, and whether it is on screen.",
+  "description": "The same script can run from the editor, from a shortcut and for a Home Screen widget. These functions tell it which, so that it can show an interface in one and return a result in another.",
+  "entries": [
+    {
+      "name": "app.context",
+      "kind": "function",
+      "category": "Running",
+      "summary": "Says what started the script.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "string",
+              "description": "\"editor\": the Run button or the console. \"shortcut\": a shortcut, an automation or Siri. \"widget\": a Home Screen widget, because it was tapped, because one of its buttons was, or because iOS is refreshing it."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "if app.context() == \"widget\" then\n  widgets.show{ui.label{text = os.date(\"%H:%M\")}}\nelse\n  print(\"Started from: \" .. app.context())\nend"
+        },
+        {
+          "code": "print(app.context())",
+          "output": "editor\n"
+        }
+      ],
+      "seeAlso": [
+        "app.on_screen",
+        "shortcuts.input",
+        "widgets.action"
+      ]
+    },
+    {
+      "name": "app.on_screen",
+      "kind": "function",
+      "category": "Running",
+      "summary": "Says whether the script runs in the open app.",
+      "description": "Only scripts on screen can show an interface, listen for triggers and use the camera, the microphone, the speaker, haptics and HomeKit.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "boolean",
+              "description": "True for scripts started in the editor, by the Run Lua Script on Screen action or Siri, and by tapping a widget. False for the Run Lua Script action, for a widget's buttons and when iOS refreshes a widget."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local message = \"Candles at 7:49 PM\"\nif app.on_screen() then\n  ui.alert(\"Shabbat\", message)\nelse\n  return message\nend",
+          "description": "Shows a message in the app, and gives it to a shortcut as its result."
+        }
+      ],
+      "seeAlso": [
+        "app.context"
+      ]
+    }
+  ]
+}

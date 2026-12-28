@@ -24,7 +24,7 @@ local sources = {
   {"clap", "sound"}, {"loud", "sound"},
   {"movement", "camera"}, {"barcode", "camera"},
   {"moved", "sensors"}, {"picked_up", "sensors"}, {"put_down", "sensors"}, {"shaken", "sensors"},
-  {"dropped", "sensors"}, {"face_down", "sensors"}, {"face_up", "sensors"}, {"magnet", "sensors"},
+  {"dropped", "sensors"}, {"face_down", "sensors"}, {"face_up", "sensors"}, {"magnet", "sensors"}, {"steps", "sensors"},
 }
 local names, library_of = {}, {}
 for i, source in ipairs(sources) do
@@ -101,7 +101,8 @@ function trigger.use(source, options)
   local library = library_of[source]
   local function respond(event) fire(source, event) end
   if library == "trigger" or library == "sensors" then
-    core.check_options(2, options or {}, {}, "use(\"" .. source .. "\")")
+    core.check_options(2, options or {}, source == "steps" and {every = "number"} or {},
+                       "use(\"" .. source .. "\")")
   end
   if library == "touch" then
     options = options or {}

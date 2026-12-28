@@ -1,5 +1,6 @@
 import LuaHomeWidget
 import LuaInterface
+import LuaRuntime
 import SwiftUI
 
 /// A script that is open in the editor, with its own console.
@@ -27,13 +28,15 @@ final class OpenScript: Hashable {
 
     /// Saves the script and runs it, unless it is running. `input` is what
     /// it gets from `shortcuts.input` this time.
-    func run(input: String? = nil) {
+    func run(input: String? = nil, context: LuaExecution.Context = .editor) {
         editor.endEditing()
         prompt.editor.endEditing()
         editor.save()
         runner.configuration.shortcutInput = input
+        runner.configuration.execution = LuaExecution(context)
         runner.run(editor.text, chunkName: name)
         runner.configuration.shortcutInput = nil
+        runner.configuration.execution = LuaExecution()
     }
 
     /// Stops the script if it is running, saves it and closes it.

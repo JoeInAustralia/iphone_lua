@@ -11,8 +11,12 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
     private var engine: AVAudioEngine?
     private var handler: (@Sendable (LuaSoundChunk) -> Void)?
     private var player: AVAudioPlayer?
+    /// Beeps, which sound over each other.
+    private var beeps: [AVAudioPlayer] = []
     /// Whether the camera records sound, which needs the audio session too.
     private var isShared = false
+    /// Whether text is read aloud.
+    private var isSpeaking: Bool { AppSpeaker.shared.isSpeaking }
 
     /// Guards the recording, which the engine's thread writes.
     private let lock = NSLock()
@@ -92,6 +96,27 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
         }
     }
 
+    /// Prepares the audio session for reading text aloud.
+    func prepareForSpeech() throws {
+        try control.sync {
+            guard engine == nil, !isShared else { return }
+            do {
+                let session = AVAudioSession.sharedInstance()
+                // Music goes on quietly.
+                try session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
+                try session.setActive(true)
+            } catch {
+                throw LuaServiceError("the speaker cannot be used now: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    /// Lets the audio session go after speech, but not at once: more often
+    /// follows.
+    func speechEnded() {
+        control.asyncAfter(deadline: .now() + 1) { [weak self] in self?.releaseSession() }
+    }
+
     /// The camera took or gave back the microphone, which can stop the
     /// engine.
     func cameraChanged() { resume(always: false) }
@@ -147,7 +172,8 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
 
     /// Lets other apps' sound go on.
     private func releaseSession() {
-        guard engine == nil, !isShared, player?.isPlaying != true else { return }
+        beeps.removeAll { !$0.isPlaying }
+        guard engine == nil, !isShared, !isSpeaking, player?.isPlaying != true, beeps.isEmpty else { return }
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
@@ -234,11 +260,48 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
         control.sync { releaseSession() }
     }
 
+    func play(_ sound: Data, waits: Bool) async throws {
+        let beep = try control.sync {
+            do {
+                let session = AVAudioSession.sharedInstance()
+                if engine == nil, !isShared, !isSpeaking, player?.isPlaying != true {
+                    // Music goes on.
+                    if session.category != .playback || !session.categoryOptions.contains(.mixWithOthers) {
+                        try session.setCategory(.playback, options: [.mixWithOthers])
+                    }
+                    try session.setActive(true)
+                }
+                let beep = try AVAudioPlayer(data: sound)
+                guard beep.play() else { throw LuaServiceError("the speaker cannot be used now") }
+                beeps.removeAll { !$0.isPlaying }
+                beeps.append(beep)
+                return beep
+            } catch let error as LuaServiceError {
+                throw error
+            } catch {
+                throw LuaServiceError("the speaker cannot be used now: \(error.localizedDescription)")
+            }
+        }
+        // Not at once: another beep often follows.
+        control.asyncAfter(deadline: .now() + beep.duration + 1) { [weak self] in self?.releaseSession() }
+        guard waits else { return }
+        while beep.isPlaying {
+            do {
+                try await Task.sleep(nanoseconds: 5_000_000)
+            } catch {
+                beep.stop()
+                throw error
+            }
+        }
+    }
+
     func stopPlaying() {
         control.sync {
-            guard player != nil else { return }
+            guard player != nil || !beeps.isEmpty else { return }
             player?.stop()
             player = nil
+            beeps.forEach { $0.stop() }
+            beeps = []
             releaseSession()
         }
     }

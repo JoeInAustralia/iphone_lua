@@ -29,7 +29,9 @@ final class StandardLibraryTests: XCTestCase {
         let catalog = try Catalog.standard()
         XCTAssertEqual(catalog.libraries.map(\.name),
                        ["lua", "_G", "coroutine", "debug", "io", "math", "os", "package", "string", "table", "utf8",
-                        "camera", "clipboard", "crypto", "date", "files", "graphics", "homekit", "http", "json", "nearby", "notifications", "regex", "sensors", "shortcuts", "sound", "sqlite", "storage", "trigger", "ui", "widgets"])
+                        "app", "camera", "clipboard", "crypto", "date", "files", "graphics", "haptics", "homekit",
+                        "http", "json", "location", "nearby", "notifications", "regex", "secrets", "sensors",
+                        "shortcuts", "sound", "speech", "sqlite", "storage", "trigger", "ui", "widgets"])
         let issues = catalog.validate()
         XCTAssertTrue(issues.isEmpty, issues.map(\.description).joined(separator: "\n"))
     }

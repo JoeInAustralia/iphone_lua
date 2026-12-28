@@ -87,7 +87,8 @@ struct ScriptTimeline: AppIntentTimelineProvider {
     private static let maximumEntries = 50
 
     private static let runner = HomeWidgetRunner(store: SharedFolder.widgets, scriptsDirectory: SharedFolder.scripts,
-                                                 storageURL: SharedFolder.storage)
+                                                 storageURL: SharedFolder.storage,
+                                                 secrets: SharedFolder.secrets)
 
     func placeholder(in context: Context) -> ScriptEntry {
         ScriptEntry(date: Date(), content: .message("Lua"))

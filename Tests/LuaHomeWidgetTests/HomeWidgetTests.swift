@@ -29,8 +29,8 @@ final class HomeWidgetTests: XCTestCase {
         LuaWidget(id: 1, type: "label", properties: ["text": .string(text)])
     }
 
-    private func runner() -> HomeWidgetRunner {
-        HomeWidgetRunner(store: store, scriptsDirectory: mirror, storageURL: storage, http: nil)
+    private func runner(secrets: LuaMemorySecrets? = nil) -> HomeWidgetRunner {
+        HomeWidgetRunner(store: store, scriptsDirectory: mirror, storageURL: storage, http: nil, secrets: secrets)
     }
 
     // MARK: Moves
@@ -89,6 +89,18 @@ final class HomeWidgetTests: XCTestCase {
         let record = await runner().record(for: "tools/main.lua")
         XCTAssertNil(record?.problem)
         XCTAssertEqual(record?.entries.first?.view?.string("text"), "beside top")
+    }
+
+    func testScriptsKnowTheyRunForAWidgetAndCanReadSecrets() async throws {
+        try write("a.lua", """
+            widgets.show(ui.label{text = app.context() .. " " .. tostring(app.on_screen()) .. " " .. secrets.get("key")})
+            """)
+        try ScriptMirror.sync(from: documents, to: mirror)
+        let secrets = LuaMemorySecrets()
+        secrets.setSecret("abc", named: "key")
+        let record = await runner(secrets: secrets).record(for: "a.lua")
+        XCTAssertNil(record?.problem)
+        XCTAssertEqual(record?.entries.first?.view?.string("text"), "widget false abc")
     }
 
     // MARK: Store

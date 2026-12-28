@@ -2,8 +2,8 @@
   "format": 1,
   "name": "sound",
   "origin": "bundled",
-  "summary": "The microphone: loudness, claps and recordings; and playing sound files.",
-  "description": "Measures how loud it is, calls functions when it hears a clap or a loud noise, records, and plays recordings. The first use asks for access to the microphone. The sound stays on the phone.\n\nLevels are in decibels below the loudest sound the microphone can record: 0 is the loudest and a quiet room is somewhere around -60. They are not the decibels of a sound level meter, but differences are right: 10 more is ten times the power.\n\nA script that listens goes on after its last line. It ends when every listener is stopped, or when you tap Stop. Listening stops while the app is not on screen.",
+  "summary": "The microphone: loudness, claps and recordings; and playing beeps and sound files.",
+  "description": "Measures how loud it is, calls functions when it hears a clap or a loud noise, records, and plays recordings. The first use of the microphone asks for access to it. The sound stays on the phone.\n\nLevels are in decibels below the loudest sound the microphone can record: 0 is the loudest and a quiet room is somewhere around -60. They are not the decibels of a sound level meter, but differences are right: 10 more is ten times the power.\n\nA script that listens goes on after its last line. It ends when every listener is stopped, or when you tap Stop. Listening stops while the app is not on screen.",
   "entries": [
     {
       "name": "sound.on",
@@ -354,14 +354,81 @@
       ],
       "seeAlso": [
         "sound.stop_playing",
-        "sound.record"
+        "sound.record",
+        "sound.beep"
+      ]
+    },
+    {
+      "name": "sound.beep",
+      "kind": "function",
+      "category": "Playing",
+      "summary": "Plays a beep, or a note.",
+      "description": "The script waits until it has finished, unless you say `wait = false`. The end of the script ends the sound. Beeps sound over each other and over music, also when the phone is set to silent, and do not need the microphone.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "pitch",
+              "type": "string|number",
+              "description": "A note, such as \"C5\" or \"F#4\", or a number in hertz.",
+              "suggestions": [
+                {
+                  "insert": "\"C5\"",
+                  "description": "A note: a letter, # or b if need be, and an octave. C4 is middle C."
+                },
+                {
+                  "insert": "440",
+                  "description": "Hertz: vibrations per second."
+                }
+              ],
+              "optional": true,
+              "default": "\"A5\""
+            },
+            {
+              "name": "seconds",
+              "type": "number",
+              "description": "How long, from 0.01 to 30.",
+              "optional": true,
+              "default": "0.25"
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`tone`: \"soft\" (the default, a chime), \"pure\", \"triangle\", \"square\" or \"sawtooth\". `volume`: from 0 to 1, by default 0.7. `wait = false` to go on with the script at once.",
+              "optional": true
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "sound.beep()"
+        },
+        {
+          "code": "for _, note in ipairs{\"C5\", \"E5\", \"G5\", \"C6\"} do\n  sound.beep(note, 0.2)\nend",
+          "description": "One after the other."
+        },
+        {
+          "code": "for _, note in ipairs{\"C4\", \"E4\", \"G4\"} do\n  sound.beep(note, 1.5, {wait = false})\nend\nsensors.wait_for(\"shaken\", 1.5)",
+          "description": "All at once: a chord."
+        },
+        {
+          "code": "sound.beep(150, 0.5, {tone = \"square\", volume = 0.4})",
+          "description": "A buzzer."
+        }
+      ],
+      "seeAlso": [
+        "sound.play",
+        "haptics.play",
+        "speech.say"
       ]
     },
     {
       "name": "sound.stop_playing",
       "kind": "function",
       "category": "Playing",
-      "summary": "Stops the sound that is playing.",
+      "summary": "Stops the sounds that are playing.",
       "signatures": [
         {
           "parameters": [],
@@ -374,7 +441,8 @@
         }
       ],
       "seeAlso": [
-        "sound.play"
+        "sound.play",
+        "sound.beep"
       ]
     },
     {

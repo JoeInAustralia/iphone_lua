@@ -9,6 +9,7 @@ public actor HomeWidgetRunner {
     private let scriptsDirectory: URL
     private let storageURL: URL
     private let http: (any LuaHTTPClient)?
+    private let secrets: (any LuaSecretStore)?
     /// Widgets that show the same script share one run.
     private var running: [String: Task<Void, Never>] = [:]
 
@@ -17,11 +18,13 @@ public actor HomeWidgetRunner {
     static let timeLimit: TimeInterval = 20
 
     public init(store: HomeWidgetStore, scriptsDirectory: URL, storageURL: URL,
-                http: (any LuaHTTPClient)? = LuaURLSessionClient.shared) {
+                http: (any LuaHTTPClient)? = LuaURLSessionClient.shared,
+                secrets: (any LuaSecretStore)? = nil) {
         self.store = store
         self.scriptsDirectory = scriptsDirectory
         self.storageURL = storageURL
         self.http = http
+        self.secrets = secrets
     }
 
     /// The script's record, after running the script if it is due.
@@ -54,7 +57,9 @@ public actor HomeWidgetRunner {
             http: http,
             clipboard: nil,
             notifications: nil,
-            widgets: host)
+            widgets: host,
+            execution: LuaExecution(.widget, isOnScreen: false),
+            secrets: secrets)
         configuration.findModules(besideScript: script, in: scriptsDirectory)
         do {
             let lua = try LuaInterpreter(configuration: configuration)

@@ -2,8 +2,8 @@
 
 static const char sensing_script[] =
   "-- sensing.lua\n"
-  "-- What the 'sensors', 'sound', 'camera' and 'trigger' libraries share: listeners (watching\n"
-  "-- readings, and triggers), waiting for a trigger, and live graphs.\n"
+  "-- What the libraries that sensing.c opens share: calling the app, checking\n"
+  "-- arguments, listeners (watching readings, and triggers) and live graphs.\n"
   "--\n"
   "-- This file is compiled into the runtime (sensing_script.h, made by\n"
   "-- Scripts/embed-lua.py) and runs once for each of the libraries, with:\n"

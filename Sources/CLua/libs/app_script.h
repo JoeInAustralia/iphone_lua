@@ -1,0 +1,27 @@
+/* Generated from app.lua by Scripts/embed-lua.py. Do not edit. */
+
+static const char app_script[] =
+  "-- app.lua\n"
+  "-- The 'app' library: how the script was started and where it runs.\n"
+  "--\n"
+  "-- This file is compiled into the runtime (app_script.h, made by\n"
+  "-- Scripts/embed-lua.py) and runs once per Lua state, with the same\n"
+  "-- arguments and results as sensors.lua.\n"
+  "\n"
+  "local core = ...\n"
+  "\n"
+  "-- Calls are in parentheses where they return, so that they are not tail\n"
+  "-- calls: errors count the levels to the line of the script.\n"
+  "local app = {}\n"
+  "\n"
+  "-- app.context()\n"
+  "function app.context()\n"
+  "  return (core.app(2, \"context\"))\n"
+  "end\n"
+  "\n"
+  "-- app.on_screen()\n"
+  "function app.on_screen()\n"
+  "  return core.app(2, \"on_screen\") == true\n"
+  "end\n"
+  "\n"
+  "return app, core.dispatch, core.idle\n";

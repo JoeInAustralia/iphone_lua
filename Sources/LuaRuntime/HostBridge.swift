@@ -3,8 +3,9 @@ import Foundation
 
 /// The services that scripts reach through the runtime's host callback
 /// (luart_set_host): the `http`, `clipboard`, `notifications`, `ui`,
-/// `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors`,
-/// `sound`, `camera`, `nearby` and `trigger` libraries.
+/// `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors`, `sound`,
+/// `camera`, `nearby`, `trigger`, `app`, `secrets`, `haptics`, `speech` and
+/// `location` libraries.
 struct HostServices: Sendable {
     var http: (any LuaHTTPClient)?
     var clipboard: (any LuaClipboard)?
@@ -15,6 +16,10 @@ struct HostServices: Sendable {
     var widgets: (any LuaHomeWidgetHost)?
     var sensing: LuaSensing?
     var nearby: LuaNearby?
+    var execution: LuaExecution
+    var secrets: (any LuaSecretStore)?
+    var haptics: (any LuaHapticPlayer)?
+    var speech: (any LuaSpeaker)?
     var graphics: GraphicsService
 
     init(_ configuration: LuaConfiguration, graphics: GraphicsService) {
@@ -27,6 +32,10 @@ struct HostServices: Sendable {
         widgets = configuration.widgets
         sensing = configuration.sensing
         nearby = configuration.nearby
+        execution = configuration.execution
+        secrets = configuration.secrets
+        haptics = configuration.haptics
+        speech = configuration.speech
         self.graphics = graphics
         graphics.factory = configuration.graphics
         graphics.canvas = configuration.canvas
@@ -142,6 +151,21 @@ enum HostBridge {
             case "nearby":
                 guard let nearby = services.nearby else { return .failure("nearby is not available here") }
                 return try nearby.handle(call, request, payload: payload, keepGoing: keepGoing)
+            case "app":
+                return services.execution.handle(call)
+            case "secrets":
+                guard let store = services.secrets else { return .failure("secrets are not available here") }
+                return try secrets(call, request, store: store, interface: services.interface, keepGoing: keepGoing)
+            case "haptics":
+                guard let player = services.haptics else { return .failure("haptics are not available here") }
+                return try haptics(call, request, player: player, keepGoing: keepGoing)
+            case "speech":
+                guard let speaker = services.speech else { return .failure("speech is not available here") }
+                return try speech(call, request, speaker: speaker, keepGoing: keepGoing)
+            case "location":
+                if let answer = LocationService.calculate(call, request) { return answer }
+                guard let sensing = services.sensing else { return .failure("the location is not available here") }
+                return try sensing.location(call, request, keepGoing: keepGoing)
             default:
                 return .failure("unknown service '\(service)'")
             }

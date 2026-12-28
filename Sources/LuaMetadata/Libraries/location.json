@@ -1,0 +1,304 @@
+{
+  "format": 1,
+  "name": "location",
+  "origin": "bundled",
+  "summary": "Where the phone is, distances and directions, and addresses.",
+  "description": "Places are tables with `latitude` and `longitude` in degrees; south and west are negative. Any table with these two will do.\n\nThe first use asks for access to your location. Distances and directions need neither access nor the internet; finding addresses needs the internet, and Apple allows only so many requests a minute.\n\nIn a script that a shortcut runs in the background, iOS may refuse the location. If it does, pass it from Shortcuts with Get Current Location, or use Run Lua Script on Screen.",
+  "entries": [
+    {
+      "name": "location.current",
+      "kind": "function",
+      "category": "Where you are",
+      "summary": "Finds out where the phone is.",
+      "description": "Takes a few seconds, to get a good position. Raises an error when there is no access or no position.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "seconds",
+              "type": "number",
+              "description": "How long to try at most, from 1 to 300.",
+              "optional": true,
+              "default": "15"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "description": "`latitude`, `longitude`, `accuracy` (the true place is probably within this many metres) and `time` (as from `os.time`); if known also `altitude` in metres, `speed` in metres per second and `course`, the direction of travel in degrees from north."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local here = location.current()\nprint(here.latitude, here.longitude, \"to within\", here.accuracy, \"m\")"
+        }
+      ],
+      "seeAlso": [
+        "location.watch",
+        "location.address"
+      ]
+    },
+    {
+      "name": "location.watch",
+      "kind": "function",
+      "category": "Where you are",
+      "summary": "Calls a function as the phone moves.",
+      "description": "The script goes on after its last line. The screen stays on; positions stop coming while the app is not on screen.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "fn",
+              "type": "function",
+              "description": "Called with each position, a table as from `location.current`.",
+              "suggestions": [
+                {
+                  "insert": "function(here)\n  ${1:print(here.latitude, here.longitude)}\nend",
+                  "label": "function(here) ... end",
+                  "description": "Called with each position."
+                }
+              ]
+            },
+            {
+              "name": "metres",
+              "type": "number",
+              "description": "Only when it has moved at least this far. With 0, about once a second.",
+              "optional": true,
+              "default": "0"
+            }
+          ],
+          "returns": [
+            {
+              "type": "listener",
+              "description": "Call its `stop` method to stop."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local home = location.current()\nlocation.watch(function(here)\n  print(math.floor(location.distance(home, here)) .. \" m from home\")\nend, 10)"
+        }
+      ],
+      "seeAlso": [
+        "location.current",
+        "location.distance",
+        "listener:stop"
+      ]
+    },
+    {
+      "name": "location.authorize",
+      "kind": "function",
+      "category": "Where you are",
+      "summary": "Asks for access to the location, if not asked before.",
+      "description": "The other functions ask by themselves; call this to ask at a better moment, or to check first.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "boolean",
+              "description": "Whether access is allowed."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "if not location.authorize() then\n  print(\"Allow the location for this app in Settings\")\nend"
+        }
+      ],
+      "seeAlso": [
+        "location.current"
+      ]
+    },
+    {
+      "name": "location.distance",
+      "kind": "function",
+      "category": "Distances and directions",
+      "summary": "Measures how far it is between two places.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "from",
+              "type": "table",
+              "description": "The place to start from: a table with `latitude` and `longitude` in degrees, such as one from `location.current`."
+            },
+            {
+              "name": "to",
+              "type": "table",
+              "description": "The other place, also a table with `latitude` and `longitude` in degrees."
+            }
+          ],
+          "returns": [
+            {
+              "type": "number",
+              "description": "Metres, in a straight line over the ground."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local sydney = {latitude = -33.8688, longitude = 151.2093}\nlocal melbourne = {latitude = -37.8136, longitude = 144.9631}\nprint(math.floor(location.distance(sydney, melbourne) / 1000) .. \" km\")",
+          "output": "713 km\n"
+        }
+      ],
+      "seeAlso": [
+        "location.bearing",
+        "location.destination"
+      ]
+    },
+    {
+      "name": "location.bearing",
+      "kind": "function",
+      "category": "Distances and directions",
+      "summary": "Tells which way it is from one place to another.",
+      "description": "On a long way the direction changes as you go; this is the one to start in.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "from",
+              "type": "table",
+              "description": "The place to start from: a table with `latitude` and `longitude` in degrees, such as one from `location.current`."
+            },
+            {
+              "name": "to",
+              "type": "table",
+              "description": "The other place, also a table with `latitude` and `longitude` in degrees."
+            }
+          ],
+          "returns": [
+            {
+              "type": "number",
+              "description": "Degrees clockwise from north: 90 is east, 180 south and 270 west."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local sydney = {latitude = -33.8688, longitude = 151.2093}\nlocal jerusalem = {latitude = 31.7780, longitude = 35.2354}\nlocal names = {\"N\", \"NE\", \"E\", \"SE\", \"S\", \"SW\", \"W\", \"NW\"}\nlocal bearing = location.bearing(sydney, jerusalem)\nprint(names[math.floor(bearing / 45 + 0.5) % 8 + 1])",
+          "output": "W\n",
+          "description": "The direction in words."
+        }
+      ],
+      "seeAlso": [
+        "location.distance",
+        "location.destination"
+      ]
+    },
+    {
+      "name": "location.destination",
+      "kind": "function",
+      "category": "Distances and directions",
+      "summary": "Finds the place that is so far away in some direction.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "from",
+              "type": "table",
+              "description": "The place to start from: a table with `latitude` and `longitude` in degrees, such as one from `location.current`."
+            },
+            {
+              "name": "bearing",
+              "type": "number",
+              "description": "Which way, in degrees clockwise from north."
+            },
+            {
+              "name": "metres",
+              "type": "number",
+              "description": "How far."
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "description": "A table with `latitude` and `longitude`."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local start = {latitude = -33.8688, longitude = 151.2093}\nlocal place = location.destination(start, 90, 1000)\nprint(string.format(\"%.4f, %.4f\", place.latitude, place.longitude))",
+          "output": "-33.8688, 151.2201\n"
+        }
+      ],
+      "seeAlso": [
+        "location.distance",
+        "location.bearing"
+      ]
+    },
+    {
+      "name": "location.find",
+      "kind": "function",
+      "category": "Addresses",
+      "summary": "Finds the place with an address.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "address",
+              "type": "string",
+              "description": "An address, a town or the name of a well-known place. The more of it, the better."
+            }
+          ],
+          "returns": [
+            {
+              "type": "table?",
+              "description": "A table with `latitude`, `longitude`, `address` (all of it, in one line), and those of these that are known: `name`, `street`, `suburb`, `city`, `state`, `postcode`, `country`, `country_code` and `timezone`. Nil when it is not found."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local place = location.find(\"Sydney Opera House\")\nif place then print(place.address, place.latitude, place.longitude) end"
+        }
+      ],
+      "seeAlso": [
+        "location.address",
+        "location.distance"
+      ]
+    },
+    {
+      "name": "location.address",
+      "kind": "function",
+      "category": "Addresses",
+      "summary": "Finds the address of a place.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "position",
+              "type": "table",
+              "description": "A table with `latitude` and `longitude` in degrees. Without it, where the phone is.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "table?",
+              "description": "A table with `latitude`, `longitude`, `address` (all of it, in one line), and those of these that are known: `name`, `street`, `suburb`, `city`, `state`, `postcode`, `country`, `country_code` and `timezone`. Nil when there is no address, as at sea."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local here = location.address()\nif here then print(\"You are in \" .. (here.suburb or here.city or here.country)) end"
+        }
+      ],
+      "seeAlso": [
+        "location.find",
+        "location.current"
+      ]
+    }
+  ]
+}

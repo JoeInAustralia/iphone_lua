@@ -115,7 +115,7 @@ final class ShortcutsTests: XCTestCase {
     func testOpenActionRunsTheScriptOnScreen() async throws {
         let id = UUID().uuidString
         let name = "ShortcutsTests-\(id).lua"
-        try ScriptLibrary.create(name, text: "storage.set('\(id)', shortcuts.input())")
+        try ScriptLibrary.create(name, text: "storage.set('\(id)', shortcuts.input() .. ' ' .. app.context() .. ' ' .. tostring(app.on_screen()))")
         defer { try? ScriptLibrary.delete(name) }
         let open = OpenLuaScriptIntent()
         open.script = LuaScriptEntity(id: name)
@@ -126,7 +126,7 @@ final class ShortcutsTests: XCTestCase {
             try await Task.sleep(for: .seconds(0.2))
             stored = try await ShortcutScriptRun.run("return storage.get('\(id)')", chunkName: "code", input: nil)
         }
-        XCTAssertEqual(stored, "from Siri")
+        XCTAssertEqual(stored, "from Siri shortcut true")
         XCTAssertNil(ScriptRequests.shared.pending)
         _ = try await ShortcutScriptRun.run("storage.remove('\(id)')", chunkName: "code", input: nil)
     }

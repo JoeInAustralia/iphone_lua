@@ -1,6 +1,6 @@
 -- sound.lua
 -- The 'sound' library: the microphone (loudness, triggers such as a clap,
--- recording) and playing sound files.
+-- recording), playing sound files, and beeps.
 --
 -- This file is compiled into the runtime (sound_script.h, made by
 -- Scripts/embed-lua.py) and runs once per Lua state, with the same
@@ -8,7 +8,7 @@
 
 local core, resolve = ...
 
-local error = error
+local type, error = type, error
 
 -- Calls are in parentheses where they return, so that they are not tail
 -- calls: errors count the levels to the line of the script.
@@ -89,6 +89,26 @@ function sound.play(path, wait)
   core.check(2, path, "string", 1, "play")
   core.check(2, wait, "boolean", 2, "play", true)
   core.app(2, "play", {path = resolved(path, false), name = path, wait = wait ~= false})
+end
+
+local tones = {"soft", "pure", "triangle", "square", "sawtooth"}
+
+-- sound.beep([pitch [, seconds [, options]]])
+-- The pitch is a note, such as "C5" or "F#4", or in hertz.
+function sound.beep(pitch, seconds, options)
+  if pitch ~= nil and type(pitch) ~= "number" and type(pitch) ~= "string" then
+    error("bad argument #1 to 'beep' (a note such as \"C5\" or a number expected, got " .. type(pitch) .. ")", 2)
+  end
+  core.check(2, seconds, "number", 2, "beep", true)
+  core.check(2, options, "table", 3, "beep", true)
+  options = options or {}
+  core.check_options(2, options, {tone = "string", volume = "number", wait = "boolean"}, "beep")
+  if options.tone then core.check_name(2, options.tone, tones, "tone") end
+  if type(pitch) == "number" then core.check_range(2, pitch, 20, 20000, "the pitch") end
+  core.check_range(2, seconds, 0.01, 30, "seconds")
+  core.check_range(2, options.volume, 0, 1, "option 'volume'")
+  core.app(2, "beep", {pitch = pitch, seconds = seconds, tone = options.tone, volume = options.volume,
+                       wait = options.wait ~= false})
 end
 
 -- sound.stop_playing()
