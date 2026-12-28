@@ -49,6 +49,45 @@ final class PhoneLibraryUITests: XCTestCase {
         XCTAssertTrue(output(app, containing: "length\t6\ttrue").waitForExistence(timeout: 10))
     }
 
+    /// Another script has to ask, but only once. The settings list the secret.
+    func testUsingASecretOfAnotherScript() {
+        let owner = "owner-\(Int.random(in: 1000...9999)).lua"
+        var app = XCUIApplication()
+        app.launchEnvironment["LUA_EDITOR_IMPORT"] = "secrets.set('test key', 'abc') print('saved')"
+        app.launchEnvironment["LUA_EDITOR_IMPORT_NAME"] = owner
+        app.launch()
+        XCTAssertTrue(app.navigationBars[owner].waitForExistence(timeout: 15))
+        app.buttons["Run"].tap()
+        XCTAssertTrue(output(app, containing: "saved").waitForExistence(timeout: 10))
+        app.terminate()
+
+        app = launch("print(pcall(secrets.get, 'test key'))")
+        let question = app.alerts.firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 10))
+        XCTAssertTrue(question.label.contains("test key"), question.label)
+        attachScreenshot("secret-permission")
+        question.buttons["Don’t Allow"].tap()
+        XCTAssertTrue(output(app, containing: "you did not allow").waitForExistence(timeout: 10))
+        app.buttons["Run"].tap()
+        XCTAssertTrue(question.waitForExistence(timeout: 10))
+        question.buttons["Allow"].tap()
+        XCTAssertTrue(output(app, containing: "true\tabc").waitForExistence(timeout: 10))
+        app.buttons["Run"].tap()
+        XCTAssertTrue(output(app, containing: "true\tabc").waitForExistence(timeout: 10))
+        XCTAssertFalse(question.waitForExistence(timeout: 2), "asked again")
+
+        app.buttons["moreMenu"].firstMatch.tap()
+        app.buttons["settingsButton"].firstMatch.tap()
+        let row = app.staticTexts["test key"].firstMatch
+        XCTAssertTrue(app.switches["showMarkersToggle"].waitForExistence(timeout: 5))
+        for _ in 0..<4 where !(row.exists && row.isHittable) { app.swipeUp() }
+        XCTAssertTrue(row.exists)
+        attachScreenshot("secret-settings")
+        row.swipeLeft()
+        app.buttons["Delete"].firstMatch.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
+    }
+
     func testLocation() {
         XCUIDevice.shared.location = XCUILocation(location: CLLocation(latitude: -33.8568, longitude: 151.2153))
         let app = launch("""

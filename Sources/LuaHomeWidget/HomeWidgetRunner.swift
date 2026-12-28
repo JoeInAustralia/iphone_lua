@@ -59,7 +59,7 @@ public actor HomeWidgetRunner {
             notifications: nil,
             widgets: host,
             execution: LuaExecution(.widget, isOnScreen: false),
-            secrets: secrets)
+            secrets: secrets.map { LuaSecrets(script: script, store: $0) })
         configuration.findModules(besideScript: script, in: scriptsDirectory)
         do {
             let lua = try LuaInterpreter(configuration: configuration)

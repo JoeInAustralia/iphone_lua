@@ -180,9 +180,9 @@ public struct LuaConfiguration: Sendable {
     /// How the script was started, which the `app` library tells it.
     public var execution: LuaExecution
 
-    /// Keeps the passwords and keys of the `secrets` library. `nil` (the
+    /// The passwords and keys that the `secrets` library gives the script. `nil` (the
     /// default) makes its functions fail with "not available".
-    public var secrets: (any LuaSecretStore)?
+    public var secrets: LuaSecrets?
 
     /// Makes the taps and vibrations of the `haptics` library. `nil` (the
     /// default) makes its functions fail with "not available".
@@ -216,7 +216,7 @@ public struct LuaConfiguration: Sendable {
                 sensing: LuaSensing? = nil,
                 nearby: LuaNearby? = nil,
                 execution: LuaExecution = LuaExecution(),
-                secrets: (any LuaSecretStore)? = nil,
+                secrets: LuaSecrets? = nil,
                 haptics: (any LuaHapticPlayer)? = nil,
                 speech: (any LuaSpeaker)? = nil) {
         self.libraries = libraries

@@ -355,7 +355,8 @@ enum ShortcutScriptRun {
     /// Shortcuts gives an action about 30 seconds in the background.
     static let timeLimit: TimeInterval = 25
 
-    /// `script` names the script, for its Home Screen widgets; `action` is
+    /// `script` names the script, for its Home Screen widgets and its
+    /// secrets; `action` is
     /// that of the widget's button that was tapped.
     static func run(_ code: String, chunkName: String, input: String?,
                     script: String? = nil, action: String? = nil,
@@ -367,6 +368,7 @@ enum ShortcutScriptRun {
         if let script { configuration.findModules(besideScript: script, in: ScriptLibrary.directory) }
         configuration.widgets = HomeWidgets.host(for: script, action: action)
         configuration.execution = LuaExecution(action == nil ? .shortcut : .widget, isOnScreen: false)
+        configuration.secrets = LuaSecrets(script: script ?? LuaSecrets.shortcutCode, store: SharedFolder.secrets)
         let sensing = LuaSensing(motion: nil, microphone: nil, pedometer: AppPedometer.shared,
                                  location: AppLocationSource.shared)
         configuration.sensing = sensing

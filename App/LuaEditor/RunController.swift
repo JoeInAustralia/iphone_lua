@@ -69,8 +69,7 @@ final class RunController {
             fileAccess: [LuaFileAccess(URL.documentsDirectory)],
             storageURL: SharedFolder.storage,
             shortcuts: AppShortcutRunner(),
-            homes: AppHomeController(),
-            secrets: SharedFolder.secrets
+            homes: AppHomeController()
         )
     }
 
@@ -245,6 +244,7 @@ final class RunController {
         configuration.sensing = session.sensing
         configuration.nearby = session.nearby
         configuration.widgets = widgets
+        configuration.secrets = LuaSecrets(script: chunkName, store: SharedFolder.secrets)
         configuration.haptics = haptics
         configuration.speech = speech
         let interpreter = try LuaInterpreter(configuration: configuration, output: { buffer.write($0, $1) })

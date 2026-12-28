@@ -134,7 +134,7 @@ final class PhoneLibraryTests: XCTestCase {
 
     func testSecrets() throws {
         let store = LuaMemorySecrets()
-        let configuration = LuaConfiguration(secrets: store)
+        let configuration = LuaConfiguration(secrets: LuaSecrets(script: "a.lua", store: store))
         let lua = try LuaInterpreter(configuration: configuration)
         XCTAssertEqual(try lua.execute("""
             secrets.set("key", "pässword\\n")
@@ -142,7 +142,7 @@ final class PhoneLibraryTests: XCTestCase {
             secrets.set("a", "2")
             return secrets.get("key"), secrets.get("a"), secrets.get("none"), table.concat(secrets.names(), ",")
             """), [.string("pässword\n"), .string("2"), .nil, .string("a,key")])
-        // Another script sees them.
+        // So does the next run.
         XCTAssertEqual(try LuaInterpreter(configuration: configuration)
             .execute("return secrets.remove('a'), secrets.remove('a'), secrets.get('a'), #secrets.names()"),
                        [.boolean(true), .boolean(false), .nil, .integer(1)])
@@ -161,20 +161,74 @@ final class PhoneLibraryTests: XCTestCase {
         let store = LuaMemorySecrets()
         func ask(_ response: LuaDialogResponse, _ code: String) throws -> ([LuaValue], [String]) {
             let interface = FakeInterface(response)
-            let lua = try LuaInterpreter(configuration: LuaConfiguration(interface: interface, secrets: store))
+            let lua = try LuaInterpreter(configuration: LuaConfiguration(
+                interface: interface, secrets: LuaSecrets(script: "a.lua", store: store)))
             return (try lua.execute(code), interface.log.all)
         }
         var (values, asked) = try ask(LuaDialogResponse(button: 1, text: "typed"), "return secrets.ask('key')")
         XCTAssertEqual(values, [.nil])
         (values, _) = try ask(LuaDialogResponse(button: 2, text: "  "), "return secrets.ask('key')")
         XCTAssertEqual(values, [.nil])
-        XCTAssertEqual(store.secretNames(), [])
+        XCTAssertEqual(store.scriptsBySecret(), [:])
         (values, asked) = try ask(LuaDialogResponse(button: 2, text: " abc\n"), "return secrets.ask('key', 'Please')")
         XCTAssertEqual(values, [.string("abc")])
         XCTAssertEqual(asked, ["key Please true"])
         (values, asked) = try ask(LuaDialogResponse(button: 1), "return secrets.ask('key')")
         XCTAssertEqual(values, [.string("abc")])
         XCTAssertEqual(asked, [], "asks only once")
+        XCTAssertEqual(store.scriptsBySecret(), ["key": ["a.lua"]])
+    }
+
+    func testScriptsAskBeforeTheyUseSecretsOfOthers() throws {
+        let store = LuaMemorySecrets()
+        store.setSecret("abc", named: "key", scripts: ["a.lua"])
+        store.setSecret("old", named: "nobody's", scripts: [])
+        func run(_ script: String, _ code: String, answer button: Int?) throws -> ([LuaValue], [String]) {
+            let interface = button.map { FakeInterface(LuaDialogResponse(button: $0)) }
+            let lua = try LuaInterpreter(configuration: LuaConfiguration(
+                interface: interface, secrets: LuaSecrets(script: script, store: store)))
+            return (try lua.execute(code, chunkName: "main"), interface?.log.all ?? [])
+        }
+        let refusal = LuaValue.string("main:1: you did not allow b.lua to use the secret 'key'")
+        for call in ["get('key')", "ask('key')", "set('key', 'mine')", "remove('key')"] {
+            let (values, asked) = try run("b.lua", """
+                local function try() secrets.\(call) end local _, e = pcall(try) local _, again = pcall(try) return e, again, #secrets.names()
+                """, answer: 1)
+            XCTAssertEqual(values, [refusal, refusal, .integer(0)], call)
+            XCTAssertEqual(asked, ["Let b.lua use the secret “key”? It is used by a.lua. Allow this only if you trust b.lua. false"],
+                           "asks once in a run")
+        }
+        XCTAssertEqual(store.secret(named: "key"), "abc")
+
+        // Where nobody can be asked.
+        var error = try run("b.lua", "return select(2, pcall(function() secrets.get('key') end))", answer: nil).0
+        XCTAssertEqual(error, [.string("main:1: the secret 'key' belongs to another script; run b.lua in the app once to allow it")])
+        error = try run(LuaSecrets.shortcutCode, "return select(2, pcall(function() secrets.get('key') end))", answer: nil).0
+        XCTAssertEqual(error, [.string("main:1: the secret 'key' belongs to another script; to use it, save this code as a script, and run that in the app once to allow it")])
+
+        // Allowed once, in all later runs.
+        XCTAssertEqual(try run("b.lua", "return secrets.get('key')", answer: 2).0, [.string("abc")])
+        XCTAssertEqual(try run("b.lua", "secrets.set('key', 'new') return secrets.get('key'), secrets.names()[1]", answer: nil).0,
+                       [.string("new"), .string("key")])
+        XCTAssertEqual(store.scriptsBySecret()["key"], ["a.lua", "b.lua"])
+        XCTAssertEqual(try run("a.lua", "return secrets.get('key')", answer: nil).0, [.string("new")])
+        // From before scripts had to ask, or of a deleted script.
+        XCTAssertEqual(try run("a.lua", "return secrets.get(\"nobody's\")", answer: 2).0, [.string("old")])
+        XCTAssertEqual(store.scriptsBySecret()["nobody's"], ["a.lua"])
+    }
+
+    func testSecretsFollowScripts() {
+        let store = LuaMemorySecrets()
+        store.setSecret("1", named: "x", scripts: ["a.lua", "b.lua"])
+        store.setSecret("2", named: "y", scripts: ["c.lua"])
+        // c.lua was deleted in the Files app, say, so a.lua can take its name.
+        store.scriptsMoved([("a.lua", "c.lua")])
+        XCTAssertEqual(store.scriptsBySecret(), ["x": ["c.lua", "b.lua"], "y": []])
+        store.scriptsMoved([("c.lua", "b.lua"), ("b.lua", "c.lua")])
+        XCTAssertEqual(store.scriptsBySecret(), ["x": ["b.lua", "c.lua"], "y": []])
+        store.forget(scripts: ["b.lua"])
+        XCTAssertEqual(store.scriptsBySecret(), ["x": ["c.lua"], "y": []])
+        XCTAssertEqual(store.secret(named: "y"), "2")
     }
 
     // MARK: Haptics

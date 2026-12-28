@@ -17,7 +17,7 @@ struct HostServices: Sendable {
     var sensing: LuaSensing?
     var nearby: LuaNearby?
     var execution: LuaExecution
-    var secrets: (any LuaSecretStore)?
+    var secrets: LuaSecrets?
     var haptics: (any LuaHapticPlayer)?
     var speech: (any LuaSpeaker)?
     var graphics: GraphicsService
@@ -154,8 +154,8 @@ enum HostBridge {
             case "app":
                 return services.execution.handle(call)
             case "secrets":
-                guard let store = services.secrets else { return .failure("secrets are not available here") }
-                return try secrets(call, request, store: store, interface: services.interface, keepGoing: keepGoing)
+                guard let secrets = services.secrets else { return .failure("secrets are not available here") }
+                return try secrets.handle(call, request, interface: services.interface, keepGoing: keepGoing)
             case "haptics":
                 guard let player = services.haptics else { return .failure("haptics are not available here") }
                 return try haptics(call, request, player: player, keepGoing: keepGoing)
