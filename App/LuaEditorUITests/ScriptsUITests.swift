@@ -178,13 +178,15 @@ final class ScriptsUITests: XCTestCase {
         sleep(2)
         attachScreenshot("share-script")
 
-        // This app is among those that iOS offers for a Lua file. Its scripts
-        // are known by their contents and names, so no second copy appears.
+        // This app is among those that iOS offers for a Lua file. As its folder
+        // is shared, iOS gives it no copy, and in the Simulator does not open
+        // the script either; testOpeningFromFiles covers opening. Whatever
+        // happens, no second copy appears.
         let own = app.cells.matching(NSPredicate(format: "label == 'Lua'")).firstMatch
         XCTAssertTrue(own.exists, outline(of: app))
         own.tap()
-        XCTAssertTrue(app.navigationBars["\(folder)/\(script).lua"].waitForExistence(timeout: 20), outline(of: app))
-        goBack(app)
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 20), outline(of: app))
+        if app.navigationBars["\(folder)/\(script).lua"].waitForExistence(timeout: 5) { goBack(app) }
         XCTAssertFalse(app.buttons["script-\(script).lua"].exists)
         attachScreenshot("after-sharing")
 
@@ -194,6 +196,49 @@ final class ScriptsUITests: XCTestCase {
         attachScreenshot("import-menu")
         app.buttons["Import Scripts"].tap()
         XCTAssertTrue(app.buttons["Browse"].waitForExistence(timeout: 20), outline(of: app))
+    }
+
+    /// Opens a script in the Files app, which is how iOS hands over files
+    /// from other apps as well.
+    func testOpeningFromFiles() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.navigationBars["Scripts"].waitForExistence(timeout: 10))
+        // Made on the first launch.
+        XCTAssertTrue(app.buttons["script-main.lua"].waitForExistence(timeout: 5))
+        app.terminate()
+
+        let files = XCUIApplication(bundleIdentifier: "com.apple.DocumentsApp")
+        files.launch()
+        let browse = files.buttons["Browse"].firstMatch
+        XCTAssertTrue(browse.waitForExistence(timeout: 10), outline(of: files))
+        browse.tap()
+        sleep(2)
+        attachScreenshot("files-browse")
+        // It may show the places to browse, or the last one straight away.
+        let lua = item("Lua", in: files)
+        if !lua.waitForExistence(timeout: 3) {
+            let place = item("On My iPhone", in: files)
+            XCTAssertTrue(place.waitForExistence(timeout: 5), outline(of: files))
+            place.tap()
+        }
+        XCTAssertTrue(lua.waitForExistence(timeout: 10), outline(of: files))
+        lua.tap()
+        let file = item("main", in: files)
+        XCTAssertTrue(file.waitForExistence(timeout: 10), outline(of: files))
+        attachScreenshot("files-folder")
+        file.tap()
+        // Files shows the script, with a button that opens it in the app.
+        let open = files.buttons["QLOverlayOpenInButtonAccessibilityIdentifier"]
+        if open.waitForExistence(timeout: 5) { open.tap() }
+        XCTAssertTrue(app.navigationBars["main.lua"].waitForExistence(timeout: 20), outline(of: files))
+        XCTAssertEqual(app.state, .runningForeground)
+        attachScreenshot("opened-from-files")
+    }
+
+    /// A file or folder in the Files app, whose labels go on with its kind.
+    private func item(_ name: String, in files: XCUIApplication) -> XCUIElement {
+        files.cells.matching(NSPredicate(format: "label BEGINSWITH %@ OR identifier BEGINSWITH %@", name, name)).firstMatch
     }
 
     /// What is on screen, on one line so that the test log keeps it.
