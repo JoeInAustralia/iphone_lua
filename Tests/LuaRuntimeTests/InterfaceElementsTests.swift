@@ -58,8 +58,11 @@ final class InterfaceElementsTests: XCTestCase {
         box = RendererBox()
         output = OutputBox()
         directory = FileManager.default.temporaryDirectory.appendingPathComponent("elements-\(UUID().uuidString)")
-            .resolvingSymlinksInPath()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        // As the library has it. Foundation leaves the /private of macOS out.
+        let path = try XCTUnwrap(realpath(directory.path, nil))
+        defer { free(path) }
+        directory = URL(fileURLWithPath: String(cString: path), isDirectory: true)
         lua = try makeLua()
     }
 
