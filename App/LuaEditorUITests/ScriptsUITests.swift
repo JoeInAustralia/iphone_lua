@@ -178,13 +178,15 @@ final class ScriptsUITests: XCTestCase {
         sleep(2)
         attachScreenshot("share-script")
 
-        // This app is among those that iOS offers for a Lua file. Its scripts
-        // are known by their contents and names, so no second copy appears.
+        // This app is among those that iOS offers for a Lua file. As its folder
+        // is shared, iOS gives it no copy, and in the Simulator does not open
+        // the script either; testOpeningFromFiles covers opening. Whatever
+        // happens, no second copy appears.
         let own = app.cells.matching(NSPredicate(format: "label == 'Lua'")).firstMatch
         XCTAssertTrue(own.exists, outline(of: app))
         own.tap()
-        XCTAssertTrue(app.navigationBars["\(folder)/\(script).lua"].waitForExistence(timeout: 20), outline(of: app))
-        goBack(app)
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 20), outline(of: app))
+        if app.navigationBars["\(folder)/\(script).lua"].waitForExistence(timeout: 5) { goBack(app) }
         XCTAssertFalse(app.buttons["script-\(script).lua"].exists)
         attachScreenshot("after-sharing")
 
@@ -194,25 +196,6 @@ final class ScriptsUITests: XCTestCase {
         attachScreenshot("import-menu")
         app.buttons["Import Scripts"].tap()
         XCTAssertTrue(app.buttons["Browse"].waitForExistence(timeout: 20), outline(of: app))
-    }
-
-    func testTemporarySharing() {
-        let app = XCUIApplication()
-        app.launch()
-        for round in 1...2 {
-            openActions(app, of: "main.lua")
-            app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Share'")).firstMatch.tap()
-            XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 20))
-            sleep(2)
-            app.cells.matching(NSPredicate(format: "label == 'Lua'")).firstMatch.tap()
-            for second in [1, 3, 8] {
-                sleep(UInt32(second))
-                attachScreenshot("shared-\(round)-\(second)")
-            }
-            print("error: - TMPDIAG round \(round): \(app.staticTexts["tmpdiag"].label.replacingOccurrences(of: "\n", with: " ; "))")
-            if app.navigationBars["main.lua"].exists { goBack(app) }
-        }
-        XCTFail("see the log")
     }
 
     /// Opens a script in the Files app, which is how iOS hands over files
