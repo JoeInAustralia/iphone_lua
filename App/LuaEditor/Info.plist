@@ -3,6 +3,12 @@
 <plist version="1.0">
 <dict>
 	<!-- The other keys are generated from the INFOPLIST_KEY_ settings in project.yml. -->
+	<!-- Together these show the app's Documents folder in the Files app, under On My iPhone.
+	     Xcode leaves UIFileSharingEnabled out when it is only an INFOPLIST_KEY_ setting. -->
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
 	<!-- Scripts can reach devices on the home network. Other servers are checked as usual. -->
 	<key>NSAppTransportSecurity</key>
 	<dict>

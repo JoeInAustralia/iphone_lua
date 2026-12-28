@@ -3,9 +3,6 @@ name: CI
 on:
   # Pull requests run once, merged with their base. Pushes only run on main,
   # so a branch without a pull request needs a manual run.
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 jobs:

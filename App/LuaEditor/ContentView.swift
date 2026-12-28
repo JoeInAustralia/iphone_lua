@@ -21,6 +21,12 @@ struct ContentView: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
+        main.overlay(alignment: .bottom) {
+            Text(TemporaryLog.shared.text).font(.caption).accessibilityIdentifier("tmpdiag")
+        }
+    }
+
+    private var main: some View {
         NavigationStack(path: $path) {
             ScriptsView(contents: contents, onOpen: open, onImport: { urls in
                 Task { await add(urls, opening: false) }
@@ -32,6 +38,7 @@ struct ContentView: View {
                 }
         }
         .onChange(of: path) { old, new in
+            TemporaryLog.shared.add(String(format: "TMPDIAG path %d -> %d", old.count, new.count))
             for script in old where !new.contains(script) { script.close() }
             reload()
         }
@@ -55,6 +62,7 @@ struct ContentView: View {
         }
         .task { await receiveTestFile() }
         .onOpenURL { url in
+            TemporaryLog.shared.add(String(format: "TMPDIAG open %@ path=%@", url.absoluteString, ScriptLibrary.path(of: url) ?? "nil"))
             if url.isFileURL {
                 Task { await receive(url) }
                 return
@@ -278,6 +286,7 @@ struct ContentView: View {
         do {
             let script = try OpenScript(name)
             path = [script]
+            TemporaryLog.shared.add(String(format: "TMPDIAG show %@", name))
             return script
         } catch {
             openProblem = error.localizedDescription
@@ -288,4 +297,10 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
+}
+
+@Observable final class TemporaryLog {
+    static let shared = TemporaryLog()
+    var text = "start"
+    func add(_ line: String) { text += "\n" + line }
 }
