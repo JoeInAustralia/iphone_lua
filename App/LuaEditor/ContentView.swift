@@ -231,7 +231,7 @@ struct ContentView: View {
         case .open(let name):
             show(name)
         case .run(let name):
-            Task { await run(name) }
+            Task { await run(name, context: .widget) }
         }
     }
 
@@ -241,7 +241,7 @@ struct ContentView: View {
         guard scenePhase == .active, let request = ScriptRequests.shared.pending else { return }
         ScriptRequests.shared.pending = nil
         if request.runs {
-            Task { await run(request.script, input: request.input) }
+            Task { await run(request.script, input: request.input, context: .shortcut) }
         } else {
             show(request.script)
         }
@@ -257,7 +257,7 @@ struct ContentView: View {
 
     /// Opens the script `name` and runs it. If it is running already it goes
     /// on, unless there is input for it.
-    private func run(_ name: String, input: String? = nil) async {
+    private func run(_ name: String, input: String? = nil, context: LuaExecution.Context) async {
         if input != nil, path.first?.runner.isRunning == true {
             path = []
             try? await Task.sleep(for: .seconds(0.7))
@@ -266,7 +266,7 @@ struct ContentView: View {
         guard let script = show(name) else { return }
         // Its interface cannot slide up while the editor slides in.
         if !wasOpen { try? await Task.sleep(for: .seconds(0.7)) }
-        if path.first === script { script.run(input: input) }
+        if path.first === script { script.run(input: input, context: context) }
     }
 
     /// Opens the script `name` in place of any other, unless it is open.

@@ -3,8 +3,8 @@ import Foundation
 /// Libraries that an interpreter opens: the Lua standard libraries and the
 /// libraries bundled with the app. The base library is always opened.
 public struct LuaLibraries: OptionSet, Hashable, Sendable {
-    public let rawValue: UInt32
-    public init(rawValue: UInt32) { self.rawValue = rawValue }
+    public let rawValue: UInt64
+    public init(rawValue: UInt64) { self.rawValue = rawValue }
 
     public static let package = LuaLibraries(rawValue: 1 << 1)
     public static let coroutine = LuaLibraries(rawValue: 1 << 2)
@@ -65,6 +65,17 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     /// `sensors`, `sound` and `camera` libraries notice, or a signal from
     /// outside (`LuaSensing.signal(_:)`), through `LuaConfiguration.sensing`.
     public static let trigger = LuaLibraries(rawValue: 1 << 29)
+    /// How the script was started (`LuaConfiguration.execution`).
+    public static let app = LuaLibraries(rawValue: 1 << 30)
+    /// Passwords and keys, kept by `LuaConfiguration.secrets`.
+    public static let secrets = LuaLibraries(rawValue: 1 << 31)
+    /// Taps and vibrations, through `LuaConfiguration.haptics`.
+    public static let haptics = LuaLibraries(rawValue: 1 << 32)
+    /// Reading text aloud, through `LuaConfiguration.speech`.
+    public static let speech = LuaLibraries(rawValue: 1 << 33)
+    /// Where the phone is, through `LuaConfiguration.sensing`, and distances
+    /// and directions.
+    public static let location = LuaLibraries(rawValue: 1 << 34)
 
     /// Every Lua standard library.
     public static let standard: LuaLibraries = [
@@ -74,6 +85,7 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     public static let bundled: LuaLibraries = [
         .json, .crypto, .date, .regex, .files, .storage, .http, .sqlite, .clipboard, .notifications, .ui,
         .shortcuts, .graphics, .homekit, .widgets, .sensors, .sound, .camera, .nearby, .trigger,
+        .app, .secrets, .haptics, .speech, .location,
     ]
     /// Every library.
     public static let all: LuaLibraries = [.standard, .bundled]
@@ -155,14 +167,30 @@ public struct LuaConfiguration: Sendable {
     /// default) makes it fail with "not available".
     public var widgets: (any LuaHomeWidgetHost)?
 
-    /// Reads the sensors, the microphone and the camera of the `sensors`,
-    /// `sound` and `camera` libraries, and passes signals on to `trigger`.
+    /// Reads the sensors, the microphone, the camera and the location of the
+    /// `sensors`, `sound`, `camera` and `location` libraries, and passes
+    /// signals on to `trigger`.
     /// `nil` (the default) makes their functions fail with "not available".
     public var sensing: LuaSensing?
 
     /// Connects the `nearby` library to other phones. `nil` (the default)
     /// makes its functions fail with "not available".
     public var nearby: LuaNearby?
+
+    /// How the script was started, which the `app` library tells it.
+    public var execution: LuaExecution
+
+    /// Keeps the passwords and keys of the `secrets` library. `nil` (the
+    /// default) makes its functions fail with "not available".
+    public var secrets: (any LuaSecretStore)?
+
+    /// Makes the taps and vibrations of the `haptics` library. `nil` (the
+    /// default) makes its functions fail with "not available".
+    public var haptics: (any LuaHapticPlayer)?
+
+    /// Reads text aloud for the `speech` library. `nil` (the default) makes
+    /// its functions fail with "not available".
+    public var speech: (any LuaSpeaker)?
 
     /// Directories searched by `require` for `name.lua` and
     /// `name/init.lua` (dots in module names become directory separators).
@@ -186,7 +214,11 @@ public struct LuaConfiguration: Sendable {
                 homes: (any LuaHomeController)? = nil,
                 widgets: (any LuaHomeWidgetHost)? = nil,
                 sensing: LuaSensing? = nil,
-                nearby: LuaNearby? = nil) {
+                nearby: LuaNearby? = nil,
+                execution: LuaExecution = LuaExecution(),
+                secrets: (any LuaSecretStore)? = nil,
+                haptics: (any LuaHapticPlayer)? = nil,
+                speech: (any LuaSpeaker)? = nil) {
         self.libraries = libraries
         self.memoryLimit = memoryLimit
         self.instructionLimit = instructionLimit
@@ -206,6 +238,10 @@ public struct LuaConfiguration: Sendable {
         self.widgets = widgets
         self.sensing = sensing
         self.nearby = nearby
+        self.execution = execution
+        self.secrets = secrets
+        self.haptics = haptics
+        self.speech = speech
     }
 
     /// The `package.path` for `moduleDirectories`.

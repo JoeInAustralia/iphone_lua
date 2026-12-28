@@ -127,6 +127,10 @@
                 {
                   "insert": "\"magnet\"",
                   "description": "A magnet comes near."
+                },
+                {
+                  "insert": "\"steps\"",
+                  "description": "Steps are taken: each one, or every so many."
                 }
               ]
             },
@@ -134,7 +138,7 @@
               "name": "options",
               "type": "table",
               "optional": true,
-              "description": "For \"clap\" and \"loud\" those of `sound.on`, such as `level`; for \"movement\" and \"barcode\" those of `camera.on`, such as `sensitivity`. For \"tap\", \"double_tap\" and \"long_press\" `fingers`, from 1 to 5. The others have none."
+              "description": "For \"clap\" and \"loud\" those of `sound.on`, such as `level`; for \"movement\" and \"barcode\" those of `camera.on`, such as `sensitivity`. For \"tap\", \"double_tap\" and \"long_press\" `fingers`, from 1 to 5. For \"steps\" `every`, how many steps it takes. The others have none."
             }
           ],
           "returns": [

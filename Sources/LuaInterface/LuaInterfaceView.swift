@@ -384,7 +384,11 @@ private struct DialogModifier: ViewModifier {
                 }
             }, presenting: dialog) { dialog in
                 if dialog.kind == .prompt {
-                    TextField(dialog.placeholder, text: $text)
+                    if dialog.isSecret {
+                        SecureField(dialog.placeholder, text: $text)
+                    } else {
+                        TextField(dialog.placeholder, text: $text)
+                    }
                 }
                 ForEach(Array(dialog.buttons.enumerated()), id: \.offset) { index, title in
                     Button(title, role: role(dialog, index)) {

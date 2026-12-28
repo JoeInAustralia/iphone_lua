@@ -1,14 +1,17 @@
 import Foundation
 import LuaHomeWidget
+import LuaRuntime
 
 /// The folder that the app and its widget extension share: the app group's.
 /// It holds what widgets show, a copy of the scripts and the values of the
 /// `storage` library.
 enum SharedFolder {
+    private static let groupName = Bundle.main.object(forInfoDictionaryKey: "LuaAppGroup") as? String
+
     /// The app group's folder, or `nil` when the app was signed without it.
     /// The group's name comes from the build settings (Config/Signing.xcconfig).
     private static let group: URL? = {
-        guard let name = Bundle.main.object(forInfoDictionaryKey: "LuaAppGroup") as? String else { return nil }
+        guard let name = groupName else { return nil }
         return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: name)
     }()
 
@@ -39,6 +42,10 @@ enum SharedFolder {
         #endif
         return shared
     }()
+
+    /// The passwords and keys of the `secrets` library, in the keychain. An
+    /// app group is also a group for sharing keychain items.
+    static let secrets = LuaKeychainSecrets(service: "secrets", accessGroup: groupName)
 
     /// Shows that an address the app is asked to open is from its widgets
     /// (see `HomeWidgetLink`).

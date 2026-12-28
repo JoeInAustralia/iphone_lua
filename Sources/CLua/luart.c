@@ -608,13 +608,13 @@ static int rt_io_popen (lua_State *L) {
 
 
 typedef struct open_args {
-  unsigned libraries;
+  uint64_t libraries;
 } open_args;
 
 
 static int rt_open (lua_State *L) {
   static const struct {
-    unsigned flag;
+    uint64_t flag;
     const char *name;
     lua_CFunction open;
   } libs[] = {
@@ -649,11 +649,16 @@ static int rt_open (lua_State *L) {
     {LUART_LIB_SOUND, "sound", luart_open_sound},
     {LUART_LIB_CAMERA, "camera", luart_open_camera},
     {LUART_LIB_NEARBY, "nearby", luart_open_nearby},
+    {LUART_LIB_APP, "app", luart_open_app},
+    {LUART_LIB_SECRETS, "secrets", luart_open_secrets},
+    {LUART_LIB_HAPTICS, "haptics", luart_open_haptics},
+    {LUART_LIB_SPEECH, "speech", luart_open_speech},
+    {LUART_LIB_LOCATION, "location", luart_open_location},
     /* after 'sensors', 'sound' and 'camera', which it listens to */
     {LUART_LIB_TRIGGER, "trigger", luart_open_trigger},
   };
   open_args *args = (open_args *)lua_touserdata(L, 1);
-  unsigned libraries = args->libraries | LUART_LIB_BASE;
+  uint64_t libraries = args->libraries | LUART_LIB_BASE;
   size_t i;
   for (i = 0; i < sizeof(libs) / sizeof(libs[0]); i++) {
     if (libraries & libs[i].flag) {
@@ -693,7 +698,7 @@ static int rt_open (lua_State *L) {
 }
 
 
-luart_runtime *luart_new (unsigned libraries, size_t memory_limit,
+luart_runtime *luart_new (uint64_t libraries, size_t memory_limit,
                           luart_output_fn output, void *context) {
   luart_runtime *rt = (luart_runtime *)calloc(1, sizeof(luart_runtime));
   lua_State *L;

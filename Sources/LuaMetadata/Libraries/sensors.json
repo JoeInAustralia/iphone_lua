@@ -3,7 +3,7 @@
   "name": "sensors",
   "origin": "bundled",
   "summary": "The phone's motion and magnetic field, and triggers such as being picked up.",
-  "description": "Measures how the phone moves and the magnetic field around it, and calls functions when something happens to the phone.\n\nA script that watches a sensor or waits for a trigger goes on after its last line. It ends when every listener is stopped, or when you tap Stop. The screen stays on meanwhile. iOS stops the sensors when the app leaves the screen, and scripts that a shortcut runs in the background cannot use them.\n\nWith the phone upright in front of you, x points to the right, y up and z out of the screen towards you. `time` in readings and events is in seconds since the script started, on the same clock as in `sound`.\n\nThe Simulator has no sensors. There, readings are made up.",
+  "description": "Measures how the phone moves and the magnetic field around it, and calls functions when something happens to the phone.\n\nA script that watches a sensor or waits for a trigger goes on after its last line. It ends when every listener is stopped, or when you tap Stop. The screen stays on meanwhile. iOS stops the sensors when the app leaves the screen, and scripts that a shortcut runs in the background cannot use them, apart from `sensors.steps`.\n\nWith the phone upright in front of you, x points to the right, y up and z out of the screen towards you. `time` in readings and events is in seconds since the script started, on the same clock as in `sound`.\n\nThe Simulator has no sensors. There, readings are made up.",
   "types": [
     {
       "name": "listener",
@@ -56,13 +56,17 @@
                 {
                   "insert": "\"magnet\"",
                   "description": "A magnet came within a few centimetres."
+                },
+                {
+                  "insert": "\"steps\"",
+                  "description": "Steps are taken: each one, or every so many."
                 }
               ]
             },
             {
               "name": "fn",
               "type": "function",
-              "description": "Called each time, with a table that has the `time`.",
+              "description": "Called each time, with a table that has the `time`, and for \"steps\" the `steps` since you began to listen.",
               "suggestions": [
                 {
                   "insert": "function(event)\n  ${1:print(event.time)}\nend",
@@ -70,6 +74,12 @@
                   "description": "Called with the time."
                 }
               ]
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "Only for \"steps\". `every`: how many steps it takes each time, by default 1.",
+              "optional": true
             }
           ],
           "returns": [
@@ -87,10 +97,15 @@
         {
           "code": "local shakes = 0\nlocal listener\nlistener = sensors.on(\"shaken\", function()\n  shakes = shakes + 1\n  print(\"shake\", shakes)\n  if shakes == 3 then listener:stop() end\nend)",
           "description": "Stops after three shakes, which ends the script."
+        },
+        {
+          "code": "sensors.on(\"steps\", function(event)\n  speech.say(event.steps .. \" steps\")\nend, {every = 100})",
+          "description": "Counts aloud as you walk. The phone notices steps a few seconds late, several at a time."
         }
       ],
       "seeAlso": [
         "sensors.wait_for",
+        "sensors.steps",
         "sound.on",
         "listener:stop"
       ]
@@ -139,6 +154,10 @@
                 {
                   "insert": "\"magnet\"",
                   "description": "A magnet came within a few centimetres."
+                },
+                {
+                  "insert": "\"steps\"",
+                  "description": "Steps are taken: each one, or every so many."
                 }
               ]
             },
@@ -146,6 +165,12 @@
               "name": "seconds",
               "type": "number",
               "description": "How long to wait at most. Without it, as long as it takes.",
+              "optional": true
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "Only for \"steps\". `every`: how many steps it takes each time, by default 1.",
               "optional": true
             }
           ],
@@ -165,6 +190,49 @@
       "seeAlso": [
         "sensors.on",
         "sound.wait_for"
+      ]
+    },
+    {
+      "name": "sensors.steps",
+      "kind": "function",
+      "category": "Steps",
+      "summary": "Counts the steps you took with the phone.",
+      "description": "The phone counts all the time and remembers seven days. The first use asks for access to Motion & Fitness. This also works in scripts that a shortcut runs in the background, but not when iOS refreshes a widget.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "from",
+              "type": "number",
+              "description": "The time to start at, as from `os.time`. Without it, the start of the day.",
+              "optional": true
+            },
+            {
+              "name": "to",
+              "type": "number",
+              "description": "The time to end at. Without it, now.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "description": "`steps`; if known also `distance` in metres, `floors_up` and `floors_down`."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(sensors.steps().steps .. \" steps today\")"
+        },
+        {
+          "code": "local now = os.time()\nfor day = 6, 0, -1 do\n  local from = os.time{year = os.date(\"%Y\"), month = os.date(\"%m\"), day = os.date(\"%d\") - day, hour = 0}\n  local to = math.min(from + 24 * 3600, now)\n  print(os.date(\"%A\", from), sensors.steps(from, to).steps)\nend",
+          "description": "The last seven days."
+        }
+      ],
+      "seeAlso": [
+        "sensors.on"
       ]
     },
     {

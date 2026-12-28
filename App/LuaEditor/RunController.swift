@@ -69,13 +69,14 @@ final class RunController {
             fileAccess: [LuaFileAccess(URL.documentsDirectory)],
             storageURL: SharedFolder.storage,
             shortcuts: AppShortcutRunner(),
-            homes: AppHomeController()
+            homes: AppHomeController(),
+            secrets: SharedFolder.secrets
         )
     }
 
     /// Read the sensors, the microphone and the camera for the `sensors`,
-    /// `sound`, `camera` and `trigger` libraries. Scripts that shortcuts run do without: iOS gives apps in
-    /// the background none of them.
+    /// `sound`, `camera` and `trigger` libraries. Scripts that shortcuts run do
+    /// without: iOS gives apps in the background none of them.
     var motion: (any LuaMotionSource)? = AppMotionSource.shared
     var microphone: (any LuaMicrophone)? = AppMicrophone.shared
     #if targetEnvironment(simulator)
@@ -83,6 +84,13 @@ final class RunController {
     #else
     var camera: (any LuaCameraSource)? = AppCamera.shared
     #endif
+    /// Count steps and find the phone, for `sensors` and `location`. Scripts
+    /// that shortcuts run have these too.
+    var pedometer: (any LuaPedometer)? = AppPedometer.shared
+    var location: (any LuaLocationSource)? = AppLocationSource.shared
+    /// Scripts that shortcuts run do without the taps, and the voice.
+    var haptics: any LuaHapticPlayer = AppHaptics()
+    var speech: any LuaSpeaker = AppSpeaker.shared
     /// Finds other phones for the `nearby` library, and remembers them.
     /// Scripts that shortcuts run do without: iOS suspends apps in the
     /// background, and nobody could answer the questions.
@@ -224,7 +232,8 @@ final class RunController {
         }
         let session = LuaInterfaceSession(fileDirectory: configuration.fileAccess.first?.directory,
                                           sensing: LuaSensing(motion: motion, microphone: microphone,
-                                                              camera: camera),
+                                                              camera: camera, pedometer: pedometer,
+                                                              location: location),
                                           nearby: LuaNearby(script: chunkName, network: nearbyNetwork,
                                                             memory: nearbyPhones))
         session.cameraPreview = { AnyView(CameraPreview(fills: $0)) }
@@ -236,6 +245,8 @@ final class RunController {
         configuration.sensing = session.sensing
         configuration.nearby = session.nearby
         configuration.widgets = widgets
+        configuration.haptics = haptics
+        configuration.speech = speech
         let interpreter = try LuaInterpreter(configuration: configuration, output: { buffer.write($0, $1) })
         return Environment(interpreter: interpreter, session: session, widgets: widgets, buffer: buffer,
                            chunkName: chunkName)
@@ -259,6 +270,7 @@ final class RunController {
     /// Stops the running script, closing its interface.
     func stop() {
         guard isRunning else { return }
+        haptics.stop()
         if let task {
             task.cancel()
             session?.stop()
@@ -327,6 +339,7 @@ final class RunController {
         task = nil
         session?.stop()
         session = nil
+        speech.stop()
         KeepAwake.set(.nearby, false)
         KeepAwake.set(.signal, false)
         tidy()

@@ -19,7 +19,7 @@ local type, ipairs, error = type, ipairs, error
 local sensors = {}
 
 local names = {"acceleration", "accelerometer", "gravity", "rotation", "tilt", "magnetic_field"}
-local triggers = {"moved", "picked_up", "put_down", "shaken", "dropped", "face_down", "face_up", "magnet"}
+local triggers = {"moved", "picked_up", "put_down", "shaken", "dropped", "face_down", "face_up", "magnet", "steps"}
 
 -- What each sensor is measured in, and the least range its graph shows.
 local units = {
@@ -41,9 +41,15 @@ local function check_sensor(name, fn, index)
   core.check_name(3, name, names, "sensor")
 end
 
-local function check_trigger(name, fn)
+-- Returns how many steps set off the trigger "steps".
+local function check_trigger(name, options, fn)
   core.check(3, name, "string", 1, fn)
   core.check_name(3, name, triggers, "trigger")
+  core.check(3, options, "table", 3, fn, true)
+  options = options or {}
+  core.check_options(3, options, name == "steps" and {every = "number"} or {}, fn .. "(\"" .. name .. "\")")
+  core.check_range(3, options.every, 1, 1000000, "option 'every'")
+  return name == "steps" and (options.every or 1) or nil
 end
 
 -- sensors.available(name)
@@ -67,18 +73,26 @@ function sensors.watch(name, fn, rate)
   return (core.listen(2, "watch", {sensor = name, rate = rate or 10}, fn))
 end
 
--- sensors.on(trigger, fn)
-function sensors.on(trigger, fn)
-  check_trigger(trigger, "on")
+-- sensors.on(trigger, fn [, options])
+function sensors.on(trigger, fn, options)
+  local every = check_trigger(trigger, options, "on")
   core.check(2, fn, "function", 2, "on")
-  return (core.listen(2, "on", {trigger = trigger}, fn))
+  return (core.listen(2, "on", {trigger = trigger, every = every}, fn))
 end
 
--- sensors.wait_for(trigger [, seconds])
-function sensors.wait_for(trigger, seconds)
-  check_trigger(trigger, "wait_for")
+-- sensors.wait_for(trigger [, seconds [, options]])
+function sensors.wait_for(trigger, seconds, options)
+  local every = check_trigger(trigger, options, "wait_for")
   core.check(2, seconds, "number", 2, "wait_for", true)
-  return (core.app(2, "wait", {trigger = trigger, timeout = seconds}))
+  return (core.app(2, "wait", {trigger = trigger, every = every, timeout = seconds}))
+end
+
+-- sensors.steps([from [, to]])
+function sensors.steps(from, to)
+  core.check(2, from, "number", 1, "steps", true)
+  core.check(2, to, "number", 2, "steps", true)
+  if from and to and from > to then error("the steps must be from an earlier time to a later one", 2) end
+  return (core.app(2, "steps", {from = from, to = to}))
 end
 
 -- sensors.record{name, seconds =, rate =, save =}

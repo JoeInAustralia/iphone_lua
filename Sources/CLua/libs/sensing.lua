@@ -1,6 +1,6 @@
 -- sensing.lua
--- What the 'sensors', 'sound', 'camera' and 'trigger' libraries share: listeners (watching
--- readings, and triggers), waiting for a trigger, and live graphs.
+-- What the libraries that sensing.c opens share: calling the app, checking
+-- arguments, listeners (watching readings, and triggers) and live graphs.
 --
 -- This file is compiled into the runtime (sensing_script.h, made by
 -- Scripts/embed-lua.py) and runs once for each of the libraries, with:

@@ -75,9 +75,15 @@ enum {
   LUART_LIB_CAMERA    = 1 << 27,
   LUART_LIB_NEARBY    = 1 << 28,
   LUART_LIB_TRIGGER   = 1 << 29,
-  LUART_LIB_BUNDLED   = 0x3FFFFC00,
-  LUART_LIB_ALL       = 0x3FFFFFFF
+  LUART_LIB_APP       = 1 << 30
 };
+/* These do not fit in an enum's constants. */
+#define LUART_LIB_SECRETS   (UINT64_C(1) << 31)
+#define LUART_LIB_HAPTICS   (UINT64_C(1) << 32)
+#define LUART_LIB_SPEECH    (UINT64_C(1) << 33)
+#define LUART_LIB_LOCATION  (UINT64_C(1) << 34)
+#define LUART_LIB_ALL       ((UINT64_C(1) << 35) - 1)
+#define LUART_LIB_BUNDLED   (LUART_LIB_ALL & ~(uint64_t)LUART_LIB_STANDARD)
 
 /* Receives text written by print, io.write, io.stdout and io.stderr. */
 typedef void (*luart_output_fn)(void *context, luart_stream stream,
@@ -97,7 +103,7 @@ typedef struct luart_runtime luart_runtime;
 ** Creates a runtime and its Lua state, opening the libraries in 'libraries'.
 ** 'memory_limit' is in bytes; 0 means unlimited. Returns NULL on failure.
 */
-luart_runtime *luart_new(unsigned libraries, size_t memory_limit,
+luart_runtime *luart_new(uint64_t libraries, size_t memory_limit,
                          luart_output_fn output, void *context);
 
 /* Closes the Lua state and frees the runtime. */
@@ -242,9 +248,10 @@ void luart_set_regex_engine(luart_regex_fn engine);
 
 /*
 ** Services of the host (network, clipboard, notifications, interface,
-** shortcuts, graphics, homekit, widgets, sensors, sound, camera, nearby, trigger),
-** reached through one callback. The runtime fills in a request: JSON text naming the service and the call,
-** with its arguments, and optional bytes (such as an HTTP body). The host
+** shortcuts, graphics, homekit, widgets, sensors, sound, camera, nearby,
+** trigger, app, secrets, haptics, speech, location), reached through one
+** callback. The runtime fills in a request: JSON text naming the service and
+** the call, with its arguments, and optional bytes (such as an HTTP body). The host
 ** answers with JSON text, {"value": ...} or
 ** {"error": "message"}, and optional bytes, allocated with malloc; the
 ** runtime frees them.

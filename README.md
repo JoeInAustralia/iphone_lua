@@ -177,7 +177,7 @@ lua.cancel()                                   // from any thread
 | Limits | Memory (custom allocator), instructions and wall-clock time per execution. All three can be changed between executions |
 | Modules | `require` searches `moduleDirectories` (`name.lua`, `name/init.lua`) and an optional `moduleProvider` closure, for example for unsaved editor buffers |
 | Isolation | Each `LuaInterpreter` is a separate Lua state |
-| Bundled libraries | `json`, `files`, `storage`, `date`, `regex`, `crypto`, `http`, `sqlite`, `clipboard`, `notifications`, `ui`, `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors`, `sound`, `camera`, `nearby` and `trigger` (below) |
+| Bundled libraries | `json`, `files`, `storage`, `date`, `regex`, `crypto`, `http`, `sqlite`, `clipboard`, `notifications`, `ui`, `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors`, `sound`, `camera`, `nearby`, `trigger`, `app`, `secrets`, `haptics`, `speech` and `location` (below) |
 
 ### Bundled libraries
 
@@ -200,11 +200,16 @@ Opened by default alongside the standard libraries; choose with `LuaConfiguratio
 | `graphics` | Shapes, text, images, transformations, clipping, blending and pixels, on a full-screen canvas with frames, touches and keys, or into images (PNG, JPEG) and PDF documents | `graphics`: makes a `LuaGraphicsRenderer`, by default Core Graphics; none on Linux. `canvas`: a `LuaCanvasHost`, none by default. In a SwiftUI app use `LuaInterfaceSession.canvasHost` |
 | `homekit` | `find`, `accessories`, `homes`, `scenes`, `run_scene`, `authorize`; accessories with `get`, `set`, `has`, `turn_on`, `turn_off`, `toggle`, `characteristics` and their `services` | `homes`: a `LuaHomeController`; none by default. The app's uses HomeKit (`HomeKitController.swift`) |
 | `widgets` | What Home Screen widgets show: `show`, `timeline` and `action` | `widgets`: a `LuaHomeWidgetHost`, none by default. `HomeWidgetHost` in the `LuaHomeWidget` module keeps the contents in a `HomeWidgetStore`; `HomeWidgetRunner` runs due scripts in a widget extension, and `LuaHomeWidgetView` in `LuaInterface` draws them |
-| `sensors` | Motion, tilt and magnetic field: `read`, `watch`, `record` (with CSV), `graph`; triggers (`picked_up`, `shaken`, `dropped`...) with `on` and `wait_for` | `sensing`: a `LuaSensing`, none by default, made with a `LuaMotionSource`. The app's uses Core Motion (`MotionSource.swift`) |
-| `sound` | Loudness (`level`, `watch`, `graph`), claps and loud noises with `on` and `wait_for`, recording and playing | `sensing`, made with a `LuaMicrophone`. The app's uses AVAudioEngine (`Microphone.swift`) |
+| `sensors` | Motion, tilt and magnetic field: `read`, `watch`, `record` (with CSV), `graph`; triggers (`picked_up`, `shaken`, `dropped`, `steps`...) with `on` and `wait_for`; `steps` taken | `sensing`: a `LuaSensing`, none by default, made with a `LuaMotionSource` and a `LuaPedometer`. The app's use Core Motion (`MotionSource.swift`, `Pedometer.swift`) |
+| `sound` | Loudness (`level`, `watch`, `graph`), claps and loud noises with `on` and `wait_for`, recording, playing files and `beep` | `sensing`, made with a `LuaMicrophone`. The app's uses AVAudioEngine (`Microphone.swift`) |
 | `camera` | Photos (`take_photo`), videos (`record`, `start_recording`), movement and barcodes in view with `on` and `wait_for`, a live view (`show`, `ui.camera`), settings (`set`) and `save_to_photos` | `sensing`, made with a `LuaCameraSource`. The app's uses AVFoundation (`Camera.swift`) |
 | `nearby` | Messages between scripts on phones near each other: `host`, `join`, `me`; phones with `send`, `ask` and `disconnect` | `nearby`: a `LuaNearby`, none by default, made with a `LuaNearbyNetwork` (`LuaSystemNearbyNetwork.shared` uses the Network framework) and a `LuaNearbyMemory`. The app's keeps the phone's key and the allowed phones in the keychain (`NearbyPhones.swift`) |
 | `trigger` | Functions that respond to triggers (`on`), apart from the choice of what counts as one (`use`); `fire` for the script's own | `sensing`. `LuaSensing.signal(_:)` passes signals on from outside, such as Siri's |
+| `app` | How the script was started (`context`: "editor", "shortcut" or "widget") and whether it is `on_screen` | `execution`: a `LuaExecution` |
+| `secrets` | Passwords and keys: `ask` (once, hidden as you type), `get`, `set`, `remove`, `names` | `secrets`: a `LuaSecretStore`, none by default. The app's is `LuaKeychainSecrets`, in a keychain group that it shares with its widgets |
+| `haptics` | Taps and vibrations: `play`, `vibrate`, `pattern`, `stop`, `available` | `haptics`: a `LuaHapticPlayer`, none by default. The app's uses Core Haptics (`Haptics.swift`) |
+| `speech` | Reads text aloud: `say`, `stop`, `speaking`, `voices` | `speech`: a `LuaSpeaker`, none by default. The app's uses `AVSpeechSynthesizer` (`Speaker.swift`) |
+| `location` | Where the phone is (`current`, `watch`), `distance`, `bearing`, `destination`, and addresses (`find`, `address`) | `sensing`, made with a `LuaLocationSource`. The app's uses Core Location (`LocationSource.swift`). Distances need none |
 
 They are written in C (`Sources/CLua/libs`) so that Lua errors never unwind through Swift frames. The one exception is matching in `regex`, which calls NSRegularExpression through a C callback that does not touch the Lua state, so patterns behave the same on Apple platforms and Linux. `http`, `clipboard`, `notifications`, `ui`, `graphics`, `homekit`, `sensors`, `sound`, `camera`, `nearby` and `shortcuts.run` reach Swift through one host callback that exchanges JSON (and raw bytes for HTTP bodies); while the host waits, stopping the script or its time limit ends the wait. Long SQLite queries are stopped the same way.
 
@@ -235,6 +240,38 @@ sensors.graph("magnetic_field")
 - A script that listens keeps running after its last line. `LuaInterfaceSession` delivers its events: give the session the `LuaSensing`, and the interpreter `session.sensing`.
 - iOS stops the sensors and the microphone when the app leaves the screen, so neither library works in scripts that a shortcut runs in the background. In the Simulator the motion readings are made up.
 - `Examples/dont-wake-the-dragon.lua` is a game made with both.
+
+### Beeps, taps, speech, steps and location
+
+```lua
+sound.beep()                                    -- a short chime
+sound.beep("C5", 0.5, {tone = "square"})        -- or a pitch in hertz
+haptics.play("success")
+speech.say("Shabbat shalom", {speed = 0.9})
+print(sensors.steps().steps, "steps today")
+sensors.on("steps", function() sound.beep() end, {every = 100})
+local here = location.current()
+local home = location.find("1 Example St, Sydney")
+print(location.distance(here, home), location.bearing(here, home))
+```
+
+- `LuaTone` makes the beeps as samples, so they are tested without a phone. A note is a letter, an accidental and an octave, tuned to A4 = 440 Hz. Beeps sound over each other and over other apps' music.
+- Distances and directions use Vincenty's formulas on the WGS 84 ellipsoid (`LuaCoordinate`), which agree with GPS.
+- A position is the best one that iOS gives within about four seconds of the first, or the first that is good to 20 metres. Positions older than 10 seconds are ignored.
+- Addresses come from Apple's geocoder, which needs the internet and limits how often it answers.
+- `sensors.steps`, `location.current` and addresses also work in scripts that a shortcut runs in the background, as far as iOS allows; it may refuse the location there. The trigger "steps" and `location.watch` need the app on screen.
+- None of these needs a paid developer account. The Simulator makes up the steps, and has no haptics.
+- `Examples/treasure-hunt.lua` is an outdoor game made with all of them.
+
+### Secrets
+
+```lua
+local key = secrets.ask("weather key", "It is on your account page.")
+```
+
+- The first run asks for the secret; later ones, also in shortcuts and widgets, read it from the keychain. So the key is never in the script, which can be shared.
+- All scripts share the secrets, as they do `storage`: a script from someone else can read them once you run it.
+- They stay on this phone (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`).
 
 ### Camera
 

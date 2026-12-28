@@ -315,15 +315,18 @@ public struct LuaDialog: Sendable, Equatable {
     /// For `prompt`: the text to start with, and the field's placeholder.
     public var text: String
     public var placeholder: String
+    /// For `prompt`: whether what is typed is a password, not to be seen.
+    public var isSecret: Bool
 
     public init(kind: Kind, title: String, message: String? = nil, buttons: [String] = ["OK"],
-                text: String = "", placeholder: String = "") {
+                text: String = "", placeholder: String = "", isSecret: Bool = false) {
         self.kind = kind
         self.title = title
         self.message = message
         self.buttons = buttons
         self.text = text
         self.placeholder = placeholder
+        self.isSecret = isSecret
     }
 }
 

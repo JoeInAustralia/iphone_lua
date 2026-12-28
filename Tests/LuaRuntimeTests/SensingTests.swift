@@ -80,6 +80,7 @@ final class FakeMicrophone: LuaMicrophone, @unchecked Sendable {
     func startRecording(to url: URL) throws { note("record \(url.lastPathComponent)") }
     func stopRecording() throws -> TimeInterval { note("recorded"); return 1.5 }
     func play(_ url: URL, waits: Bool) async throws { note("play \(url.lastPathComponent) \(waits)") }
+    func play(_ sound: Data, waits: Bool) async throws { note("sound \(sound.count) \(waits)") }
     func stopPlaying() { note("silence") }
 
     func hear(_ samples: [Float], from time: TimeInterval) {
@@ -444,7 +445,7 @@ final class SensingLibraryTests: XCTestCase {
             "sensors.read('heat')": "there is no sensor 'heat' (use acceleration, accelerometer, gravity, rotation, tilt, magnetic_field)",
             "x = sensors.read('magnetic_field')": "this device cannot measure 'magnetic_field'",
             "x = sensors.on('magnet', print)": "this device cannot feel 'magnet'",
-            "sensors.on('jumped', print)": "there is no trigger 'jumped' (use moved, picked_up, put_down, shaken, dropped, face_down, face_up, magnet)",
+            "sensors.on('jumped', print)": "there is no trigger 'jumped' (use moved, picked_up, put_down, shaken, dropped, face_down, face_up, magnet, steps)",
             "sensors.watch('tilt')": "bad argument #2 to 'watch' (function expected, got no value)",
             "sensors.watch('tilt', print, 1000)": "the rate must be from 0.1 to 100, not 1000",
             "sensors.record{'tilt', second = 1}": "sensors.record has no option 'second'",

@@ -366,6 +366,11 @@ enum ShortcutScriptRun {
         configuration.shortcutInput = input
         if let script { configuration.findModules(besideScript: script, in: ScriptLibrary.directory) }
         configuration.widgets = HomeWidgets.host(for: script, action: action)
+        configuration.execution = LuaExecution(action == nil ? .shortcut : .widget, isOnScreen: false)
+        let sensing = LuaSensing(motion: nil, microphone: nil, pedometer: AppPedometer.shared,
+                                 location: AppLocationSource.shared)
+        configuration.sensing = sensing
+        defer { sensing.stop() }
         let printed = PrintedText()
         do {
             let lua = try LuaInterpreter(configuration: configuration) { stream, text in

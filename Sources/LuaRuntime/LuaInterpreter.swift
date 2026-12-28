@@ -36,7 +36,7 @@ public final class LuaInterpreter: @unchecked Sendable {
         RegexEngine.install()
         let callbacks = Callbacks(output: output)
         let context = Unmanaged.passUnretained(callbacks).toOpaque()
-        guard let runtime = luart_new(UInt32(configuration.libraries.rawValue) | 1,
+        guard let runtime = luart_new(configuration.libraries.rawValue | 1,
                                       configuration.memoryLimit.map { max(1, $0) } ?? 0,
                                       outputCallback, context) else {
             throw LuaError(kind: configuration.memoryLimit == nil ? .outOfMemory : .memoryLimit,
