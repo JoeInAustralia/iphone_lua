@@ -29,8 +29,9 @@ struct WidgetView: View {
     private var isControl: Bool {
         switch widget.type {
         case "button", "menu", "textfield", "numberfield", "slider", "switch", "checkbox", "stepper", "picker",
-             "datepicker":
+             "datepicker", "colourpicker", "map", "video", "webview":
             return true
+        case "image": return widget.has("on_tap")
         case "row": return widget.has("on_tap")
         case "list": return widget.has("on_select") || widget.has("on_delete")
         default: return false
@@ -88,6 +89,8 @@ struct WidgetView: View {
             }
         case "toolbar", "tabs", "screen":
             EmptyView()  // drawn by the screen or the interface
+        case "grid":
+            GridWidget(widget: widget, session: session)
         case "form":
             Form { children }
                 .environment(\.luaInForm, true)
@@ -123,12 +126,26 @@ struct WidgetView: View {
             PickerWidget(widget: widget, session: session)
         case "datepicker":
             DatePickerWidget(widget: widget, session: session)
+        case "colourpicker":
+            ColourPickerWidget(widget: widget, session: session)
         case "list":
             ListWidget(widget: widget, session: session)
         case "image":
             ImageWidget(widget: widget, fileDirectory: session.fileDirectory, session: session)
         case "camera":
             CameraWidget(widget: widget, session: session)
+        case "chart":
+            ChartWidget(widget: widget)
+        case "qrcode":
+            QRCodeWidget(widget: widget)
+        case "canvas":
+            CanvasWidget(widget: widget, session: session)
+        case "map":
+            MapWidget(widget: widget, session: session)
+        case "video":
+            VideoWidget(widget: widget, session: session)
+        case "webview":
+            WebWidget(widget: widget, session: session)
         case "progress":
             if let value = widget.number("value") {
                 ProgressView(value: min(max(value, 0), 1)) {
@@ -1027,6 +1044,21 @@ struct ImageWidget: View {
     var session: LuaInterfaceSession?
 
     var body: some View {
+        if let session, widget.has("on_tap") {
+            Button {
+                session.send(.tap(widget.id))
+            } label: {
+                picture.contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Picture")
+        } else {
+            picture
+        }
+    }
+
+    @ViewBuilder
+    private var picture: some View {
         if let symbol = widget.string("symbol") {
             Image(systemName: symbol)
                 .resizable()
@@ -1034,46 +1066,60 @@ struct ImageWidget: View {
                 .frame(maxWidth: widget.number("width") == nil ? 44 : nil,
                        maxHeight: widget.number("height") == nil ? 44 : nil)
                 .pictureTouches(widget, session, picturePoint: pointInFilledView)
-        } else if let image = loadImage() {
-            image
-                .resizable()
-                .aspectRatio(contentMode: widget.string("fit") == "fill" ? .fill : .fit)
-                .clipped()
-                .pictureTouches(widget, session, picturePoint: pointInFilledView)
+        } else if let (image, imageSize) = loadImage() {
+            if widget.string("fit") == "fill", widget.number("height") != nil {
+                // Cut to the height given, and to the width there is.
+                Color.clear
+                    .overlay {
+                        image
+                            .resizable()
+                            .aspectRatio(contentMode: .fill)
+                    }
+                    .clipped()
+                    .pictureTouches(widget, session) { place, size in
+                        Self.pointInCutPicture(place, size, imageSize)
+                    }
+            } else {
+                image
+                    .resizable()
+                    .aspectRatio(contentMode: widget.string("fit") == "fill" ? .fill : .fit)
+                    .clipped()
+                    .pictureTouches(widget, session, picturePoint: pointInFilledView)
+            }
         } else {
             Image(systemName: "photo")
                 .foregroundStyle(.secondary)
         }
     }
 
-    /// The image given as data, or in a file inside the folder.
-    private func loadImage() -> Image? {
+    /// The place in a picture that covers a view, with its edges cut off.
+    static func pointInCutPicture(_ place: CGPoint, _ size: CGSize, _ imageSize: CGSize) -> LuaPicturePoint? {
+        guard CGRect(origin: .zero, size: size).contains(place), imageSize.width > 0, imageSize.height > 0 else {
+            return nil
+        }
+        let scale = max(size.width / imageSize.width, size.height / imageSize.height)
+        let width = imageSize.width * scale, height = imageSize.height * scale
+        return LuaPicturePoint(x: (place.x + (width - size.width) / 2) / width,
+                               y: (place.y + (height - size.height) / 2) / height)
+    }
+
+    /// The image given as data, or in a file inside the folder, and its size.
+    private func loadImage() -> (Image, CGSize)? {
         if let text = widget.string("data") {
             guard let data = Data(base64Encoded: text) else { return nil }
             #if canImport(UIKit)
-            return UIImage(data: data).map { Image(uiImage: $0) }
+            return UIImage(data: data).map { (Image(uiImage: $0), $0.size) }
             #elseif canImport(AppKit)
-            return NSImage(data: data).map { Image(nsImage: $0) }
+            return NSImage(data: data).map { (Image(nsImage: $0), $0.size) }
             #else
             return nil
             #endif
         }
-        guard let file = widget.string("file") else { return nil }
-        let url: URL
-        if file.hasPrefix("/") {
-            url = URL(fileURLWithPath: file)
-        } else if let base = fileDirectory {
-            url = base.appendingPathComponent(file)
-        } else {
-            return nil
-        }
-        let path = url.standardizedFileURL.resolvingSymlinksInPath().path
-        guard let base = fileDirectory?.standardizedFileURL.resolvingSymlinksInPath().path,
-              path == base || path.hasPrefix(base.hasSuffix("/") ? base : base + "/") else { return nil }
+        guard let path = localFile(widget.string("file"), in: fileDirectory)?.path else { return nil }
         #if canImport(UIKit)
-        return UIImage(contentsOfFile: path).map { Image(uiImage: $0) }
+        return UIImage(contentsOfFile: path).map { (Image(uiImage: $0), $0.size) }
         #elseif canImport(AppKit)
-        return NSImage(contentsOfFile: path).map { Image(nsImage: $0) }
+        return NSImage(contentsOfFile: path).map { (Image(nsImage: $0), $0.size) }
         #else
         return nil
         #endif

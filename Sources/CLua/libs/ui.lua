@@ -15,12 +15,16 @@
 --   encode(value), decode(text)     JSON
 --   now()                           the time, in seconds since 1970
 --   base64(bytes)                   Base64 text
+--   resolve(path, writing)          the full path, or nil and a message
+--   drawing()                       the 'graphics' library and a function that
+--                                   shows an image in a canvas widget, or nil
+--                                   when that library is not open
 -- It returns the library table, the event dispatcher, the idle function and
 -- the function that describes a widget tree for the 'widgets' library.
 -- Only the base library may be relied on: scripts can run without the
 -- others.
 
-local request, encode, decode, now, base64 = ...
+local request, encode, decode, now, base64, resolve, drawing = ...
 
 local type, pairs, ipairs, next, error, tostring, select, setmetatable, rawequal =
       type, pairs, ipairs, next, error, tostring, select, setmetatable, rawequal
@@ -91,6 +95,100 @@ local function is_colour(v)
       or find(v, "^#%x%x%x%x%x%x$") ~= nil or find(v, "^#%x%x%x%x%x%x%x%x$") ~= nil
 end
 
+local function is_finite(v)
+  return type(v) == "number" and v - v == 0
+end
+
+-- The latitude and longitude of a table that has them, or nil.
+local function position(v)
+  if type(v) ~= "table" then return nil end
+  local latitude, longitude = v.latitude, v.longitude
+  if not is_finite(latitude) or not is_finite(longitude) or latitude < -90 or latitude > 90
+     or longitude < -180 or longitude > 180 then return nil end
+  return {latitude = latitude, longitude = longitude}
+end
+
+-- Copies the named fields of 'from', which must be strings (or numbers),
+-- to 'to'. Returns the name of one that is not.
+local function copy_texts(from, to, ...)
+  for i = 1, select("#", ...) do
+    local key = select(i, ...)
+    local field = from[key]
+    if type(field) == "number" then field = tostring(field) end
+    if field ~= nil and type(field) ~= "string" then return key end
+    to[key] = field
+  end
+end
+
+-- Copies tables inside tables.
+local function deep_copy(v)
+  if type(v) ~= "table" then return v end
+  local copy = {}
+  for k, field in pairs(v) do copy[k] = deep_copy(field) end
+  return copy
+end
+
+-- The numbers of a chart, as {y} or {x, y}; or nil and what was expected.
+local function chart_values(v)
+  local expected = "a list of numbers, or of pairs such as {x, y}"
+  if type(v) ~= "table" then return nil, expected end
+  local copy = {}
+  for i, point in ipairs(v) do
+    if type(point) == "table" then
+      local x, y = point[1], point[2]
+      if not is_finite(y) or not (is_finite(x) or type(x) == "string") then return nil, expected end
+      copy[i] = {x, y}
+    elseif is_finite(point) then
+      copy[i] = {point}
+    else
+      return nil, expected
+    end
+  end
+  return copy
+end
+
+local chart_styles = list("line", "bar", "scatter")
+
+local function chart_series(v)
+  local expected = "a list of tables with 'values' and optional 'title', 'colour' and 'style'"
+  if type(v) ~= "table" then return nil, expected end
+  local copy = {}
+  for i, given in ipairs(v) do
+    if type(given) ~= "table" then return nil, expected end
+    local values, problem = chart_values(given.values)
+    if values == nil then return nil, "a list of tables whose 'values' are " .. problem end
+    local series = {values = values, style = given.style}
+    if copy_texts(given, series, "title") then return nil, "a list of tables whose 'title' is a string" end
+    if given.colour ~= nil and not is_colour(given.colour) then
+      return nil, "a list of tables whose 'colour' is a colour"
+    end
+    series.colour = given.colour
+    if given.style ~= nil and not chart_styles.enum[given.style] then
+      return nil, "a list of tables whose 'style' is one of " .. chart_styles.names
+    end
+    copy[i] = series
+  end
+  return copy
+end
+
+local function map_markers(v)
+  local expected = "a list of tables with a 'latitude' and a 'longitude'"
+  if type(v) ~= "table" then return nil, expected end
+  local copy = {}
+  for i, given in ipairs(v) do
+    local marker = position(given)
+    if marker == nil then return nil, expected end
+    local wrong = copy_texts(given, marker, "title", "icon")
+    if wrong then return nil, "a list of tables whose '" .. wrong .. "' is a string" end
+    if given.colour ~= nil and not is_colour(given.colour) then
+      return nil, "a list of tables whose 'colour' is a colour"
+    end
+    marker.colour = given.colour
+    copy[i] = marker
+  end
+  return copy
+end
+
 -- Converts 'v' for a property of type 't'; returns the value, or nil and
 -- what was expected.
 local function convert(t, v)
@@ -142,12 +240,35 @@ local function convert(t, v)
       end
     end
     return copy
+  elseif t == "strings" then
+    if type(v) ~= "table" then return nil, "a list of strings" end
+    local copy = {}
+    for i, text in ipairs(v) do
+      if type(text) == "number" then text = tostring(text) end
+      if type(text) ~= "string" then return nil, "a list of strings" end
+      copy[i] = text
+    end
+    return copy
+  elseif t == "values" then
+    return chart_values(v)
+  elseif t == "series" then
+    return chart_series(v)
+  elseif t == "markers" then
+    return map_markers(v)
+  elseif t == "position" then
+    local place = position(v)
+    if place then return place end
+    return nil, "a table with a 'latitude' and a 'longitude'"
   elseif type(t) == "table" then
     if t.enum[v] then return v end
     return nil, "one of " .. t.names
   end
   return v
 end
+
+-- Property types that are tables. Scripts get copies of them, so that
+-- changes go through assignment.
+local copied = {strings = true, values = true, series = true, markers = true, position = true}
 
 local align_h = list("leading", "center", "trailing")
 local align_v = list("top", "center", "bottom")
@@ -186,6 +307,8 @@ local kinds = {
   hstack = {container = true, props = {spacing = "number", align = align_v}},
   scroll = {container = true, props = {spacing = "number", align = align_h,
                                        horizontal = "boolean"}},
+  grid = {container = true, props = {columns = "integer", min_width = "number",
+                                     spacing = "number", align = align_h}},
   form = {container = true, props = {}},
   section = {container = true, props = {title = "text", footer = "text"}},
   label = {props = {text = "text", align = align_h, bold = "boolean",
@@ -221,10 +344,24 @@ local kinds = {
                                            max = "number", mode = list("date", "time", "datetime"),
                                            style = list("compact", "graphical", "wheel"),
                                            on_change = "function"}},
+  colourpicker = {value = "colour", props = {value = "colour", title = "text", opacity = "boolean",
+                                             on_change = "function"}},
   list = {props = {items = "items", style = list("inset", "plain"), chevron = "boolean",
                    on_select = "function", on_delete = "function"}},
   image = {props = {symbol = "text", file = "text", data = "bytes", fit = list("fit", "fill"),
-                     on_touch = "function"}},
+ on_touch = "function", on_tap = "function"}},
+  chart = {props = {values = "values", labels = "strings", series = "series", style = chart_styles,
+                    x_title = "text", y_title = "text", min = "number", max = "number",
+                    dates = "boolean"}},
+  qrcode = {props = {text = "text", correction = list("low", "medium", "quartile", "high")}},
+  canvas = {props = {on_draw = "function", on_touch = "function", frame_rate = "number"}},
+  map = {props = {center = "position", distance = "number", markers = "markers",
+                  style = list("standard", "satellite", "hybrid"), user_location = "boolean",
+                  on_select = "function", on_tap = "function"}},
+  video = {revises = "playing",
+           props = {file = "text", url = "text", playing = "boolean", loop = "boolean", muted = "boolean",
+                    controls = "boolean", on_end = "function"}},
+  webview = {props = {html = "text", url = "text", file = "text"}},
   camera = {props = {fit = list("fit", "fill"), on_touch = "function"}},
   progress = {props = {value = "number", title = "text"}},
   spacer = {props = {}},
@@ -240,6 +377,7 @@ local defaults = {
   stepper = {value = 0},
   picker = {value = 1, items = {}},
   list = {items = {}},
+  colourpicker = {value = "#007AFF"},
   tabs = {value = 1},
 }
 
@@ -255,6 +393,13 @@ local function plain_item(item)
   local c = {}
   for k, f in pairs(item) do c[k] = f end
   return c
+end
+
+-- The numbers of a chart as scripts give them.
+local function plain_values(values)
+  for i, point in ipairs(values) do
+    if point[2] == nil then values[i] = point[1] end
+  end
 end
 
 local function record_of(w, level)
@@ -281,8 +426,14 @@ local function set_property(w, r, key, value, level)
     end
     value = converted
   end
+  if r.type == "canvas" and key == "frame_rate" and value and not (value >= 1 and value <= 60) then
+    error("canvas.frame_rate must be between 1 and 60", level + 1)
+  elseif r.type == "grid" and key == "columns" and value and not (value >= 1 and value <= 50) then
+    error("grid.columns must be between 1 and 50", level + 1)
+  end
   r.props[key] = value
-  if kind.value and key == "value" then r.rev = r.rev + 1 end
+  -- What the person can change too has a count of the script's changes.
+  if key == (kind.revises or kind.value and "value") then r.rev = r.rev + 1 end
   dirty = true
 end
 
@@ -297,6 +448,14 @@ widget_mt.__index = function(w, key)
   if kinds[r.type].props[key] == "items" and v ~= nil then
     local copy = {}   -- a copy, so that changes go through assignment
     for i, item in ipairs(v) do copy[i] = plain_item(item) end
+    return copy
+  end
+  if copied[kinds[r.type].props[key]] then
+    local copy = deep_copy(v)
+    if key == "values" and copy then plain_values(copy) end
+    if key == "series" and copy then
+      for _, series in ipairs(copy) do plain_values(series.values) end
+    end
     return copy
   end
   return v
@@ -586,8 +745,12 @@ local function new_layer(id, root)
   return {id = id, root = root, above = setmetatable({}, {__mode = "k"})}
 end
 
+-- Sends the pictures of canvases; defined with them, below.
+local send_pictures
+
 -- Sends what is shown to the app, if anything changed.
 local function flush(level)
+  send_pictures()
   if not shown or not dirty then return end
   dirty = false
   local list = {}
@@ -815,6 +978,179 @@ function ui.every(seconds, fn) return start_timer(seconds, fn, true, "every") en
 
 
 -- {======================================================
+-- Sharing and choosing
+-- =======================================================
+
+-- Checks the options of a function; returns them, or an empty table.
+local function check_options(options, allowed, name)
+  if options == nil then return {} end
+  if type(options) ~= "table" then
+    error("bad argument #1 to '" .. name .. "' (table expected, got " .. type(options) .. ")", 3)
+  end
+  for key, value in pairs(options) do
+    local expected = allowed[key]
+    if expected == nil then error("ui." .. name .. " has no option '" .. tostring(key) .. "'", 3) end
+    local converted, message = convert(expected, value)
+    if converted == nil then
+      error("ui." .. name .. ": '" .. key .. "' must be " .. message .. ", got " .. type(value), 3)
+    end
+  end
+  return options
+end
+
+-- The full path of a file to share; errors point at the script.
+local function shared_file(path)
+  local full, message = resolve(path, false)
+  if not full then error(message, 3) end
+  return full
+end
+
+-- ui.share(text) or ui.share{text =, url =, file =, files =, image =}:
+-- offers things to other apps. Returns whether the person shared them.
+function ui.share(what)
+  if type(what) == "string" or type(what) == "number" then what = {text = tostring(what)} end
+  if what == nil then
+    error("bad argument #1 to 'share' (string or table expected, got nil)", 2)
+  end
+  check_options(what, {text = "text", url = "text", file = "text", files = "strings", image = "bytes"}, "share")
+  local files = {}
+  if what.file then files[1] = shared_file(what.file) end
+  for _, path in ipairs(what.files or {}) do files[#files + 1] = shared_file(path) end
+  if what.text == nil and what.url == nil and what.image == nil and files[1] == nil then
+    error("ui.share needs a text, a url, a file or an image", 2)
+  end
+  flush(2)
+  return app(2, "share", {text = what.text, url = what.url, files = files, has_image = what.image ~= nil},
+             what.image) == true
+end
+
+-- Lets the person choose files, which are copied to a folder of the
+-- script's. Returns the path of the copy, or a list of them for 'multiple';
+-- nil when cancelled.
+local function pick(call, options, fields)
+  local folder = options.folder or "Picked"
+  -- Asked about something in it, since the script's own folder can be used too.
+  local allowed, message = resolve(folder .. "/file", true)
+  if not allowed then error(message, 3) end
+  fields.folder = resolve(folder, false)
+  fields.multiple = options.multiple == true
+  flush(3)
+  local names = app(3, call, fields)
+  if names == nil then return nil end
+  for i, name in ipairs(names) do
+    names[i] = folder == "." and name or folder .. "/" .. name
+  end
+  if options.multiple then return names end
+  return names[1]
+end
+
+local photo_kinds = list("photo", "video", "any")
+
+-- ui.photopicker{kind =, multiple =, folder =}
+function ui.photopicker(options)
+  options = check_options(options, {kind = photo_kinds, multiple = "boolean", folder = "text"}, "photopicker")
+  return (pick("pick_photos", options, {kind = options.kind or "photo"}))
+end
+
+-- ui.filepicker{types =, multiple =, folder =}
+function ui.filepicker(options)
+  options = check_options(options, {types = "strings", multiple = "boolean", folder = "text"}, "filepicker")
+  return (pick("pick_files", options, {types = options.types or {}}))
+end
+
+-- }======================================================
+
+
+-- {======================================================
+-- Canvas widgets
+-- =======================================================
+
+-- A canvas's picture is an image of the 'graphics' library, made once the
+-- app says how large the widget is. Its record has:
+--   image      the picture, or nil before then
+--   size       its width, height and scale
+--   waiting    functions given to canvas:draw before then
+--   drawn      when the last frame was drawn, by the app's clock
+
+-- Canvases whose pictures the app has yet to get, by record.
+local changed = {}
+
+local function show_picture(r)
+  changed[r] = true
+end
+
+-- Sends the app the pictures that changed.
+function send_pictures()
+  if next(changed) == nil then return end
+  local _, show_image = drawing()
+  for r in pairs(changed) do show_image(r.image, r.id) end
+  changed = {}
+end
+
+local function draw_frame(r, dt)
+  if r.image == nil or r.props.on_draw == nil then return end
+  local fn, w = r.props.on_draw, by_id[r.id]
+  r.image:draw(function() fn(dt, w) end)
+  show_picture(r)
+end
+
+local function canvas_record(w, name)
+  local r = record_of(w, 3)
+  if r.type ~= "canvas" then error("only a canvas has '" .. name .. "'", 3) end
+  if drawing() == nil then error("ui.canvas needs the 'graphics' library", 3) end
+  return r
+end
+
+-- canvas:draw(fn): graphics functions draw on the canvas while fn runs.
+function methods.draw(w, fn)
+  local r = canvas_record(w, "draw")
+  if type(fn) ~= "function" then
+    error("bad argument #1 to 'draw' (function expected, got " .. type(fn) .. ")", 2)
+  end
+  if r.image == nil then
+    r.waiting = r.waiting or {}
+    r.waiting[#r.waiting + 1] = fn
+  else
+    r.image:draw(function() fn(w) end)
+    show_picture(r)
+  end
+  return w
+end
+
+-- canvas:redraw(): calls on_draw.
+function methods.redraw(w)
+  draw_frame(canvas_record(w, "redraw"), 0)
+  return w
+end
+
+-- The app shows the canvas, at this size.
+local function resize_canvas(w, r, width, height, scale)
+  local graphics = drawing()
+  if graphics == nil then error("ui.canvas needs the 'graphics' library", 0) end
+  local old, size = r.image, r.size
+  if old and size[1] == width and size[2] == height and size[3] == scale then
+    show_picture(r)   -- it was off the screen meanwhile
+    return
+  end
+  r.image = graphics.new_image(width, height, scale)
+  r.size = {width, height, scale}
+  if old and r.props.on_draw == nil then
+    r.image:draw(function() graphics.draw_image(old, 0, 0) end)
+  end
+  if r.props.on_draw then
+    draw_frame(r, 0)
+  else
+    show_picture(r)
+  end
+  local waiting = r.waiting
+  r.waiting = nil
+  for _, fn in ipairs(waiting or {}) do w:draw(fn) end
+end
+
+-- }======================================================
+
+
+-- {======================================================
 -- Events from the app
 -- =======================================================
 
@@ -828,6 +1164,8 @@ local function event_value(r, v)
     return is_integer(v) and v or r.props.value
   elseif t == "boolean" then
     return v == true
+  elseif t == "colour" then
+    return is_colour(v) and v or r.props.value
   end
   return v
 end
@@ -889,6 +1227,23 @@ local function dispatch(text)
   local p = r.props
   if name == "tap" then
     if p.on_tap then return p.on_tap(w) end
+  elseif name == "place" then
+    local place = position(event)
+    if place and p.on_tap then return p.on_tap(place, w) end
+  elseif name == "size" then
+    return resize_canvas(w, r, event.width, event.height, event.scale)
+  elseif name == "draw" then
+    -- After a pause (the app was in the background) time does not jump.
+    local dt = r.drawn and event.time - r.drawn or 0
+    r.drawn = event.time
+    return draw_frame(r, dt < 0 and 0 or dt > 0.25 and 0.25 or dt)
+  elseif name == "playing" then
+    if p.playing ~= event.value then
+      p.playing = event.value == true
+      dirty = true
+    end
+  elseif name == "end" then
+    if p.on_end then return p.on_end(w) end
   elseif name == "touch" then
     return touch(w, p.on_touch, event)
   elseif name == "change" or name == "submit" then
@@ -908,7 +1263,12 @@ local function dispatch(text)
     local fn = name == "select" and p.on_select or p.on_delete
     local index = event.index
     if fn and is_integer(index) then
-      local item = item_at(r, index)
+      local item
+      if r.type == "map" then
+        item = deep_copy((p.markers or {})[index])
+      else
+        item = item_at(r, index)
+      end
       if item ~= nil then return fn(index, item, w) end
     end
   end

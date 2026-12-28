@@ -33,8 +33,7 @@ static int failure (lua_State *L, const char *given, const char *why) {
 }
 
 
-/* resolve(path, writing): the full path, or nil and a message */
-static int s_resolve (lua_State *L) {
+int luart_script_resolve (lua_State *L) {
   const char *given = luaL_checkstring(L, 1), *why = NULL;
   if (luart_resolve_path(L, given, lua_toboolean(L, 2), &why) == NULL)
     return failure(L, given, why);
@@ -84,7 +83,7 @@ static int open_library (lua_State *L, const char *name, const char *chunk,
   lua_getfield(L, -1, "graphics");  /* nil when not open */
   lua_remove(L, -2);
   lua_call(L, 4, 1);
-  lua_pushcfunction(L, s_resolve);
+  lua_pushcfunction(L, luart_script_resolve);
   lua_pushcfunction(L, s_write);
   luaL_getsubtable(L, LUA_REGISTRYINDEX, LUA_LOADED_TABLE);
   lua_getfield(L, -1, "ui");  /* nil when not open */

@@ -200,8 +200,9 @@ struct ScreenView: View {
     private var content: some View {
         let widgets = screen.children.filter { $0.type != "toolbar" }
         let visible = widgets.filter { $0.boolean("hidden") != true }
-        if visible.count == 1, let only = visible.first, ["form", "list", "empty"].contains(only.type) {
+        if visible.count == 1, let only = visible.first, Self.fillsScreen(only) {
             WidgetView(widget: only, session: session)
+                .environment(\.luaFillsScreen, true)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .modifier(ScreenBackground(colour: colour(screen.string("background"))))
         } else {
@@ -218,6 +219,15 @@ struct ScreenView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .modifier(CommonModifiers(widget: screen))
+        }
+    }
+
+    /// Whether the widget, alone on the screen, takes all of it.
+    private static func fillsScreen(_ widget: LuaWidget) -> Bool {
+        switch widget.type {
+        case "form", "list", "empty": return true
+        case "map", "webview", "canvas": return widget.number("height") == nil
+        default: return false
         }
     }
 
@@ -376,6 +386,7 @@ private struct DialogModifier: ViewModifier {
     func body(content: Content) -> some View {
         let dialog = session.dialog
         content
+            .background { PanelAnchor(session: session) }
             .alert(dialog?.title ?? "", isPresented: Binding {
                 isOnTop && session.dialog != nil
             } set: { presented in

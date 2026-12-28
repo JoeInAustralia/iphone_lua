@@ -39,6 +39,7 @@ struct HostServices: Sendable {
         self.graphics = graphics
         graphics.factory = configuration.graphics
         graphics.canvas = configuration.canvas
+        graphics.interface = configuration.interface
     }
 }
 
@@ -321,9 +322,42 @@ enum HostBridge {
         case "close":
             host.close()
             return Answer()
+        case "share":
+            var items = LuaSharedItems(text: request["text"] as? String,
+                                       files: (request["files"] as? [String] ?? []).map { URL(fileURLWithPath: $0) },
+                                       image: request["has_image"] as? Bool == true ? payload : nil)
+            if let address = request["url"] as? String {
+                guard let url = URL(string: address), url.scheme != nil else {
+                    return .failure("\(address): not a valid address")
+                }
+                items.url = url
+            }
+            for file in items.files where !FileManager.default.fileExists(atPath: file.path) {
+                return .failure("\(file.lastPathComponent): no such file")
+            }
+            let shared = items
+            return Answer(value: try wait(keepGoing: keepGoing) { try await host.share(shared) })
+        case "pick_photos":
+            let kind = LuaPickerRequest.PhotoKind(rawValue: request["kind"] as? String ?? "") ?? .photo
+            return try pick(.photos(kind, multiple: request["multiple"] as? Bool ?? false), request, host: host,
+                            keepGoing: keepGoing)
+        case "pick_files":
+            let extensions = (request["types"] as? [String] ?? []).map {
+                $0.hasPrefix(".") ? String($0.dropFirst()) : $0
+            }
+            return try pick(.files(extensions: extensions, multiple: request["multiple"] as? Bool ?? false), request,
+                            host: host, keepGoing: keepGoing)
         default:
             return .failure("unknown ui call '\(call)'")
         }
+    }
+
+    private static func pick(_ wanted: LuaPickerRequest, _ request: [String: Any], host: any LuaInterfaceHost,
+                             keepGoing: () -> Bool) throws -> Answer {
+        let files = try wait(keepGoing: keepGoing) { try await host.pick(wanted) }
+        guard !files.isEmpty else { return Answer() }
+        let folder = URL(fileURLWithPath: request["folder"] as? String ?? "", isDirectory: true)
+        return Answer(value: try PickedFiles.keep(files, in: folder))
     }
 
     static func number(_ value: Any?) -> Double? {

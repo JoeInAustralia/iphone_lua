@@ -1478,6 +1478,20 @@ static int n_present (lua_State *L) {
 }
 
 
+/* show_image(image, id): shows it in the 'ui' library's canvas widget 'id' */
+static int n_show_image (lua_State *L) {
+  gfx *g = getgfx(L);
+  image *im = image_arg(L, 1);
+  lua_Integer widget = luaL_checkinteger(L, 2);
+  sync_pixels(L, im);
+  release(L, g);
+  request(L, "show_image", im->id);
+  field(L, "widget", (double)widget);
+  ask(L, NULL, 0);
+  return 0;
+}
+
+
 /* new_pdf(width, height): a document to draw into, page by page */
 static int n_new_pdf (lua_State *L) {
   gfx *g = getgfx(L);
@@ -1756,6 +1770,10 @@ int luart_open_graphics (lua_State *L) {
   luaL_newlibtable(L, natives);
   lua_pushvalue(L, state);
   luaL_setfuncs(L, natives, 1);
+
+  lua_pushvalue(L, state);
+  lua_pushcclosure(L, n_show_image, 1);
+  lua_setfield(L, LUA_REGISTRYINDEX, LUART_SHOW_IMAGE_KEY);
 
   lua_pushcfunction(L, luart_json_decode);
   lua_call(L, 4, 3);  /* graphics, dispatch, idle */
