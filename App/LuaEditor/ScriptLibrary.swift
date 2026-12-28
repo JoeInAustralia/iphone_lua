@@ -1,4 +1,5 @@
 import Foundation
+import LuaRuntime
 
 /// The Lua scripts in the app's Documents folder (which the Files app
 /// shows), named by their paths in it, such as `main.lua` or

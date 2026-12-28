@@ -1,3 +1,4 @@
+import LuaRuntime
 import SwiftUI
 
 /// Editor settings, shown in a sheet.
