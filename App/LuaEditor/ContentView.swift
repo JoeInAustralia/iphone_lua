@@ -1,4 +1,5 @@
 import LuaHomeWidget
+import LuaRuntime
 import SwiftUI
 
 /// The app's screens: the list of scripts, which it opens on, and the editor

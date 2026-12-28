@@ -1,5 +1,6 @@
 import LuaHomeWidget
 import LuaInterface
+import LuaRuntime
 import SwiftUI
 
 /// A script that is open in the editor, with its own console.
