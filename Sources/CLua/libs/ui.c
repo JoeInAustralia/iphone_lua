@@ -77,6 +77,19 @@ static int ui_base64 (lua_State *L) {
 }
 
 
+/*
+** drawing(): the 'graphics' library and the function that shows an image in
+** a canvas widget; nothing when the library is not open.
+*/
+static int ui_drawing (lua_State *L) {
+  luaL_getsubtable(L, LUA_REGISTRYINDEX, LUA_LOADED_TABLE);
+  if (lua_getfield(L, -1, "graphics") == LUA_TNIL) return 0;
+  if (lua_getfield(L, LUA_REGISTRYINDEX, LUART_SHOW_IMAGE_KEY) == LUA_TNIL)
+    return 0;
+  return 2;
+}
+
+
 int luart_open_ui (lua_State *L) {
   if (luaL_loadbufferx(L, ui_script, sizeof(ui_script) - 1, "=ui", "t")
       != LUA_OK)
@@ -87,7 +100,9 @@ int luart_open_ui (lua_State *L) {
   lua_pushcfunction(L, luart_json_decode);
   lua_pushcfunction(L, ui_now);
   lua_pushcfunction(L, ui_base64);
-  lua_call(L, 5, 4);  /* ui, dispatch, idle, describe */
+  lua_pushcfunction(L, luart_script_resolve);
+  lua_pushcfunction(L, ui_drawing);
+  lua_call(L, 7, 4);  /* ui, dispatch, idle, describe */
   lua_setfield(L, LUA_REGISTRYINDEX, LUART_DESCRIBE_KEY);
   luart_set_events(L, "ui");
   return 1;

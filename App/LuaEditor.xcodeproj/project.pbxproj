@@ -58,6 +58,7 @@
 		A0BDF35BC9667E1D04012C17 /* LuaWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = C42209332FB78196B36CCCCE /* LuaWidgets.swift */; };
 		A1909A78EA2648D2540ED315 /* CompletionController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 648C237A181D36BFC14FDCD5 /* CompletionController.swift */; };
 		A2A7D8A31F3C6883A163D1A5 /* HomeWidgetUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9864CF53EB2FABB1788F63DF /* HomeWidgetUITests.swift */; };
+		C41D7E5B9A2F4C6880E3B1D7 /* InterfaceElementsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F2C95E1D04B4A3C96AB58E2 /* InterfaceElementsUITests.swift */; };
 		A5AF0A72DFCAC51A85160FF7 /* InterfaceUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10B35A8C6D94955ADCA80FD5 /* InterfaceUITests.swift */; };
 		A66C031EBC88086C76200D85 /* LuaEditorUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DC0E6F3C598F7FBD07C4D17 /* LuaEditorUITests.swift */; };
 		A9001C8E88C42AE5DF781C7E /* LocationSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = D431B3A29CC8EDAA6BCBC6E9 /* LocationSource.swift */; };
@@ -132,6 +133,7 @@
 		06630E42DCC1DA4D8C930672 /* MotionSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionSource.swift; sourceTree = "<group>"; };
 		0D689FB4C3070AB2A280F633 /* GraphicsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphicsUITests.swift; sourceTree = "<group>"; };
 		10756A27DFAA90CE4B35EB1E /* Pedometer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pedometer.swift; sourceTree = "<group>"; };
+		7F2C95E1D04B4A3C96AB58E2 /* InterfaceElementsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InterfaceElementsUITests.swift; sourceTree = "<group>"; };
 		10B35A8C6D94955ADCA80FD5 /* InterfaceUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InterfaceUITests.swift; sourceTree = "<group>"; };
 		115F815C61A9A84B69823B93 /* ConsolePrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsolePrompt.swift; sourceTree = "<group>"; };
 		1851517D2EB894D6EFD89B9E /* LuaWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LuaWidgets.entitlements; sourceTree = "<group>"; };
@@ -296,6 +298,7 @@
 				0D689FB4C3070AB2A280F633 /* GraphicsUITests.swift */,
 				99109EE4E0DA691A06B4D765 /* HomeKitUITests.swift */,
 				9864CF53EB2FABB1788F63DF /* HomeWidgetUITests.swift */,
+				7F2C95E1D04B4A3C96AB58E2 /* InterfaceElementsUITests.swift */,
 				10B35A8C6D94955ADCA80FD5 /* InterfaceUITests.swift */,
 				6DC0E6F3C598F7FBD07C4D17 /* LuaEditorUITests.swift */,
 				AAF580E8EE039EE3F3E8064C /* NearbyUITests.swift */,
@@ -632,6 +635,7 @@
 				8A7976F50AAB04033291FEF5 /* GraphicsUITests.swift in Sources */,
 				F84973C314221644CC29DBC8 /* HomeKitUITests.swift in Sources */,
 				A2A7D8A31F3C6883A163D1A5 /* HomeWidgetUITests.swift in Sources */,
+				C41D7E5B9A2F4C6880E3B1D7 /* InterfaceElementsUITests.swift in Sources */,
 				A5AF0A72DFCAC51A85160FF7 /* InterfaceUITests.swift in Sources */,
 				A66C031EBC88086C76200D85 /* LuaEditorUITests.swift in Sources */,
 				3A317621A30DC70AA948979E /* NearbyUITests.swift in Sources */,

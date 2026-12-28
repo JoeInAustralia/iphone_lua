@@ -96,6 +96,18 @@ int luart_host_request (lua_State *L, const char *payload, size_t length);
 int luart_script_request (lua_State *L);
 int luart_script_exchange (lua_State *L);
 
+/*
+** For libraries written in Lua: resolve(path, writing) returns the full path
+** (see luart_resolve_path), or nil and a message.
+*/
+int luart_script_resolve (lua_State *L);
+
+/*
+** Registry key of the function of 'graphics' that shows an image in a canvas
+** widget: show_image(image, widget id).
+*/
+#define LUART_SHOW_IMAGE_KEY "luart.graphics.show_image"
+
 /* Registry key of the function with which 'ui' describes a widget tree. */
 #define LUART_DESCRIBE_KEY "luart.ui.describe"
 

@@ -193,7 +193,7 @@ extension LuaInterfaceEvent {
     /// to be delivered. `nil` when each must be delivered.
     public var coalescingKey: String? {
         switch name {
-        case "timer", "change", "search": return "\(name) \(widgetID ?? 0)"
+        case "timer", "change", "search", "size", "draw", "playing": return "\(name) \(widgetID ?? 0)"
         case "frame", "resize": return name
         case "reading": return "\(library) \(widgetID ?? 0)"
         case "touch" where fields["phase"] == .string("moved"): 
@@ -212,6 +212,8 @@ final class GraphicsService: @unchecked Sendable {
     // Used only while the interpreter's lock is held.
     var factory: LuaGraphicsFactory?
     var canvas: (any LuaCanvasHost)?
+    /// Shows the pictures of `canvas` widgets.
+    var interface: (any LuaInterfaceHost)?
     private var renderer: (any LuaGraphicsRenderer)?
 
     private static let canvasID = 1
@@ -266,6 +268,9 @@ final class GraphicsService: @unchecked Sendable {
             return Answer()
         case "present":
             canvas?.presentFrame(try renderer.frame(of: id))
+            return Answer()
+        case "show_image":
+            interface?.showPicture(try renderer.frame(of: id), inWidget: Int(number("widget")))
             return Answer()
         case "new":
             try renderer.makeImage(id, size: bitmapSize)

@@ -33,6 +33,12 @@ public final class LuaInterfaceSession {
     /// The `graphics` library's canvas, shown over any screens.
     @ObservationIgnored public nonisolated let canvas: LuaCanvasController
 
+    /// The system's panels for sharing and choosing.
+    @ObservationIgnored let panels = LuaPanels()
+    /// The pictures of `canvas` widgets, and their sizes on the screen.
+    @ObservationIgnored private var pictures: [Int: LuaWidgetPicture] = [:]
+    @ObservationIgnored private var canvasWidgetSizes: [Int: LuaCanvasSize] = [:]
+
     /// Touches on pictures, and those that are triggers.
     @ObservationIgnored let touches: LuaTouchController
 
@@ -120,6 +126,8 @@ public final class LuaInterfaceSession {
         events.start()
         if isActive {
             canvas.eventsStarted()
+            // Canvas widgets that were on the screen while the script still ran.
+            for (id, size) in canvasWidgetSizes { send(.canvasWidgetSized(id, size)) }
             nearby?.eventsStarted()
         } else {
             end(.success(()))
@@ -197,6 +205,23 @@ public final class LuaInterfaceSession {
         apply(Array(layers.prefix(index)))
         markTransition()
         send(.dismiss(layer: id))
+    }
+
+    /// A canvas widget is on the screen, with this size.
+    func canvasWidgetSized(_ id: Int, _ size: LuaCanvasSize) {
+        canvasWidgetSizes[id] = size
+        send(.canvasWidgetSized(id, size))
+    }
+
+    func picture(of id: Int) -> LuaWidgetPicture {
+        if let picture = pictures[id] { return picture }
+        let picture = LuaWidgetPicture()
+        pictures[id] = picture
+        return picture
+    }
+
+    fileprivate func showPictures(_ frames: [Int: LuaCanvasFrame]) {
+        for (id, frame) in frames { picture(of: id).image = frame.image }
     }
 
     /// The layer over this one, if any.
@@ -312,33 +337,54 @@ public final class LuaInterfaceSession {
         } else {
             layers = new
         }
+        // Pictures take a lot of memory. A canvas that comes back is drawn
+        // again when it says its size.
+        if !pictures.isEmpty {
+            let ids = Set(Self.structure(of: new)).union(retired.values.flatMap { Self.structure(of: $0) })
+            pictures = pictures.filter { ids.contains($0.key) }
+            canvasWidgetSizes = canvasWidgetSizes.filter { ids.contains($0.key) }
+        }
     }
 
     /// The ids of the widgets to be seen, in order.
     private static func structure(of layers: [LuaInterfaceLayer]) -> [Int] {
-        var ids: [Int] = []
-        func visit(_ widget: LuaWidget) {
-            guard widget.boolean("hidden") != true else { return }
-            ids.append(widget.id)
-            widget.children.forEach(visit)
-        }
-        for layer in layers {
-            for stack in layer.stacks { stack.forEach(visit) }
-        }
-        return ids
+        layers.flatMap(\.stacks).joined().flatMap { structure(of: $0) }
     }
 
-    fileprivate func present(_ dialog: LuaDialog) async -> LuaDialogResponse {
-        // Never two at once: `nearby` asks its questions while the script
-        // may be asking its own.
-        while !Task.isCancelled, self.dialog != nil || pending != nil || Date() < settled {
-            if self.dialog != nil {
+    private static func structure(of widget: LuaWidget) -> [Int] {
+        guard widget.boolean("hidden") != true else { return [] }
+        return [widget.id] + widget.children.flatMap { structure(of: $0) }
+    }
+
+    /// Waits until a dialog or panel can be shown. Never two at once:
+    /// `nearby` asks its questions while the script may be asking its own.
+    private func waitForTurn() async {
+        while !Task.isCancelled, dialog != nil || panels.isShowing || pending != nil || Date() < settled {
+            if dialog != nil || panels.isShowing {
                 try? await Task.sleep(nanoseconds: 50_000_000)
             } else {
                 await waitUntilSettled()
                 advance()
             }
         }
+    }
+
+    fileprivate func share(_ items: LuaSharedItems) async throws -> Bool {
+        await waitForTurn()
+        guard !Task.isCancelled else { return false }
+        defer { markTransition() }
+        return try await panels.share(items)
+    }
+
+    fileprivate func pick(_ request: LuaPickerRequest) async throws -> [URL] {
+        await waitForTurn()
+        guard !Task.isCancelled else { return [] }
+        defer { markTransition() }
+        return try await panels.pick(request)
+    }
+
+    fileprivate func present(_ dialog: LuaDialog) async -> LuaDialogResponse {
+        await waitForTurn()
         // A script stopped in the meantime wants no dialog.
         guard !Task.isCancelled else { return LuaDialogResponse(button: 1) }
         return await withCheckedContinuation { continuation in
@@ -392,6 +438,9 @@ public final class LuaInterfaceSession {
         for timer in timers.values { timer.cancel() }
         timers.removeAll()
         answer(LuaDialogResponse(button: 1))
+        panels.cancel()
+        pictures = [:]
+        canvasWidgetSizes = [:]
         for refresh in refreshes.values { refresh.resume() }
         refreshes.removeAll()
         advancing?.cancel()
@@ -412,6 +461,8 @@ private final class Bridge: LuaInterfaceHost, @unchecked Sendable {
     private let lock = NSLock()
     private weak var _session: LuaInterfaceSession?
     private var shown = false
+    /// The newest pictures of canvas widgets on their way to the main thread.
+    private var pictures: [Int: LuaCanvasFrame] = [:]
 
     var session: LuaInterfaceSession? {
         get { lock.withLock { _session } }
@@ -444,6 +495,43 @@ private final class Bridge: LuaInterfaceHost, @unchecked Sendable {
                     if session.dialog == dialog { session.answer(LuaDialogResponse(button: 1)) }
                 }
             }
+        }
+    }
+
+    /// Waits on the main thread's side for a panel, which goes when the
+    /// script is stopped.
+    private func panel<T: Sendable>(_ stopped: T, _ show: @MainActor @Sendable (LuaInterfaceSession) async throws -> T)
+        async throws -> T {
+        guard let session else { return stopped }
+        return try await withTaskCancellationHandler {
+            try await show(session)
+        } onCancel: {
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { session.panels.cancel() }
+            }
+        }
+    }
+
+    func share(_ items: LuaSharedItems) async throws -> Bool {
+        try await panel(false) { try await $0.share(items) }
+    }
+
+    func pick(_ request: LuaPickerRequest) async throws -> [URL] {
+        try await panel([]) { try await $0.pick(request) }
+    }
+
+    func showPicture(_ frame: LuaCanvasFrame, inWidget id: Int) {
+        let isFirst = lock.withLock {
+            defer { pictures[id] = frame }
+            return pictures.isEmpty
+        }
+        guard isFirst else { return }
+        onMain { [self] session in
+            let frames = lock.withLock {
+                defer { pictures = [:] }
+                return pictures
+            }
+            session.showPictures(frames)
         }
     }
 

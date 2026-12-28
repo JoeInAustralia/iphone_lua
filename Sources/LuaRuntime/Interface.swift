@@ -69,6 +69,57 @@ public enum LuaWidgetValue: Sendable, Equatable, Codable {
     }
 }
 
+/// The numbers of a `chart` that belong together.
+public struct LuaChartSeries: Sendable, Equatable {
+    public struct Point: Sendable, Equatable {
+        /// The place across: a number, a name, or `nil` for the point's
+        /// position in the list.
+        public enum X: Sendable, Equatable {
+            case number(Double)
+            case name(String)
+        }
+        public var x: X?
+        public var y: Double
+
+        public init(x: X? = nil, y: Double) {
+            self.x = x
+            self.y = y
+        }
+    }
+
+    public var title: String?
+    public var colour: String?
+    /// `line`, `bar` or `scatter`.
+    public var style: String
+    public var points: [Point]
+
+    public init(title: String? = nil, colour: String? = nil, style: String = "line", points: [Point] = []) {
+        self.title = title
+        self.colour = colour
+        self.style = style
+        self.points = points
+    }
+}
+
+/// A marker of a `map`.
+public struct LuaMapMarker: Sendable, Equatable {
+    public var latitude: Double
+    public var longitude: Double
+    public var title: String?
+    /// An SF Symbol name.
+    public var icon: String?
+    public var colour: String?
+
+    public init(latitude: Double, longitude: Double, title: String? = nil, icon: String? = nil,
+                colour: String? = nil) {
+        self.latitude = latitude
+        self.longitude = longitude
+        self.title = title
+        self.icon = icon
+        self.colour = colour
+    }
+}
+
 /// One row of a `list` or one choice of a `picker`.
 public struct LuaWidgetItem: Sendable, Equatable {
     public var title: String
@@ -161,6 +212,59 @@ public struct LuaWidget: Sendable, Equatable, Identifiable, Codable {
                                  colour: fields["colour"]?.string, section: fields["section"]?.string)
         }
     }
+
+    /// The texts in a property, such as the `labels` of a chart.
+    public func strings(_ name: String) -> [String] {
+        guard case .array(let values)? = properties[name] else { return [] }
+        return values.compactMap(\.string)
+    }
+
+    /// What a chart shows: its `values`, then its `series`. Points without a
+    /// place across take their label, if there is one.
+    public var chartSeries: [LuaChartSeries] {
+        let labels = strings("labels")
+        let style = string("style") ?? "line"
+        func points(_ value: LuaWidgetValue?) -> [LuaChartSeries.Point] {
+            guard case .array(let values)? = value else { return [] }
+            return values.enumerated().compactMap { index, value in
+                guard case .array(let pair) = value, let y = pair.last?.number else { return nil }
+                if pair.count == 1 {
+                    return LuaChartSeries.Point(x: labels.indices.contains(index) ? .name(labels[index]) : nil, y: y)
+                }
+                if let x = pair[0].number { return LuaChartSeries.Point(x: .number(x), y: y) }
+                return pair[0].string.map { LuaChartSeries.Point(x: .name($0), y: y) }
+            }
+        }
+        var all: [LuaChartSeries] = []
+        if let values = properties["values"] {
+            all.append(LuaChartSeries(colour: string("colour"), style: style, points: points(values)))
+        }
+        if case .array(let list)? = properties["series"] {
+            for case .object(let fields) in list {
+                all.append(LuaChartSeries(title: fields["title"]?.string, colour: fields["colour"]?.string,
+                                          style: fields["style"]?.string ?? style, points: points(fields["values"])))
+            }
+        }
+        return all
+    }
+
+    /// The `markers` of a map.
+    public var markers: [LuaMapMarker] {
+        guard case .array(let values)? = properties["markers"] else { return [] }
+        return values.compactMap { value in
+            guard case .object(let fields) = value, let latitude = fields["latitude"]?.number,
+                  let longitude = fields["longitude"]?.number else { return nil }
+            return LuaMapMarker(latitude: latitude, longitude: longitude, title: fields["title"]?.string,
+                                icon: fields["icon"]?.string, colour: fields["colour"]?.string)
+        }
+    }
+
+    /// The `center` of a map.
+    public var center: (latitude: Double, longitude: Double)? {
+        guard case .object(let fields)? = properties["center"], let latitude = fields["latitude"]?.number,
+              let longitude = fields["longitude"]?.number else { return nil }
+        return (latitude, longitude)
+    }
 }
 
 /// Part of what a script shows: the base of its interface, or a sheet over
@@ -229,8 +333,8 @@ public struct LuaInterfaceEvent: Sendable, Equatable {
     }
 
     /// `tap`, `change`, `submit`, `select`, `delete`, `search`, `refresh`,
-    /// `touch`, `pop`, `dismiss` or `timer`; for the canvas, `frame`, `touch`, `key`
-    /// or `resize`.
+    /// `touch`, `place`, `size`, `draw`, `playing`, `end`, `pop`, `dismiss` or
+    /// `timer`; for the canvas, `frame`, `touch`, `key` or `resize`.
     public var name: String { fields["event"]?.string ?? "" }
     /// The widget (or timer) the event is for.
     public var widgetID: Int? { fields["id"]?.number.map { Int($0) } }
@@ -286,6 +390,32 @@ public struct LuaInterfaceEvent: Sendable, Equatable {
     public static func dismiss(layer id: Int) -> Self {
         Self(["event": .string("dismiss"), "layer": .number(Double(id))])
     }
+
+    /// A map was tapped: calls `on_tap` with the place.
+    public static func place(_ id: Int, latitude: Double, longitude: Double) -> Self {
+        widget(id, "place", ["latitude": .number(latitude), "longitude": .number(longitude)])
+    }
+
+    /// A `canvas` widget is on the screen, with this size in points: makes
+    /// its picture, if the size is new, and shows it.
+    public static func canvasWidgetSized(_ id: Int, _ size: LuaCanvasSize) -> Self {
+        widget(id, "size", ["width": .number(size.width), "height": .number(size.height),
+                            "scale": .number(size.scale)])
+    }
+
+    /// It is time for the next frame of a `canvas` widget: calls `on_draw`.
+    /// `time` is in seconds from any fixed moment.
+    public static func canvasWidgetFrame(_ id: Int, time: Double) -> Self {
+        widget(id, "draw", ["time": .number(time)])
+    }
+
+    /// The person started or paused a video: sets its `playing`.
+    public static func playing(_ id: Int, _ isPlaying: Bool) -> Self {
+        widget(id, "playing", ["value": .boolean(isPlaying)])
+    }
+
+    /// A video reached its end: calls `on_end`.
+    public static func videoEnded(_ id: Int) -> Self { widget(id, "end") }
 
     /// A timer started by `ui.after` or `ui.every` fired.
     public static func timer(_ id: Int) -> Self {
@@ -343,6 +473,82 @@ public struct LuaDialogResponse: Sendable, Equatable {
     }
 }
 
+// MARK: - Sharing and choosing
+
+/// What a script offers to other apps with `ui.share`.
+public struct LuaSharedItems: Sendable, Equatable {
+    public var text: String?
+    public var url: URL?
+    public var files: [URL]
+    /// An image file's contents.
+    public var image: Data?
+
+    public init(text: String? = nil, url: URL? = nil, files: [URL] = [], image: Data? = nil) {
+        self.text = text
+        self.url = url
+        self.files = files
+        self.image = image
+    }
+}
+
+/// What a script asks the person to choose.
+public enum LuaPickerRequest: Sendable, Equatable {
+    public enum PhotoKind: String, Sendable {
+        case photo, video, any
+    }
+
+    /// `ui.photopicker`: from the photo library.
+    case photos(PhotoKind, multiple: Bool)
+    /// `ui.filepicker`: files whose names end in one of these, such as
+    /// `csv`, or any when there are none.
+    case files(extensions: [String], multiple: Bool)
+}
+
+/// A problem that scripts see as an error message.
+public struct LuaInterfaceError: LocalizedError, Equatable {
+    public var message: String
+    public init(_ message: String) { self.message = message }
+    public var errorDescription: String? { message }
+}
+
+/// Keeps the files that a person chose.
+enum PickedFiles {
+    /// Moves files to a folder, which is made when needed, and returns their
+    /// names there. Nothing is replaced: a name that is taken gets a number,
+    /// unless it is the same file, chosen before.
+    static func keep(_ files: [URL], in folder: URL) throws -> [String] {
+        let manager = FileManager.default
+        try manager.createDirectory(at: folder, withIntermediateDirectories: true)
+        return try files.map { file in
+            let given = usableName(file.lastPathComponent) as NSString
+            var name = given as String
+            var count = 1
+            while manager.fileExists(atPath: folder.appendingPathComponent(name).path) {
+                if manager.contentsEqual(atPath: file.path, andPath: folder.appendingPathComponent(name).path) {
+                    try? manager.removeItem(at: file)
+                    return name
+                }
+                count += 1
+                name = given.pathExtension.isEmpty ? "\(given) \(count)"
+                    : "\(given.deletingPathExtension) \(count).\(given.pathExtension)"
+            }
+            let destination = folder.appendingPathComponent(name)
+            do {
+                try manager.moveItem(at: file, to: destination)
+            } catch {
+                try manager.copyItem(at: file, to: destination)
+            }
+            return name
+        }
+    }
+
+    /// Names that start with a dot are hidden, so the file would seem lost.
+    private static func usableName(_ name: String) -> String {
+        let name = String(name.drop { $0 == "." })
+        return name.isEmpty ? "File" : name
+    }
+}
+
 // MARK: - Host
 
 /// The app's side of the `ui` library: draws the screens a script shows,
@@ -365,4 +571,25 @@ public protocol LuaInterfaceHost: Sendable {
     func cancelTimer(id: Int)
     /// The script called `ui.close()`: the program ends.
     func close()
+    /// Offers things to other apps and waits. Returns whether the person
+    /// shared them. Cancellation may end the wait with any answer, here and
+    /// in `pick`.
+    func share(_ items: LuaSharedItems) async throws -> Bool
+    /// Lets the person choose photos or files and waits. Returns copies that
+    /// the caller may move, none when cancelled.
+    func pick(_ request: LuaPickerRequest) async throws -> [URL]
+    /// Shows a picture in a `canvas` widget.
+    func showPicture(_ frame: LuaCanvasFrame, inWidget id: Int)
+}
+
+extension LuaInterfaceHost {
+    public func share(_ items: LuaSharedItems) async throws -> Bool {
+        throw LuaInterfaceError("sharing is not available here")
+    }
+
+    public func pick(_ request: LuaPickerRequest) async throws -> [URL] {
+        throw LuaInterfaceError("choosing files is not available here")
+    }
+
+    public func showPicture(_ frame: LuaCanvasFrame, inWidget id: Int) {}
 }

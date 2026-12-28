@@ -158,6 +158,41 @@
       ]
     },
     {
+      "name": "ui.grid",
+      "kind": "function",
+      "category": "Layout",
+      "summary": "Lays widgets out in rows and columns.",
+      "description": "Properties: `columns` (how many; without it, as many as fit), `min_width` (the least width of a column when there is no `columns`, 100 by default), `spacing` and `align` (`\"leading\"`, `\"center\"` or `\"trailing\"`, where widgets sit in their columns).\n\nFor a grid of photographs give each `ui.image` a `height` and `fit = \"fill\"`, which cuts them to the same shape.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.grid{\n\tcolumns = ${1:3},\n\t$0\n}",
+      "examples": [
+        {
+          "code": "local grid = ui.grid{columns = 3, spacing = 12}\nfor i = 1, 9 do\n  grid:add(ui.button{title = i, style = \"bordered\", grow = true, on_tap = function() print(i) end})\nend\nui.show(ui.screen{grid})"
+        }
+      ],
+      "seeAlso": [
+        "ui.vstack",
+        "ui.hstack"
+      ]
+    },
+    {
       "name": "ui.form",
       "kind": "function",
       "category": "Layout",
@@ -653,6 +688,40 @@
       ]
     },
     {
+      "name": "ui.colourpicker",
+      "kind": "function",
+      "category": "Controls",
+      "summary": "Chooses a colour.",
+      "description": "Properties: `value` (a colour name such as `\"red\"` or a hex colour; blue by default), `title`, `opacity` (true to let the person choose how see-through it is) and `on_change`, called with the colour and the picker. A colour that the person chose is `\"#RRGGBB\"`, or `\"#RRGGBBAA\"` when it is see-through; `graphics` functions and widgets' `colour` take these.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.colourpicker{\n\ttitle = \"${1:Colour}\",\n\ton_change = function(colour)\n\t\t$0\n\tend,\n}",
+      "examples": [
+        {
+          "code": "local sample = ui.label{text = \"Sample\", style = \"title\"}\nui.show(ui.screen{\n  sample,\n  ui.colourpicker{title = \"Text\", value = \"#FF8800\", on_change = function(colour)\n    sample.colour = colour\n  end},\n})"
+        }
+      ],
+      "seeAlso": [
+        "graphics.rgb"
+      ]
+    },
+    {
       "name": "ui.list",
       "kind": "function",
       "category": "Controls",
@@ -689,7 +758,7 @@
       "kind": "function",
       "category": "Media",
       "summary": "Shows an SF Symbol or an image file.",
-      "description": "Properties: `symbol` (an SF Symbol name such as `\"star.fill\"`) or `file` (a PNG or JPEG, relative to the script's folder) or `data` (the bytes of one, such as `image:encode` gives), and `fit` (`\"fit\"` or `\"fill\"`). `colour` tints symbols; `width` and `height` size it.\n\n`on_touch(touch, widget)` is called when a finger touches the picture, moves or leaves. `touch` has:\n\n- `phase`: `\"began\"`, `\"moved\"`, `\"ended\"` or `\"cancelled\"`.\n- `picture_x` and `picture_y`: the place in the picture, from 0 to 1 from the top left. They are missing beside the picture.\n- `x` and `y`: the same place in points, and `dx` and `dy`, the movement since the last call.\n- `id`, which tells fingers apart, and `taps`, 2 for the second tap of a double tap.\n- `time` in seconds, and `radius`, the rough size of the area the finger covers.\n\nDragging on such a picture does not scroll the screen.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "description": "Properties: `symbol` (an SF Symbol name such as `\"star.fill\"`) or `file` (a PNG or JPEG, relative to the script's folder) or `data` (the bytes of one, such as `image:encode` gives), and `fit` (`\"fit\"` or `\"fill\"`). `colour` tints symbols; `width` and `height` size it. With `fit = \"fill\"` and a `height`, the edges that do not fit are cut off.\n\n`on_tap(widget)` makes the picture a button.\n\n`on_touch(touch, widget)` is called when a finger touches the picture, moves or leaves. `touch` has:\n\n- `phase`: `\"began\"`, `\"moved\"`, `\"ended\"` or `\"cancelled\"`.\n- `picture_x` and `picture_y`: the place in the picture, from 0 to 1 from the top left. They are missing beside the picture.\n- `x` and `y`: the same place in points, and `dx` and `dy`, the movement since the last call.\n- `id`, which tells fingers apart, and `taps`, 2 for the second tap of a double tap.\n- `time` in seconds, and `radius`, the rough size of the area the finger covers.\n\nDragging on such a picture does not scroll the screen.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
           "parameters": [
@@ -757,6 +826,238 @@
         "camera.take_photo",
         "camera.show",
         "camera.set"
+      ]
+    },
+    {
+      "name": "ui.chart",
+      "kind": "function",
+      "category": "Media",
+      "summary": "Draws a line, bar or scatter chart.",
+      "description": "Properties:\n\n- `values`: a list of numbers, or of pairs `{x, y}`. `x` is a number or a name.\n- `labels`: names for the numbers, written under the chart.\n- `style`: `\"line\"` (the default), `\"bar\"` or `\"scatter\"`.\n- `series`: several sets of numbers in one chart, as a list of tables with `values` and, if you like, a `title` (shown in a legend), `colour` and `style`.\n- `dates = true`: each `x` is a time in seconds since 1970, as `os.time` gives.\n- `colour`: the colour of `values`.\n- `min` and `max`: where the scale at the side starts and ends. Without them it fits the numbers, and starts at 0 for bars.\n- `x_title` and `y_title`: names for the scales.\n\nIt is 220 points high unless you give a `height`. Reading `values` or `series` gives a copy: assign a new list to change the chart.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.chart{style = \"${1|line,bar,scatter|}\", values = ${2:values}}",
+      "examples": [
+        {
+          "code": "ui.show(ui.screen{\n  ui.chart{style = \"bar\", values = {21, 25, 19}, labels = {\"Mon\", \"Tue\", \"Wed\"}, y_title = \"°C\"},\n})"
+        },
+        {
+          "code": "local chart = ui.chart{series = {\n  {title = \"Highest\", colour = \"red\", values = {21, 25, 19}},\n  {title = \"Lowest\", colour = \"blue\", values = {11, 14, 9}},\n}}\nprint(chart.series[1].title, chart.series[2].values[3])",
+          "output": "Highest\t9\n",
+          "description": "Two lines with a legend."
+        },
+        {
+          "code": "local readings = {}\nlocal chart = ui.chart{style = \"scatter\", min = 0, max = 1}\nui.show(ui.screen{chart})\nui.every(1, function()\n  readings[#readings + 1] = {os.time(), math.random()}\n  chart:set{dates = true, values = readings}\nend)",
+          "description": "A chart that grows."
+        }
+      ],
+      "seeAlso": [
+        "ui.canvas"
+      ]
+    },
+    {
+      "name": "ui.qrcode",
+      "kind": "function",
+      "category": "Media",
+      "summary": "Shows a QR code.",
+      "description": "Properties: `text` (what it says: words, a web address, or up to about 2,300 letters of anything) and `correction` (`\"low\"`, `\"medium\"`, `\"quartile\"` or `\"high\"`: how much of it can be dirty or covered; more makes it denser).\n\nIt is black on white in dark mode too, because many readers need that. `colour` and `background` change it.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.qrcode{text = \"${1:https://example.com}\"}",
+      "examples": [
+        {
+          "code": "ui.show(ui.screen{\n  align = \"center\",\n  ui.qrcode{text = \"https://www.lua.org\", width = 200},\n})"
+        },
+        {
+          "code": "local network, password = \"Guests\", \"open sesame\"\nlocal code = ui.qrcode{text = (\"WIFI:T:WPA;S:%s;P:%s;;\"):format(network, password)}",
+          "description": "A phone that scans this joins the Wi-Fi network."
+        }
+      ],
+      "seeAlso": [
+        "camera.on"
+      ]
+    },
+    {
+      "name": "ui.canvas",
+      "kind": "function",
+      "category": "Media",
+      "summary": "A picture inside a screen that you draw with the graphics library.",
+      "description": "Properties:\n\n- `on_draw(dt, canvas)`: draws the picture, when the canvas first appears, when its size changes and whenever you call `canvas:redraw()`.\n- `frame_rate`: draws that many times a second (1 to 60), for animation. `dt` is then the time since the last frame, in seconds.\n- `on_touch(touch, canvas)`: called when a finger touches the picture, moves or leaves. `touch.x` and `touch.y` are the place, in the same points as drawing. The rest is as for `ui.image`.\n\nThe functions of `graphics` draw on it inside `on_draw` and inside `canvas:draw(fn)`; `graphics.width()` and `graphics.height()` give its size there. As with `graphics.show`, the picture stays until `graphics.clear`, which leaves the canvas's `background` to be seen.\n\nIt is 200 points high unless you give a `height`. Alone on a screen it fills it.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.canvas{\n\theight = ${1:200},\n\ton_draw = function(dt)\n\t\tgraphics.clear()\n\t\t$0\n\tend,\n}",
+      "examples": [
+        {
+          "code": "local level = 0.3\nlocal gauge = ui.canvas{height = 40, on_draw = function()\n  local w, h = graphics.width(), graphics.height()\n  graphics.clear()\n  graphics.rounded_rect(0, 0, w, h, 10, \"#DDDDDD\")\n  graphics.rounded_rect(0, 0, w * level, h, 10, \"green\")\nend}\nui.show(ui.screen{gauge, ui.slider{value = level, on_change = function(value)\n  level = value\n  gauge:redraw()\nend}})"
+        },
+        {
+          "code": "local pad = ui.canvas{height = 300, background = \"white\", on_touch = function(touch, pad)\n  pad:draw(function()\n    graphics.line(touch.x - touch.dx, touch.y - touch.dy, touch.x, touch.y, \"blue\", 6)\n  end)\nend}\nui.show(ui.screen{pad})",
+          "description": "A pad to draw on with a finger."
+        }
+      ],
+      "seeAlso": [
+        "widget:draw",
+        "widget:redraw",
+        "graphics.show"
+      ]
+    },
+    {
+      "name": "ui.map",
+      "kind": "function",
+      "category": "Media",
+      "summary": "An interactive map with markers.",
+      "description": "Properties:\n\n- `center`: the place in the middle, a table with `latitude` and `longitude` such as `location.current` gives. Without it, the map shows all its markers.\n- `distance`: how many metres across the map shows, 1,000 by default.\n- `markers`: a list of tables with `latitude`, `longitude` and, if you like, `title`, `icon` (an SF Symbol name) and `colour`.\n- `on_select(index, marker, map)`: called when a marker is tapped.\n- `on_tap(place, map)`: called when the map is tapped, with the `latitude` and `longitude` there.\n- `style`: `\"standard\"`, `\"satellite\"` or `\"hybrid\"`.\n- `user_location = true` shows where the phone is, once the person has allowed it: call `location.authorize()` first.\n\nThe person can move the map, which does not change `center`; assigning `center` or `distance` moves it back. It is 300 points high unless you give a `height`. Alone on a screen it fills it.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.map{\n\tmarkers = {{latitude = ${1:-37.8136}, longitude = ${2:144.9631}, title = \"${3:Melbourne}\"}},\n}",
+      "examples": [
+        {
+          "code": "ui.show(ui.screen{title = \"Melbourne\", ui.map{\n  markers = {\n    {latitude = -37.8098, longitude = 144.9652, title = \"State Library\", icon = \"book.fill\", colour = \"indigo\"},\n    {latitude = -37.8183, longitude = 144.9671, title = \"Flinders Street\", icon = \"tram.fill\", colour = \"orange\"},\n  },\n  on_select = function(index, marker) print(marker.title) end,\n}})"
+        },
+        {
+          "code": "local places = {}\nui.show(ui.screen{ui.map{\n  center = {latitude = -37.8136, longitude = 144.9631}, distance = 5000,\n  on_tap = function(place, map)\n    places[#places + 1] = {latitude = place.latitude, longitude = place.longitude, title = #places + 1}\n    map.markers = places\n  end,\n}})",
+          "description": "Puts a marker wherever you tap."
+        }
+      ],
+      "seeAlso": [
+        "location.current",
+        "location.find"
+      ]
+    },
+    {
+      "name": "ui.video",
+      "kind": "function",
+      "category": "Media",
+      "summary": "Plays a video.",
+      "description": "Properties: `file` (a video relative to the script's folder, such as `camera.record` makes) or `url` (a video on the web), `playing` (assign true or false to start or pause it; it follows the person's own taps too), `loop`, `muted`, `controls` (false hides the play button and the rest) and `on_end(video)`, called when the video reaches its end.\n\nWithout a `height` it is as high as a wide-screen video. Playing after the end starts again from the beginning.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.video{file = \"${1:video.mov}\", playing = true}",
+      "examples": [
+        {
+          "code": "local video = ui.video{file = \"holiday.mov\", on_end = function() print(\"the end\") end}\nui.show(ui.screen{\n  video,\n  ui.button{title = \"Play\", on_tap = function() video.playing = true end},\n})"
+        }
+      ],
+      "seeAlso": [
+        "camera.record",
+        "ui.photopicker"
+      ]
+    },
+    {
+      "name": "ui.webview",
+      "kind": "function",
+      "category": "Media",
+      "summary": "Shows a web page, or HTML of your own.",
+      "description": "Properties: `html` (HTML text; part of a page is enough), `file` (an HTML file relative to the script's folder, which can use pictures and styles there) or `url` (a page on the web, which must start with `https://` unless it is on your own network).\n\nIt is 400 points high unless you give a `height`. Alone on a screen it fills it.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "properties",
+              "type": "table",
+              "optional": true,
+              "description": "The widget's properties."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The new widget. Change its properties by assigning them."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.webview{html = \"${1:<h1>Hello</h1>}\"}",
+      "examples": [
+        {
+          "code": "ui.show(ui.screen{title = \"Recipe\", ui.webview{html = [[\n  <h2>Pancakes</h2>\n  <ul><li>2 eggs</li><li>1 cup of flour</li><li>1 cup of milk</li></ul>\n]]}})"
+        },
+        {
+          "code": "ui.show(ui.screen{title = \"Lua\", ui.webview{url = \"https://www.lua.org\"}})"
+        }
+      ],
+      "seeAlso": [
+        "http.get"
       ]
     },
     {
@@ -1329,6 +1630,122 @@
       "snippet": "ui.prompt(\"${1:question}\")"
     },
     {
+      "name": "ui.share",
+      "kind": "function",
+      "category": "Sharing and choosing",
+      "summary": "Offers text, a link, files or a picture to other apps.",
+      "description": "Opens the system's share sheet, from which the person can send things in Messages or Mail, save them, print them or copy them. The script waits until it closes. A table can have several of these:\n\n- `text`\n- `url`: a web address.\n- `file`, or `files` for a list: relative to the script's folder.\n- `image`: the bytes of a picture, such as `image:encode` gives.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "what",
+              "type": "string|table",
+              "description": "The text to share, or a table of what to share."
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "description": "Whether the person shared it, not just closed the sheet."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.share(${1:text})",
+      "examples": [
+        {
+          "code": "if ui.share(\"Dinner is at seven\") then print(\"sent\") end"
+        },
+        {
+          "code": "files.write(\"scores.csv\", \"name,score\\nAda,12\\n\")\nui.share{file = \"scores.csv\"}"
+        },
+        {
+          "code": "local badge = graphics.new_image(200, 200)\nbadge:draw(function() graphics.circle(100, 100, 90, \"orange\") end)\nui.share{image = badge:encode(), text = \"My badge\"}"
+        }
+      ],
+      "seeAlso": [
+        "clipboard.set",
+        "camera.save_to_photos"
+      ]
+    },
+    {
+      "name": "ui.photopicker",
+      "kind": "function",
+      "category": "Sharing and choosing",
+      "summary": "Lets the person choose photos or videos from their library.",
+      "description": "The script waits, and gets copies: the rest of the library stays private, and the photos in it cannot be changed. Copies go in the folder `Picked` beside your scripts, where you can delete them in the Files app. A photo chosen twice is copied once. Options:\n\n- `kind`: `\"photo\"` (the default), `\"video\"` or `\"any\"`.\n- `multiple = true` lets the person choose several; the result is then a list.\n- `folder`: where to put the copies instead of `Picked`. `\".\"` is the script's folder.\n\nPhotos come as JPEG or PNG. Those kept in iCloud take a moment to arrive.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "options",
+              "type": "table",
+              "optional": true,
+              "description": "What to choose from, and whether several."
+            }
+          ],
+          "returns": [
+            {
+              "type": "string|string[]|nil",
+              "description": "The path of the copy, or a list of them with `multiple`; nil if the person cancelled."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.photopicker()",
+      "examples": [
+        {
+          "code": "local photo = ui.photopicker()\nif photo then\n  ui.show(ui.screen{ui.image{file = photo}})\nend"
+        },
+        {
+          "code": "local grid = ui.grid{columns = 3, spacing = 4}\nfor _, photo in ipairs(ui.photopicker{multiple = true} or {}) do\n  grid:add(ui.image{file = photo, height = 110, fit = \"fill\"})\nend\nui.show(ui.screen{grid})",
+          "description": "A grid of the photos chosen."
+        }
+      ],
+      "seeAlso": [
+        "ui.filepicker",
+        "ui.image",
+        "graphics.load_image",
+        "camera.take_photo"
+      ]
+    },
+    {
+      "name": "ui.filepicker",
+      "kind": "function",
+      "category": "Sharing and choosing",
+      "summary": "Lets the person choose files from the Files app, iCloud included.",
+      "description": "The script waits, and gets copies, in the folder `Picked` beside your scripts; changing them leaves the originals alone. A file chosen twice is copied once. Options:\n\n- `types`: a list of the endings to allow, such as `{\"csv\", \"txt\"}`. Without it, any file.\n- `multiple = true` lets the person choose several; the result is then a list.\n- `folder`: where to put the copies instead of `Picked`. `\".\"` is the script's folder.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "options",
+              "type": "table",
+              "optional": true,
+              "description": "Which files can be chosen, and whether several."
+            }
+          ],
+          "returns": [
+            {
+              "type": "string|string[]|nil",
+              "description": "The path of the copy, or a list of them with `multiple`; nil if the person cancelled."
+            }
+          ]
+        }
+      ],
+      "snippet": "ui.filepicker{types = {${1:\"csv\"}}}",
+      "examples": [
+        {
+          "code": "local path = ui.filepicker{types = {\"txt\", \"csv\"}}\nif path then print(files.read(path)) end"
+        }
+      ],
+      "seeAlso": [
+        "ui.photopicker",
+        "files.read"
+      ]
+    },
+    {
       "name": "ui.after",
       "kind": "function",
       "category": "Timers",
@@ -1579,6 +1996,64 @@
           "code": "local label = ui.label{text = \"Hi\"}\nlabel:set{text = \"Bye\", bold = true}\nprint(label.text, label.bold)",
           "output": "Bye\ttrue\n"
         }
+      ]
+    },
+    {
+      "name": "widget:draw",
+      "kind": "method",
+      "category": "Widgets",
+      "summary": "Draws on a canvas.",
+      "description": "Only for `ui.canvas`. The functions of `graphics` draw on the canvas while `fn` runs, over what is there. Before the canvas has appeared, `fn` waits until it does.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "fn",
+              "type": "function",
+              "description": "Draws, with the functions of graphics. Called with the canvas."
+            }
+          ],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The same canvas."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local dots = ui.canvas{height = 200}\ndots:draw(function() graphics.circle(50, 50, 20, \"red\") end)\nui.show(ui.screen{dots})"
+        }
+      ],
+      "seeAlso": [
+        "ui.canvas"
+      ]
+    },
+    {
+      "name": "widget:redraw",
+      "kind": "method",
+      "category": "Widgets",
+      "summary": "Draws a canvas again.",
+      "description": "Only for `ui.canvas`. Calls its `on_draw`, after something it shows has changed. Does nothing before the canvas has appeared, when `on_draw` is called anyway.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "widget",
+              "description": "The same canvas."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local radius = 10\nlocal circle = ui.canvas{height = 200, on_draw = function()\n  graphics.clear()\n  graphics.circle(100, 100, radius, \"teal\")\nend}\nui.show(ui.screen{circle, ui.button{title = \"Grow\", on_tap = function()\n  radius = radius + 10\n  circle:redraw()\nend}})"
+        }
+      ],
+      "seeAlso": [
+        "ui.canvas"
       ]
     },
     {

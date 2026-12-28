@@ -396,13 +396,19 @@ ui.show(ui.tabs{
 |---|---|
 | Moving around | `ui.tabs`, `ui.push` and `ui.pop`, `ui.sheet` and `ui.dismiss` |
 | Bars | `ui.toolbar`, `ui.menu`; a screen's `large_title`, `on_search` and `on_refresh` |
-| Layout | `ui.vstack`, `ui.hstack`, `ui.scroll`, `ui.form`, `ui.section`, `ui.card`, `ui.empty`, `ui.spacer`, `ui.divider` |
-| Contents | `ui.label`, `ui.button`, `ui.row`, `ui.list`, `ui.textfield`, `ui.numberfield`, `ui.slider`, `ui.switch`, `ui.checkbox`, `ui.stepper`, `ui.picker`, `ui.datepicker`, `ui.image`, `ui.progress` |
+| Layout | `ui.vstack`, `ui.hstack`, `ui.scroll`, `ui.grid`, `ui.form`, `ui.section`, `ui.card`, `ui.empty`, `ui.spacer`, `ui.divider` |
+| Contents | `ui.label`, `ui.button`, `ui.row`, `ui.list`, `ui.textfield`, `ui.numberfield`, `ui.slider`, `ui.switch`, `ui.checkbox`, `ui.stepper`, `ui.picker`, `ui.datepicker`, `ui.colourpicker`, `ui.image`, `ui.progress` |
+| Richer contents | `ui.chart`, `ui.canvas`, `ui.map`, `ui.video`, `ui.webview`, `ui.qrcode`, `ui.camera` |
 | Questions | `ui.alert`, `ui.confirm`, `ui.prompt` |
+| Sharing and choosing | `ui.share`, `ui.photopicker`, `ui.filepicker` |
+
+- The pickers and `ui.share` are functions that wait for the person, as `ui.alert` does. The pickers are the system's own, so they need no permission: the script gets copies of what was chosen, in the folder `Picked`.
+- `ui.canvas` draws with the `graphics` library inside a screen. Its `on_draw` runs when it appears, when its size changes, on `canvas:redraw()`, and `frame_rate` times a second if it has one. `canvas:draw(fn)` adds to the picture.
+- A map, web page or canvas that is alone on its screen fills it.
 
 The first screen has a Close button that returns to the editor; `close_button = false` removes it, for a script that calls `ui.close` itself, but not while touches are triggers (see Triggers). Without either, quit the app from the app switcher.
 
-[Examples/tasks.lua](Examples/tasks.lua) is a complete to-do app made this way. The interface tests run it.
+[Examples/tasks.lua](Examples/tasks.lua) is a complete to-do app made this way, and [Examples/elements.lua](Examples/elements.lua) shows the charts, canvas, map and the rest. The interface tests run both.
 
 ### Restrictions
 

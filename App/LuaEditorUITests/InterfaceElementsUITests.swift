@@ -1,0 +1,150 @@
+import XCTest
+
+/// Charts, canvases, maps, web pages, videos, sharing and choosing.
+final class InterfaceElementsUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    private func attachScreenshot(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func run(_ script: String) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchEnvironment["LUA_EDITOR_SOURCE"] = script
+        app.launch()
+        app.buttons["Run"].tap()
+        return app
+    }
+
+    private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement {
+        app.descendants(matching: .any)[id].firstMatch
+    }
+
+    private func text(_ app: XCUIApplication, startingWith start: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch
+    }
+
+    func testElementsExample() throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Examples/elements.lua")
+        let app = run(try String(contentsOf: file, encoding: .utf8))
+        XCTAssertTrue(app.staticTexts["Steps this week (thousands)"].waitForExistence(timeout: 10))
+        sleep(1)
+        attachScreenshot("elements-charts")
+
+        app.tabBars.buttons["Drawing"].tap()
+        let pad = element(app, "touchPicture")
+        XCTAssertTrue(pad.waitForExistence(timeout: 5))
+        sleep(1)
+        pad.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.2))
+            .press(forDuration: 0.05, thenDragTo: pad.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.7)))
+        sleep(1)
+        attachScreenshot("elements-drawing")
+
+        app.tabBars.buttons["Map"].tap()
+        XCTAssertTrue(element(app, "map").waitForExistence(timeout: 5))
+        sleep(5)
+        attachScreenshot("elements-map")
+
+        app.tabBars.buttons["More"].tap()
+        XCTAssertTrue(app.buttons["Web page"].waitForExistence(timeout: 5))
+        attachScreenshot("elements-more")
+        app.buttons["Web page"].tap()
+        XCTAssertTrue(app.webViews.staticTexts["2 eggs"].waitForExistence(timeout: 20))
+        attachScreenshot("elements-webview")
+    }
+
+    /// The canvas draws at the size it has, touches use the same points, and
+    /// a chart, a picture and a colour take part in the script.
+    func testCanvasAndPictureCallbacks() {
+        let app = run("""
+            local size = ui.label{text = "Size: none"}
+            local touched = ui.label{text = "Touched: none"}
+            local frames = ui.label{text = "Frames: few"}
+            local n = 0
+            ui.show(ui.screen{title = "Canvas", size, touched, frames,
+              ui.canvas{width = 200, height = 100, background = "yellow", on_draw = function()
+                graphics.circle(100, 50, 40, "red")
+                size.text = ("Size: %d x %d"):format(graphics.width(), graphics.height())
+              end, on_touch = function(touch)
+                if touch.phase == "began" then touched.text = ("Touched: %d"):format(touch.x // 50) end
+              end},
+              ui.canvas{width = 40, height = 40, frame_rate = 20, on_draw = function(dt)
+                n = n + 1
+                if n == 10 then frames.text = "Frames: many" end
+              end},
+              ui.image{symbol = "star.fill", width = 60, height = 60, on_tap = function()
+                touched.text = "Touched: star"
+              end},
+            })
+            """)
+        XCTAssertTrue(app.staticTexts["Size: 200 x 100"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Frames: many"].waitForExistence(timeout: 10))
+        element(app, "touchPicture").coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).tap()
+        XCTAssertTrue(app.staticTexts["Touched: 3"].waitForExistence(timeout: 5), text(app, startingWith: "Touched").label)
+        attachScreenshot("canvas-widget")
+        app.buttons["Picture"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Touched: star"].waitForExistence(timeout: 5))
+    }
+
+    /// The script waits for the share sheet and the pickers, and goes on when
+    /// they are closed.
+    func testSharingAndChoosing() {
+        let app = run("""
+            local result = ui.label{text = "Result: none"}
+            local function show(value) result.text = "Result: " .. tostring(value) end
+            ui.show(ui.screen{title = "Panels", result,
+              ui.button{title = "Share it", on_tap = function() show(ui.share("Hello from Lua")) end},
+              ui.button{title = "File", on_tap = function() show(ui.filepicker{types = {"txt"}}) end},
+              ui.button{title = "Photo", on_tap = function()
+                local path = ui.photopicker()
+                show(path and path:match("^Picked/") and files.info(path).size > 0)
+              end},
+            })
+            """)
+        XCTAssertTrue(app.buttons["Share it"].waitForExistence(timeout: 10))
+        sleep(1)
+
+        app.buttons["Photo"].tap()
+        let photo = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
+        XCTAssertTrue(photo.waitForExistence(timeout: 40), app.debugDescription)
+        sleep(2)
+        attachScreenshot("photo-picker")
+        photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(app.staticTexts["Result: true"].waitForExistence(timeout: 30))
+
+        app.buttons["File"].tap()
+        let cancel = app.buttons["Cancel"].firstMatch
+        XCTAssertTrue(cancel.waitForExistence(timeout: 20), app.debugDescription)
+        sleep(1)
+        attachScreenshot("file-picker")
+        cancel.tap()
+        XCTAssertTrue(app.staticTexts["Result: nil"].waitForExistence(timeout: 10))
+
+        sleep(1)
+        app.buttons["Share it"].tap()
+        let sheet = app.otherElements["ActivityListView"].firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 20), app.debugDescription)
+        sleep(1)
+        attachScreenshot("share-sheet")
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Result: false"].waitForExistence(timeout: 10), app.debugDescription)
+    }
+
+    /// A video that is not there says so, beside a colour well.
+    func testMissingVideo() {
+        let app = run("""
+            ui.show(ui.screen{title = "Video",
+              ui.video{file = "missing.mov"},
+              ui.colourpicker{title = "Paint", value = "red"},
+            })
+            """)
+        XCTAssertTrue(app.staticTexts["No Video"].waitForExistence(timeout: 10))
+        attachScreenshot("video-missing")
+    }
+}

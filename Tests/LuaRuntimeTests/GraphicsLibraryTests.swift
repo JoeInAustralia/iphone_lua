@@ -3,7 +3,7 @@ import Foundation
 import XCTest
 
 /// Keeps what scripts draw, without drawing it.
-private final class RecordingRenderer: LuaGraphicsRenderer {
+final class RecordingRenderer: LuaGraphicsRenderer {
     var sizes: [Int: LuaBitmapSize] = [:]
     var commands: [Int: [LuaGraphicsCommand]] = [:]
     var batches = 0
@@ -77,19 +77,19 @@ private final class RecordingCanvas: LuaCanvasHost, @unchecked Sendable {
     func closeCanvas() { closed += 1 }
 }
 
-private final class Box: @unchecked Sendable {
+final class RendererBox: @unchecked Sendable {
     let renderer = RecordingRenderer()
 }
 
 final class GraphicsLibraryTests: XCTestCase {
-    private var box: Box!
+    private var box: RendererBox!
     private var renderer: RecordingRenderer { box.renderer }
     private var canvas: RecordingCanvas!
     private var directory: URL!
     private var lua: LuaInterpreter!
 
     override func setUpWithError() throws {
-        box = Box()
+        box = RendererBox()
         canvas = RecordingCanvas()
         directory = FileManager.default.temporaryDirectory.appendingPathComponent("graphics-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
