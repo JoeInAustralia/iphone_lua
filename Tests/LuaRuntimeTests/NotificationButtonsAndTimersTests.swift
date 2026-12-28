@@ -1,0 +1,311 @@
+import Foundation
+import XCTest
+@testable import LuaRuntime
+#if canImport(UserNotifications)
+import UserNotifications
+#endif
+#if canImport(ImageIO)
+import ImageIO
+#endif
+
+/// Records the timers that scripts start.
+private final class FakeTimers: LuaTimerScheduler, @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: [LuaTimer] = []
+    var allowed = true
+
+    var timers: [LuaTimer] { lock.withLock { stored } }
+
+    func requestAuthorization() async throws -> Bool { allowed }
+    func start(_ timer: LuaTimer) async throws {
+        guard allowed else { throw LuaServiceError("not allowed") }
+        lock.withLock {
+            stored.removeAll { $0.id == timer.id }
+            stored.append(timer)
+        }
+    }
+    func cancel(id: String) async throws { lock.withLock { stored.removeAll { $0.id == id } } }
+    func cancelAll() async throws { lock.withLock { stored.removeAll() } }
+    func pending() async throws -> [LuaPendingTimer] {
+        timers.map { LuaPendingTimer(id: $0.id, title: $0.title, state: .counting, date: Date(timeIntervalSince1970: 5)) }
+    }
+}
+
+private func message(_ lua: LuaInterpreter, _ code: String) -> String {
+    do {
+        try lua.execute(code, chunkName: "main")
+        return "no error"
+    } catch {
+        return (error as? LuaError)?.message ?? "\(error)"
+    }
+}
+
+final class NotificationButtonsTests: XCTestCase {
+    private var folder: URL!
+    private var scheduler: FakeNotifications!
+
+    override func setUpWithError() throws {
+        folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        scheduler = FakeNotifications()
+    }
+
+    override func tearDownWithError() throws { try FileManager.default.removeItem(at: folder) }
+
+    private func make(script: String? = "main.lua", action: LuaAction? = nil) throws -> LuaInterpreter {
+        try LuaInterpreter(configuration: LuaConfiguration(
+            fileAccess: [LuaFileAccess(folder)], notifications: scheduler,
+            execution: LuaExecution(script: script, action: action)))
+    }
+
+    func testButtons() throws {
+        try make().execute("""
+            notifications.schedule{title = "Tea", run = true, buttons = {
+              "Done",
+              {title = "Later", id = "later", open = true},
+              {title = "Answer", reply = true, placeholder = "Your answer"},
+              {title = "Delete", destructive = true, reply = false},
+            }}
+            """)
+        let notification = try XCTUnwrap(scheduler.pendingList.first)
+        XCTAssertEqual(notification.buttons, [
+            LuaNotificationButton(id: "Done", title: "Done"),
+            LuaNotificationButton(id: "later", title: "Later", opensApp: true),
+            LuaNotificationButton(id: "Answer", title: "Answer", reply: "Your answer"),
+            LuaNotificationButton(id: "Delete", title: "Delete", isDestructive: true),
+        ])
+        XCTAssertTrue(notification.runsScript)
+        XCTAssertEqual(notification.script, "main.lua")
+    }
+
+    func testWithoutButtons() throws {
+        try make(script: nil).execute("notifications.schedule{title = 'Tea', buttons = {}, run = false}")
+        XCTAssertEqual(scheduler.pendingList.first?.buttons, [])
+        XCTAssertEqual(scheduler.pendingList.first?.runsScript, false)
+    }
+
+    func testMistakes() throws {
+        let lua = try make()
+        for (options, expected) in [
+            "buttons = 'Done'": "option 'buttons' must be a list of buttons, not string",
+            "buttons = {title = 'Done'}": "option 'buttons' must be a list: put the button in braces",
+            "buttons = {5}": "a button must be a title or a table, not number",
+            "buttons = {{}}": "a button needs a title",
+            "buttons = {''}": "a button needs a title",
+            "buttons = {{title = 'A', colour = 'red'}}": "a button has no option 'colour'",
+            "buttons = {{title = 'A', open = 1}}": "option 'open' of a button must be a boolean, not number",
+            "buttons = {{title = 'A', placeholder = 'x'}}": "option 'placeholder' of a button needs 'reply = true'",
+            "buttons = {'A', 'B', 'A'}": "two buttons have the id 'A'",
+            "buttons = {'A', 'B', 'C', 'D', 'E'}": "a notification has at most 4 buttons, not 5",
+            "run = 'yes'": "option 'run' must be a boolean, not string",
+            "image = true": "option 'image' must be the path of a file, not boolean",
+        ] {
+            XCTAssertEqual(message(lua, "notifications.schedule{title = 'x', \(options)}"), "main:1: " + expected, options)
+        }
+        XCTAssertTrue(scheduler.pendingList.isEmpty)
+        // Nothing could be run by the button.
+        XCTAssertEqual(try make(script: nil).execute("return notifications.schedule{title = 'x', buttons = {'A'}}"),
+                       [nil, "only a script with a name can be run by a tap, not code typed into a shortcut"])
+    }
+
+    func testImage() throws {
+        try Data([1]).write(to: folder.appendingPathComponent("cat.png"))
+        let lua = try make()
+        try lua.execute("assert(notifications.schedule{title = 'Cat', image = 'cat.png'})")
+        XCTAssertEqual(scheduler.pendingList.first?.image?.lastPathComponent, "cat.png")
+        XCTAssertEqual(try lua.execute("return notifications.schedule{title = 'Dog', image = 'dog.png'}"),
+                       [nil, "dog.png: No such file or directory"])
+        XCTAssertEqual(try lua.execute("return (notifications.schedule{title = 'Dog', image = '../dog.png'})"), [nil])
+        XCTAssertEqual(scheduler.pendingList.count, 1)
+    }
+
+    /// Examples/tablets.lua plans a week, and asks again after "Not yet".
+    func testTabletsExample() throws {
+        let code = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Examples/tablets.lua"),
+                              encoding: .utf8)
+        func run(_ button: String?) throws -> Int {
+            let action = button.map { LuaAction(.notification, id: "tablets", button: $0) }
+            let lua = try LuaInterpreter(configuration: LuaConfiguration(
+                storageURL: folder.appendingPathComponent("storage.json"), notifications: scheduler,
+                execution: LuaExecution(script: "tablets.lua", action: action)))
+            try lua.execute(code)
+            guard case .integer(let taken)? = try lua.execute("return #storage.get('tablets taken', {})").first else { return -1 }
+            return Int(taken)
+        }
+        XCTAssertEqual(try run(nil), 0)
+        let planned = scheduler.pendingList.count
+        XCTAssertTrue((7...8).contains(planned), "\(planned)")
+        XCTAssertTrue(scheduler.pendingList.allSatisfy { $0.buttons.map(\.id) == ["Taken", "Not yet"] })
+        XCTAssertEqual(try run("Not yet"), 0)
+        XCTAssertEqual(scheduler.pendingList.count, planned + 1)
+        XCTAssertEqual(try run("Taken"), 1)
+        XCTAssertEqual(scheduler.pendingList.count, planned + 1)
+    }
+
+    func testAction() throws {
+        XCTAssertEqual(try make().execute("return notifications.action(), timers.action(), app.context()"),
+                       [nil, nil, "editor"])
+        let lua = try LuaInterpreter(configuration: LuaConfiguration(notifications: nil, execution: LuaExecution(
+            LuaAction(.notification, id: "tea", button: "Answer", text: "Yes"), isOnScreen: false)))
+        XCTAssertEqual(try lua.execute("""
+            local action = notifications.action()
+            return action.id, action.button, action.text, timers.action(), app.context(), app.on_screen()
+            """), ["tea", "Answer", "Yes", nil, "notification", false])
+    }
+
+    func testTrigger() throws {
+        let sensing = LuaSensing(motion: nil, microphone: nil, started: 0)
+        let lua = try LuaInterpreter(configuration: LuaConfiguration(sensing: sensing))
+        sensing.onEvent = { event in try? lua.send(event) }
+        try lua.execute("""
+            seen = {}
+            trigger.on(function(event)
+              seen[#seen + 1] = event.source .. " " .. event.id .. " " .. tostring(event.button)
+            end)
+            trigger.use("notification")
+            """)
+        XCTAssertTrue(sensing.isListening(for: .notification))
+        XCTAssertFalse(sensing.isListening(for: .timer))
+        for action in [LuaAction(.notification, id: "tea", button: "Done"), LuaAction(.notification, id: "tea"),
+                       LuaAction(.timer, id: "eggs", button: "Done")] {
+            sensing.signal(action.signal, fields: action.fields)
+        }
+        XCTAssertEqual(try lua.execute("return table.concat(seen, ', ')"),
+                       ["notification tea Done, notification tea nil"])
+    }
+
+    #if canImport(UserNotifications) && !os(watchOS) && !os(tvOS)
+    func testTaps() throws {
+        let buttons = [LuaNotificationButton(id: "a", title: "A"), LuaNotificationButton(id: "b", title: "B", opensApp: true)]
+        let info = LuaNotificationTap.userInfo(for: LuaNotification(id: "x", buttons: buttons, script: "main.lua"))
+        XCTAssertTrue(PropertyListSerialization.propertyList(info, isValidFor: .binary))
+        let first = try XCTUnwrap(LuaNotificationTap(id: "x", actionIdentifier: "a", text: "Hi", userInfo: info))
+        XCTAssertEqual(first.action, LuaAction(.notification, id: "x", button: "a", text: "Hi"))
+        XCTAssertEqual(first.script, "main.lua")
+        XCTAssertFalse(first.opensApp)
+        XCTAssertEqual(LuaNotificationTap(id: "x", actionIdentifier: "b", userInfo: info)?.opensApp, true)
+        // Tapping the notification only opens the app, unless the script asks for more.
+        XCTAssertNil(LuaNotificationTap(id: "x", actionIdentifier: UNNotificationDefaultActionIdentifier, userInfo: info))
+        XCTAssertNil(LuaNotificationTap(id: "x", actionIdentifier: UNNotificationDismissActionIdentifier, userInfo: info))
+        let runs = LuaNotificationTap.userInfo(for: LuaNotification(id: "x", runsScript: true, script: "main.lua"))
+        let tap = try XCTUnwrap(LuaNotificationTap(id: "x", actionIdentifier: UNNotificationDefaultActionIdentifier, userInfo: runs))
+        XCTAssertEqual(tap.action, LuaAction(.notification, id: "x"))
+        XCTAssertTrue(tap.opensApp)
+        XCTAssertTrue(LuaNotificationTap.userInfo(for: LuaNotification(id: "x", script: "main.lua")).isEmpty)
+    }
+
+    /// iOS takes the file it is given away, and knows only some kinds.
+    func testImagesAreCopied() throws {
+        let context = try XCTUnwrap(CGContext(data: nil, width: 30, height: 20, bitsPerComponent: 8, bytesPerRow: 0,
+                                              space: CGColorSpaceCreateDeviceRGB(),
+                                              bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+        let image = try XCTUnwrap(context.makeImage())
+        for (name, type, kind) in [("a.png", "public.png", "png"), ("a.tiff", "public.tiff", "jpg")] {
+            let file = folder.appendingPathComponent(name)
+            let destination = try XCTUnwrap(CGImageDestinationCreateWithURL(file as CFURL, type as CFString, 1, nil))
+            CGImageDestinationAddImage(destination, image, nil)
+            XCTAssertTrue(CGImageDestinationFinalize(destination))
+            let copy = try NotificationImage.copy(of: file)
+            defer { try? FileManager.default.removeItem(at: copy) }
+            XCTAssertEqual(copy.pathExtension, kind)
+            XCTAssertNotNil(CGImageSourceCreateWithURL(copy as CFURL, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) })
+            XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+        }
+        let text = folder.appendingPathComponent("a.jpg")
+        try Data("hello".utf8).write(to: text)
+        XCTAssertThrowsError(try NotificationImage.copy(of: text))
+    }
+    #endif
+}
+
+final class TimersLibraryTests: XCTestCase {
+    private func make(_ timers: FakeTimers?, script: String? = "main.lua") throws -> LuaInterpreter {
+        try LuaInterpreter(configuration: LuaConfiguration(execution: LuaExecution(script: script), timers: timers))
+    }
+
+    func testStart() throws {
+        let timers = FakeTimers()
+        let lua = try make(timers)
+        XCTAssertEqual(try lua.execute("""
+            return timers.start(180, {id = "tea", title = "Tea", button = "Pour"})
+            """), ["tea"])
+        XCTAssertEqual(timers.timers, [LuaTimer(id: "tea", title: "Tea", time: .after(180),
+                                                button: LuaNotificationButton(id: "Pour", title: "Pour", opensApp: true),
+                                                script: "main.lua")])
+        try lua.execute("""
+            timers.start(60, {id = "tea", button = {title = "Next", id = "next", open = false}})
+            timers.start(1.5, {snooze = 300})
+            """)
+        XCTAssertEqual(timers.timers.count, 2)
+        XCTAssertEqual(timers.timers.first?.title, "Timer")
+        XCTAssertEqual(timers.timers.first?.button, LuaNotificationButton(id: "next", title: "Next"))
+        XCTAssertEqual(timers.timers.last?.snooze, 300)
+        XCTAssertNotNil(UUID(uuidString: timers.timers.last?.id ?? ""))
+    }
+
+    func testAt() throws {
+        let timers = FakeTimers()
+        try make(timers).execute("""
+            timers.at(2000000000, {title = "Later"})
+            timers.at("07:30")
+            timers.at("7:05", {repeats = "daily"})
+            timers.at("23:59", {repeats = {"friday", "sunday", "friday"}})
+            """)
+        XCTAssertEqual(timers.timers.map(\.time), [
+            .at(Date(timeIntervalSince1970: 2_000_000_000)), .daily(hour: 7, minute: 30, weekdays: []),
+            .daily(hour: 7, minute: 5, weekdays: Array(1...7)), .daily(hour: 23, minute: 59, weekdays: [1, 6]),
+        ])
+        XCTAssertEqual(timers.timers[1].title, "Alarm")
+    }
+
+    func testPendingAndCancel() throws {
+        XCTAssertEqual(try make(FakeTimers()).execute("""
+            timers.start(60, {id = "a", title = "A"})
+            timers.start(60, {id = "b"})
+            local list = timers.pending()
+            timers.cancel("a")
+            timers.cancel("unknown")
+            local after = #timers.pending()
+            timers.cancel_all()
+            return #list, list[1].id, list[1].title, list[1].state, list[1].at, after, #timers.pending(), timers.authorize()
+            """), [2, "a", "A", "counting", 5, 1, 0, true])
+    }
+
+    func testNotAllowed() throws {
+        let timers = FakeTimers()
+        timers.allowed = false
+        XCTAssertEqual(try make(timers).execute("return timers.start(5)"), [nil, "not allowed"])
+        XCTAssertEqual(try make(nil).execute("return timers.start(5)"), [nil, "timers are not available here"])
+        XCTAssertEqual(try make(FakeTimers(), script: nil).execute("return (timers.start(5, {button = 'Go'}))"), [nil])
+    }
+
+    func testMistakes() throws {
+        let timers = FakeTimers()
+        let lua = try make(timers)
+        for (code, expected) in [
+            "timers.start()": "bad argument #1 to 'start' (number expected, got no value)",
+            "timers.start(0)": "the seconds must be from 1 to 604800, not 0",
+            "timers.start(5, 'Tea')": "bad argument #2 to 'start' (table expected, got string)",
+            "timers.start(5, {name = 'Tea'})": "timers.start has no option 'name'",
+            "timers.start(5, {repeats = 'daily'})": "timers.start has no option 'repeats'",
+            "timers.start(5, {title = 5})": "option 'title' must be a string, not number",
+            "timers.start(5, {button = 5})": "option 'button' must be a title or a table, not number",
+            "timers.start(5, {button = {}})": "a button needs a title",
+            "timers.start(5, {button = {title = 'A', reply = true}})": "a button has no option 'reply'",
+            "timers.start(5, {button = 'A', snooze = 60})":
+                "give 'button' or 'snooze', not both: there is room for one button beside Stop",
+            "timers.at('24:00')": "'24:00' is not a time of day, such as \"07:30\"",
+            "timers.at({})": "bad argument #1 to 'at' (string expected, got table)",
+            "timers.at(5, {repeats = 'daily'})": "option 'repeats' needs a time of day, such as \"07:30\"",
+            "timers.at('7:30', {repeats = {}})":
+                "option 'repeats' must be \"daily\" or a list of days, such as {\"monday\", \"friday\"}",
+            "timers.at('7:30', {repeats = {'funday'}})":
+                "there is no day 'funday' (use sunday, monday, tuesday, wednesday, thursday, friday, saturday)",
+            "timers.cancel()": "bad argument #1 to 'cancel' (string expected, got no value)",
+        ] {
+            XCTAssertEqual(message(lua, "\n" + code), "main:2: " + expected, code)
+        }
+        XCTAssertTrue(timers.timers.isEmpty)
+    }
+}

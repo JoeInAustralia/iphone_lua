@@ -91,6 +91,7 @@ final class RunController {
     /// Scripts that shortcuts run do without the taps, and the voice.
     var haptics: any LuaHapticPlayer = AppHaptics()
     var speech: any LuaSpeaker = AppSpeaker.shared
+    var timers: any LuaTimerScheduler = AppTimers.shared
     /// Finds other phones for the `nearby` library, and remembers them.
     /// Scripts that shortcuts run do without: iOS suspends apps in the
     /// background, and nobody could answer the questions.
@@ -248,6 +249,8 @@ final class RunController {
         configuration.secrets = LuaSecrets(script: chunkName, store: SharedFolder.secrets)
         configuration.haptics = haptics
         configuration.speech = speech
+        configuration.timers = timers
+        configuration.execution.script = chunkName
         let interpreter = try LuaInterpreter(configuration: configuration, output: { buffer.write($0, $1) })
         return Environment(interpreter: interpreter, session: session, widgets: widgets, buffer: buffer,
                            chunkName: chunkName)
@@ -291,9 +294,9 @@ final class RunController {
     }
 
     /// Passes a signal on to the running script, if it waits for it.
-    func signal(_ signal: LuaSignal) {
+    func signal(_ signal: LuaSignal, fields: [String: String] = [:]) {
         guard isRunning else { return }
-        session?.sensing?.signal(signal)
+        session?.sensing?.signal(signal, fields: fields)
     }
 
     /// Waits for the current run to end.

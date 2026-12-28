@@ -31,7 +31,7 @@ final class StandardLibraryTests: XCTestCase {
                        ["lua", "_G", "coroutine", "debug", "io", "math", "os", "package", "string", "table", "utf8",
                         "app", "camera", "clipboard", "crypto", "date", "files", "graphics", "haptics", "homekit",
                         "http", "json", "location", "nearby", "notifications", "regex", "secrets", "sensors",
-                        "shortcuts", "sound", "speech", "sqlite", "storage", "trigger", "ui", "widgets"])
+                        "shortcuts", "sound", "speech", "sqlite", "storage", "timers", "trigger", "ui", "widgets"])
         let issues = catalog.validate()
         XCTAssertTrue(issues.isEmpty, issues.map(\.description).joined(separator: "\n"))
     }

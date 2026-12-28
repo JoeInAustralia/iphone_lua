@@ -3,7 +3,7 @@
   "name": "trigger",
   "origin": "bundled",
   "summary": "Functions that respond to triggers, whatever sets them off.",
-  "description": "Keeps apart what a script does and what sets it off. `trigger.on` gives the function that responds, and `trigger.use` chooses what counts as a trigger: Siri, a double tap, a clap, movement in front of the camera and more. For anything else, such as a button, a timer or a message from another phone, call `trigger.fire`.\n\nA script that uses a trigger goes on after its last line. It ends when every listener is stopped, or when you tap Stop. Triggers are noticed only while the app is on screen.\n\n`sound.on`, `camera.on` and `sensors.on` are for functions that respond to one thing only.",
+  "description": "Keeps apart what a script does and what sets it off. `trigger.on` gives the function that responds, and `trigger.use` chooses what counts as a trigger: Siri, a double tap, a clap, movement in front of the camera and more. For anything else, such as a button, a timer or a message from another phone, call `trigger.fire`.\n\nA script that uses a trigger goes on after its last line. It ends when every listener is stopped, or when you tap Stop. Triggers are noticed only while the app is on screen, except for the buttons of notifications and timers.\n\n`sound.on`, `camera.on` and `sensors.on` are for functions that respond to one thing only.",
   "entries": [
     {
       "name": "trigger.on",
@@ -55,7 +55,7 @@
       "kind": "function",
       "category": "Choosing triggers",
       "summary": "Makes something count as a trigger.",
-      "description": "Call it once for each thing. \"siri\" is the phrase \"Trigger LuaScript\", and also the Trigger Lua Script action in the Shortcuts app. Siri needs the microphone while it listens, so claps may be missed then.\n\n\"tap\", \"double_tap\" and \"long_press\" are touches anywhere on the canvas or on the script's screens. Touches on buttons and other controls, on the bars at the top and bottom and on the app's Close button are never triggers. The Close button is always there while touches are triggers, even with `close_button = false`.\n\nThey go together with `on_touch`, which says where a touch was. `on_touch` hears of every touch at once, so also of the first tap of a double tap; the touch that completes a double tap or a long press ends for it as `\"cancelled\"`. If \"tap\" and \"double_tap\" are both used, a tap counts after 0.3 seconds, when no second one has come.",
+      "description": "Call it once for each thing. \"siri\" is the phrase \"Trigger LuaScript\", and also the Trigger Lua Script action in the Shortcuts app. Siri needs the microphone while it listens, so claps may be missed then.\n\n\"tap\", \"double_tap\" and \"long_press\" are touches anywhere on the canvas or on the script's screens. Touches on buttons and other controls, on the bars at the top and bottom and on the app's Close button are never triggers. The Close button is always there while touches are triggers, even with `close_button = false`.\n\nThey go together with `on_touch`, which says where a touch was. `on_touch` hears of every touch at once, so also of the first tap of a double tap; the touch that completes a double tap or a long press ends for it as `\"cancelled\"`. If \"tap\" and \"double_tap\" are both used, a tap counts after 0.3 seconds, when no second one has come.\n\n\"notification\" and \"timer\" are taps on what the script's own notifications and timers show. The event has the `id` of the notification or timer, the `button` and any `text` typed. The running script gets them, and is not started again. A button that does not open the app is noticed even in the background, but only for some seconds, and only if iOS has kept the app in memory; otherwise it starts the script anew.",
       "signatures": [
         {
           "parameters": [
@@ -67,6 +67,14 @@
                 {
                   "insert": "\"siri\"",
                   "description": "\"Trigger LuaScript\", said to Siri, or the action in a shortcut."
+                },
+                {
+                  "insert": "\"notification\"",
+                  "description": "One of the script's notifications is tapped, or a button there."
+                },
+                {
+                  "insert": "\"timer\"",
+                  "description": "The button of one of the script's timers is tapped."
                 },
                 {
                   "insert": "\"tap\"",
@@ -160,6 +168,10 @@
         {
           "code": "trigger.on(function() ui.pop() end)\ntrigger.use(\"double_tap\")\nui.show(ui.screen{title = \"Menu\"})\nui.push(ui.screen{title = \"Camera\", ui.camera{on_touch = function(touch)\n  print(touch.phase, touch.picture_x, touch.picture_y)\nend}})",
           "description": "Touches go to the picture, but a double tap returns to the menu."
+        },
+        {
+          "code": "trigger.on(function(event) print(event.button) end)\ntrigger.use(\"notification\")\nnotifications.schedule{title = \"Ready?\", after = 5, buttons = {\"Yes\", \"No\"}}",
+          "description": "Goes on when a button of the notification is tapped."
         }
       ],
       "seeAlso": [
@@ -168,7 +180,9 @@
         "sound.on",
         "camera.on",
         "sensors.on",
-        "listener:stop"
+        "listener:stop",
+        "notifications.schedule",
+        "timers.start"
       ]
     },
     {

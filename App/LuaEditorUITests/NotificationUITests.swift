@@ -1,0 +1,105 @@
+import XCTest
+
+/// Taps the buttons of notifications that scripts show.
+final class NotificationUITests: XCTestCase {
+    private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    private func attachScreenshot(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func output(_ app: XCUIApplication, containing text: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    /// Runs the script `main.lua` and answers the question about permission.
+    private func launch(_ script: String) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchEnvironment["LUA_EDITOR_SOURCE"] = script
+        app.launch()
+        app.buttons["Run"].tap()
+        let allow = springboard.alerts.buttons["Allow"]
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
+        return app
+    }
+
+    private func banner() -> XCUIElement {
+        let banner = springboard.otherElements.descendants(matching: .any)["NotificationShortLookView"].firstMatch
+        XCTAssertTrue(banner.waitForExistence(timeout: 20), springboard.debugDescription)
+        return banner
+    }
+
+    /// Opens the notification, so that its buttons show.
+    private func button(_ title: String) -> XCUIElement {
+        let button = springboard.buttons[title].firstMatch
+        for _ in 0..<3 where !button.exists {
+            banner().press(forDuration: 1.5)
+            _ = button.waitForExistence(timeout: 4)
+        }
+        XCTAssertTrue(button.exists, springboard.debugDescription)
+        return button
+    }
+
+    /// A button runs the script out of sight, and one with `open` on screen.
+    func testButtonsRunTheScript() {
+        let app = launch("""
+            local action = notifications.action()
+            if action then
+              storage.set("ui test tap", action.id .. " " .. action.button .. " " .. app.context())
+              print("tapped", action.button, app.context(), app.on_screen())
+            else
+              print("before", storage.get("ui test tap"))
+              storage.remove("ui test tap")
+              local picture = graphics.new_image(300, 200)
+              picture:draw(function()
+                graphics.clear("orange")
+                graphics.circle(150, 100, 60, "white")
+              end)
+              files.write("ui-test.png", picture:encode("png"))
+              print("scheduled", notifications.schedule{
+                id = "tea", title = "Tea", body = "It is ready", after = 2, image = "ui-test.png",
+                buttons = {"Poured", {title = "Show me", open = true}},
+              })
+            end
+            """)
+        XCTAssertTrue(output(app, containing: "scheduled\ttea").waitForExistence(timeout: 15))
+        let poured = button("Poured")
+        attachScreenshot("notification-buttons")
+        poured.tap()
+        Thread.sleep(forTimeInterval: 3)
+
+        // What it stored shows that it ran; the next notification is opened.
+        app.buttons["Run"].tap()
+        XCTAssertTrue(output(app, containing: "before\ttea Poured notification").waitForExistence(timeout: 15))
+        button("Show me").tap()
+        XCTAssertTrue(output(app, containing: "tapped\tShow me\tnotification\ttrue").waitForExistence(timeout: 20))
+        attachScreenshot("notification-opened")
+    }
+
+    /// The running script gets the tap, with what was typed.
+    func testTriggerWithText() {
+        let app = launch("""
+            trigger.on(function(event) print("got", event.source, event.button, event.text) end)
+            trigger.use("notification")
+            notifications.schedule{title = "Question", body = "How are you?", after = 2,
+                                   buttons = {{title = "Answer", reply = true, placeholder = "Your answer"}}}
+            """)
+        XCTAssertTrue(output(app, containing: "Listening").waitForExistence(timeout: 15))
+        button("Answer").tap()
+        let field = springboard.textFields.firstMatch
+        let view = springboard.textViews.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5) || view.waitForExistence(timeout: 5), springboard.debugDescription)
+        (field.exists ? field : view).typeText("Fine")
+        attachScreenshot("notification-reply")
+        springboard.buttons["Answer"].firstMatch.tap()
+        XCTAssertTrue(output(app, containing: "got\tnotification\tAnswer\tFine").waitForExistence(timeout: 15))
+        app.buttons["Stop"].firstMatch.tap()
+    }
+}

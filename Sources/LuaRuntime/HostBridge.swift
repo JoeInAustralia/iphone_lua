@@ -4,12 +4,13 @@ import Foundation
 /// The services that scripts reach through the runtime's host callback
 /// (luart_set_host): the `http`, `clipboard`, `notifications`, `ui`,
 /// `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors`, `sound`,
-/// `camera`, `nearby`, `trigger`, `app`, `secrets`, `haptics`, `speech` and
-/// `location` libraries.
+/// `camera`, `nearby`, `trigger`, `app`, `secrets`, `haptics`, `speech`,
+/// `location` and `timers` libraries.
 struct HostServices: Sendable {
     var http: (any LuaHTTPClient)?
     var clipboard: (any LuaClipboard)?
     var notifications: (any LuaNotificationScheduler)?
+    var timers: (any LuaTimerScheduler)?
     var interface: (any LuaInterfaceHost)?
     var shortcuts: (any LuaShortcutRunner)?
     var homes: (any LuaHomeController)?
@@ -26,6 +27,7 @@ struct HostServices: Sendable {
         http = configuration.http
         clipboard = configuration.clipboard
         notifications = configuration.notifications
+        timers = configuration.timers
         interface = configuration.interface
         shortcuts = configuration.shortcuts
         homes = configuration.homes
@@ -101,10 +103,18 @@ enum HostBridge {
                 guard let clipboard = services.clipboard else { return .failure("the clipboard is not available") }
                 return try self.clipboard(call, payload: payload, clipboard: clipboard, keepGoing: keepGoing)
             case "notifications":
+                // What started the script is known even without notifications.
+                if call == "action" { return services.execution.answer(.notification) }
                 guard let scheduler = services.notifications else {
                     return .failure("notifications are not available")
                 }
-                return try notifications(call, request, scheduler: scheduler, keepGoing: keepGoing)
+                return try notifications(call, request, scheduler: scheduler, script: services.execution.script,
+                                         keepGoing: keepGoing)
+            case "timers":
+                if call == "action" { return services.execution.answer(.timer) }
+                guard let scheduler = services.timers else { return .failure("timers are not available here") }
+                return try timers(call, request, scheduler: scheduler, script: services.execution.script,
+                                  keepGoing: keepGoing)
             case "ui":
                 guard let host = services.interface else {
                     return .failure("the interface is not available here")
@@ -244,7 +254,7 @@ enum HostBridge {
     }
 
     private static func notifications(_ call: String, _ request: [String: Any],
-                                      scheduler: any LuaNotificationScheduler,
+                                      scheduler: any LuaNotificationScheduler, script: String?,
                                       keepGoing: () -> Bool) throws -> Answer {
         switch call {
         case "authorize":
@@ -261,7 +271,14 @@ enum HostBridge {
                                                 subtitle: request["subtitle"] as? String ?? "",
                                                 body: request["body"] as? String ?? "",
                                                 date: date,
-                                                sound: request["sound"] as? Bool ?? true)
+                                                sound: request["sound"] as? Bool ?? true,
+                                                image: (request["image"] as? String).map { URL(fileURLWithPath: $0) },
+                                                buttons: (request["buttons"] as? [[String: Any]] ?? []).map(button),
+                                                runsScript: request["run"] as? Bool ?? false,
+                                                script: script)
+            guard script != nil || (notification.buttons.isEmpty && !notification.runsScript) else {
+                return .failure(needsScript)
+            }
             try wait(keepGoing: keepGoing) { try await scheduler.schedule(notification) }
             return Answer(value: notification.id)
         case "cancel":
@@ -283,6 +300,56 @@ enum HostBridge {
             return Answer(value: list)
         default:
             return .failure("unknown notifications call '\(call)'")
+        }
+    }
+
+    private static let needsScript = "only a script with a name can be run by a tap, not code typed into a shortcut"
+
+    private static func button(_ fields: [String: Any]) -> LuaNotificationButton {
+        LuaNotificationButton(id: fields["id"] as? String ?? "", title: fields["title"] as? String ?? "",
+                              opensApp: fields["open"] as? Bool ?? false,
+                              isDestructive: fields["destructive"] as? Bool ?? false,
+                              reply: fields["reply"] as? String)
+    }
+
+    private static func timers(_ call: String, _ request: [String: Any], scheduler: any LuaTimerScheduler,
+                               script: String?, keepGoing: () -> Bool) throws -> Answer {
+        switch call {
+        case "authorize":
+            return Answer(value: try wait(keepGoing: keepGoing) { try await scheduler.requestAuthorization() })
+        case "start":
+            let time: LuaTimer.Time
+            if let seconds = number(request["after"]) {
+                time = .after(seconds)
+            } else if let at = number(request["at"]) {
+                time = .at(Date(timeIntervalSince1970: at))
+            } else {
+                time = .daily(hour: Int(number(request["hour"]) ?? 0), minute: Int(number(request["minute"]) ?? 0),
+                              weekdays: (request["weekdays"] as? [Any] ?? []).compactMap { number($0).map { Int($0) } })
+            }
+            let timer = LuaTimer(id: request["id"] as? String ?? UUID().uuidString,
+                                 title: request["title"] as? String ?? "", time: time,
+                                 button: (request["button"] as? [String: Any]).map(button),
+                                 snooze: number(request["snooze"]), script: script)
+            guard script != nil || timer.button == nil else { return .failure(needsScript) }
+            try wait(keepGoing: keepGoing) { try await scheduler.start(timer) }
+            return Answer(value: timer.id)
+        case "cancel":
+            let id = request["id"] as? String ?? ""
+            try wait(keepGoing: keepGoing) { try await scheduler.cancel(id: id) }
+            return Answer()
+        case "cancel_all":
+            try wait(keepGoing: keepGoing) { try await scheduler.cancelAll() }
+            return Answer()
+        case "pending":
+            let pending = try wait(keepGoing: keepGoing) { try await scheduler.pending() }
+            return Answer(value: pending.map { timer in
+                var item: [String: Any] = ["id": timer.id, "title": timer.title, "state": timer.state.rawValue]
+                if let date = timer.date { item["at"] = date.timeIntervalSince1970 }
+                return item
+            })
+        default:
+            return .failure("unknown timers call '\(call)'")
         }
     }
 

@@ -73,6 +73,10 @@ public protocol LuaMicrophone: Sendable {
 public enum LuaSignal: String, Sendable, CaseIterable {
     /// The user asked Siri, or a shortcut did.
     case siri
+    /// The user tapped a notification of the script, or a button of one.
+    case notification
+    /// The user tapped the button of one of the script's timers.
+    case timer
 }
 
 /// What the `sensors`, `sound`, `camera`, `location` and `trigger` libraries of
@@ -214,12 +218,14 @@ public final class LuaSensing: @unchecked Sendable {
         lock.withLock { signalListeners.values.contains(signal) }
     }
 
-    /// Passes a signal on to the script. Does nothing when the script does
-    /// not wait for it.
-    public func signal(_ signal: LuaSignal) {
+    /// Passes a signal on to the script, with more about it in `fields`.
+    /// Does nothing when the script does not wait for it.
+    public func signal(_ signal: LuaSignal, fields: [String: String] = [:]) {
         let time = rounded(ProcessInfo.processInfo.systemUptime - started)
         let ids = lock.withLock { signalListeners.filter { $0.value == signal }.keys.sorted() }
-        for id in ids { send("trigger", id, isReading: false)(["time": time]) }
+        var event: [String: Any] = fields
+        event["time"] = time
+        for id in ids { send("trigger", id, isReading: false)(event) }
     }
 
     /// Stops everything: the script has ended.

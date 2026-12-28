@@ -715,6 +715,7 @@ static int rt_open (lua_State *L) {
     {LUART_LIB_HAPTICS, "haptics", luart_open_haptics},
     {LUART_LIB_SPEECH, "speech", luart_open_speech},
     {LUART_LIB_LOCATION, "location", luart_open_location},
+    {LUART_LIB_TIMERS, "timers", luart_open_timers},
     /* after 'sensors', 'sound' and 'camera', which it listens to */
     {LUART_LIB_TRIGGER, "trigger", luart_open_trigger},
   };

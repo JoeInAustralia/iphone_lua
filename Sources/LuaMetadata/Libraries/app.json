@@ -16,7 +16,7 @@
           "returns": [
             {
               "type": "string",
-              "description": "\"editor\": the Run button or the console. \"shortcut\": a shortcut, an automation or Siri. \"widget\": a Home Screen widget, because it was tapped, because one of its buttons was, or because iOS is refreshing it."
+              "description": "\"editor\": the Run button or the console. \"shortcut\": a shortcut, an automation or Siri. \"widget\": a Home Screen widget, because it was tapped, because one of its buttons was, or because iOS is refreshing it. \"notification\": a tap on one of its notifications, or on a button there. \"timer\": a tap on the button of one of its timers."
             }
           ]
         }
@@ -33,7 +33,9 @@
       "seeAlso": [
         "app.on_screen",
         "shortcuts.input",
-        "widgets.action"
+        "widgets.action",
+        "notifications.action",
+        "timers.action"
       ]
     },
     {
@@ -48,7 +50,7 @@
           "returns": [
             {
               "type": "boolean",
-              "description": "True for scripts started in the editor, by the Run Lua Script on Screen action or Siri, and by tapping a widget. False for the Run Lua Script action, for a widget's buttons and when iOS refreshes a widget."
+              "description": "True for scripts started in the editor, by the Run Lua Script on Screen action or Siri, and by tapping a widget or a notification. False for the Run Lua Script action, for the buttons of widgets and notifications, unless they open the app, and when iOS refreshes a widget."
             }
           ]
         }

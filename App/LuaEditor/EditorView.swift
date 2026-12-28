@@ -28,12 +28,12 @@ final class OpenScript: Hashable {
 
     /// Saves the script and runs it, unless it is running. `input` is what
     /// it gets from `shortcuts.input` this time.
-    func run(input: String? = nil, context: LuaExecution.Context = .editor) {
+    func run(input: String? = nil, execution: LuaExecution = LuaExecution()) {
         editor.endEditing()
         prompt.editor.endEditing()
         editor.save()
         runner.configuration.shortcutInput = input
-        runner.configuration.execution = LuaExecution(context)
+        runner.configuration.execution = execution
         runner.run(editor.text, chunkName: name)
         runner.configuration.shortcutInput = nil
         runner.configuration.execution = LuaExecution()

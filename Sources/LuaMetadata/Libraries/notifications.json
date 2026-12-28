@@ -3,7 +3,7 @@
   "name": "notifications",
   "origin": "bundled",
   "summary": "Local notifications.",
-  "description": "Shows notifications now or at a later time, even after the script has ended or the app is closed. The first notification asks the user for permission; if they refuse, scheduling returns nil and a message.",
+  "description": "Shows notifications now or at a later time, even after the script has ended or the app is closed. The first notification asks the user for permission; if they refuse, scheduling returns nil and a message.\n\nButtons below a notification run the script that made it, which finds out from `notifications.action` what was tapped.",
   "entries": [
     {
       "name": "notifications.notify",
@@ -51,14 +51,14 @@
       "kind": "function",
       "category": "Notifications",
       "summary": "Shows a notification later.",
-      "description": "Scheduling with the id of a pending notification replaces it.",
+      "description": "Scheduling with the id of a pending notification replaces it.\n\nEach of the `buttons` is a title, or a table with a `title` and any of these: `id` (what tells the script which button it was; the title unless given), `open = true` (opens the app and runs the script on screen, instead of out of sight for at most 25 seconds), `reply = true` (asks for text, with a `placeholder` in the empty field) and `destructive = true` (red). Touch and hold the notification to see the buttons.\n\nIf the script is running in the app and uses the trigger \"notification\", it gets that instead of being started again.",
       "signatures": [
         {
           "parameters": [
             {
               "name": "options",
               "type": "table",
-              "description": "The notification: `title` and `body` (at least one); `subtitle`; `after` (seconds from now) or `at` (a time, as from `os.time` or `date.now`), or neither for now; `id` (a name, to cancel or replace it later; one is made up otherwise); `sound` (default true)."
+              "description": "The notification: `title` and `body` (at least one); `subtitle`; `after` (seconds from now) or `at` (a time, as from `os.time` or `date.now`), or neither for now; `id` (a name, to cancel or replace it later; one is made up otherwise); `sound` (default true); `image` (the path of a picture); `buttons` (a list of up to 4); `run` (true to run the script on screen when the notification itself is tapped, which otherwise only opens the app)."
             }
           ],
           "returns": [
@@ -80,11 +80,22 @@
         {
           "code": "notifications.schedule{\n  id = \"standup\",\n  title = \"Stand-up meeting\",\n  at = os.time{year = 2027, month = 1, day = 4, hour = 9, min = 30},\n}",
           "description": "At a given time, with an id to cancel it by."
+        },
+        {
+          "code": "local action = notifications.action()\nif action then\n  storage.set(\"tablets taken\", action.button == \"Taken\")\nelse\n  notifications.schedule{title = \"Tablets\", body = \"Have you taken them?\", after = 3600,\n                         buttons = {\"Taken\", \"Not yet\"}}\nend",
+          "description": "The buttons run this script again, which then has an action."
+        },
+        {
+          "code": "local photo = camera.take_photo()\nnotifications.schedule{title = \"Somebody is at the door\", image = photo,\n                       buttons = {{title = \"Answer\", reply = true, placeholder = \"I am coming\"}}}",
+          "description": "With a picture, and a button that asks for text."
         }
       ],
       "seeAlso": [
         "notifications.cancel",
-        "notifications.pending"
+        "notifications.pending",
+        "notifications.action",
+        "timers.start",
+        "trigger.use"
       ]
     },
     {
@@ -182,6 +193,33 @@
       ],
       "seeAlso": [
         "notifications.schedule"
+      ]
+    },
+    {
+      "name": "notifications.action",
+      "kind": "function",
+      "category": "Notifications",
+      "summary": "Says what was tapped in a notification to start the script.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "table?",
+              "description": "The `id` of the notification, the `button` that was tapped (its id, or its title when it has none; nil for the notification itself) and the `text` typed for a button with `reply`. Nil when something else started the script."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local action = notifications.action()\nif action and action.button == \"Answer\" then\n  print(\"The answer is\", action.text)\nend"
+        }
+      ],
+      "seeAlso": [
+        "notifications.schedule",
+        "app.context",
+        "timers.action"
       ]
     }
   ]

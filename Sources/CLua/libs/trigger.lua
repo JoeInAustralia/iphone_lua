@@ -19,7 +19,7 @@ local trigger = {}
 -- What can be a trigger, and the library that notices it. The app itself
 -- gives those of 'trigger' and 'touch'.
 local sources = {
-  {"siri", "trigger"},
+  {"siri", "trigger"}, {"notification", "trigger"}, {"timer", "trigger"},
   {"tap", "touch"}, {"double_tap", "touch"}, {"long_press", "touch"},
   {"clap", "sound"}, {"loud", "sound"},
   {"movement", "camera"}, {"barcode", "camera"},

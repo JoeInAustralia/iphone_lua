@@ -14,6 +14,9 @@ import UserNotifications
 import CryptoKit
 import Security
 #endif
+#if canImport(ImageIO)
+import ImageIO
+#endif
 
 // MARK: - HTTP
 
@@ -359,15 +362,51 @@ public struct LuaNotification: Sendable, Equatable {
     /// When to show it; `nil` for now.
     public var date: Date?
     public var sound: Bool
+    /// A picture to show in it.
+    public var image: URL?
+    public var buttons: [LuaNotificationButton]
+    /// Whether tapping the notification itself runs the script, on screen.
+    /// Otherwise it only opens the app.
+    public var runsScript: Bool
+    /// The script that the buttons run.
+    public var script: String?
 
     public init(id: String, title: String = "", subtitle: String = "", body: String = "", date: Date? = nil,
-                sound: Bool = true) {
+                sound: Bool = true, image: URL? = nil, buttons: [LuaNotificationButton] = [],
+                runsScript: Bool = false, script: String? = nil) {
         self.id = id
         self.title = title
         self.subtitle = subtitle
         self.body = body
         self.date = date
         self.sound = sound
+        self.image = image
+        self.buttons = buttons
+        self.runsScript = runsScript
+        self.script = script
+    }
+}
+
+/// A button below a notification. It runs the script.
+public struct LuaNotificationButton: Sendable, Equatable {
+    /// What tells the script which button it was.
+    public var id: String
+    public var title: String
+    /// Whether it opens the app and runs the script there, and not out of
+    /// sight.
+    public var opensApp: Bool
+    /// Whether it is shown as one that deletes something.
+    public var isDestructive: Bool
+    /// For a button that asks for text: what the empty field says.
+    public var reply: String?
+
+    public init(id: String, title: String, opensApp: Bool = false, isDestructive: Bool = false,
+                reply: String? = nil) {
+        self.id = id
+        self.title = title
+        self.opensApp = opensApp
+        self.isDestructive = isDestructive
+        self.reply = reply
     }
 }
 
@@ -438,7 +477,19 @@ private struct SystemNotifications: LuaNotificationScheduler {
                 trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
             }
         }
-        try await center.add(UNNotificationRequest(identifier: notification.id, content: content, trigger: trigger))
+        if let image = notification.image {
+            content.attachments = [try NotificationImage.attachment(for: image)]
+        }
+        content.userInfo = LuaNotificationTap.userInfo(for: notification)
+        let request = UNNotificationRequest(identifier: notification.id, content: content, trigger: trigger)
+        guard !notification.buttons.isEmpty else {
+            try await center.add(request)
+            return
+        }
+        content.categoryIdentifier = NotificationCategories.identifier(for: notification.id)
+        try await NotificationCategories.shared.add(
+            UNNotificationRequest(identifier: notification.id, content: content, trigger: trigger),
+            buttons: notification.buttons)
     }
 
     func cancel(id: String) async throws {
@@ -460,6 +511,213 @@ private struct SystemNotifications: LuaNotificationScheduler {
     }
 }
 #endif
+
+#if canImport(UserNotifications) && !os(watchOS) && !os(tvOS)
+/// The buttons of notifications. iOS knows them as categories, which an app
+/// can only replace all together.
+private actor NotificationCategories {
+    static let shared = NotificationCategories()
+
+    private var last: Task<Void, Error>?
+
+    static func identifier(for id: String) -> String { "lua." + id }
+
+    /// Schedules a request of the category for its id, with these buttons.
+    /// One at a time, so that none undoes what another has set.
+    func add(_ request: UNNotificationRequest, buttons: [LuaNotificationButton]) async throws {
+        let previous = last
+        let task = Task {
+            _ = await previous?.result
+            try await Self.add(request, buttons: buttons)
+        }
+        last = task
+        try await task.value
+    }
+
+    private static func add(_ request: UNNotificationRequest, buttons: [LuaNotificationButton]) async throws {
+        let center = UNUserNotificationCenter.current()
+        let identifier = request.content.categoryIdentifier
+        var used = Set(await center.pendingNotificationRequests().map(\.content.categoryIdentifier))
+        used.formUnion(await center.deliveredNotifications().map(\.request.content.categoryIdentifier))
+        // Those of notifications that are gone are not needed any more.
+        var categories = await center.notificationCategories().filter {
+            $0.identifier != identifier && (!$0.identifier.hasPrefix("lua.") || used.contains($0.identifier))
+        }
+        categories.insert(UNNotificationCategory(identifier: identifier, actions: buttons.map(action),
+                                                 intentIdentifiers: []))
+        center.setNotificationCategories(categories)
+        // Setting them does not wait, but reading them back does.
+        _ = await center.notificationCategories()
+        try await center.add(request)
+    }
+
+    private static func action(for button: LuaNotificationButton) -> UNNotificationAction {
+        var options: UNNotificationActionOptions = []
+        if button.opensApp { options.insert(.foreground) }
+        if button.isDestructive { options.insert(.destructive) }
+        guard let reply = button.reply else {
+            return UNNotificationAction(identifier: button.id, title: button.title, options: options)
+        }
+        return UNTextInputNotificationAction(identifier: button.id, title: button.title, options: options,
+                                             textInputButtonTitle: button.title, textInputPlaceholder: reply)
+    }
+}
+
+/// Makes pictures into what notifications can show.
+enum NotificationImage {
+    /// Notifications show these, up to 10 MB each.
+    private static let types: Set = ["jpg", "jpeg", "png", "gif"]
+    private static let maximumSize = 10_000_000
+
+    /// iOS takes the file away, so this gives it a copy.
+    static func attachment(for url: URL) throws -> UNNotificationAttachment {
+        try UNNotificationAttachment(identifier: "", url: copy(of: url))
+    }
+
+    static func copy(of url: URL) throws -> URL {
+        let name = url.lastPathComponent
+        let folder = FileManager.default.temporaryDirectory
+        guard let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+              let source = CGImageSourceCreateWithURL(url as CFURL, nil), CGImageSourceGetCount(source) > 0 else {
+            throw LuaServiceError("\(name): not a picture")
+        }
+        if types.contains(url.pathExtension.lowercased()), size <= maximumSize {
+            let copy = folder.appendingPathComponent(UUID().uuidString + "." + url.pathExtension.lowercased())
+            try FileManager.default.copyItem(at: url, to: copy)
+            return copy
+        }
+        // Another kind, such as HEIC, or a large one.
+        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                        kCGImageSourceCreateThumbnailWithTransform: true,
+                                        kCGImageSourceThumbnailMaxPixelSize: 2048]
+        let copy = folder.appendingPathComponent(UUID().uuidString + ".jpg")
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
+              let file = CGImageDestinationCreateWithURL(copy as CFURL, "public.jpeg" as CFString, 1, nil) else {
+            throw LuaServiceError("\(name): not a picture")
+        }
+        CGImageDestinationAddImage(file, image, nil)
+        guard CGImageDestinationFinalize(file) else {
+            throw LuaServiceError("\(name): could not be made into a picture for a notification")
+        }
+        return copy
+    }
+}
+
+/// What the user tapped in a notification of a script. Make it from the
+/// response that the app's `UNUserNotificationCenterDelegate` gets.
+public struct LuaNotificationTap: Sendable, Equatable {
+    public var action: LuaAction
+    /// The script that is to respond.
+    public var script: String
+    /// Whether the script is to run in the open app.
+    public var opensApp: Bool
+
+    private static let scriptKey = "luaScript", runsKey = "luaRuns", opensKey = "luaOpens"
+
+    /// `nil` when nothing is to run.
+    public init?(_ response: UNNotificationResponse) {
+        self.init(id: response.notification.request.identifier, actionIdentifier: response.actionIdentifier,
+                  text: (response as? UNTextInputNotificationResponse)?.userText,
+                  userInfo: response.notification.request.content.userInfo)
+    }
+
+    init?(id: String, actionIdentifier: String, text: String? = nil, userInfo: [AnyHashable: Any]) {
+        guard let script = userInfo[Self.scriptKey] as? String,
+              actionIdentifier != UNNotificationDismissActionIdentifier else { return nil }
+        self.script = script
+        if actionIdentifier == UNNotificationDefaultActionIdentifier {
+            guard userInfo[Self.runsKey] as? Bool == true else { return nil }
+            action = LuaAction(.notification, id: id)
+            opensApp = true
+        } else {
+            action = LuaAction(.notification, id: id, button: actionIdentifier, text: text)
+            opensApp = (userInfo[Self.opensKey] as? [String])?.contains(actionIdentifier) == true
+        }
+    }
+
+    static func userInfo(for notification: LuaNotification) -> [AnyHashable: Any] {
+        guard let script = notification.script, notification.runsScript || !notification.buttons.isEmpty else {
+            return [:]
+        }
+        return [scriptKey: script, runsKey: notification.runsScript,
+                opensKey: notification.buttons.filter(\.opensApp).map(\.id)]
+    }
+}
+#endif
+
+// MARK: - Timers
+
+/// A timer or an alarm of the `timers` library.
+public struct LuaTimer: Sendable, Equatable {
+    public enum Time: Sendable, Equatable {
+        /// Counts down, in seconds.
+        case after(TimeInterval)
+        case at(Date)
+        /// At a time of the day: the next time, or every week on the
+        /// `weekdays` (1 is Sunday).
+        case daily(hour: Int, minute: Int, weekdays: [Int])
+    }
+
+    public var id: String
+    public var title: String
+    public var time: Time
+    /// A button that runs the script, beside the one that stops the sound.
+    public var button: LuaNotificationButton?
+    /// Seconds until it rings again, for a Snooze button.
+    public var snooze: TimeInterval?
+    /// The script that made it.
+    public var script: String?
+
+    public init(id: String, title: String, time: Time, button: LuaNotificationButton? = nil,
+                snooze: TimeInterval? = nil, script: String? = nil) {
+        self.id = id
+        self.title = title
+        self.time = time
+        self.button = button
+        self.snooze = snooze
+        self.script = script
+    }
+}
+
+/// A timer that has not been stopped.
+public struct LuaPendingTimer: Sendable, Equatable {
+    public enum State: String, Sendable {
+        /// Waiting for its time.
+        case waiting
+        /// Counting down.
+        case counting
+        case paused
+        /// Making its sound.
+        case ringing
+    }
+
+    public var id: String
+    public var title: String
+    public var state: State
+    /// When it rings, if that is known.
+    public var date: Date?
+
+    public init(id: String, title: String, state: State, date: Date? = nil) {
+        self.id = id
+        self.title = title
+        self.state = state
+        self.date = date
+    }
+}
+
+/// Runs the timers of the `timers` library, which ring whether or not the
+/// app is open.
+public protocol LuaTimerScheduler: Sendable {
+    /// Asks the user for permission, if they have not been asked; returns
+    /// whether timers are allowed.
+    func requestAuthorization() async throws -> Bool
+    /// Starts a timer, replacing any with the same id. Throws
+    /// `LuaServiceError` when the user does not allow timers.
+    func start(_ timer: LuaTimer) async throws
+    func cancel(id: String) async throws
+    func cancelAll() async throws
+    func pending() async throws -> [LuaPendingTimer]
+}
 
 // MARK: - Shortcuts
 

@@ -232,17 +232,24 @@ struct ContentView: View {
         case .open(let name):
             show(name)
         case .run(let name):
-            Task { await run(name, context: .widget) }
+            Task { await run(name, execution: LuaExecution(.widget)) }
         }
     }
 
-    /// Runs the script that Siri or a shortcut asked for, once the app is in
+    /// Runs the script that Siri, a shortcut, a notification or a timer asked for, once the app is in
     /// front: until then iOS refuses it HomeKit and the microphone.
     private func runRequested() {
         guard scenePhase == .active, let request = ScriptRequests.shared.pending else { return }
         ScriptRequests.shared.pending = nil
-        if request.runs {
-            Task { await run(request.script, input: request.input, context: .shortcut) }
+        if let action = request.action {
+            // A script that waits for it goes on; any other starts anew.
+            if let script = path.first, script.name == request.script, script.runner.isListening(for: action.signal) {
+                script.runner.signal(action.signal, fields: action.fields)
+            } else {
+                Task { await run(request.script, execution: LuaExecution(action, isOnScreen: true)) }
+            }
+        } else if request.runs {
+            Task { await run(request.script, input: request.input, execution: LuaExecution(.shortcut)) }
         } else {
             show(request.script)
         }
@@ -257,9 +264,9 @@ struct ContentView: View {
     }
 
     /// Opens the script `name` and runs it. If it is running already it goes
-    /// on, unless there is input for it.
-    private func run(_ name: String, input: String? = nil, context: LuaExecution.Context) async {
-        if input != nil, path.first?.runner.isRunning == true {
+    /// on, unless there is input for it or something was tapped.
+    private func run(_ name: String, input: String? = nil, execution: LuaExecution) async {
+        if input != nil || execution.action != nil, path.first?.runner.isRunning == true {
             path = []
             try? await Task.sleep(for: .seconds(0.7))
         }
@@ -267,7 +274,7 @@ struct ContentView: View {
         guard let script = show(name) else { return }
         // Its interface cannot slide up while the editor slides in.
         if !wasOpen { try? await Task.sleep(for: .seconds(0.7)) }
-        if path.first === script { script.run(input: input, context: context) }
+        if path.first === script { script.run(input: input, execution: execution) }
     }
 
     /// Opens the script `name` in place of any other, unless it is open.
