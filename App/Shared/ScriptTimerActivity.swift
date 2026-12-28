@@ -1,6 +1,7 @@
 #if canImport(AlarmKit)
 import AlarmKit
 import AppIntents
+import Foundation
 
 /// Nothing more needs to go with a timer: its title is in what AlarmKit
 /// shows. The type tells iOS which Live Activity draws the countdown.
