@@ -117,6 +117,12 @@ public struct LuaConfiguration: Sendable {
     /// confined; leave them out of `libraries` to confine file access.)
     public var fileAccess: [LuaFileAccess]
 
+    /// Whether to keep the script from changing, replacing, moving or deleting
+    /// `.lua` files that are there, with any library (`io` and `os` too), so
+    /// that it cannot make another script do something else. It can still make
+    /// new ones.
+    public var protectsScripts: Bool
+
     /// The file where the `storage` library keeps its values, as JSON. Its
     /// directory is created when needed. Interpreters (and processes) that
     /// name the same file share the values. `nil` keeps the values in
@@ -202,6 +208,7 @@ public struct LuaConfiguration: Sendable {
                 timeLimit: TimeInterval? = nil,
                 moduleDirectories: [URL] = [],
                 fileAccess: [LuaFileAccess] = [],
+                protectsScripts: Bool = false,
                 storageURL: URL? = nil,
                 http: (any LuaHTTPClient)? = LuaURLSessionClient.shared,
                 clipboard: (any LuaClipboard)? = LuaSystemClipboard.available,
@@ -225,6 +232,7 @@ public struct LuaConfiguration: Sendable {
         self.timeLimit = timeLimit
         self.moduleDirectories = moduleDirectories
         self.fileAccess = fileAccess
+        self.protectsScripts = protectsScripts
         self.storageURL = storageURL
         self.http = http
         self.clipboard = clipboard

@@ -9,6 +9,7 @@
 #include "luart.h"
 #include "libs/luart_libs.h"
 
+#include <errno.h>
 #include <limits.h>
 #include <stdatomic.h>
 #include <stdio.h>
@@ -72,6 +73,10 @@ struct luart_runtime {
   /* bundled library configuration */
   struct { char *path; int writable; } *roots;
   int nroots;
+  int protects_scripts;
+  /* the functions of 'io' and 'os' that change files: here, where a script
+     cannot get at them */
+  struct { lua_CFunction open, output, remove, rename; } unguarded;
   char *storage_path;
   char *shortcut_input;       /* NULL when there is none */
   size_t shortcut_input_len;
@@ -607,6 +612,62 @@ static int rt_io_popen (lua_State *L) {
 }
 
 
+/*
+** Refuses a change to the file or directory that argument 'arg' names, as
+** 'io' and 'os' report errors, if luart_script_guard says so. Returns the
+** number of results, or 0 when the change is fine.
+*/
+static int refuse_change (lua_State *L, int arg, int whole) {
+  const char *path = lua_tostring(L, arg);
+  const char *why = path != NULL ? luart_script_guard(L, path, whole) : NULL;
+  if (why == NULL) return 0;
+  lua_pushnil(L);
+  lua_pushfstring(L, "%s: %s", path, why);
+  lua_pushinteger(L, EPERM);
+  return 3;
+}
+
+
+static int rt_io_open (lua_State *L) {
+  const char *mode = luaL_optstring(L, 2, "r");
+  int n = strpbrk(mode, "wa+") != NULL ? refuse_change(L, 1, 0) : 0;
+  return n != 0 ? n : getrt(L)->unguarded.open(L);
+}
+
+
+static int rt_io_set_output (lua_State *L) {
+  if (refuse_change(L, 1, 0) != 0)
+    return luaL_error(L, "%s", lua_tostring(L, -2));
+  return getrt(L)->unguarded.output(L);
+}
+
+
+static int rt_os_remove (lua_State *L) {
+  int n = refuse_change(L, 1, 0);
+  return n != 0 ? n : getrt(L)->unguarded.remove(L);
+}
+
+
+static int rt_os_rename (lua_State *L) {
+  int n = refuse_change(L, 1, 1);
+  if (n == 0) n = refuse_change(L, 2, 0);
+  return n != 0 ? n : getrt(L)->unguarded.rename(L);
+}
+
+
+/* Puts 'guard' in place of a function of the library on top of the stack,
+   and returns that function. */
+static lua_CFunction guard_function (lua_State *L, const char *name, lua_CFunction guard) {
+  lua_CFunction old;
+  lua_getfield(L, -1, name);
+  old = lua_tocfunction(L, -1);
+  lua_pop(L, 1);
+  lua_pushcfunction(L, guard);
+  lua_setfield(L, -2, name);
+  return old;
+}
+
+
 typedef struct open_args {
   uint64_t libraries;
 } open_args;
@@ -671,7 +732,9 @@ static int rt_open (lua_State *L) {
   lua_setglobal(L, "print");
   if (libraries & LUART_LIB_IO) {
     lua_getglobal(L, LUA_IOLIBNAME);
-    redirect_io(L);
+    getrt(L)->unguarded.open = guard_function(L, "open", rt_io_open);
+    getrt(L)->unguarded.output = guard_function(L, "output", rt_io_set_output);
+    redirect_io(L);  /* after that, as it keeps the functions it replaces */
     lua_getfield(L, LUA_REGISTRYINDEX, "luart.stdout");
     lua_setfield(L, -2, "stdout");
     lua_getfield(L, LUA_REGISTRYINDEX, "luart.stderr");
@@ -686,6 +749,8 @@ static int rt_open (lua_State *L) {
     lua_setfield(L, -2, "exit");
     lua_pushcfunction(L, rt_os_execute);
     lua_setfield(L, -2, "execute");
+    getrt(L)->unguarded.remove = guard_function(L, "remove", rt_os_remove);
+    getrt(L)->unguarded.rename = guard_function(L, "rename", rt_os_rename);
     lua_pop(L, 1);
   }
   if (luaL_loadbufferx(L, sandbox_script, sizeof(sandbox_script) - 1,
@@ -786,6 +851,11 @@ int luart_add_file_root (luart_runtime *rt, const char *path, int writable) {
 }
 
 
+void luart_set_protects_scripts (luart_runtime *rt, int protects) {
+  rt->protects_scripts = protects;
+}
+
+
 void luart_set_storage_path (luart_runtime *rt, const char *path) {
   free(rt->storage_path);
   rt->storage_path = dup_string(path);
@@ -829,6 +899,11 @@ const char *luart_file_root (lua_State *L, int i, int *writable) {
   if (i < 0 || i >= rt->nroots) return NULL;
   if (writable != NULL) *writable = rt->roots[i].writable;
   return rt->roots[i].path;
+}
+
+
+int luart_protects_scripts (lua_State *L) {
+  return getrt(L)->protects_scripts;
 }
 
 

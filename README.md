@@ -273,7 +273,9 @@ local key = secrets.ask("weather key", "It is on your account page.")
 - A secret belongs to the script that saved it. When another script wants to read, change or remove it, the app asks once whether it may (`LuaSecrets`). In shortcuts and widgets nobody can be asked, so there it is an error until you have run the script in the app. `secrets.names` leaves out what the script may not use.
 - Scripts keep their secrets when you rename or move them in the app. A deleted, replaced or duplicated script has to ask again. The console counts as the open script, and all code in "Run Lua Code" actions as one script.
 - Settings lists the secrets and who may use them, and deletes them.
-- This stops a script from simply collecting your keys, no more: a script can change the files of other scripts, and code that a script loads with `require` can use what the script can.
+- `secrets.ask(name, message, {confirm = true})`, or `secrets.set` with the same option, makes a secret that needs Face ID, Touch ID or the passcode every time a script reads, changes or removes it. Its value is in a keychain item that iOS itself protects this way (`.userPresence`). It works only on screen, on a phone with a passcode.
+- Scripts cannot change, replace, move or delete `.lua` files that are there (`LuaConfiguration.protectsScripts`), so they cannot make another script hand over its secrets. They can make new ones.
+- This stops a script from simply collecting your keys, no more: code that a script loads with `require` can use what the script can, and a script could make a new module that is found before the one you meant.
 - They stay on this phone (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`).
 
 ### Camera

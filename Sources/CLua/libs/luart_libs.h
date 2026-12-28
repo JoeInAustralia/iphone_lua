@@ -46,6 +46,7 @@ void luart_set_events (lua_State *L, const char *library);
 /* Configuration, read from the runtime that owns 'L'. */
 int luart_file_root_count (lua_State *L);
 const char *luart_file_root (lua_State *L, int i, int *writable);
+int luart_protects_scripts (lua_State *L);
 const char *luart_storage_file (lua_State *L);
 const char *luart_shortcut_input (lua_State *L, size_t *length);
 luart_regex_fn luart_regex_engine (void);
@@ -58,6 +59,13 @@ luart_regex_fn luart_regex_engine (void);
 */
 const char *luart_resolve_path (lua_State *L, const char *given, int writing,
                                 const char **why);
+
+/*
+** Why the script may not change the file at 'path' (or, when 'whole', move
+** or delete it, which for a directory takes what is inside along): it is a
+** script, and luart_set_protects_scripts is on. NULL when it may.
+*/
+const char *luart_script_guard (lua_State *L, const char *path, int whole);
 
 /*
 ** Execution limits for long native calls. luart_keep_going returns zero

@@ -254,6 +254,7 @@ public final class LuaInterpreter: @unchecked Sendable {
         for access in configuration.fileAccess {
             luart_add_file_root(runtime, access.directory.standardizedFileURL.path, access.isWritable ? 1 : 0)
         }
+        luart_set_protects_scripts(runtime, configuration.protectsScripts ? 1 : 0)
         if let input = configuration.shortcutInput {
             var bytes = Array(input.utf8)
             let count = bytes.count

@@ -71,7 +71,15 @@ struct SettingsView: View {
                 if !secrets.isEmpty {
                     Section {
                         ForEach(secrets, id: \.name) { secret in
-                            LabeledContent(secret.name, value: secret.scripts.joined(separator: ", "))
+                            LabeledContent {
+                                Text(secret.info.scripts.joined(separator: ", "))
+                            } label: {
+                                if secret.info.needsConfirmation {
+                                    Label(secret.name, systemImage: "faceid")
+                                } else {
+                                    Text(secret.name)
+                                }
+                            }
                         }
                         .onDelete { offsets in
                             for index in offsets { _ = try? SharedFolder.secrets.removeSecret(named: secrets[index].name) }
@@ -80,7 +88,7 @@ struct SettingsView: View {
                     } header: {
                         Text("Secrets")
                     } footer: {
-                        Text("The scripts beside a secret can use it without a question. Swipe left to delete one from this phone.")
+                        Text("The scripts beside a secret can use it without a question. Those with the Face ID symbol need your confirmation every time. Swipe left to delete one from this phone.")
                     }
                 }
             }
@@ -94,7 +102,7 @@ struct SettingsView: View {
         }
     }
 
-    private static func savedSecrets() -> [(name: String, scripts: [String])] {
-        ((try? SharedFolder.secrets.scriptsBySecret()) ?? [:]).sorted { $0.key < $1.key }.map { ($0.key, $0.value) }
+    private static func savedSecrets() -> [(name: String, info: LuaSecretInfo)] {
+        ((try? SharedFolder.secrets.secrets()) ?? [:]).sorted { $0.key < $1.key }.map { ($0.key, $0.value) }
     }
 }

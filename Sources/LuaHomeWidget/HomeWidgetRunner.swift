@@ -53,6 +53,7 @@ public actor HomeWidgetRunner {
             timeLimit: Self.timeLimit,
             moduleDirectories: [scriptsDirectory],
             fileAccess: [LuaFileAccess(scriptsDirectory, writable: false)],
+            protectsScripts: true,
             storageURL: storageURL,
             http: http,
             clipboard: nil,

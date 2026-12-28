@@ -88,6 +88,25 @@ final class PhoneLibraryUITests: XCTestCase {
         XCTAssertTrue(row.waitForNonExistence(timeout: 5))
     }
 
+    /// iOS asks for the passcode, where there is one.
+    func testSecretThatNeedsConfirmation() {
+        let app = launch("""
+            print(pcall(secrets.set, "locked key", "abc", {confirm = true}))
+            print("read", pcall(secrets.get, "locked key"))
+            """)
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let isAsked = springboard.secureTextFields.firstMatch.waitForExistence(timeout: 10)
+        attachScreenshot("secret-confirmation")
+        print("PHONE asked \(isAsked) \(springboard.debugDescription.prefix(3000).replacingOccurrences(of: "\n", with: " | "))")
+        if isAsked {
+            springboard.secureTextFields.firstMatch.typeText("1\n")
+            XCTAssertTrue(output(app, containing: "read\ttrue\tabc").waitForExistence(timeout: 10))
+        } else {
+            XCTAssertTrue(output(app, containing: "work only on a phone with a passcode").exists)
+        }
+        attachScreenshot("secret-confirmed")
+    }
+
     func testLocation() {
         XCUIDevice.shared.location = XCUILocation(location: CLLocation(latitude: -33.8568, longitude: 151.2153))
         let app = launch("""

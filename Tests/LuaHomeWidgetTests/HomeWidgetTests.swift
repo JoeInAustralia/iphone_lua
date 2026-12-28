@@ -97,7 +97,7 @@ final class HomeWidgetTests: XCTestCase {
             """)
         try ScriptMirror.sync(from: documents, to: mirror)
         let secrets = LuaMemorySecrets()
-        secrets.setSecret("abc", named: "key", scripts: ["a.lua"])
+        secrets.setSecret("abc", named: "key", info: LuaSecretInfo(scripts: ["a.lua"]))
         let record = await runner(secrets: secrets).record(for: "a.lua")
         XCTAssertNil(record?.problem)
         XCTAssertEqual(record?.entries.first?.view?.string("text"), "widget false abc")

@@ -35,6 +35,76 @@ final class FilesLibraryTests: XCTestCase {
         XCTAssertEqual(try run("return files.read('notes.txt')"), ["x"])
     }
 
+    func testScriptsCannotChangeScripts() throws {
+        var configuration = LuaConfiguration(fileAccess: [LuaFileAccess(home.url)])
+        configuration.protectsScripts = true
+        lua = try LuaInterpreter(configuration: configuration)
+        for name in ["a.lua", "B.LUA", "tools/deep/c.lua"] {
+            try write("original", to: home.url.appendingPathComponent(name))
+        }
+        try write("text", to: home.url.appendingPathComponent("notes.txt"))
+        try FileManager.default.createSymbolicLink(at: home.url.appendingPathComponent("link.txt"),
+                                                   withDestinationURL: home.url.appendingPathComponent("a.lua"))
+        let file = "a script cannot change, move or delete a script that is already there"
+        let folder = "a script cannot move or delete a folder that holds scripts"
+        for (call, problem) in [
+            "files.write('a.lua', '')": "a.lua: " + file,
+            "files.write('./tools/../a.lua', '')": "./tools/../a.lua: " + file,
+            "files.write('link.txt', '')": "link.txt: " + file,
+            "files.append('B.LUA', '')": "B.LUA: " + file,
+            "files.copy('notes.txt', 'a.lua')": "a.lua: " + file,
+            "files.move('notes.txt', 'a.lua')": "a.lua: " + file,
+            "files.move('a.lua', 'z.lua')": "a.lua: " + file,
+            "files.move('tools', 'other')": "tools: " + folder,
+            "files.remove('a.lua')": "a.lua: " + file,
+            "files.remove('tools', true)": "tools: " + folder,
+            "sqlite.open('a.lua')": "a.lua: " + file,
+        ] {
+            XCTAssertEqual(try run("return \(call)"), [.nil, .string(problem)], call)
+        }
+        for (call, problem) in [
+            "io.open('a.lua', 'w')": file, "io.open('a.lua', 'a')": file, "io.open('a.lua', 'r+b')": file,
+            "io.open(files.roots()[1] .. '/tools/deep/c.lua', 'w')": file,
+            "os.remove('a.lua')": file, "os.rename('a.lua', 'z')": file, "os.rename('notes.txt', 'a.lua')": file,
+            "os.rename('tools', 'other')": folder, "os.rename(files.roots()[1], '/tmp/gone')": folder,
+        ] {
+            let values = try run("return \(call)")
+            XCTAssertEqual(values.count, 3, call)
+            XCTAssertTrue(values[1].description.hasSuffix(problem), "\(call): \(values)")
+        }
+        XCTAssertThrowsError(try run("io.output('a.lua')"))
+        // Nor with a function that the guarded ones keep.
+        _ = try run("""
+            local function try(f, depth)
+              if type(f) ~= "function" or depth > 4 then return end
+              if f ~= io.lines and f ~= io.input then pcall(f, files.roots()[1] .. "/a.lua", "w") end
+              for i = 1, 20 do
+                local name, value = debug.getupvalue(f, i)
+                if not name then break end
+                try(value, depth + 1)
+              end
+            end
+            local out = io.output()
+            for _, f in ipairs{io.open, io.output, os.remove, os.rename} do try(f, 0) end
+            io.output(out)
+            """)
+        for name in ["a.lua", "B.LUA", "tools/deep/c.lua"] {
+            XCTAssertEqual(try String(contentsOf: home.url.appendingPathComponent(name), encoding: .utf8), "original")
+        }
+        // Reading them, making new ones and all other files are fine.
+        XCTAssertEqual(try run("""
+            assert(files.copy('a.lua', 'copy.lua'))
+            assert(files.write('new.lua', 'return 1'))
+            local f = assert(io.open('newer.lua', 'w')) f:write('return 2') f:close()
+            assert(files.mkdir('tools/more'))
+            assert(files.mkdir('data/x') and files.write('data/x/y.txt', '') and files.move('data', 'moved'))
+            assert(files.remove('moved', true) and os.rename('notes.txt', 'n.txt') and os.remove('n.txt'))
+            local out = io.output()
+            io.output('out.txt') io.write('x') io.close() io.output(out)
+            return files.read('a.lua'), io.open('a.lua'):read('a'), dofile('new.lua') + dofile('newer.lua')
+            """), ["original", "original", 3])
+    }
+
     func testBinaryAndLargeFiles() throws {
         XCTAssertEqual(try run("""
             local data = string.rep('\\0\\1\\255', 100000)

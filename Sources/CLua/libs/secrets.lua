@@ -24,18 +24,24 @@ function secrets.get(name)
   return (core.app(2, "get", {name = name}))
 end
 
--- secrets.set(name, value)
-function secrets.set(name, value)
+-- secrets.set(name, value [, options])
+function secrets.set(name, value, options)
   check_name(name, "set")
   core.check(2, value, "string", 2, "set")
-  core.app(2, "set", {name = name, value = value})
+  core.check(2, options, "table", 3, "set", true)
+  options = options or {}
+  core.check_options(2, options, {confirm = "boolean"}, "set")
+  core.app(2, "set", {name = name, value = value, confirm = options.confirm})
 end
 
--- secrets.ask(name [, message])
-function secrets.ask(name, message)
+-- secrets.ask(name [, message [, options]])
+function secrets.ask(name, message, options)
   check_name(name, "ask")
   core.check(2, message, "string", 2, "ask", true)
-  return (core.app(2, "ask", {name = name, message = message}))
+  core.check(2, options, "table", 3, "ask", true)
+  options = options or {}
+  core.check_options(2, options, {confirm = "boolean"}, "ask")
+  return (core.app(2, "ask", {name = name, message = message, confirm = options.confirm}))
 end
 
 -- secrets.remove(name)

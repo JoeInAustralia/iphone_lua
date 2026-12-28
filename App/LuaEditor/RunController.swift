@@ -67,6 +67,7 @@ final class RunController {
             memoryLimit: 256 * 1024 * 1024,
             moduleDirectories: [URL.documentsDirectory],
             fileAccess: [LuaFileAccess(URL.documentsDirectory)],
+            protectsScripts: true,
             storageURL: SharedFolder.storage,
             shortcuts: AppShortcutRunner(),
             homes: AppHomeController()
