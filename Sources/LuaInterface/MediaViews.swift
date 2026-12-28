@@ -183,7 +183,6 @@ final class VideoPlayback {
         didSet { player.actionAtItemEnd = loops ? .none : .pause }
     }
     private var isPlaying = false
-    private var isAtEnd = false
     private var subscriptions: Set<AnyCancellable> = []
 
     init() {
@@ -203,7 +202,6 @@ final class VideoPlayback {
     }
 
     func load(_ url: URL?) {
-        isAtEnd = false
         player.replaceCurrentItem(with: url.map { AVPlayerItem(url: $0) })
     }
 
@@ -217,9 +215,21 @@ final class VideoPlayback {
         }
         #endif
         if isAtEnd {
-            isAtEnd = false
-            player.seek(to: .zero)
+            restart()
+        } else {
+            player.play()
         }
+    }
+
+    /// Also after a person has moved the video to its end.
+    private var isAtEnd: Bool {
+        guard let item = player.currentItem, item.duration.isNumeric else { return false }
+        // The time stops a little short of the end in some videos.
+        return item.duration.seconds - item.currentTime().seconds < 0.05
+    }
+
+    private func restart() {
+        player.seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero)
         player.play()
     }
 
@@ -227,7 +237,6 @@ final class VideoPlayback {
 
     private func statusChanged(_ status: AVPlayer.TimeControlStatus) {
         let now = status != .paused
-        if now { isAtEnd = false }
         guard now != isPlaying else { return }
         isPlaying = now
         onPlaying(now)
@@ -235,12 +244,7 @@ final class VideoPlayback {
 
     private func ended(_ item: AVPlayerItem?) {
         guard let item, item === player.currentItem else { return }
-        if loops {
-            player.seek(to: .zero)
-            player.play()
-        } else {
-            isAtEnd = true
-        }
+        if loops { restart() }
         onEnd()
     }
 }

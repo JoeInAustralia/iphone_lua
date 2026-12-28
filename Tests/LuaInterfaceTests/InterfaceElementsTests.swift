@@ -7,11 +7,12 @@ import XCTest
 
 @MainActor
 final class InterfaceElementsTests: XCTestCase {
-    private func waitUntil(_ condition: () -> Bool, file: StaticString = #filePath, line: UInt = #line) async throws {
+    private func waitUntil(_ condition: () -> Bool, state: () -> String = { "" }, file: StaticString = #filePath,
+                           line: UInt = #line) async throws {
         let deadline = Date().addingTimeInterval(10)
         while !condition() {
             if Date() > deadline {
-                XCTFail("timed out", file: file, line: line)
+                XCTFail("timed out \(state())", file: file, line: line)
                 return
             }
             try await Task.sleep(nanoseconds: 10_000_000)
@@ -134,13 +135,16 @@ final class InterfaceElementsTests: XCTestCase {
         XCTAssertTrue(writer.startWriting())
         writer.startSession(atSourceTime: .zero)
         var buffer: CVPixelBuffer?
-        CVPixelBufferCreate(nil, 64, 64, kCVPixelFormatType_32BGRA, nil, &buffer)
+        CVPixelBufferCreate(nil, 64, 64, kCVPixelFormatType_32BGRA,
+                            [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary, &buffer)
         for frame in 0..<15 {
             try await waitUntil { input.isReadyForMoreMediaData }
-            adaptor.append(try XCTUnwrap(buffer), withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: 30))
+            let time = CMTime(value: CMTimeValue(frame), timescale: 30)
+            XCTAssertTrue(adaptor.append(try XCTUnwrap(buffer), withPresentationTime: time), "\(String(describing: writer.error))")
         }
         input.markAsFinished()
         await writer.finishWriting()
+        XCTAssertEqual(writer.status, .completed, "\(String(describing: writer.error))")
         return url
     }
 
@@ -151,19 +155,26 @@ final class InterfaceElementsTests: XCTestCase {
         var log: [String] = []
         playback.onPlaying = { log.append($0 ? "playing" : "paused") }
         playback.onEnd = { log.append("end") }
+        let state = {
+            let player = playback.player, item = player.currentItem
+            return "after \(log): player \(player.status.rawValue) \(player.timeControlStatus.rawValue) "
+                + "\(player.reasonForWaitingToPlay?.rawValue ?? "-"), item \(item?.status.rawValue ?? -1), "
+                + "at \(player.currentTime().seconds) of \(item?.duration.seconds ?? -1), "
+                + "error \(String(describing: item?.error ?? player.error))"
+        }
         playback.player.isMuted = true
         playback.load(video)
         playback.play()
-        try await waitUntil { log.contains("end") && log.contains("paused") }
+        try await waitUntil({ log.contains("end") && log.contains("paused") }, state: state)
         XCTAssertEqual(log.first, "playing")
         // Again from the beginning.
         log = []
         playback.play()
-        try await waitUntil { log.contains("end") }
+        try await waitUntil({ log.contains("end") }, state: state)
         playback.loops = true
         log = []
         playback.play()
-        try await waitUntil { log.filter { $0 == "end" }.count >= 2 }
+        try await waitUntil({ log.filter { $0 == "end" }.count >= 2 }, state: state)
         playback.pause()
     }
 }
