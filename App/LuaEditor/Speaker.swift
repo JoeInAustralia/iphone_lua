@@ -32,7 +32,7 @@ final class AppSpeaker: NSObject, LuaSpeaker, AVSpeechSynthesizerDelegate, @unch
         speech.rate = Self.rate(utterance.speed)
         speech.pitchMultiplier = Float(utterance.pitch)
         speech.volume = Float(utterance.volume)
-        try AppMicrophone.shared.shareWithSpeech(true)
+        try AppMicrophone.shared.prepareForSpeech()
         guard waits else {
             add(speech, done: nil)
             return
@@ -78,7 +78,7 @@ final class AppSpeaker: NSObject, LuaSpeaker, AVSpeechSynthesizerDelegate, @unch
         guard !left.isEmpty else { return }
         DispatchQueue.main.async { [self] in synthesizer.stopSpeaking(at: .immediate) }
         left.forEach { $0.done?() }
-        try? AppMicrophone.shared.shareWithSpeech(false)
+        AppMicrophone.shared.speechEnded()
     }
 
     private func finish(_ speech: AVSpeechUtterance) {
@@ -86,7 +86,7 @@ final class AppSpeaker: NSObject, LuaSpeaker, AVSpeechSynthesizerDelegate, @unch
             let item = waiting.removeValue(forKey: ObjectIdentifier(speech))
             return (item, item != nil && waiting.isEmpty)
         }
-        if isLast { try? AppMicrophone.shared.shareWithSpeech(false) }
+        if isLast { AppMicrophone.shared.speechEnded() }
         item?.done?()
     }
 

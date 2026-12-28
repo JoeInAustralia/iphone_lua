@@ -16,7 +16,7 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
     /// Whether the camera records sound, which needs the audio session too.
     private var isShared = false
     /// Whether text is read aloud.
-    private var isSpeaking = false
+    private var isSpeaking: Bool { AppSpeaker.shared.isSpeaking }
 
     /// Guards the recording, which the engine's thread writes.
     private let lock = NSLock()
@@ -96,14 +96,9 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
         }
     }
 
-    /// Prepares the audio session for reading text aloud, or lets it go.
-    func shareWithSpeech(_ shares: Bool) throws {
+    /// Prepares the audio session for reading text aloud.
+    func prepareForSpeech() throws {
         try control.sync {
-            isSpeaking = shares
-            guard shares else {
-                releaseSession()
-                return
-            }
             guard engine == nil, !isShared else { return }
             do {
                 let session = AVAudioSession.sharedInstance()
@@ -111,10 +106,15 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
                 try session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
                 try session.setActive(true)
             } catch {
-                isSpeaking = false
                 throw LuaServiceError("the speaker cannot be used now: \(error.localizedDescription)")
             }
         }
+    }
+
+    /// Lets the audio session go after speech, but not at once: more often
+    /// follows.
+    func speechEnded() {
+        control.asyncAfter(deadline: .now() + 1) { [weak self] in self?.releaseSession() }
     }
 
     /// The camera took or gave back the microphone, which can stop the
