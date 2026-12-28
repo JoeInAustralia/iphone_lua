@@ -38,7 +38,7 @@ final class InterfaceElementsUITests: XCTestCase {
         attachScreenshot("elements-charts")
 
         app.tabBars.buttons["Drawing"].tap()
-        let pad = element(app, "touchPicture")
+        let pad = element(app, "canvasWidget")
         XCTAssertTrue(pad.waitForExistence(timeout: 5))
         sleep(1)
         pad.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.2))
@@ -85,55 +85,70 @@ final class InterfaceElementsUITests: XCTestCase {
             """)
         XCTAssertTrue(app.staticTexts["Size: 200 x 100"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Frames: many"].waitForExistence(timeout: 10))
-        element(app, "touchPicture").coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).tap()
+        element(app, "canvasWidget").coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).tap()
         XCTAssertTrue(app.staticTexts["Touched: 3"].waitForExistence(timeout: 5), text(app, startingWith: "Touched").label)
         attachScreenshot("canvas-widget")
         app.buttons["Picture"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Touched: star"].waitForExistence(timeout: 5))
     }
 
-    /// The script waits for the share sheet and the pickers, and goes on when
-    /// they are closed.
-    func testSharingAndChoosing() {
-        let app = run("""
-            local result = ui.label{text = "Result: none"}
-            local function show(value) result.text = "Result: " .. tostring(value) end
-            ui.show(ui.screen{title = "Panels", result,
-              ui.button{title = "Share it", on_tap = function() show(ui.share("Hello from Lua")) end},
-              ui.button{title = "File", on_tap = function() show(ui.filepicker{types = {"txt"}}) end},
-              ui.button{title = "Photo", on_tap = function()
-                local path = ui.photopicker()
-                show(path and path:match("^Picked/") and files.info(path).size > 0)
-              end},
-            })
-            """)
-        XCTAssertTrue(app.buttons["Share it"].waitForExistence(timeout: 10))
+    /// Waits for part of a system panel. If it does not come, the message says
+    /// what there is instead, on the one line that the log keeps.
+    private func wait(for element: XCUIElement, in app: XCUIApplication, _ name: String, line: UInt = #line) {
+        let found = element.waitForExistence(timeout: 30)
         sleep(1)
+        attachScreenshot(name)
+        XCTAssertTrue(found, app.debugDescription.replacingOccurrences(of: "\n", with: " | "), line: line)
+    }
 
+    /// The script waits for the panels, and goes on when they are closed.
+    private static let panels = """
+        local result = ui.label{text = "Result: none"}
+        local function show(value) result.text = "Result: " .. tostring(value) end
+        ui.show(ui.screen{title = "Panels", result,
+          ui.button{title = "Share it", on_tap = function() show(ui.share("Hello from Lua")) end},
+          ui.button{title = "File", on_tap = function() show(ui.filepicker{types = {"txt"}}) end},
+          ui.button{title = "Photo", on_tap = function()
+            local path = ui.photopicker()
+            show(path and path:match("^Picked/") and files.info(path).size > 0)
+          end},
+        })
+        """
+
+    func testChoosingAPhoto() {
+        let app = run(Self.panels)
+        XCTAssertTrue(app.buttons["Photo"].waitForExistence(timeout: 10))
+        sleep(1)
         app.buttons["Photo"].tap()
-        let photo = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
-        XCTAssertTrue(photo.waitForExistence(timeout: 40), app.debugDescription)
-        sleep(2)
-        attachScreenshot("photo-picker")
+        let photo = app.images.matching(NSPredicate(
+            format: "identifier == 'PXGGridLayout-Info' OR label BEGINSWITH 'Photo,'")).firstMatch
+        wait(for: photo, in: app, "photo-picker")
         photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        XCTAssertTrue(app.staticTexts["Result: true"].waitForExistence(timeout: 30))
+        wait(for: app.staticTexts["Result: true"], in: app, "photo-chosen")
+    }
 
+    func testClosingTheFilePicker() {
+        let app = run(Self.panels)
+        XCTAssertTrue(app.buttons["File"].waitForExistence(timeout: 10))
+        sleep(1)
         app.buttons["File"].tap()
         let cancel = app.buttons["Cancel"].firstMatch
-        XCTAssertTrue(cancel.waitForExistence(timeout: 20), app.debugDescription)
-        sleep(1)
-        attachScreenshot("file-picker")
+        wait(for: cancel, in: app, "file-picker")
         cancel.tap()
-        XCTAssertTrue(app.staticTexts["Result: nil"].waitForExistence(timeout: 10))
+        wait(for: app.staticTexts["Result: nil"], in: app, "file-cancelled")
+    }
 
+    func testClosingTheShareSheet() {
+        let app = run(Self.panels)
+        XCTAssertTrue(app.buttons["Share it"].waitForExistence(timeout: 10))
         sleep(1)
         app.buttons["Share it"].tap()
-        let sheet = app.otherElements["ActivityListView"].firstMatch
-        XCTAssertTrue(sheet.waitForExistence(timeout: 20), app.debugDescription)
-        sleep(1)
-        attachScreenshot("share-sheet")
-        app.buttons["Close"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Result: false"].waitForExistence(timeout: 10), app.debugDescription)
+        wait(for: element(app, "ActivityListView"), in: app, "share-sheet")
+        let close = app.buttons.matching(NSPredicate(
+            format: "identifier == 'header.closeButton' OR label == 'Close'")).firstMatch
+        wait(for: close, in: app, "share-sheet-close")
+        close.tap()
+        wait(for: app.staticTexts["Result: false"], in: app, "share-closed")
     }
 
     /// A video that is not there says so, beside a colour well.
