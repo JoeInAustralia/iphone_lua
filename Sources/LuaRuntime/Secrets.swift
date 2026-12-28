@@ -233,7 +233,7 @@ public final class LuaKeychainSecrets: LuaSecretStore, @unchecked Sendable {
     }
 
     public func secrets() throws -> [String: LuaSecretInfo] {
-        let items = try withQuery { query in
+        let items: [[CFString: Any]] = try withQuery { query in
             query[kSecReturnAttributes] = true
             query[kSecMatchLimit] = kSecMatchLimitAll
             var result: CFTypeRef?
