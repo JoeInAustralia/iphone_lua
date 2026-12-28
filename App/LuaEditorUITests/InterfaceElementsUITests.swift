@@ -144,8 +144,10 @@ final class InterfaceElementsUITests: XCTestCase {
         sleep(1)
         app.buttons["Share it"].tap()
         wait(for: element(app, "ActivityListView"), in: app, "share-sheet")
+        // Not the button that closes the script's interface, behind the sheet.
         let close = app.buttons.matching(NSPredicate(
-            format: "identifier == 'header.closeButton' OR label == 'Close'")).firstMatch
+            format: "identifier == 'header.closeButton' OR (label == 'Close' AND identifier != 'closeInterface')"
+        )).firstMatch
         wait(for: close, in: app, "share-sheet-close")
         close.tap()
         wait(for: app.staticTexts["Result: false"], in: app, "share-closed")

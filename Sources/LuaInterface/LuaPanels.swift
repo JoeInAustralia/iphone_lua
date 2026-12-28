@@ -136,8 +136,10 @@ final class LuaPanels: NSObject {
         let outcome = await withCheckedContinuation { continuation in
             self.continuation = continuation
             top.present(panel, animated: true)
-            // iOS ignores this when something else is on its way in or out.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self, weak panel] in
+            // iOS ignores this when something else is on its way in or out. The
+            // pickers are other processes, which can take many seconds to come
+            // the first time, so this must not give up early.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 30) { [weak self, weak panel] in
                 MainActor.assumeIsolated {
                     guard let self, let panel, self.controller === panel, panel.presentingViewController == nil,
                           !self.isLoading else { return }
@@ -160,13 +162,14 @@ final class LuaPanels: NSObject {
     }
 
     /// What is on top of everything in the anchors' window. Waits a little
-    /// for a script that asks as soon as it starts.
+    /// for a script that asks as soon as it starts, and for whatever is on its
+    /// way in or out.
     private func topController() async -> UIViewController? {
         for _ in 0..<60 {
             if let root = anchors.allObjects.lazy.compactMap({ $0.window?.rootViewController }).first {
                 var top = root
                 while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
-                return top
+                if !top.isBeingPresented, top.presentedViewController == nil { return top }
             }
             if Task.isCancelled { return nil }
             try? await Task.sleep(nanoseconds: 50_000_000)
