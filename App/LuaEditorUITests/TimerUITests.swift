@@ -24,7 +24,9 @@ final class TimerUITests: XCTestCase {
         app.launchEnvironment["LUA_EDITOR_SOURCE"] = """
             local action = timers.action()
             if action then
-              print("tapped", action.id, action.button, app.context(), app.on_screen())
+              local start = os.time()
+              while #timers.pending() > 0 and os.time() - start < 5 do end
+              print("tapped", action.id, action.button, app.context(), #timers.pending())
             else
               timers.cancel_all()
               print("started", timers.start(12, {id = "tea", title = "Tea is ready", button = "Pour it"}))
@@ -50,10 +52,56 @@ final class TimerUITests: XCTestCase {
         attachScreenshot("timer-ringing")
         XCTAssertTrue(rang, springboard.debugDescription)
         button.tap()
-        XCTAssertTrue(output(app, containing: "tapped\ttea\tPour it\ttimer\ttrue").waitForExistence(timeout: 20))
+        XCTAssertTrue(output(app, containing: "tapped\ttea\tPour it\ttimer\t0").waitForExistence(timeout: 20))
         attachScreenshot("timer-opened")
         #else
         XCTAssertTrue(output(app, containing: "timers need").waitForExistence(timeout: 15))
         #endif
     }
+
+    #if canImport(AlarmKit)
+    /// Opening the app does not end the sound, so the app asks. The canvas
+    /// of a script must not hide the question.
+    func testStoppingInTheApp() throws {
+        let app = XCUIApplication()
+        app.launchEnvironment["LUA_EDITOR_SOURCE"] = """
+            if timers.action() then
+              local start = os.time()
+              while #timers.pending() > 0 and os.time() - start < 5 do end
+              print("tapped", #timers.pending())
+            elseif storage.get("ui test rang") then
+              storage.remove("ui test rang")
+              print("left", #timers.pending())
+              timers.start(8, {id = "tea", title = "Tea again", button = "Pour it"})
+            else
+              storage.set("ui test rang", true)
+              print("started", timers.start(8, {id = "tea", title = "Tea is ready", button = "Pour it"}))
+              graphics.show{on_draw = function() graphics.clear("orange") end}
+            end
+            """
+        app.launch()
+        app.buttons["Run"].tap()
+        let allow = springboard.alerts.buttons["Allow"]
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
+
+        // It rings on the Home Screen, and the app is opened.
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(springboard.buttons["Pour it"].firstMatch.waitForExistence(timeout: 30), springboard.debugDescription)
+        app.activate()
+        let question = app.alerts["Tea is ready"]
+        XCTAssertTrue(question.waitForExistence(timeout: 10), app.debugDescription)
+        attachScreenshot("timer-in-app")
+        question.buttons["Stop"].tap()
+        XCTAssertTrue(question.waitForNonExistence(timeout: 5))
+
+        // Now it rings while the app is open.
+        app.buttons["closeCanvas"].firstMatch.tap()
+        app.buttons["Run"].tap()
+        XCTAssertTrue(output(app, containing: "left\t0").waitForExistence(timeout: 10), app.debugDescription)
+        let second = app.alerts["Tea again"]
+        XCTAssertTrue(second.waitForExistence(timeout: 30), app.debugDescription)
+        second.buttons["Pour it"].tap()
+        XCTAssertTrue(output(app, containing: "tapped\t0").waitForExistence(timeout: 20), app.debugDescription)
+    }
+    #endif
 }

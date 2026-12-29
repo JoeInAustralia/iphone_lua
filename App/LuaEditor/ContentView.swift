@@ -43,6 +43,9 @@ struct ContentView: View {
         // The Files app and shortcuts can change the folder meanwhile.
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
+                #if canImport(AlarmKit)
+                if #available(iOS 26.0, *) { RingingTimers.shared.watch() }
+                #endif
                 reload()
                 runRequested()
                 passSignalOn()

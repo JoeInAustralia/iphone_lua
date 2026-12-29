@@ -282,6 +282,7 @@ end
 - When the script is running and uses the trigger "notification" or "timer", it gets the tap as an event instead.
 - iOS starts no script when a notification appears or a timer rings, only when something is tapped.
 - Pictures may be JPEG, PNG or GIF; others, such as HEIC, and those above 10 MB are converted.
+- While a timer rings and the app is open, the app asks what to do (`RingingTimers.swift`): iOS goes on ringing when its alert is tapped rather than stopped.
 - Timers use AlarmKit, which needs no entitlement, so a free Personal Team is enough. The countdown on the Lock Screen is a Live Activity in the widget extension (`TimerActivity.swift`).
 - `Examples/tablets.lua` asks every evening whether you have taken your tablets.
 

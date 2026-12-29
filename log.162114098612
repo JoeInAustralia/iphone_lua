@@ -1,0 +1,1593 @@
+﻿2026-12-28T23:32:53.6873680Z Current runner version: '2.338.2'
+2026-12-28T23:32:53.6888420Z ##[group]Runner Image Provisioner
+2026-12-28T23:32:53.6888950Z Hosted Compute Agent
+2026-12-28T23:32:53.6889320Z Version: 20261207.648
+2026-12-28T23:32:53.6889800Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-28T23:32:53.6890300Z Build Date: 2026-12-07T12:11:09Z
+2026-12-28T23:32:53.6890760Z Worker ID: {8f940cf0-143c-4b8b-bd7e-2b6579b2710c}
+2026-12-28T23:32:53.6891230Z Region: westus
+2026-12-28T23:32:53.6891580Z Cloud: MacCloud
+2026-12-28T23:32:53.6891950Z ##[endgroup]
+2026-12-28T23:32:53.6892880Z ##[group]Operating System
+2026-12-28T23:32:53.6893340Z macOS
+2026-12-28T23:32:53.6893750Z 15.8.3
+2026-12-28T23:32:53.6894240Z 24H241
+2026-12-28T23:32:53.6894580Z ##[endgroup]
+2026-12-28T23:32:53.6894940Z ##[group]Runner Image
+2026-12-28T23:32:53.6895340Z Image: macos-15-arm64
+2026-12-28T23:32:53.6895760Z Version: 20261215.0602.1
+2026-12-28T23:32:53.6896740Z Included Software: https://github.com/actions/runner-images/blob/macos-15-arm64/20261215.0602/images/macos/macos-15-arm64-Readme.md
+2026-12-28T23:32:53.6897780Z Image Release: https://github.com/actions/runner-images/releases/tag/macos-15-arm64%2F20261215.0602
+2026-12-28T23:32:53.6898530Z ##[endgroup]
+2026-12-28T23:32:53.6899420Z ##[group]GITHUB_TOKEN Permissions
+2026-12-28T23:32:53.6900610Z Contents: read
+2026-12-28T23:32:53.6900970Z Metadata: read
+2026-12-28T23:32:53.6901420Z Packages: read
+2026-12-28T23:32:53.6901840Z ##[endgroup]
+2026-12-28T23:32:53.6903200Z Secret source: Actions
+2026-12-28T23:32:53.6903760Z Cache mode: write
+2026-12-28T23:32:53.6904200Z Prepare workflow directory
+2026-12-28T23:32:53.7125260Z Prepare all required actions
+2026-12-28T23:32:53.7179830Z Getting action download info
+2026-12-28T23:32:54.1075610Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-28T23:32:54.4397000Z Complete job name: Tests (macOS and iOS Simulator)
+2026-12-28T23:32:54.4885100Z ##[group]Run actions/checkout@v4
+2026-12-28T23:32:54.4885710Z with:
+2026-12-28T23:32:54.4886110Z   repository: JoeInAustralia/iphone_lua
+2026-12-28T23:32:54.4888660Z   token: ***
+2026-12-28T23:32:54.4888950Z   ssh-strict: true
+2026-12-28T23:32:54.4889250Z   ssh-user: git
+2026-12-28T23:32:54.4889560Z   persist-credentials: true
+2026-12-28T23:32:54.4889890Z   clean: true
+2026-12-28T23:32:54.4890200Z   sparse-checkout-cone-mode: true
+2026-12-28T23:32:54.4890550Z   fetch-depth: 1
+2026-12-28T23:32:54.4890850Z   fetch-tags: false
+2026-12-28T23:32:54.4891160Z   show-progress: true
+2026-12-28T23:32:54.4891460Z   lfs: false
+2026-12-28T23:32:54.4891750Z   submodules: false
+2026-12-28T23:32:54.4892060Z   set-safe-directory: true
+2026-12-28T23:32:54.4892410Z   allow-unsafe-pr-checkout: false
+2026-12-28T23:32:54.4892870Z ##[endgroup]
+2026-12-28T23:32:54.8886350Z Syncing repository: JoeInAustralia/iphone_lua
+2026-12-28T23:32:54.8888560Z ##[group]Getting Git version info
+2026-12-28T23:32:54.8889220Z Working directory is '/Users/runner/work/iphone_lua/iphone_lua'
+2026-12-28T23:32:54.8890090Z [command]/opt/homebrew/bin/git version
+2026-12-28T23:32:54.9161540Z git version 2.56.1
+2026-12-28T23:32:54.9185130Z ##[endgroup]
+2026-12-28T23:32:54.9194900Z Copying '/Users/runner/.gitconfig' to '/Users/runner/work/_temp/02444364-f719-4efb-b1db-538b64bd60f9/.gitconfig'
+2026-12-28T23:32:54.9202890Z Temporarily overriding HOME='/Users/runner/work/_temp/02444364-f719-4efb-b1db-538b64bd60f9' before making global git config changes
+2026-12-28T23:32:54.9204160Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-28T23:32:54.9233470Z [command]/opt/homebrew/bin/git config --global --add safe.directory /Users/runner/work/iphone_lua/iphone_lua
+2026-12-28T23:32:54.9341980Z Deleting the contents of '/Users/runner/work/iphone_lua/iphone_lua'
+2026-12-28T23:32:54.9347230Z ##[group]Initializing the repository
+2026-12-28T23:32:54.9351240Z [command]/opt/homebrew/bin/git init /Users/runner/work/iphone_lua/iphone_lua
+2026-12-28T23:32:54.9867100Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-28T23:32:54.9868890Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-28T23:32:54.9869600Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-28T23:32:54.9870140Z hint: call:
+2026-12-28T23:32:54.9870490Z hint:
+2026-12-28T23:32:54.9870940Z hint: 	git config --global init.defaultBranch <name>
+2026-12-28T23:32:54.9871410Z hint:
+2026-12-28T23:32:54.9871910Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-28T23:32:54.9872600Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-28T23:32:54.9873140Z hint:
+2026-12-28T23:32:54.9873470Z hint: 	git branch -m <name>
+2026-12-28T23:32:54.9873910Z hint:
+2026-12-28T23:32:54.9874410Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-28T23:32:54.9877600Z Initialized empty Git repository in /Users/runner/work/iphone_lua/iphone_lua/.git/
+2026-12-28T23:32:54.9880930Z [command]/opt/homebrew/bin/git remote add origin https://github.com/JoeInAustralia/iphone_lua
+2026-12-28T23:32:54.9962600Z ##[endgroup]
+2026-12-28T23:32:54.9963470Z ##[group]Disabling automatic garbage collection
+2026-12-28T23:32:54.9965690Z [command]/opt/homebrew/bin/git config --local gc.auto 0
+2026-12-28T23:32:55.0032440Z ##[endgroup]
+2026-12-28T23:32:55.0033150Z ##[group]Setting up auth
+2026-12-28T23:32:55.0036930Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-28T23:32:55.0163450Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-28T23:32:55.0972710Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-28T23:32:55.1026580Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-28T23:32:55.1987700Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-28T23:32:55.2061930Z [command]/opt/homebrew/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-28T23:32:55.2921400Z [command]/opt/homebrew/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-28T23:32:55.2983720Z ##[endgroup]
+2026-12-28T23:32:55.2984490Z ##[group]Fetching the repository
+2026-12-28T23:32:55.2987800Z [command]/opt/homebrew/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +f8d926a6fe3c11c4d85c639fa6daa4e5517f3161:refs/remotes/pull/43/merge
+2026-12-28T23:32:55.9254160Z From https://github.com/JoeInAustralia/iphone_lua
+2026-12-28T23:32:55.9255280Z  * [new ref]         f8d926a6fe3c11c4d85c639fa6daa4e5517f3161 -> pull/43/merge
+2026-12-28T23:32:55.9257990Z ##[endgroup]
+2026-12-28T23:32:55.9258800Z ##[group]Determining the checkout info
+2026-12-28T23:32:55.9259780Z ##[endgroup]
+2026-12-28T23:32:55.9261200Z [command]/opt/homebrew/bin/git sparse-checkout disable
+2026-12-28T23:32:55.9331600Z [command]/opt/homebrew/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-28T23:32:55.9395380Z ##[group]Checking out the ref
+2026-12-28T23:32:55.9396460Z [command]/opt/homebrew/bin/git checkout --progress --force refs/remotes/pull/43/merge
+2026-12-28T23:32:56.0004930Z HEAD is now at f8d926a Merge 2d7f6a43652c9823c2fd03f3e13f46be9821cf6d into aa0ec3f28b8ace44057ee07dbbfbe75b149b8cf0
+2026-12-28T23:32:56.0024140Z ##[endgroup]
+2026-12-28T23:32:56.0141620Z [command]/opt/homebrew/bin/git log -1 --format=%H
+2026-12-28T23:32:56.0222890Z f8d926a6fe3c11c4d85c639fa6daa4e5517f3161
+2026-12-28T23:32:56.0458020Z ##[group]Run xcodebuild -version && swift --version
+2026-12-28T23:32:56.0459220Z [36;1mxcodebuild -version && swift --version[0m
+2026-12-28T23:32:56.0496750Z shell: /bin/bash -e {0}
+2026-12-28T23:32:56.0497480Z ##[endgroup]
+2026-12-28T23:32:56.2155700Z Xcode 16.4
+2026-12-28T23:32:56.2157670Z Build version 16F6
+2026-12-28T23:32:58.4399190Z Apple Swift version 6.1.2 (swiftlang-6.1.2.1.2 clang-1700.0.13.5)
+2026-12-28T23:32:58.4401600Z Target: arm64-apple-macosx15.0
+2026-12-28T23:32:58.4444650Z swift-driver version: 1.120.5 
+2026-12-28T23:32:58.4490460Z ##[group]Run python3 Scripts/embed-lua.py --check
+2026-12-28T23:32:58.4490920Z [36;1mpython3 Scripts/embed-lua.py --check[0m
+2026-12-28T23:32:58.4520830Z shell: /bin/bash -e {0}
+2026-12-28T23:32:58.4521270Z ##[endgroup]
+2026-12-28T23:32:58.6385690Z ##[group]Run swift test
+2026-12-28T23:32:58.6386130Z [36;1mswift test[0m
+2026-12-28T23:32:58.6419510Z shell: /bin/bash -e {0}
+2026-12-28T23:32:58.6419840Z ##[endgroup]
+2026-12-28T23:33:02.8065280Z Building for debugging...
+2026-12-28T23:33:02.8277370Z [0/66] /Users/runner/work/iphone_lua/iphone_lua/.build/arm64-apple-macosx/debug/LuaRuntimePackageTests.derived/runner.swift
+2026-12-28T23:33:02.8390070Z [1/66] Copying Libraries
+2026-12-28T23:33:02.8510460Z [1/66] Write sources
+2026-12-28T23:33:03.1516810Z [13/66] Write swift-version--79AA4F9932D1E87A.txt
+2026-12-28T23:33:03.7243540Z [14/66] Compiling linit.c
+2026-12-28T23:33:03.7411760Z [15/66] Compiling lzio.c
+2026-12-28T23:33:03.8900680Z [16/66] Compiling CLua luart.c
+2026-12-28T23:33:03.9507570Z [17/66] Compiling lutf8lib.c
+2026-12-28T23:33:03.9930760Z [18/73] Compiling lundump.c
+2026-12-28T23:33:04.0531910Z [19/73] Compiling ltm.c
+2026-12-28T23:33:04.0878620Z [20/73] Compiling lvm.c
+2026-12-28T23:33:04.1181430Z [21/73] Compiling ltablib.c
+2026-12-28T23:33:04.2379920Z [22/73] Compiling ltable.c
+2026-12-28T23:33:04.2682180Z [23/73] Compiling lstrlib.c
+2026-12-28T23:33:04.3039360Z [24/73] Compiling lstring.c
+2026-12-28T23:33:04.3248820Z [25/73] Compiling lstate.c
+2026-12-28T23:33:04.4217570Z [26/73] Compiling lparser.c
+2026-12-28T23:33:04.4562650Z [27/73] Compiling loslib.c
+2026-12-28T23:33:04.4671550Z [28/73] Compiling lopcodes.c
+2026-12-28T23:33:04.5278180Z [29/73] Compiling loadlib.c
+2026-12-28T23:33:04.5379900Z [29/73] Compiling lobject.c
+2026-12-28T23:33:04.5681960Z [31/73] Compiling lmem.c
+2026-12-28T23:33:04.5793720Z [32/73] Compiling lmathlib.c
+2026-12-28T23:33:04.6214680Z [33/73] Compiling llex.c
+2026-12-28T23:33:04.6418710Z [34/73] Compiling liolib.c
+2026-12-28T23:33:04.6720660Z [35/73] Compiling lfunc.c
+2026-12-28T23:33:04.6939850Z [36/73] Compiling lgc.c
+2026-12-28T23:33:04.7145370Z [37/73] Compiling ldump.c
+2026-12-28T23:33:04.7915150Z [38/73] Compiling ldebug.c
+2026-12-28T23:33:04.8222120Z [39/73] Compiling ldo.c
+2026-12-28T23:33:04.8431700Z [40/73] Compiling ldblib.c
+2026-12-28T23:33:04.8447890Z [41/73] Compiling lctype.c
+2026-12-28T23:33:04.8860160Z [42/73] Compiling lcorolib.c
+2026-12-28T23:33:04.9362940Z [43/73] Compiling lbaselib.c
+2026-12-28T23:33:04.9669250Z [44/73] Compiling lcode.c
+2026-12-28T23:33:05.0292440Z [45/73] Compiling lauxlib.c
+2026-12-28T23:33:05.0800380Z [46/73] Compiling lapi.c
+2026-12-28T23:33:05.0917270Z [47/73] Compiling widgets.c
+2026-12-28T23:33:05.1392530Z [48/73] Compiling ui.c
+2026-12-28T23:33:05.2559150Z [49/73] Compiling sqlite.c
+2026-12-28T23:33:05.3113070Z [50/73] Compiling shortcuts.c
+2026-12-28T23:33:05.3597560Z [51/73] Compiling sensing.c
+2026-12-28T23:33:05.4100450Z [52/73] Compiling regex.c
+2026-12-28T23:33:05.4570310Z [53/73] Compiling notifications.c
+2026-12-28T23:33:05.4903230Z [54/73] Compiling nearby.c
+2026-12-28T23:33:05.5734760Z [55/73] Compiling json.c
+2026-12-28T23:33:05.6535870Z [56/73] Compiling http.c
+2026-12-28T23:33:05.7057170Z [57/73] Compiling homekit.c
+2026-12-28T23:33:05.8082010Z [58/73] Compiling graphics.c
+2026-12-28T23:33:05.8208620Z [59/73] Compiling storage.c
+2026-12-28T23:33:05.8713600Z [60/73] Compiling date.c
+2026-12-28T23:33:05.8814810Z [61/73] Compiling files.c
+2026-12-28T23:33:05.9322460Z [62/73] Compiling clipboard.c
+2026-12-28T23:33:05.9424330Z [63/73] Compiling crypto.c
+2026-12-28T23:33:10.3915240Z [65/94] Compiling LuaRuntime LuaConfiguration.swift
+2026-12-28T23:33:10.4034180Z [66/94] Compiling LuaRuntime LuaError.swift
+2026-12-28T23:33:10.4157020Z [67/94] Compiling LuaRuntime LuaInterpreter.swift
+2026-12-28T23:33:12.9370240Z [68/96] Compiling LuaMetadata Validation.swift
+2026-12-28T23:33:12.9472770Z [69/96] Compiling LuaMetadata resource_bundle_accessor.swift
+2026-12-28T23:33:13.0160790Z [70/96] Emitting module LuaMetadata
+2026-12-28T23:33:13.0270150Z [71/96] Compiling LuaRuntime HostServices.swift
+2026-12-28T23:33:13.0372600Z [72/96] Compiling LuaRuntime Interface.swift
+2026-12-28T23:33:13.0475270Z [73/96] Compiling LuaRuntime Location.swift
+2026-12-28T23:33:13.6647230Z [74/104] Emitting module LuaCompletion
+2026-12-28T23:33:14.3969750Z [75/107] Compiling LuaCompletion Reindenter.swift
+2026-12-28T23:33:14.4070230Z [76/107] Compiling LuaCompletion SnippetSession.swift
+2026-12-28T23:33:14.4172520Z [77/107] Compiling LuaCompletion TextChange.swift
+2026-12-28T23:33:15.1656110Z [78/107] Compiling LuaCompletion ArgumentSuggestions.swift
+2026-12-28T23:33:15.1757770Z [79/107] Compiling LuaCompletion BlockStructure.swift
+2026-12-28T23:33:15.1879220Z [80/107] Compiling LuaCompletion CompletionContext.swift
+2026-12-28T23:33:15.1980610Z [81/107] Compiling LuaCompletion CompletionEngine.swift
+2026-12-28T23:33:15.2081900Z [82/107] Compiling LuaCompletion DocumentIndex.swift
+2026-12-28T23:33:15.2182600Z [83/107] Compiling LuaCompletion FuzzyMatch.swift
+2026-12-28T23:33:15.2283560Z [84/107] Compiling LuaCompletion Lexer.swift
+2026-12-28T23:33:16.0984120Z [85/110] Emitting module LuaRuntime
+2026-12-28T23:33:21.8458930Z [86/120] Compiling LuaRuntime Camera.swift
+2026-12-28T23:33:21.8564120Z [87/120] Compiling LuaRuntime CameraDetectors.swift
+2026-12-28T23:33:21.8666010Z [88/120] Compiling LuaRuntime CoreGraphicsRenderer.swift
+2026-12-28T23:33:21.8768260Z [89/120] Compiling LuaRuntime Execution.swift
+2026-12-28T23:33:21.8871280Z [90/120] Compiling LuaRuntime Graphics.swift
+2026-12-28T23:33:21.8973070Z [91/120] Compiling LuaRuntime GraphicsCommand.swift
+2026-12-28T23:33:21.9079300Z [92/120] Compiling LuaRuntime Haptics.swift
+2026-12-28T23:33:21.9181660Z [93/120] Compiling LuaRuntime HomeControl.swift
+2026-12-28T23:33:21.9283560Z [94/120] Compiling LuaRuntime HomeWidget.swift
+2026-12-28T23:33:21.9423180Z [95/120] Compiling LuaRuntime HostBridge.swift
+2026-12-28T23:33:23.2586660Z [106/120] Compiling LuaRuntime NearbyNetwork.swift
+2026-12-28T23:33:23.2687260Z [107/120] Compiling LuaRuntime RegexEngine.swift
+2026-12-28T23:33:23.2788570Z [108/120] Compiling LuaRuntime Secrets.swift
+2026-12-28T23:33:23.2890220Z [109/120] Compiling LuaRuntime Sensing.swift
+2026-12-28T23:33:23.3001630Z [110/120] Compiling LuaRuntime SoundDetector.swift
+2026-12-28T23:33:23.3130860Z [111/120] Compiling LuaRuntime Speech.swift
+2026-12-28T23:33:23.3250660Z [112/120] Compiling LuaRuntime Steps.swift
+2026-12-28T23:33:23.3352170Z [113/120] Compiling LuaRuntime TableDescriber.swift
+2026-12-28T23:33:23.3453990Z [114/120] Compiling LuaRuntime Tone.swift
+2026-12-28T23:33:23.3555500Z [115/120] Compiling LuaRuntime Touch.swift
+2026-12-28T23:33:25.1107170Z [116/142] Compiling LuaMetadataTests BundledLibraryTests.swift
+2026-12-28T23:33:25.6005640Z [117/143] Compiling LuaCompletionTests BlockStructureTests.swift
+2026-12-28T23:33:25.6145910Z [118/143] Compiling LuaCompletionTests CompletionTests.swift
+2026-12-28T23:33:25.6248350Z [119/143] Emitting module LuaCompletionTests
+2026-12-28T23:33:25.9862450Z [120/144] Emitting module LuaMetadataTests
+2026-12-28T23:33:25.9978740Z [121/144] Compiling LuaMetadataTests FormatTests.swift
+2026-12-28T23:33:26.3242480Z [122/144] Emitting module LuaRuntimeTests
+2026-12-28T23:33:26.6752910Z [123/152] Compiling LuaCompletionTests ReindenterTests.swift
+2026-12-28T23:33:27.3856380Z [124/160] Compiling LuaMetadataTests StandardLibraryTests.swift
+2026-12-28T23:33:28.7793130Z [125/165] Compiling LuaHomeWidget HomeWidgetHost.swift
+2026-12-28T23:33:28.7894230Z [126/165] Compiling LuaHomeWidget HomeWidgetLink.swift
+2026-12-28T23:33:28.7994950Z [127/165] Compiling LuaHomeWidget HomeWidgetRunner.swift
+2026-12-28T23:33:28.8097230Z [128/165] Compiling LuaHomeWidget HomeWidgetStore.swift
+2026-12-28T23:33:28.8198390Z [129/165] Emitting module LuaHomeWidget
+2026-12-28T23:33:29.7934300Z [130/167] Compiling LuaHomeWidget ScriptMirror.swift
+2026-12-28T23:33:29.8036160Z [131/167] Compiling LuaHomeWidget ScriptMoves.swift
+2026-12-28T23:33:31.2591830Z [132/169] Emitting module LuaHomeWidgetTests
+2026-12-28T23:33:31.2692820Z [133/169] Compiling LuaHomeWidgetTests HomeWidgetTests.swift
+2026-12-28T23:33:31.2795320Z /Users/runner/work/iphone_lua/iphone_lua/Tests/LuaHomeWidgetTests/HomeWidgetTests.swift:133:89: warning: string interpolation produces a debug description for an optional value; did you mean to make this explicit?
+2026-12-28T23:33:31.2798730Z 131 | 
+2026-12-28T23:33:31.2799260Z 132 |     func testTimelineStartsWithTheCurrentEntry() {
+2026-12-28T23:33:31.2801490Z 133 |         let entries = [100.0, 200, 300].map { LuaHomeWidgetEntry(at: $0, view: label("\($0)")) }
+2026-12-28T23:33:31.2804050Z     |                                                                                         |- warning: string interpolation produces a debug description for an optional value; did you mean to make this explicit?
+2026-12-28T23:33:31.2804820Z     |                                                                                         |- note: use 'String(describing:)' to silence this warning
+2026-12-28T23:33:31.2805310Z     |                                                                                         `- note: provide a default value to avoid this warning
+2026-12-28T23:33:31.2806000Z 134 |         let record = HomeWidgetRecord(script: "a.lua", updated: Date(), nextRefresh: Date(), entries: entries)
+2026-12-28T23:33:31.2806440Z 135 |         func times(_ now: Double) -> [Double] {
+2026-12-28T23:33:31.4485200Z [134/169] Compiling LuaRuntimeTests RegexLibraryTests.swift
+2026-12-28T23:33:31.4593440Z [135/169] Compiling LuaRuntimeTests SQLiteLibraryTests.swift
+2026-12-28T23:33:31.4603410Z [136/169] Compiling LuaRuntimeTests SensingTests.swift
+2026-12-28T23:33:31.4604690Z [137/169] Compiling LuaRuntimeTests ShortcutsLibraryTests.swift
+2026-12-28T23:33:31.4606040Z [138/169] Compiling LuaRuntimeTests StorageLibraryTests.swift
+2026-12-28T23:33:31.4613500Z [139/169] Compiling LuaRuntimeTests TouchTests.swift
+2026-12-28T23:33:31.4614160Z [140/169] Compiling LuaRuntimeTests TriggerLibraryTests.swift
+2026-12-28T23:33:31.4614710Z [141/169] Compiling LuaRuntimeTests WidgetsLibraryTests.swift
+2026-12-28T23:33:32.6721460Z [142/169] Emitting module LuaInterface
+2026-12-28T23:33:34.4059830Z [143/172] Compiling LuaInterface WidgetView.swift
+2026-12-28T23:33:34.4160630Z [144/172] Compiling LuaRuntimeTests HomeKitLibraryTests.swift
+2026-12-28T23:33:34.4261990Z [145/172] Compiling LuaRuntimeTests InterfaceElementsTests.swift
+2026-12-28T23:33:34.4362900Z [146/172] Compiling LuaRuntimeTests InterfaceLibraryTests.swift
+2026-12-28T23:33:34.4465340Z [147/172] Compiling LuaRuntimeTests JSONLibraryTests.swift
+2026-12-28T23:33:34.4565040Z [148/172] Compiling LuaRuntimeTests LuaRuntimeTests.swift
+2026-12-28T23:33:34.4666470Z [149/172] Compiling LuaRuntimeTests NearbyLibraryTests.swift
+2026-12-28T23:33:34.4767540Z [150/172] Compiling LuaRuntimeTests NotificationButtonsAndTimersTests.swift
+2026-12-28T23:33:34.4889880Z [151/172] Compiling LuaRuntimeTests PhoneLibraryTests.swift
+2026-12-28T23:33:34.4991060Z [158/172] Compiling LuaInterface LuaPanels.swift
+2026-12-28T23:33:34.5092960Z [159/172] Compiling LuaInterface LuaTouchController.swift
+2026-12-28T23:33:34.5193200Z [160/172] Compiling LuaInterface MediaViews.swift
+2026-12-28T23:33:39.9426270Z [171/175] Compiling LuaInterfaceTests InterfaceElementsTests.swift
+2026-12-28T23:33:39.9500780Z [172/175] Emitting module LuaInterfaceTests
+2026-12-28T23:33:39.9530860Z [173/175] Compiling LuaInterfaceTests LuaInterfaceSessionTests.swift
+2026-12-28T23:33:41.6674460Z [174/177] Compiling LuaRuntimePackageTests runner.swift
+2026-12-28T23:33:41.8274100Z [175/177] Emitting module LuaRuntimePackageTests
+2026-12-28T23:33:41.8318980Z [175/177] Write Objects.LinkFileList
+2026-12-28T23:33:43.2403890Z [176/177] Linking LuaRuntimePackageTests
+2026-12-28T23:33:43.2455940Z Build complete! (40.68s)
+2026-12-28T23:33:53.4822940Z Test Suite 'All tests' started at 2026-12-28 23:33:43.836.
+2026-12-28T23:33:53.4824860Z Test Suite 'LuaRuntimePackageTests.xctest' started at 2026-12-28 23:33:43.838.
+2026-12-28T23:33:53.4825570Z Test Suite 'ArgumentCheckTests' started at 2026-12-28 23:33:43.838.
+2026-12-28T23:33:53.4826310Z Test Case '-[LuaMetadataTests.ArgumentCheckTests testChecksTypesAndCounts]' started.
+2026-12-28T23:33:53.4828520Z Test Case '-[LuaMetadataTests.ArgumentCheckTests testChecksTypesAndCounts]' passed (0.023 seconds).
+2026-12-28T23:33:53.4831390Z Test Case '-[LuaMetadataTests.ArgumentCheckTests testCoercionsLikeLua]' started.
+2026-12-28T23:33:53.4834980Z Test Case '-[LuaMetadataTests.ArgumentCheckTests testCoercionsLikeLua]' passed (0.011 seconds).
+2026-12-28T23:33:53.4836800Z Test Case '-[LuaMetadataTests.ArgumentCheckTests testDeclaredTypes]' started.
+2026-12-28T23:33:53.4842680Z Test Case '-[LuaMetadataTests.ArgumentCheckTests testDeclaredTypes]' passed (0.011 seconds).
+2026-12-28T23:33:53.4843410Z Test Case '-[LuaMetadataTests.ArgumentCheckTests testOverloadsAndVariadics]' started.
+2026-12-28T23:33:53.4844110Z Test Case '-[LuaMetadataTests.ArgumentCheckTests testOverloadsAndVariadics]' passed (0.011 seconds).
+2026-12-28T23:33:53.4844650Z Test Suite 'ArgumentCheckTests' passed at 2026-12-28 23:33:43.894.
+2026-12-28T23:33:53.4845460Z 	 Executed 4 tests, with 0 failures (0 unexpected) in 0.056 (0.057) seconds
+2026-12-28T23:33:53.4845960Z Test Suite 'BlockStructureTests' started at 2026-12-28 23:33:43.894.
+2026-12-28T23:33:53.4846450Z Test Case '-[LuaCompletionTests.BlockStructureTests testCaretTouchingTwoTokens]' started.
+2026-12-28T23:33:53.4847130Z Test Case '-[LuaCompletionTests.BlockStructureTests testCaretTouchingTwoTokens]' passed (0.001 seconds).
+2026-12-28T23:33:53.4847940Z Test Case '-[LuaCompletionTests.BlockStructureTests testIgnoresKeywordsInStringsAndComments]' started.
+2026-12-28T23:33:53.4849110Z Test Case '-[LuaCompletionTests.BlockStructureTests testIgnoresKeywordsInStringsAndComments]' passed (0.000 seconds).
+2026-12-28T23:33:53.4849780Z Test Case '-[LuaCompletionTests.BlockStructureTests testMatchesKeywordBlocks]' started.
+2026-12-28T23:33:53.4850470Z Test Case '-[LuaCompletionTests.BlockStructureTests testMatchesKeywordBlocks]' passed (0.000 seconds).
+2026-12-28T23:33:53.4851140Z Test Case '-[LuaCompletionTests.BlockStructureTests testUnfinishedCode]' started.
+2026-12-28T23:33:53.4851700Z Test Case '-[LuaCompletionTests.BlockStructureTests testUnfinishedCode]' passed (0.000 seconds).
+2026-12-28T23:33:53.4852280Z Test Suite 'BlockStructureTests' passed at 2026-12-28 23:33:43.895.
+2026-12-28T23:33:53.4852700Z 	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+2026-12-28T23:33:53.4853190Z Test Suite 'BundledLibraryTests' started at 2026-12-28 23:33:43.896.
+2026-12-28T23:33:53.4853720Z Test Case '-[LuaMetadataTests.BundledLibraryTests testBundledLibrariesHaveExamples]' started.
+2026-12-28T23:33:53.4854460Z Test Case '-[LuaMetadataTests.BundledLibraryTests testBundledLibrariesHaveExamples]' passed (0.011 seconds).
+2026-12-28T23:33:53.4855210Z Test Case '-[LuaMetadataTests.BundledLibraryTests testDescribesExactlyWhatTheInterpreterHas]' started.
+2026-12-28T23:33:53.4855950Z Test Case '-[LuaMetadataTests.BundledLibraryTests testDescribesExactlyWhatTheInterpreterHas]' passed (0.019 seconds).
+2026-12-28T23:33:53.4856730Z Test Case '-[LuaMetadataTests.BundledLibraryTests testExamplesOfBundledLibrariesAreValidLua]' started.
+2026-12-28T23:33:53.4857480Z Test Case '-[LuaMetadataTests.BundledLibraryTests testExamplesOfBundledLibrariesAreValidLua]' passed (0.023 seconds).
+2026-12-28T23:33:53.4858200Z Test Case '-[LuaMetadataTests.BundledLibraryTests testGraphicsExamplesRun]' started.
+2026-12-28T23:33:53.4858910Z Test Case '-[LuaMetadataTests.BundledLibraryTests testGraphicsExamplesRun]' passed (0.692 seconds).
+2026-12-28T23:33:53.4862720Z Test Suite 'BundledLibraryTests' passed at 2026-12-28 23:33:44.641.
+2026-12-28T23:33:53.4863260Z 	 Executed 4 tests, with 0 failures (0 unexpected) in 0.745 (0.745) seconds
+2026-12-28T23:33:53.4863770Z Test Suite 'CameraDetectorTests' started at 2026-12-28 23:33:44.641.
+2026-12-28T23:33:53.4864380Z Test Case '-[LuaRuntimeTests.CameraDetectorTests testAStillSceneAndSlowLight]' started.
+2026-12-28T23:33:53.4865080Z Test Case '-[LuaRuntimeTests.CameraDetectorTests testAStillSceneAndSlowLight]' passed (1.378 seconds).
+2026-12-28T23:33:53.4865990Z Test Case '-[LuaRuntimeTests.CameraDetectorTests testBarcodesAreReportedOnceWhileInView]' started.
+2026-12-28T23:33:53.4866760Z Test Case '-[LuaRuntimeTests.CameraDetectorTests testBarcodesAreReportedOnceWhileInView]' passed (0.081 seconds).
+2026-12-28T23:33:53.4867450Z Test Case '-[LuaRuntimeTests.CameraDetectorTests testMovingAgainAfterAPauseIsAnother]' started.
+2026-12-28T23:33:53.4868170Z Test Case '-[LuaRuntimeTests.CameraDetectorTests testMovingAgainAfterAPauseIsAnother]' passed (0.363 seconds).
+2026-12-28T23:33:53.4868850Z Test Case '-[LuaRuntimeTests.CameraDetectorTests testOnlyTheAreaCounts]' started.
+2026-12-28T23:33:53.4869350Z Test Case '-[LuaRuntimeTests.CameraDetectorTests testOnlyTheAreaCounts]' passed (0.612 seconds).
+2026-12-28T23:33:53.4869970Z Test Case '-[LuaRuntimeTests.CameraDetectorTests testSensitivity]' started.
+2026-12-28T23:33:53.4870550Z Test Case '-[LuaRuntimeTests.CameraDetectorTests testSensitivity]' passed (0.782 seconds).
+2026-12-28T23:33:53.4871230Z Test Case '-[LuaRuntimeTests.CameraDetectorTests testSkippingTheFlash]' started.
+2026-12-28T23:33:53.4871840Z Test Case '-[LuaRuntimeTests.CameraDetectorTests testSkippingTheFlash]' passed (0.170 seconds).
+2026-12-28T23:33:53.4872460Z Test Case '-[LuaRuntimeTests.CameraDetectorTests testSomethingPassingIsOneMovement]' started.
+2026-12-28T23:33:53.4873250Z Test Case '-[LuaRuntimeTests.CameraDetectorTests testSomethingPassingIsOneMovement]' passed (0.339 seconds).
+2026-12-28T23:33:53.4873850Z Test Case '-[LuaRuntimeTests.CameraDetectorTests testTurningTheGrid]' started.
+2026-12-28T23:33:53.4874430Z Test Case '-[LuaRuntimeTests.CameraDetectorTests testTurningTheGrid]' passed (0.000 seconds).
+2026-12-28T23:33:53.4874970Z Test Suite 'CameraDetectorTests' passed at 2026-12-28 23:33:48.368.
+2026-12-28T23:33:53.4875380Z 	 Executed 8 tests, with 0 failures (0 unexpected) in 3.727 (3.727) seconds
+2026-12-28T23:33:53.4875860Z Test Suite 'CameraLibraryTests' started at 2026-12-28 23:33:48.368.
+2026-12-28T23:33:53.4876350Z Test Case '-[LuaRuntimeTests.CameraLibraryTests testErrorsNameTheLineOfTheScript]' started.
+2026-12-28T23:33:53.4877040Z Test Case '-[LuaRuntimeTests.CameraLibraryTests testErrorsNameTheLineOfTheScript]' passed (0.048 seconds).
+2026-12-28T23:33:53.4877590Z Test Case '-[LuaRuntimeTests.CameraLibraryTests testPhotos]' started.
+2026-12-28T23:33:53.4878110Z Test Case '-[LuaRuntimeTests.CameraLibraryTests testPhotos]' passed (0.383 seconds).
+2026-12-28T23:33:53.4878680Z Test Case '-[LuaRuntimeTests.CameraLibraryTests testPlacesBeforeRotation]' started.
+2026-12-28T23:33:53.4879750Z Test Case '-[LuaRuntimeTests.CameraLibraryTests testPlacesBeforeRotation]' passed (0.000 seconds).
+2026-12-28T23:33:53.4880520Z Test Case '-[LuaRuntimeTests.CameraLibraryTests testPreviewKeepsTheCameraOn]' started.
+2026-12-28T23:33:53.4881110Z Test Case '-[LuaRuntimeTests.CameraLibraryTests testPreviewKeepsTheCameraOn]' passed (0.010 seconds).
+2026-12-28T23:33:53.4881680Z Test Case '-[LuaRuntimeTests.CameraLibraryTests testSettings]' started.
+2026-12-28T23:33:53.4882330Z Test Case '-[LuaRuntimeTests.CameraLibraryTests testSettings]' passed (0.009 seconds).
+2026-12-28T23:33:53.4882940Z Test Case '-[LuaRuntimeTests.CameraLibraryTests testStoppingEndsAWait]' started.
+2026-12-28T23:33:53.4884090Z Test Case '-[LuaRuntimeTests.CameraLibraryTests testStoppingEndsAWait]' passed (0.355 seconds).
+2026-12-28T23:33:53.4884710Z Test Case '-[LuaRuntimeTests.CameraLibraryTests testTriggers]' started.
+2026-12-28T23:33:53.4885600Z Test Case '-[LuaRuntimeTests.CameraLibraryTests testTriggers]' passed (0.245 seconds).
+2026-12-28T23:33:53.4886090Z Test Case '-[LuaRuntimeTests.CameraLibraryTests testVideos]' started.
+2026-12-28T23:33:53.4886610Z Test Case '-[LuaRuntimeTests.CameraLibraryTests testVideos]' passed (0.554 seconds).
+2026-12-28T23:33:53.4887170Z Test Case '-[LuaRuntimeTests.CameraLibraryTests testWaits]' started.
+2026-12-28T23:33:53.4887680Z Test Case '-[LuaRuntimeTests.CameraLibraryTests testWaits]' passed (2.401 seconds).
+2026-12-28T23:33:53.4888460Z Test Suite 'CameraLibraryTests' passed at 2026-12-28 23:33:52.379.
+2026-12-28T23:33:53.4888990Z 	 Executed 9 tests, with 0 failures (0 unexpected) in 4.006 (4.011) seconds
+2026-12-28T23:33:53.4889450Z Test Suite 'CancellationTests' started at 2026-12-28 23:33:52.379.
+2026-12-28T23:33:53.4889920Z Test Case '-[LuaRuntimeTests.CancellationTests testCancelFromAnotherThread]' started.
+2026-12-28T23:33:53.4890560Z Test Case '-[LuaRuntimeTests.CancellationTests testCancelFromAnotherThread]' passed (0.076 seconds).
+2026-12-28T23:33:53.4891220Z Test Case '-[LuaRuntimeTests.CancellationTests testCancelledBeforeStart]' started.
+2026-12-28T23:33:53.4891820Z Test Case '-[LuaRuntimeTests.CancellationTests testCancelledBeforeStart]' passed (0.012 seconds).
+2026-12-28T23:33:53.4892550Z Test Case '-[LuaRuntimeTests.CancellationTests testTaskCancellationCancelsExecution]' started.
+2026-12-28T23:33:53.4893310Z Test Case '-[LuaRuntimeTests.CancellationTests testTaskCancellationCancelsExecution]' passed (0.118 seconds).
+2026-12-28T23:33:53.4893950Z Test Suite 'CancellationTests' passed at 2026-12-28 23:33:52.585.
+2026-12-28T23:33:53.4895090Z 	 Executed 3 tests, with 0 failures (0 unexpected) in 0.205 (0.206) seconds
+2026-12-28T23:33:53.4895740Z Test Suite 'CatalogFormatTests' started at 2026-12-28 23:33:52.585.
+2026-12-28T23:33:53.4896610Z Test Case '-[LuaMetadataTests.CatalogFormatTests testRejectsNewerFormat]' started.
+2026-12-28T23:33:53.4899450Z Test Case '-[LuaMetadataTests.CatalogFormatTests testRejectsNewerFormat]' passed (0.000 seconds).
+2026-12-28T23:33:53.4900740Z Test Case '-[LuaMetadataTests.CatalogFormatTests testRoundTrip]' started.
+2026-12-28T23:33:53.4901850Z Test Case '-[LuaMetadataTests.CatalogFormatTests testRoundTrip]' passed (0.040 seconds).
+2026-12-28T23:33:53.4903560Z Test Case '-[LuaMetadataTests.CatalogFormatTests testValidationFindsMistakes]' started.
+2026-12-28T23:33:53.4905450Z Test Case '-[LuaMetadataTests.CatalogFormatTests testValidationFindsMistakes]' passed (0.001 seconds).
+2026-12-28T23:33:53.4907380Z Test Suite 'CatalogFormatTests' passed at 2026-12-28 23:33:52.627.
+2026-12-28T23:33:53.4910180Z 	 Executed 3 tests, with 0 failures (0 unexpected) in 0.041 (0.042) seconds
+2026-12-28T23:33:53.4911090Z Test Suite 'ClipboardLibraryTests' started at 2026-12-28 23:33:52.627.
+2026-12-28T23:33:53.4912240Z Test Case '-[LuaRuntimeTests.ClipboardLibraryTests testErrors]' started.
+2026-12-28T23:33:53.4914140Z Test Case '-[LuaRuntimeTests.ClipboardLibraryTests testErrors]' passed (0.016 seconds).
+2026-12-28T23:33:53.4915110Z Test Case '-[LuaRuntimeTests.ClipboardLibraryTests testTextRoundTrip]' started.
+2026-12-28T23:33:53.4917220Z Test Case '-[LuaRuntimeTests.ClipboardLibraryTests testTextRoundTrip]' passed (0.037 seconds).
+2026-12-28T23:33:53.4918110Z Test Suite 'ClipboardLibraryTests' passed at 2026-12-28 23:33:52.680.
+2026-12-28T23:33:53.4919180Z 	 Executed 2 tests, with 0 failures (0 unexpected) in 0.053 (0.053) seconds
+2026-12-28T23:33:53.4919920Z Test Suite 'CompletionPerformanceTests' started at 2026-12-28 23:33:52.680.
+2026-12-28T23:33:53.4922330Z Test Case '-[LuaCompletionTests.CompletionPerformanceTests testLargeDocumentIsQuick]' started.
+2026-12-28T23:33:53.4923580Z Test Case '-[LuaCompletionTests.CompletionPerformanceTests testLargeDocumentIsQuick]' passed (0.234 seconds).
+2026-12-28T23:33:53.4926590Z Test Suite 'CompletionPerformanceTests' passed at 2026-12-28 23:33:52.914.
+2026-12-28T23:33:53.4927920Z 	 Executed 1 test, with 0 failures (0 unexpected) in 0.234 (0.234) seconds
+2026-12-28T23:33:53.4929430Z Test Suite 'CompletionTests' started at 2026-12-28 23:33:52.914.
+2026-12-28T23:33:53.4930770Z Test Case '-[LuaCompletionTests.CompletionTests testAliasesAndModules]' started.
+2026-12-28T23:33:53.4931750Z Test Case '-[LuaCompletionTests.CompletionTests testAliasesAndModules]' passed (0.004 seconds).
+2026-12-28T23:33:53.4933350Z Test Case '-[LuaCompletionTests.CompletionTests testArgumentSuggestions]' started.
+2026-12-28T23:33:53.4936700Z Test Case '-[LuaCompletionTests.CompletionTests testArgumentSuggestions]' passed (0.002 seconds).
+2026-12-28T23:33:53.4939240Z Test Case '-[LuaCompletionTests.CompletionTests testDeclarations]' started.
+2026-12-28T23:33:53.4940580Z Test Case '-[LuaCompletionTests.CompletionTests testDeclarations]' passed (0.002 seconds).
+2026-12-28T23:33:53.4941690Z Test Case '-[LuaCompletionTests.CompletionTests testEmptyPrefixNeedsExplicitRequest]' started.
+2026-12-28T23:33:53.4943340Z Test Case '-[LuaCompletionTests.CompletionTests testEmptyPrefixNeedsExplicitRequest]' passed (0.003 seconds).
+2026-12-28T23:33:53.4948270Z Test Case '-[LuaCompletionTests.CompletionTests testEveryStandardFunctionHasConsistentStops]' started.
+2026-12-28T23:33:53.4955910Z Test Case '-[LuaCompletionTests.CompletionTests testEveryStandardFunctionHasConsistentStops]' passed (0.012 seconds).
+2026-12-28T23:33:53.4957160Z Test Case '-[LuaCompletionTests.CompletionTests testFuzzyMatching]' started.
+2026-12-28T23:33:53.4960810Z Test Case '-[LuaCompletionTests.CompletionTests testFuzzyMatching]' passed (0.000 seconds).
+2026-12-28T23:33:53.4962470Z Test Case '-[LuaCompletionTests.CompletionTests testKeywordsGlobalsAndTemplates]' started.
+2026-12-28T23:33:53.4964170Z Test Case '-[LuaCompletionTests.CompletionTests testKeywordsGlobalsAndTemplates]' passed (0.004 seconds).
+2026-12-28T23:33:53.4965730Z Test Case '-[LuaCompletionTests.CompletionTests testLibraryMembers]' started.
+2026-12-28T23:33:53.4967110Z Test Case '-[LuaCompletionTests.CompletionTests testLibraryMembers]' passed (0.003 seconds).
+2026-12-28T23:33:53.4968630Z Test Case '-[LuaCompletionTests.CompletionTests testLocalsAndUserFunctions]' started.
+2026-12-28T23:33:53.4970090Z Test Case '-[LuaCompletionTests.CompletionTests testLocalsAndUserFunctions]' passed (0.005 seconds).
+2026-12-28T23:33:53.4971850Z Test Case '-[LuaCompletionTests.CompletionTests testNoCompletionsInStringsOrComments]' started.
+2026-12-28T23:33:53.4973770Z Test Case '-[LuaCompletionTests.CompletionTests testNoCompletionsInStringsOrComments]' passed (0.002 seconds).
+2026-12-28T23:33:53.4975480Z Test Case '-[LuaCompletionTests.CompletionTests testOutOfScopeLocalsAreNotOffered]' started.
+2026-12-28T23:33:53.4977190Z Test Case '-[LuaCompletionTests.CompletionTests testOutOfScopeLocalsAreNotOffered]' passed (0.002 seconds).
+2026-12-28T23:33:53.4978850Z Test Case '-[LuaCompletionTests.CompletionTests testReplacementCoversWholeWord]' started.
+2026-12-28T23:33:53.4980540Z Test Case '-[LuaCompletionTests.CompletionTests testReplacementCoversWholeWord]' passed (0.003 seconds).
+2026-12-28T23:33:53.4982050Z Test Case '-[LuaCompletionTests.CompletionTests testStringMethods]' started.
+2026-12-28T23:33:53.4983500Z Test Case '-[LuaCompletionTests.CompletionTests testStringMethods]' passed (0.003 seconds).
+2026-12-28T23:33:53.4984900Z Test Case '-[LuaCompletionTests.CompletionTests testTableFields]' started.
+2026-12-28T23:33:53.4986300Z Test Case '-[LuaCompletionTests.CompletionTests testTableFields]' passed (0.003 seconds).
+2026-12-28T23:33:53.4987710Z Test Case '-[LuaCompletionTests.CompletionTests testTypedMethods]' started.
+2026-12-28T23:33:53.4989610Z Test Case '-[LuaCompletionTests.CompletionTests testTypedMethods]' passed (0.001 seconds).
+2026-12-28T23:33:53.4991190Z Test Suite 'CompletionTests' passed at 2026-12-28 23:33:52.964.
+2026-12-28T23:33:53.4992290Z 	 Executed 15 tests, with 0 failures (0 unexpected) in 0.050 (0.051) seconds
+2026-12-28T23:33:53.4993500Z Test Suite 'ConsoleEntryCompletionTests' started at 2026-12-28 23:33:52.964.
+2026-12-28T23:33:53.4996550Z Test Case '-[LuaCompletionTests.ConsoleEntryCompletionTests testCompletesNamesFromEarlierCode]' started.
+2026-12-28T23:33:53.4998460Z Test Case '-[LuaCompletionTests.ConsoleEntryCompletionTests testCompletesNamesFromEarlierCode]' passed (0.002 seconds).
+2026-12-28T23:33:53.5000280Z Test Case '-[LuaCompletionTests.ConsoleEntryCompletionTests testTopLevelLocals]' started.
+2026-12-28T23:33:53.5001880Z Test Case '-[LuaCompletionTests.ConsoleEntryCompletionTests testTopLevelLocals]' passed (0.001 seconds).
+2026-12-28T23:33:53.5003420Z Test Suite 'ConsoleEntryCompletionTests' passed at 2026-12-28 23:33:52.968.
+2026-12-28T23:33:53.5005090Z 	 Executed 2 tests, with 0 failures (0 unexpected) in 0.003 (0.003) seconds
+2026-12-28T23:33:53.5006400Z Test Suite 'CoreGraphicsRendererTests' started at 2026-12-28 23:33:52.968.
+2026-12-28T23:33:53.5007760Z Test Case '-[LuaRuntimeTests.CoreGraphicsRendererTests testAnglesGoClockwise]' started.
+2026-12-28T23:33:53.5009430Z Test Case '-[LuaRuntimeTests.CoreGraphicsRendererTests testAnglesGoClockwise]' passed (0.018 seconds).
+2026-12-28T23:33:53.5011190Z Test Case '-[LuaRuntimeTests.CoreGraphicsRendererTests testChangedPixelsAreDrawn]' started.
+2026-12-28T23:33:53.5012830Z Test Case '-[LuaRuntimeTests.CoreGraphicsRendererTests testChangedPixelsAreDrawn]' passed (0.009 seconds).
+2026-12-28T23:33:53.5014760Z Test Case '-[LuaRuntimeTests.CoreGraphicsRendererTests testClearIgnoresTransformationsAndReplaces]' started.
+2026-12-28T23:33:53.5016770Z Test Case '-[LuaRuntimeTests.CoreGraphicsRendererTests testClearIgnoresTransformationsAndReplaces]' passed (0.016 seconds).
+2026-12-28T23:33:53.5018580Z Test Case '-[LuaRuntimeTests.CoreGraphicsRendererTests testDashes]' started.
+2026-12-28T23:33:53.5019980Z Test Case '-[LuaRuntimeTests.CoreGraphicsRendererTests testDashes]' passed (0.014 seconds).
+2026-12-28T23:33:53.5021330Z Test Case '-[LuaRuntimeTests.CoreGraphicsRendererTests testDocuments]' started.
+2026-12-28T23:33:53.5022860Z Test Case '-[LuaRuntimeTests.CoreGraphicsRendererTests testDocuments]' passed (0.038 seconds).
+2026-12-28T23:33:53.5024390Z Test Case '-[LuaRuntimeTests.CoreGraphicsRendererTests testDrawingAFrameIsFast]' started.
+2026-12-28T23:33:53.5026100Z Test Case '-[LuaRuntimeTests.CoreGraphicsRendererTests testDrawingAFrameIsFast]' passed (0.128 seconds).
+2026-12-28T23:33:53.5027590Z Test Case '-[LuaRuntimeTests.CoreGraphicsRendererTests testImages]' started.
+2026-12-28T23:33:53.5029370Z Test Case '-[LuaRuntimeTests.CoreGraphicsRendererTests testImages]' passed (0.010 seconds).
+2026-12-28T23:33:53.5030890Z Test Case '-[LuaRuntimeTests.CoreGraphicsRendererTests testImageScale]' started.
+2026-12-28T23:33:53.5032300Z Test Case '-[LuaRuntimeTests.CoreGraphicsRendererTests testImageScale]' passed (0.010 seconds).
+2026-12-28T23:33:53.5033830Z Test Case '-[LuaRuntimeTests.CoreGraphicsRendererTests testMemoryIsLimited]' started.
+2026-12-28T23:33:53.5035310Z Test Case '-[LuaRuntimeTests.CoreGraphicsRendererTests testMemoryIsLimited]' passed (0.019 seconds).
+2026-12-28T23:33:53.5037010Z Test Case '-[LuaRuntimeTests.CoreGraphicsRendererTests testOriginIsAtTheTopLeft]' started.
+2026-12-28T23:33:53.5038590Z Test Case '-[LuaRuntimeTests.CoreGraphicsRendererTests testOriginIsAtTheTopLeft]' passed (0.017 seconds).
+2026-12-28T23:33:53.5040310Z Test Case '-[LuaRuntimeTests.CoreGraphicsRendererTests testPushPopScaleAndClip]' started.
+2026-12-28T23:33:53.5041950Z Test Case '-[LuaRuntimeTests.CoreGraphicsRendererTests testPushPopScaleAndClip]' passed (0.010 seconds).
+2026-12-28T23:33:53.5043520Z Test Case '-[LuaRuntimeTests.CoreGraphicsRendererTests testSavingAndLoading]' started.
+2026-12-28T23:33:53.5045150Z Test Case '-[LuaRuntimeTests.CoreGraphicsRendererTests testSavingAndLoading]' passed (0.025 seconds).
+2026-12-28T23:33:53.5046700Z Test Case '-[LuaRuntimeTests.CoreGraphicsRendererTests testShapesFillAndOutline]' started.
+2026-12-28T23:33:53.5048370Z Test Case '-[LuaRuntimeTests.CoreGraphicsRendererTests testShapesFillAndOutline]' passed (0.014 seconds).
+2026-12-28T23:33:53.5051160Z Test Case '-[LuaRuntimeTests.CoreGraphicsRendererTests testTextIsUprightAndAligned]' started.
+2026-12-28T23:33:53.5052900Z Test Case '-[LuaRuntimeTests.CoreGraphicsRendererTests testTextIsUprightAndAligned]' passed (0.149 seconds).
+2026-12-28T23:33:53.5054660Z Test Case '-[LuaRuntimeTests.CoreGraphicsRendererTests testTransparencyAndBlending]' started.
+2026-12-28T23:33:53.5056300Z Test Case '-[LuaRuntimeTests.CoreGraphicsRendererTests testTransparencyAndBlending]' passed (0.009 seconds).
+2026-12-28T23:33:53.5057820Z Test Suite 'CoreGraphicsRendererTests' passed at 2026-12-28 23:33:53.455.
+2026-12-28T23:33:53.5098810Z 	 Executed 15 tests, with 0 failures (0 unexpected) in 0.487 (0.488) seconds
+2026-12-28T23:33:53.5099350Z Test Suite 'CryptoLibraryTests' started at 2026-12-28 23:33:53.455.
+2026-12-28T23:33:53.5099800Z Test Case '-[LuaRuntimeTests.CryptoLibraryTests testBase64]' started.
+2026-12-28T23:33:53.5100390Z Test Case '-[LuaRuntimeTests.CryptoLibraryTests testBase64]' passed (0.009 seconds).
+2026-12-28T23:33:53.5100900Z Test Case '-[LuaRuntimeTests.CryptoLibraryTests testBinaryDigests]' started.
+2026-12-28T23:33:53.5101430Z Test Case '-[LuaRuntimeTests.CryptoLibraryTests testBinaryDigests]' passed (0.008 seconds).
+2026-12-28T23:33:53.5101990Z Test Case '-[LuaRuntimeTests.CryptoLibraryTests testCRC32]' started.
+2026-12-28T23:33:53.5102470Z Test Case '-[LuaRuntimeTests.CryptoLibraryTests testCRC32]' passed (0.009 seconds).
+2026-12-28T23:33:55.4538510Z Test Case '-[LuaRuntimeTests.CryptoLibraryTests testDigestsAtBlockBoundaries]' started.
+2026-12-28T23:33:55.4643130Z Test Case '-[LuaRuntimeTests.CryptoLibraryTests testDigestsAtBlockBoundaries]' passed (0.016 seconds).
+2026-12-28T23:33:55.4748720Z Test Case '-[LuaRuntimeTests.CryptoLibraryTests testHex]' started.
+2026-12-28T23:33:55.4865410Z Test Case '-[LuaRuntimeTests.CryptoLibraryTests testHex]' passed (0.008 seconds).
+2026-12-28T23:33:55.4968480Z Test Case '-[LuaRuntimeTests.CryptoLibraryTests testHMAC]' started.
+2026-12-28T23:33:55.5070910Z Test Case '-[LuaRuntimeTests.CryptoLibraryTests testHMAC]' passed (0.009 seconds).
+2026-12-28T23:33:55.5172640Z Test Case '-[LuaRuntimeTests.CryptoLibraryTests testKnownDigests]' started.
+2026-12-28T23:33:55.5276410Z Test Case '-[LuaRuntimeTests.CryptoLibraryTests testKnownDigests]' passed (0.016 seconds).
+2026-12-28T23:33:55.5378820Z Test Case '-[LuaRuntimeTests.CryptoLibraryTests testRandomBytesAndUUID]' started.
+2026-12-28T23:33:55.5479930Z Test Case '-[LuaRuntimeTests.CryptoLibraryTests testRandomBytesAndUUID]' passed (0.010 seconds).
+2026-12-28T23:33:55.5581180Z Test Suite 'CryptoLibraryTests' passed at 2026-12-28 23:33:53.542.
+2026-12-28T23:33:55.5682230Z 	 Executed 8 tests, with 0 failures (0 unexpected) in 0.086 (0.087) seconds
+2026-12-28T23:33:55.5782900Z Test Suite 'DateLibraryTests' started at 2026-12-28 23:33:53.542.
+2026-12-28T23:33:55.5826720Z Test Case '-[LuaRuntimeTests.DateLibraryTests testAdd]' started.
+2026-12-28T23:33:55.5927960Z Test Case '-[LuaRuntimeTests.DateLibraryTests testAdd]' passed (0.009 seconds).
+2026-12-28T23:33:55.5962020Z Test Case '-[LuaRuntimeTests.DateLibraryTests testComponentsAndMake]' started.
+2026-12-28T23:33:55.5991300Z Test Case '-[LuaRuntimeTests.DateLibraryTests testComponentsAndMake]' passed (0.028 seconds).
+2026-12-28T23:33:55.6006410Z Test Case '-[LuaRuntimeTests.DateLibraryTests testDiffAndStartOf]' started.
+2026-12-28T23:33:55.6017110Z Test Case '-[LuaRuntimeTests.DateLibraryTests testDiffAndStartOf]' passed (0.012 seconds).
+2026-12-28T23:33:55.6019560Z Test Case '-[LuaRuntimeTests.DateLibraryTests testFormat]' started.
+2026-12-28T23:33:55.6021470Z Test Case '-[LuaRuntimeTests.DateLibraryTests testFormat]' passed (0.013 seconds).
+2026-12-28T23:33:55.6023330Z Test Case '-[LuaRuntimeTests.DateLibraryTests testISOFormatting]' started.
+2026-12-28T23:33:55.6025080Z Test Case '-[LuaRuntimeTests.DateLibraryTests testISOFormatting]' passed (0.010 seconds).
+2026-12-28T23:33:55.6028940Z Test Case '-[LuaRuntimeTests.DateLibraryTests testNowAndClock]' started.
+2026-12-28T23:33:55.6032220Z Test Case '-[LuaRuntimeTests.DateLibraryTests testNowAndClock]' passed (0.010 seconds).
+2026-12-28T23:33:55.6032810Z Test Case '-[LuaRuntimeTests.DateLibraryTests testOutOfRange]' started.
+2026-12-28T23:33:55.6033360Z Test Case '-[LuaRuntimeTests.DateLibraryTests testOutOfRange]' passed (0.008 seconds).
+2026-12-28T23:33:55.6034020Z Test Case '-[LuaRuntimeTests.DateLibraryTests testParseISO]' started.
+2026-12-28T23:33:55.6034600Z Test Case '-[LuaRuntimeTests.DateLibraryTests testParseISO]' passed (0.008 seconds).
+2026-12-28T23:33:55.6035160Z Test Case '-[LuaRuntimeTests.DateLibraryTests testParseWithFormat]' started.
+2026-12-28T23:33:55.6036160Z Test Case '-[LuaRuntimeTests.DateLibraryTests testParseWithFormat]' passed (0.008 seconds).
+2026-12-28T23:33:55.6036690Z Test Suite 'DateLibraryTests' passed at 2026-12-28 23:33:53.649.
+2026-12-28T23:33:55.6037210Z 	 Executed 9 tests, with 0 failures (0 unexpected) in 0.105 (0.106) seconds
+2026-12-28T23:33:55.6037620Z Test Suite 'DeviceTrustTests' started at 2026-12-28 23:33:53.649.
+2026-12-28T23:33:55.6038110Z Test Case '-[LuaRuntimeTests.DeviceTrustTests testCookiesAreKeptBetweenRequests]' started.
+2026-12-28T23:33:55.6038820Z Test Case '-[LuaRuntimeTests.DeviceTrustTests testCookiesAreKeptBetweenRequests]' passed (0.076 seconds).
+2026-12-28T23:33:55.6039480Z Test Case '-[LuaRuntimeTests.DeviceTrustTests testFingerprintIsReadWithoutSendingARequest]' started.
+2026-12-28T23:33:55.6040220Z Test Case '-[LuaRuntimeTests.DeviceTrustTests testFingerprintIsReadWithoutSendingARequest]' passed (0.023 seconds).
+2026-12-28T23:33:55.6040920Z Test Case '-[LuaRuntimeTests.DeviceTrustTests testOrdinaryAndTrustingRequestsAtTheSameTime]' started.
+2026-12-28T23:33:55.6041660Z Test Case '-[LuaRuntimeTests.DeviceTrustTests testOrdinaryAndTrustingRequestsAtTheSameTime]' passed (0.119 seconds).
+2026-12-28T23:33:55.6042300Z Test Case '-[LuaRuntimeTests.DeviceTrustTests testOtherCertificatesGetNothing]' started.
+2026-12-28T23:33:55.6042850Z Test Case '-[LuaRuntimeTests.DeviceTrustTests testOtherCertificatesGetNothing]' passed (0.019 seconds).
+2026-12-28T23:33:55.6043410Z Test Case '-[LuaRuntimeTests.DeviceTrustTests testRedirectionsAreCheckedToo]' started.
+2026-12-28T23:33:55.6043950Z Test Case '-[LuaRuntimeTests.DeviceTrustTests testRedirectionsAreCheckedToo]' passed (0.029 seconds).
+2026-12-28T23:33:55.6044430Z Test Case '-[LuaRuntimeTests.DeviceTrustTests testScript]' started.
+2026-12-28T23:33:55.6044850Z Test Case '-[LuaRuntimeTests.DeviceTrustTests testScript]' passed (0.036 seconds).
+2026-12-28T23:33:55.6045310Z Test Case '-[LuaRuntimeTests.DeviceTrustTests testTrustedDeviceAnswers]' started.
+2026-12-28T23:33:55.6045810Z Test Case '-[LuaRuntimeTests.DeviceTrustTests testTrustedDeviceAnswers]' passed (0.025 seconds).
+2026-12-28T23:33:55.6046320Z Test Case '-[LuaRuntimeTests.DeviceTrustTests testTrustIsForOneRequestOnly]' started.
+2026-12-28T23:33:55.6046850Z Test Case '-[LuaRuntimeTests.DeviceTrustTests testTrustIsForOneRequestOnly]' passed (0.053 seconds).
+2026-12-28T23:33:55.6047310Z Test Suite 'DeviceTrustTests' passed at 2026-12-28 23:33:54.028.
+2026-12-28T23:33:55.6047660Z 	 Executed 8 tests, with 0 failures (0 unexpected) in 0.379 (0.380) seconds
+2026-12-28T23:33:55.6048030Z Test Suite 'DocumentIndexTests' started at 2026-12-28 23:33:54.028.
+2026-12-28T23:33:55.6048410Z Test Case '-[LuaCompletionTests.DocumentIndexTests testFields]' started.
+2026-12-28T23:33:55.6048870Z Test Case '-[LuaCompletionTests.DocumentIndexTests testFields]' passed (0.001 seconds).
+2026-12-28T23:33:55.6049460Z Test Case '-[LuaCompletionTests.DocumentIndexTests testIfElseScopes]' started.
+2026-12-28T23:33:55.6049950Z Test Case '-[LuaCompletionTests.DocumentIndexTests testIfElseScopes]' passed (0.000 seconds).
+2026-12-28T23:33:55.6050450Z Test Case '-[LuaCompletionTests.DocumentIndexTests testModuleReturn]' started.
+2026-12-28T23:33:55.6050960Z Test Case '-[LuaCompletionTests.DocumentIndexTests testModuleReturn]' passed (0.000 seconds).
+2026-12-28T23:33:55.6051440Z Test Case '-[LuaCompletionTests.DocumentIndexTests testScopes]' started.
+2026-12-28T23:33:55.6052350Z Test Case '-[LuaCompletionTests.DocumentIndexTests testScopes]' passed (0.000 seconds).
+2026-12-28T23:33:55.6052790Z Test Suite 'DocumentIndexTests' passed at 2026-12-28 23:33:54.030.
+2026-12-28T23:33:55.6053170Z 	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+2026-12-28T23:33:55.6053530Z Test Suite 'ErrorTests' started at 2026-12-28 23:33:54.030.
+2026-12-28T23:33:55.6053920Z Test Case '-[LuaRuntimeTests.ErrorTests testErrorLevelPointsAtCaller]' started.
+2026-12-28T23:33:55.6054670Z Test Case '-[LuaRuntimeTests.ErrorTests testErrorLevelPointsAtCaller]' passed (0.015 seconds).
+2026-12-28T23:33:55.6055190Z Test Case '-[LuaRuntimeTests.ErrorTests testNonStringErrorObjects]' started.
+2026-12-28T23:33:55.6055680Z Test Case '-[LuaRuntimeTests.ErrorTests testNonStringErrorObjects]' passed (0.019 seconds).
+2026-12-28T23:33:55.6056200Z Test Case '-[LuaRuntimeTests.ErrorTests testRuntimeErrorLocationAndTraceback]' started.
+2026-12-28T23:33:55.6056770Z Test Case '-[LuaRuntimeTests.ErrorTests testRuntimeErrorLocationAndTraceback]' passed (0.010 seconds).
+2026-12-28T23:33:55.6057310Z Test Case '-[LuaRuntimeTests.ErrorTests testStateIsUsableAfterErrors]' started.
+2026-12-28T23:33:55.6057810Z Test Case '-[LuaRuntimeTests.ErrorTests testStateIsUsableAfterErrors]' passed (0.008 seconds).
+2026-12-28T23:33:55.6058300Z Test Case '-[LuaRuntimeTests.ErrorTests testSyntaxErrorLocation]' started.
+2026-12-28T23:33:55.6058750Z Test Case '-[LuaRuntimeTests.ErrorTests testSyntaxErrorLocation]' passed (0.008 seconds).
+2026-12-28T23:33:55.6059150Z Test Suite 'ErrorTests' passed at 2026-12-28 23:33:54.090.
+2026-12-28T23:33:55.6059530Z 	 Executed 5 tests, with 0 failures (0 unexpected) in 0.060 (0.061) seconds
+2026-12-28T23:33:55.6059890Z Test Suite 'ExecutionTests' started at 2026-12-28 23:33:54.090.
+2026-12-28T23:33:55.6060250Z Test Case '-[LuaRuntimeTests.ExecutionTests testAsyncExecute]' started.
+2026-12-28T23:33:55.6060680Z Test Case '-[LuaRuntimeTests.ExecutionTests testAsyncExecute]' passed (0.017 seconds).
+2026-12-28T23:33:55.6061250Z Test Case '-[LuaRuntimeTests.ExecutionTests testExecuteFileSkipsShebangAndNamesErrorsAfterFile]' started.
+2026-12-28T23:33:55.6061930Z Test Case '-[LuaRuntimeTests.ExecutionTests testExecuteFileSkipsShebangAndNamesErrorsAfterFile]' passed (0.015 seconds).
+2026-12-28T23:33:55.6062570Z Test Case '-[LuaRuntimeTests.ExecutionTests testGlobalStatePersistsBetweenExecutions]' started.
+2026-12-28T23:33:55.6063180Z Test Case '-[LuaRuntimeTests.ExecutionTests testGlobalStatePersistsBetweenExecutions]' passed (0.008 seconds).
+2026-12-28T23:33:55.6063750Z Test Case '-[LuaRuntimeTests.ExecutionTests testInterpretersAreIsolated]' started.
+2026-12-28T23:33:55.6064260Z Test Case '-[LuaRuntimeTests.ExecutionTests testInterpretersAreIsolated]' passed (0.016 seconds).
+2026-12-28T23:33:55.6064730Z Test Case '-[LuaRuntimeTests.ExecutionTests testNoReturnValues]' started.
+2026-12-28T23:33:55.6065170Z Test Case '-[LuaRuntimeTests.ExecutionTests testNoReturnValues]' passed (0.009 seconds).
+2026-12-28T23:33:55.6065650Z Test Case '-[LuaRuntimeTests.ExecutionTests testNumberFormattingMatchesLua]' started.
+2026-12-28T23:33:55.6066200Z Test Case '-[LuaRuntimeTests.ExecutionTests testNumberFormattingMatchesLua]' passed (0.008 seconds).
+2026-12-28T23:33:55.6066680Z Test Case '-[LuaRuntimeTests.ExecutionTests testReturnsValues]' started.
+2026-12-28T23:33:55.6067120Z Test Case '-[LuaRuntimeTests.ExecutionTests testReturnsValues]' passed (0.008 seconds).
+2026-12-28T23:33:55.6067640Z Test Case '-[LuaRuntimeTests.ExecutionTests testStringsWithEmbeddedZerosAndUnicode]' started.
+2026-12-28T23:33:55.6068250Z Test Case '-[LuaRuntimeTests.ExecutionTests testStringsWithEmbeddedZerosAndUnicode]' passed (0.008 seconds).
+2026-12-28T23:33:55.6068850Z Test Case '-[LuaRuntimeTests.ExecutionTests testTostringMetamethodIsUsedForDisplay]' started.
+2026-12-28T23:33:55.6069440Z Test Case '-[LuaRuntimeTests.ExecutionTests testTostringMetamethodIsUsedForDisplay]' passed (0.007 seconds).
+2026-12-28T23:33:55.6070310Z Test Suite 'ExecutionTests' passed at 2026-12-28 23:33:54.187.
+2026-12-28T23:33:55.6070660Z 	 Executed 9 tests, with 0 failures (0 unexpected) in 0.096 (0.096) seconds
+2026-12-28T23:33:55.6071020Z Test Suite 'FilesLibraryTests' started at 2026-12-28 23:33:54.187.
+2026-12-28T23:33:55.6074120Z Test Case '-[LuaRuntimeTests.FilesLibraryTests testBinaryAndLargeFiles]' started.
+2026-12-28T23:33:55.6075210Z Test Case '-[LuaRuntimeTests.FilesLibraryTests testBinaryAndLargeFiles]' passed (0.010 seconds).
+2026-12-28T23:33:55.6076110Z Test Case '-[LuaRuntimeTests.FilesLibraryTests testConfigurationChangesApplyToNextExecution]' started.
+2026-12-28T23:33:55.6076780Z Test Case '-[LuaRuntimeTests.FilesLibraryTests testConfigurationChangesApplyToNextExecution]' passed (0.013 seconds).
+2026-12-28T23:33:55.6077340Z Test Case '-[LuaRuntimeTests.FilesLibraryTests testDirectories]' started.
+2026-12-28T23:33:55.6077800Z Test Case '-[LuaRuntimeTests.FilesLibraryTests testDirectories]' passed (0.010 seconds).
+2026-12-28T23:33:55.6078230Z Test Case '-[LuaRuntimeTests.FilesLibraryTests testLines]' started.
+2026-12-28T23:33:55.6078690Z Test Case '-[LuaRuntimeTests.FilesLibraryTests testLines]' passed (0.016 seconds).
+2026-12-28T23:33:55.6079210Z Test Case '-[LuaRuntimeTests.FilesLibraryTests testMissingFilesReturnNilAndMessage]' started.
+2026-12-28T23:33:55.6079800Z Test Case '-[LuaRuntimeTests.FilesLibraryTests testMissingFilesReturnNilAndMessage]' passed (0.008 seconds).
+2026-12-28T23:33:55.6080320Z Test Case '-[LuaRuntimeTests.FilesLibraryTests testMoveAndCopy]' started.
+2026-12-28T23:33:55.6080770Z Test Case '-[LuaRuntimeTests.FilesLibraryTests testMoveAndCopy]' passed (0.015 seconds).
+2026-12-28T23:33:55.6081210Z Test Case '-[LuaRuntimeTests.FilesLibraryTests testPathNames]' started.
+2026-12-28T23:33:55.6081640Z Test Case '-[LuaRuntimeTests.FilesLibraryTests testPathNames]' passed (0.019 seconds).
+2026-12-28T23:33:55.6082210Z Test Case '-[LuaRuntimeTests.FilesLibraryTests testPathsOutsideArePermittedDirectoriesAreRefused]' started.
+2026-12-28T23:33:55.6082920Z Test Case '-[LuaRuntimeTests.FilesLibraryTests testPathsOutsideArePermittedDirectoriesAreRefused]' passed (0.011 seconds).
+2026-12-28T23:33:55.6083670Z Test Case '-[LuaRuntimeTests.FilesLibraryTests testPermittedDirectoriesThemselvesCannotBeRemoved]' started.
+2026-12-28T23:33:55.6086270Z Test Case '-[LuaRuntimeTests.FilesLibraryTests testPermittedDirectoriesThemselvesCannotBeRemoved]' passed (0.013 seconds).
+2026-12-28T23:33:55.6086870Z Test Case '-[LuaRuntimeTests.FilesLibraryTests testReadOnlyDirectory]' started.
+2026-12-28T23:33:55.6087370Z Test Case '-[LuaRuntimeTests.FilesLibraryTests testReadOnlyDirectory]' passed (0.013 seconds).
+2026-12-28T23:33:55.6087830Z Test Case '-[LuaRuntimeTests.FilesLibraryTests testRoots]' started.
+2026-12-28T23:33:55.6088240Z Test Case '-[LuaRuntimeTests.FilesLibraryTests testRoots]' passed (0.015 seconds).
+2026-12-28T23:33:55.6088720Z Test Case '-[LuaRuntimeTests.FilesLibraryTests testScriptsCannotChangeScripts]' started.
+2026-12-28T23:33:55.6089280Z Test Case '-[LuaRuntimeTests.FilesLibraryTests testScriptsCannotChangeScripts]' passed (0.035 seconds).
+2026-12-28T23:33:55.6089870Z Test Case '-[LuaRuntimeTests.FilesLibraryTests testSymbolicLinksCannotLeadOutside]' started.
+2026-12-28T23:33:55.6090480Z Test Case '-[LuaRuntimeTests.FilesLibraryTests testSymbolicLinksCannotLeadOutside]' passed (0.010 seconds).
+2026-12-28T23:33:55.6091060Z Test Case '-[LuaRuntimeTests.FilesLibraryTests testWithoutPermittedDirectories]' started.
+2026-12-28T23:33:55.6091630Z Test Case '-[LuaRuntimeTests.FilesLibraryTests testWithoutPermittedDirectories]' passed (0.020 seconds).
+2026-12-28T23:33:55.6092150Z Test Case '-[LuaRuntimeTests.FilesLibraryTests testWriteReadAppend]' started.
+2026-12-28T23:33:55.6092640Z Test Case '-[LuaRuntimeTests.FilesLibraryTests testWriteReadAppend]' passed (0.009 seconds).
+2026-12-28T23:33:55.6093070Z Test Suite 'FilesLibraryTests' passed at 2026-12-28 23:33:54.405.
+2026-12-28T23:33:55.6093870Z 	 Executed 15 tests, with 0 failures (0 unexpected) in 0.217 (0.218) seconds
+2026-12-28T23:33:55.6094260Z Test Suite 'GraphicsLibraryTests' started at 2026-12-28 23:33:54.405.
+2026-12-28T23:33:55.6094760Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testAnErrorWhileDrawingGoesBackToTheCanvas]' started.
+2026-12-28T23:33:55.6095430Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testAnErrorWhileDrawingGoesBackToTheCanvas]' passed (0.011 seconds).
+2026-12-28T23:33:55.6096050Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testCallbackErrorsNameTheLine]' started.
+2026-12-28T23:33:55.6096850Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testCallbackErrorsNameTheLine]' passed (0.009 seconds).
+2026-12-28T23:33:55.6097370Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testCallbacks]' started.
+2026-12-28T23:33:55.6097830Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testCallbacks]' passed (0.009 seconds).
+2026-12-28T23:33:55.6098330Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testCancellingWhileDrawing]' started.
+2026-12-28T23:33:55.6098890Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testCancellingWhileDrawing]' passed (0.276 seconds).
+2026-12-28T23:33:55.6099480Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testChangedPixelsAreSentInOrder]' started.
+2026-12-28T23:33:55.6100140Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testChangedPixelsAreSentInOrder]' passed (0.012 seconds).
+2026-12-28T23:33:55.6100680Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testCloseAndShowAgain]' started.
+2026-12-28T23:33:55.6101200Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testCloseAndShowAgain]' passed (0.013 seconds).
+2026-12-28T23:33:55.6101790Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testDocuments]' started.
+2026-12-28T23:33:55.6102240Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testDocuments]' passed (0.015 seconds).
+2026-12-28T23:33:55.6102730Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testDrawingIntoAnImage]' started.
+2026-12-28T23:33:55.6103260Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testDrawingIntoAnImage]' passed (0.010 seconds).
+2026-12-28T23:33:55.6103930Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testLargeDrawingsAreSentInPieces]' started.
+2026-12-28T23:33:55.6104540Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testLargeDrawingsAreSentInPieces]' passed (0.068 seconds).
+2026-12-28T23:33:55.6105090Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testLoadingImages]' started.
+2026-12-28T23:33:55.6105580Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testLoadingImages]' passed (0.011 seconds).
+2026-12-28T23:33:55.6106110Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testMalformedCommandsAreRefused]' started.
+2026-12-28T23:33:55.6107120Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testMalformedCommandsAreRefused]' passed (0.010 seconds).
+2026-12-28T23:33:55.6107810Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testMistakesAreReported]' started.
+2026-12-28T23:33:55.6108350Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testMistakesAreReported]' passed (0.015 seconds).
+2026-12-28T23:33:55.6108900Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testNeedsOnlyTheBaseLibrary]' started.
+2026-12-28T23:33:55.6109460Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testNeedsOnlyTheBaseLibrary]' passed (0.020 seconds).
+2026-12-28T23:33:55.6109990Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testNotAvailable]' started.
+2026-12-28T23:33:55.6110470Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testNotAvailable]' passed (0.010 seconds).
+2026-12-28T23:33:55.6110930Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testPixels]' started.
+2026-12-28T23:33:55.6111370Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testPixels]' passed (0.018 seconds).
+2026-12-28T23:33:55.6111860Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testShapesBecomeCommands]' started.
+2026-12-28T23:33:55.6112410Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testShapesBecomeCommands]' passed (0.021 seconds).
+2026-12-28T23:33:55.6113290Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testStyleAndTransformationCommands]' started.
+2026-12-28T23:33:55.6113910Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testStyleAndTransformationCommands]' passed (0.011 seconds).
+2026-12-28T23:33:55.6114500Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testUnusedImagesAreReleased]' started.
+2026-12-28T23:33:55.6115070Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testUnusedImagesAreReleased]' passed (0.022 seconds).
+2026-12-28T23:33:55.6115640Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testUpdateShowsTheDrawingSoFar]' started.
+2026-12-28T23:33:55.6116700Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testUpdateShowsTheDrawingSoFar]' passed (0.010 seconds).
+2026-12-28T23:33:55.6117410Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testWorksBesideTheInterfaceLibrary]' started.
+2026-12-28T23:33:55.6118030Z Test Case '-[LuaRuntimeTests.GraphicsLibraryTests testWorksBesideTheInterfaceLibrary]' passed (0.016 seconds).
+2026-12-28T23:33:55.6118550Z Test Suite 'GraphicsLibraryTests' passed at 2026-12-28 23:33:54.991.
+2026-12-28T23:33:55.6118930Z 	 Executed 20 tests, with 0 failures (0 unexpected) in 0.584 (0.586) seconds
+2026-12-28T23:33:55.6119300Z Test Suite 'HTTPLibraryTests' started at 2026-12-28 23:33:54.991.
+2026-12-28T23:33:55.6119680Z Test Case '-[LuaRuntimeTests.HTTPLibraryTests testBinaryBodies]' started.
+2026-12-28T23:33:55.6120130Z Test Case '-[LuaRuntimeTests.HTTPLibraryTests testBinaryBodies]' passed (0.020 seconds).
+2026-12-28T23:33:55.6120640Z Test Case '-[LuaRuntimeTests.HTTPLibraryTests testCancelStopsAWaitingRequest]' started.
+2026-12-28T23:33:55.6121200Z Test Case '-[LuaRuntimeTests.HTTPLibraryTests testCancelStopsAWaitingRequest]' passed (0.361 seconds).
+2026-12-28T23:33:55.6121750Z Test Case '-[LuaRuntimeTests.HTTPLibraryTests testErrorStatusesAreResponses]' started.
+2026-12-28T23:33:55.6122310Z Test Case '-[LuaRuntimeTests.HTTPLibraryTests testErrorStatusesAreResponses]' passed (0.017 seconds).
+2026-12-28T23:33:55.6122810Z Test Case '-[LuaRuntimeTests.HTTPLibraryTests testFailures]' started.
+2026-12-28T23:33:55.6123240Z Test Case '-[LuaRuntimeTests.HTTPLibraryTests testFailures]' passed (0.026 seconds).
+2026-12-28T23:33:55.6123710Z Test Case '-[LuaRuntimeTests.HTTPLibraryTests testFingerprintErrors]' started.
+2026-12-28T23:33:55.6124200Z Test Case '-[LuaRuntimeTests.HTTPLibraryTests testFingerprintErrors]' passed (0.009 seconds).
+2026-12-28T23:33:55.6124640Z Test Case '-[LuaRuntimeTests.HTTPLibraryTests testGet]' started.
+2026-12-28T23:33:55.6125040Z Test Case '-[LuaRuntimeTests.HTTPLibraryTests testGet]' passed (0.016 seconds).
+2026-12-28T23:33:55.6125470Z Test Case '-[LuaRuntimeTests.HTTPLibraryTests testPostBodies]' started.
+2026-12-28T23:34:00.9994380Z Test Case '-[LuaRuntimeTests.HTTPLibraryTests testPostBodies]' passed (0.013 seconds).
+2026-12-28T23:34:00.9996260Z Test Case '-[LuaRuntimeTests.HTTPLibraryTests testQueryIsEncodedAndAppended]' started.
+2026-12-28T23:34:00.9997710Z Test Case '-[LuaRuntimeTests.HTTPLibraryTests testQueryIsEncodedAndAppended]' passed (0.014 seconds).
+2026-12-28T23:34:00.9999320Z Test Case '-[LuaRuntimeTests.HTTPLibraryTests testTimeLimitStopsAWaitingRequest]' started.
+2026-12-28T23:34:01.0000820Z Test Case '-[LuaRuntimeTests.HTTPLibraryTests testTimeLimitStopsAWaitingRequest]' passed (0.316 seconds).
+2026-12-28T23:34:01.0002110Z Test Case '-[LuaRuntimeTests.HTTPLibraryTests testTrust]' started.
+2026-12-28T23:34:01.0003180Z Test Case '-[LuaRuntimeTests.HTTPLibraryTests testTrust]' passed (0.011 seconds).
+2026-12-28T23:34:01.0004270Z Test Case '-[LuaRuntimeTests.HTTPLibraryTests testURLEncode]' started.
+2026-12-28T23:34:01.0005430Z Test Case '-[LuaRuntimeTests.HTTPLibraryTests testURLEncode]' passed (0.022 seconds).
+2026-12-28T23:34:01.0006640Z Test Case '-[LuaRuntimeTests.HTTPLibraryTests testURLSessionClient]' started.
+2026-12-28T23:34:01.0007880Z Test Case '-[LuaRuntimeTests.HTTPLibraryTests testURLSessionClient]' passed (0.004 seconds).
+2026-12-28T23:34:01.0009010Z Test Suite 'HTTPLibraryTests' passed at 2026-12-28 23:33:55.821.
+2026-12-28T23:34:01.0015240Z 	 Executed 12 tests, with 0 failures (0 unexpected) in 0.829 (0.830) seconds
+2026-12-28T23:34:01.0016240Z Test Suite 'HomeKitLibraryTests' started at 2026-12-28 23:33:55.821.
+2026-12-28T23:34:01.0017310Z Test Case '-[LuaRuntimeTests.HomeKitLibraryTests testAccessories]' started.
+2026-12-28T23:34:01.0018560Z Test Case '-[LuaRuntimeTests.HomeKitLibraryTests testAccessories]' passed (0.037 seconds).
+2026-12-28T23:34:01.0019950Z Test Case '-[LuaRuntimeTests.HomeKitLibraryTests testAccessoriesEncodeAsJSON]' started.
+2026-12-28T23:34:01.0023010Z Test Case '-[LuaRuntimeTests.HomeKitLibraryTests testAccessoriesEncodeAsJSON]' passed (0.021 seconds).
+2026-12-28T23:34:01.0024560Z Test Case '-[LuaRuntimeTests.HomeKitLibraryTests testCharacteristics]' started.
+2026-12-28T23:34:01.0025850Z Test Case '-[LuaRuntimeTests.HomeKitLibraryTests testCharacteristics]' passed (0.020 seconds).
+2026-12-28T23:34:01.0027090Z Test Case '-[LuaRuntimeTests.HomeKitLibraryTests testHomes]' started.
+2026-12-28T23:34:01.0028220Z Test Case '-[LuaRuntimeTests.HomeKitLibraryTests testHomes]' passed (0.014 seconds).
+2026-12-28T23:34:01.0029460Z Test Case '-[LuaRuntimeTests.HomeKitLibraryTests testMistakesAreErrors]' started.
+2026-12-28T23:34:01.0030790Z Test Case '-[LuaRuntimeTests.HomeKitLibraryTests testMistakesAreErrors]' passed (0.039 seconds).
+2026-12-28T23:34:01.0032220Z Test Case '-[LuaRuntimeTests.HomeKitLibraryTests testNoAccessStopsTheScript]' started.
+2026-12-28T23:34:01.0033670Z Test Case '-[LuaRuntimeTests.HomeKitLibraryTests testNoAccessStopsTheScript]' passed (0.071 seconds).
+2026-12-28T23:34:01.0035280Z Test Case '-[LuaRuntimeTests.HomeKitLibraryTests testNotFound]' started.
+2026-12-28T23:34:01.0036670Z Test Case '-[LuaRuntimeTests.HomeKitLibraryTests testNotFound]' passed (0.008 seconds).
+2026-12-28T23:34:01.0051770Z Test Case '-[LuaRuntimeTests.HomeKitLibraryTests testReadAndWrite]' started.
+2026-12-28T23:34:01.0053140Z Test Case '-[LuaRuntimeTests.HomeKitLibraryTests testReadAndWrite]' passed (0.016 seconds).
+2026-12-28T23:34:01.0054340Z Test Case '-[LuaRuntimeTests.HomeKitLibraryTests testScenes]' started.
+2026-12-28T23:34:01.0055460Z Test Case '-[LuaRuntimeTests.HomeKitLibraryTests testScenes]' passed (0.013 seconds).
+2026-12-28T23:34:01.0056610Z Test Case '-[LuaRuntimeTests.HomeKitLibraryTests testServices]' started.
+2026-12-28T23:34:01.0057750Z Test Case '-[LuaRuntimeTests.HomeKitLibraryTests testServices]' passed (0.013 seconds).
+2026-12-28T23:34:01.0058890Z Test Case '-[LuaRuntimeTests.HomeKitLibraryTests testStates]' started.
+2026-12-28T23:34:01.0060020Z Test Case '-[LuaRuntimeTests.HomeKitLibraryTests testStates]' passed (0.014 seconds).
+2026-12-28T23:34:01.0061290Z Test Case '-[LuaRuntimeTests.HomeKitLibraryTests testTimeLimitEndsTheWait]' started.
+2026-12-28T23:34:01.0062660Z Test Case '-[LuaRuntimeTests.HomeKitLibraryTests testTimeLimitEndsTheWait]' passed (0.424 seconds).
+2026-12-28T23:34:01.0064940Z Test Case '-[LuaRuntimeTests.HomeKitLibraryTests testTurningOnAndOff]' started.
+2026-12-28T23:34:01.0066310Z Test Case '-[LuaRuntimeTests.HomeKitLibraryTests testTurningOnAndOff]' passed (0.010 seconds).
+2026-12-28T23:34:01.0068030Z Test Case '-[LuaRuntimeTests.HomeKitLibraryTests testUnreachableAccessoryDoesNotStopTheScript]' started.
+2026-12-28T23:34:01.0070010Z Test Case '-[LuaRuntimeTests.HomeKitLibraryTests testUnreachableAccessoryDoesNotStopTheScript]' passed (0.012 seconds).
+2026-12-28T23:34:01.0071640Z Test Case '-[LuaRuntimeTests.HomeKitLibraryTests testWorksWithoutOtherLibraries]' started.
+2026-12-28T23:34:01.0073140Z Test Case '-[LuaRuntimeTests.HomeKitLibraryTests testWorksWithoutOtherLibraries]' passed (0.009 seconds).
+2026-12-28T23:34:01.0074410Z Test Suite 'HomeKitLibraryTests' passed at 2026-12-28 23:33:56.543.
+2026-12-28T23:34:01.0075370Z 	 Executed 15 tests, with 0 failures (0 unexpected) in 0.721 (0.722) seconds
+2026-12-28T23:34:01.0076350Z Test Suite 'HomeWidgetTests' started at 2026-12-28 23:33:56.543.
+2026-12-28T23:34:01.0078620Z Test Case '-[LuaHomeWidgetTests.HomeWidgetTests testHostKeepsImagesAndRefusesOutsideFiles]' started.
+2026-12-28T23:34:01.0080300Z Test Case '-[LuaHomeWidgetTests.HomeWidgetTests testHostKeepsImagesAndRefusesOutsideFiles]' passed (0.023 seconds).
+2026-12-28T23:34:01.0081690Z Test Case '-[LuaHomeWidgetTests.HomeWidgetTests testLinks]' started.
+2026-12-28T23:34:01.0082770Z Test Case '-[LuaHomeWidgetTests.HomeWidgetTests testLinks]' passed (0.002 seconds).
+2026-12-28T23:34:01.0084030Z Test Case '-[LuaHomeWidgetTests.HomeWidgetTests testMirrorFollowsTheFolder]' started.
+2026-12-28T23:34:01.0085870Z Test Case '-[LuaHomeWidgetTests.HomeWidgetTests testMirrorFollowsTheFolder]' passed (0.029 seconds).
+2026-12-28T23:34:01.0087280Z Test Case '-[LuaHomeWidgetTests.HomeWidgetTests testModulesBesideTheScript]' started.
+2026-12-28T23:34:01.0088670Z Test Case '-[LuaHomeWidgetTests.HomeWidgetTests testModulesBesideTheScript]' passed (0.019 seconds).
+2026-12-28T23:34:01.0090200Z Test Case '-[LuaHomeWidgetTests.HomeWidgetTests testMovedScriptsAreFoundByTheirOldNames]' started.
+2026-12-28T23:34:01.0091860Z Test Case '-[LuaHomeWidgetTests.HomeWidgetTests testMovedScriptsAreFoundByTheirOldNames]' passed (0.011 seconds).
+2026-12-28T23:34:01.0093390Z Test Case '-[LuaHomeWidgetTests.HomeWidgetTests testProblemsKeepTheContents]' started.
+2026-12-28T23:34:01.0094800Z Test Case '-[LuaHomeWidgetTests.HomeWidgetTests testProblemsKeepTheContents]' passed (0.008 seconds).
+2026-12-28T23:34:01.0096580Z Test Case '-[LuaHomeWidgetTests.HomeWidgetTests testRecordsSurviveAndSort]' started.
+2026-12-28T23:34:01.0097330Z Test Case '-[LuaHomeWidgetTests.HomeWidgetTests testRecordsSurviveAndSort]' passed (0.005 seconds).
+2026-12-28T23:34:01.0097870Z Test Case '-[LuaHomeWidgetTests.HomeWidgetTests testRefreshIsNotTooOften]' started.
+2026-12-28T23:34:01.0098400Z Test Case '-[LuaHomeWidgetTests.HomeWidgetTests testRefreshIsNotTooOften]' passed (0.004 seconds).
+2026-12-28T23:34:01.0098920Z Test Case '-[LuaHomeWidgetTests.HomeWidgetTests testRunnerCannotChangeFiles]' started.
+2026-12-28T23:34:01.0099470Z Test Case '-[LuaHomeWidgetTests.HomeWidgetTests testRunnerCannotChangeFiles]' passed (0.064 seconds).
+2026-12-28T23:34:01.0099980Z Test Case '-[LuaHomeWidgetTests.HomeWidgetTests testRunsOnlyWhenDue]' started.
+2026-12-28T23:34:01.0100470Z Test Case '-[LuaHomeWidgetTests.HomeWidgetTests testRunsOnlyWhenDue]' passed (0.036 seconds).
+2026-12-28T23:34:01.0101070Z Test Case '-[LuaHomeWidgetTests.HomeWidgetTests testScriptsKnowTheyRunForAWidgetAndCanReadSecrets]' started.
+2026-12-28T23:34:01.0101780Z Test Case '-[LuaHomeWidgetTests.HomeWidgetTests testScriptsKnowTheyRunForAWidgetAndCanReadSecrets]' passed (0.015 seconds).
+2026-12-28T23:34:01.0102380Z Test Case '-[LuaHomeWidgetTests.HomeWidgetTests testStorageIsAdoptedOnce]' started.
+2026-12-28T23:34:01.0102900Z Test Case '-[LuaHomeWidgetTests.HomeWidgetTests testStorageIsAdoptedOnce]' passed (0.029 seconds).
+2026-12-28T23:34:01.0103570Z Test Case '-[LuaHomeWidgetTests.HomeWidgetTests testTimelineStartsWithTheCurrentEntry]' started.
+2026-12-28T23:34:01.0104180Z Test Case '-[LuaHomeWidgetTests.HomeWidgetTests testTimelineStartsWithTheCurrentEntry]' passed (0.001 seconds).
+2026-12-28T23:34:01.0104840Z Test Case '-[LuaHomeWidgetTests.HomeWidgetTests testWidgetsKeepTheirContentsWhenTheScriptMoves]' started.
+2026-12-28T23:34:01.0105520Z Test Case '-[LuaHomeWidgetTests.HomeWidgetTests testWidgetsKeepTheirContentsWhenTheScriptMoves]' passed (0.002 seconds).
+2026-12-28T23:34:01.0106050Z Test Suite 'HomeWidgetTests' passed at 2026-12-28 23:33:56.794.
+2026-12-28T23:34:01.0106410Z 	 Executed 14 tests, with 0 failures (0 unexpected) in 0.250 (0.251) seconds
+2026-12-28T23:34:01.0106790Z Test Suite 'InterfaceElementsTests' started at 2026-12-28 23:33:56.794.
+2026-12-28T23:34:01.0107240Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testAnAppWithoutThemSaysSo]' started.
+2026-12-28T23:34:01.0107800Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testAnAppWithoutThemSaysSo]' passed (0.036 seconds).
+2026-12-28T23:34:01.0110220Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testCanvasDrawsWhenItsSizeIsKnown]' started.
+2026-12-28T23:34:01.0110880Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testCanvasDrawsWhenItsSizeIsKnown]' passed (0.009 seconds).
+2026-12-28T23:34:01.0112800Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testCanvasErrors]' started.
+2026-12-28T23:34:01.0113340Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testCanvasErrors]' passed (0.011 seconds).
+2026-12-28T23:34:01.0113960Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testCanvasFramesTellTheTimeBetweenThem]' started.
+2026-12-28T23:34:01.0114920Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testCanvasFramesTellTheTimeBetweenThem]' passed (0.009 seconds).
+2026-12-28T23:34:01.0115490Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testChart]' started.
+2026-12-28T23:34:01.0115950Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testChart]' passed (0.011 seconds).
+2026-12-28T23:34:01.0116430Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testColourPicker]' started.
+2026-12-28T23:34:01.0116950Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testColourPicker]' passed (0.009 seconds).
+2026-12-28T23:34:01.0117500Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testDrawingOnACanvasBeforeItIsShown]' started.
+2026-12-28T23:34:01.0118160Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testDrawingOnACanvasBeforeItIsShown]' passed (0.010 seconds).
+2026-12-28T23:34:01.0118730Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testElementsExample]' started.
+2026-12-28T23:34:01.0119240Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testElementsExample]' passed (0.016 seconds).
+2026-12-28T23:34:01.0119750Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testGridHoldsWidgets]' started.
+2026-12-28T23:34:01.0120260Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testGridHoldsWidgets]' passed (0.009 seconds).
+2026-12-28T23:34:01.0120780Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testImagesCanBeTapped]' started.
+2026-12-28T23:34:01.0121310Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testImagesCanBeTapped]' passed (0.008 seconds).
+2026-12-28T23:34:01.0121790Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testMap]' started.
+2026-12-28T23:34:01.0122220Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testMap]' passed (0.016 seconds).
+2026-12-28T23:34:01.0122670Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testPickedFiles]' started.
+2026-12-28T23:34:01.0123150Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testPickedFiles]' passed (0.028 seconds).
+2026-12-28T23:34:01.0123710Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testPickedPhotosAreCopiedToAFolder]' started.
+2026-12-28T23:34:01.0124320Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testPickedPhotosAreCopiedToAFolder]' passed (0.015 seconds).
+2026-12-28T23:34:01.0124940Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testPickersStayInThePermittedFolder]' started.
+2026-12-28T23:34:01.0125560Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testPickersStayInThePermittedFolder]' passed (0.027 seconds).
+2026-12-28T23:34:01.0126100Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testShare]' started.
+2026-12-28T23:34:01.0126530Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testShare]' passed (0.013 seconds).
+2026-12-28T23:34:01.0127040Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testShareChecksWhatItIsGiven]' started.
+2026-12-28T23:34:01.0127620Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testShareChecksWhatItIsGiven]' passed (0.009 seconds).
+2026-12-28T23:34:01.0128190Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testTheHomeScreenRefusesThem]' started.
+2026-12-28T23:34:01.0128770Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testTheHomeScreenRefusesThem]' passed (0.027 seconds).
+2026-12-28T23:34:01.0129270Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testVideo]' started.
+2026-12-28T23:34:01.0129710Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testVideo]' passed (0.012 seconds).
+2026-12-28T23:34:01.0130350Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testWebviewAndQRCode]' started.
+2026-12-28T23:34:01.0130870Z Test Case '-[LuaRuntimeTests.InterfaceElementsTests testWebviewAndQRCode]' passed (0.008 seconds).
+2026-12-28T23:34:01.0131330Z Test Suite 'InterfaceElementsTests' passed at 2026-12-28 23:33:57.077.
+2026-12-28T23:34:01.0131710Z 	 Executed 19 tests, with 0 failures (0 unexpected) in 0.282 (0.283) seconds
+2026-12-28T23:34:01.0132090Z Test Suite 'InterfaceElementsTests' started at 2026-12-28 23:33:57.077.
+2026-12-28T23:34:01.0132850Z Test Case '-[LuaInterfaceTests.InterfaceElementsTests testAPageAroundPartOfOne]' started.
+2026-12-28T23:34:01.0133460Z Test Case '-[LuaInterfaceTests.InterfaceElementsTests testAPageAroundPartOfOne]' passed (0.002 seconds).
+2026-12-28T23:34:01.0134040Z Test Case '-[LuaInterfaceTests.InterfaceElementsTests testBarsCoverTheTimeBetweenDates]' started.
+2026-12-28T23:34:01.0134660Z Test Case '-[LuaInterfaceTests.InterfaceElementsTests testBarsCoverTheTimeBetweenDates]' passed (0.001 seconds).
+2026-12-28T23:34:01.0135280Z Test Case '-[LuaInterfaceTests.InterfaceElementsTests testCanvasWidgetsGetTheirPictures]' started.
+2026-12-28T23:34:01.0135900Z Test Case '-[LuaInterfaceTests.InterfaceElementsTests testCanvasWidgetsGetTheirPictures]' passed (0.066 seconds).
+2026-12-28T23:34:01.0136460Z Test Case '-[LuaInterfaceTests.InterfaceElementsTests testChartPlots]' started.
+2026-12-28T23:34:01.0136950Z Test Case '-[LuaInterfaceTests.InterfaceElementsTests testChartPlots]' passed (0.004 seconds).
+2026-12-28T23:34:01.0137450Z Test Case '-[LuaInterfaceTests.InterfaceElementsTests testColoursAsText]' started.
+2026-12-28T23:34:01.0137960Z Test Case '-[LuaInterfaceTests.InterfaceElementsTests testColoursAsText]' passed (0.001 seconds).
+2026-12-28T23:34:01.0138530Z Test Case '-[LuaInterfaceTests.InterfaceElementsTests testFilesOutsideTheFolderAreNotShown]' started.
+2026-12-28T23:34:01.0139180Z Test Case '-[LuaInterfaceTests.InterfaceElementsTests testFilesOutsideTheFolderAreNotShown]' passed (0.001 seconds).
+2026-12-28T23:34:01.0139770Z Test Case '-[LuaInterfaceTests.InterfaceElementsTests testPanelsAreForPhones]' started.
+2026-12-28T23:34:01.0140320Z Test Case '-[LuaInterfaceTests.InterfaceElementsTests testPanelsAreForPhones]' passed (0.020 seconds).
+2026-12-28T23:34:01.0140870Z Test Case '-[LuaInterfaceTests.InterfaceElementsTests testPlacesInACutPicture]' started.
+2026-12-28T23:34:01.0141430Z Test Case '-[LuaInterfaceTests.InterfaceElementsTests testPlacesInACutPicture]' passed (0.000 seconds).
+2026-12-28T23:34:01.0141950Z Test Case '-[LuaInterfaceTests.InterfaceElementsTests testQRCodes]' started.
+2026-12-28T23:34:01.0142410Z Test Case '-[LuaInterfaceTests.InterfaceElementsTests testQRCodes]' passed (0.716 seconds).
+2026-12-28T23:34:01.0142960Z Test Case '-[LuaInterfaceTests.InterfaceElementsTests testVideosTellWhenTheyPlayAndEnd]' started.
+2026-12-28T23:34:01.0143410Z IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+2026-12-28T23:34:01.0143900Z Test Case '-[LuaInterfaceTests.InterfaceElementsTests testVideosTellWhenTheyPlayAndEnd]' passed (2.730 seconds).
+2026-12-28T23:34:01.0144410Z Test Suite 'InterfaceElementsTests' passed at 2026-12-28 23:34:00.620.
+2026-12-28T23:34:01.0144780Z 	 Executed 10 tests, with 0 failures (0 unexpected) in 3.542 (3.543) seconds
+2026-12-28T23:34:01.0145150Z Test Suite 'InterfaceLibraryTests' started at 2026-12-28 23:34:00.620.
+2026-12-28T23:34:01.0145630Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testCallbackErrorsReportTheScriptLine]' started.
+2026-12-28T23:34:01.0146270Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testCallbackErrorsReportTheScriptLine]' passed (0.012 seconds).
+2026-12-28T23:34:01.0146870Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testCallbacksObeyTheTimeLimit]' started.
+2026-12-28T23:34:01.0147440Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testCallbacksObeyTheTimeLimit]' passed (0.210 seconds).
+2026-12-28T23:34:01.0148050Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testChangeSetsTheValueBeforeTheCallback]' started.
+2026-12-28T23:34:01.0148790Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testChangeSetsTheValueBeforeTheCallback]' passed (0.013 seconds).
+2026-12-28T23:34:01.0149370Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testClose]' started.
+2026-12-28T23:34:01.0149810Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testClose]' passed (0.015 seconds).
+2026-12-28T23:34:01.0150340Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testDialogSendsPendingChangesFirst]' started.
+2026-12-28T23:34:01.0151180Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testDialogSendsPendingChangesFirst]' passed (0.009 seconds).
+2026-12-28T23:34:01.0151790Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testDialogsWaitForTheAnswer]' started.
+2026-12-28T23:34:01.0152370Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testDialogsWaitForTheAnswer]' passed (0.009 seconds).
+2026-12-28T23:34:01.0152940Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testListSelectAndDelete]' started.
+2026-12-28T23:34:01.0153490Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testListSelectAndDelete]' passed (0.012 seconds).
+2026-12-28T23:34:01.0153990Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testNavigation]' started.
+2026-12-28T23:34:01.0154470Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testNavigation]' passed (0.008 seconds).
+2026-12-28T23:34:01.0154980Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testNothingIsSentBeforeShow]' started.
+2026-12-28T23:34:01.0155540Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testNothingIsSentBeforeShow]' passed (0.007 seconds).
+2026-12-28T23:34:01.0156130Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testOSExitInCallbackEndsTheProgram]' started.
+2026-12-28T23:34:01.0156750Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testOSExitInCallbackEndsTheProgram]' passed (0.008 seconds).
+2026-12-28T23:34:01.0157310Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testPropertyErrors]' started.
+2026-12-28T23:34:01.0157820Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testPropertyErrors]' passed (0.011 seconds).
+2026-12-28T23:34:01.0158320Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testRichListItems]' started.
+2026-12-28T23:34:01.0158820Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testRichListItems]' passed (0.008 seconds).
+2026-12-28T23:34:01.0159360Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testRowsCardsAndDates]' started.
+2026-12-28T23:34:01.0159880Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testRowsCardsAndDates]' passed (0.008 seconds).
+2026-12-28T23:34:01.0160410Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testSearchAndRefresh]' started.
+2026-12-28T23:34:01.0160930Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testSearchAndRefresh]' passed (0.009 seconds).
+2026-12-28T23:34:01.0161450Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testSendWithoutTheLibrary]' started.
+2026-12-28T23:34:01.0162010Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testSendWithoutTheLibrary]' passed (0.008 seconds).
+2026-12-28T23:34:01.0162510Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testSheets]' started.
+2026-12-28T23:34:01.0162940Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testSheets]' passed (0.008 seconds).
+2026-12-28T23:34:01.0163440Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testShowSendsTheScreenTree]' started.
+2026-12-28T23:34:01.0164050Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testShowSendsTheScreenTree]' passed (0.008 seconds).
+2026-12-28T23:34:01.0164620Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testShowWithoutAnAppFails]' started.
+2026-12-28T23:34:01.0165170Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testShowWithoutAnAppFails]' passed (0.015 seconds).
+2026-12-28T23:34:10.3617950Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testSwipingASheetAwayClosesThoseOverIt]' started.
+2026-12-28T23:34:10.3618930Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testSwipingASheetAwayClosesThoseOverIt]' passed (0.009 seconds).
+2026-12-28T23:34:10.3620320Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testTabsKeepTheirOwnNavigation]' started.
+2026-12-28T23:34:10.3620970Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testTabsKeepTheirOwnNavigation]' passed (0.009 seconds).
+2026-12-28T23:34:10.3621730Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testTapRunsTheCallbackAndSendsChanges]' started.
+2026-12-28T23:34:10.3622430Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testTapRunsTheCallbackAndSendsChanges]' passed (0.009 seconds).
+2026-12-28T23:34:10.3628860Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testTasksExample]' started.
+2026-12-28T23:34:10.3629530Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testTasksExample]' passed (0.021 seconds).
+2026-12-28T23:34:10.3630180Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testTimers]' started.
+2026-12-28T23:34:10.3630720Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testTimers]' passed (0.008 seconds).
+2026-12-28T23:34:10.3631280Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testToolbarsAndMenus]' started.
+2026-12-28T23:34:10.3631900Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testToolbarsAndMenus]' passed (0.009 seconds).
+2026-12-28T23:34:10.3632440Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testTreeEditing]' started.
+2026-12-28T23:34:10.3633000Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testTreeEditing]' passed (0.009 seconds).
+2026-12-28T23:34:10.3633570Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testUnchangedTreeIsNotSentAgain]' started.
+2026-12-28T23:34:10.3634250Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testUnchangedTreeIsNotSentAgain]' passed (0.017 seconds).
+2026-12-28T23:34:10.3634930Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testUnknownEventsAreIgnored]' started.
+2026-12-28T23:34:10.3635540Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testUnknownEventsAreIgnored]' passed (0.008 seconds).
+2026-12-28T23:34:10.3636150Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testValueKinds]' started.
+2026-12-28T23:34:10.3636690Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testValueKinds]' passed (0.009 seconds).
+2026-12-28T23:34:10.3637320Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testWidgetsReadBackTheirProperties]' started.
+2026-12-28T23:34:10.3637990Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testWidgetsReadBackTheirProperties]' passed (0.008 seconds).
+2026-12-28T23:34:10.3638700Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testWorksWithOnlyTheBaseLibrary]' started.
+2026-12-28T23:34:10.3639400Z Test Case '-[LuaRuntimeTests.InterfaceLibraryTests testWorksWithOnlyTheBaseLibrary]' passed (0.018 seconds).
+2026-12-28T23:34:10.3639960Z Test Suite 'InterfaceLibraryTests' passed at 2026-12-28 23:34:01.133.
+2026-12-28T23:34:10.3640450Z 	 Executed 30 tests, with 0 failures (0 unexpected) in 0.511 (0.513) seconds
+2026-12-28T23:34:10.3640850Z Test Suite 'JSONLibraryTests' started at 2026-12-28 23:34:01.133.
+2026-12-28T23:34:10.3641360Z Test Case '-[LuaRuntimeTests.JSONLibraryTests testBigIntegersBecomeFloats]' started.
+2026-12-28T23:34:10.3641950Z Test Case '-[LuaRuntimeTests.JSONLibraryTests testBigIntegersBecomeFloats]' passed (0.008 seconds).
+2026-12-28T23:34:10.3642610Z Test Case '-[LuaRuntimeTests.JSONLibraryTests testDecodeErrorsReturnNilAndMessage]' started.
+2026-12-28T23:34:10.3643290Z Test Case '-[LuaRuntimeTests.JSONLibraryTests testDecodeErrorsReturnNilAndMessage]' passed (0.008 seconds).
+2026-12-28T23:34:10.3643850Z Test Case '-[LuaRuntimeTests.JSONLibraryTests testDecodesValues]' started.
+2026-12-28T23:34:10.3644400Z Test Case '-[LuaRuntimeTests.JSONLibraryTests testDecodesValues]' passed (0.007 seconds).
+2026-12-28T23:34:10.3644940Z Test Case '-[LuaRuntimeTests.JSONLibraryTests testDeepNestingIsRefused]' started.
+2026-12-28T23:34:10.3645550Z Test Case '-[LuaRuntimeTests.JSONLibraryTests testDeepNestingIsRefused]' passed (0.008 seconds).
+2026-12-28T23:34:10.3646140Z Test Case '-[LuaRuntimeTests.JSONLibraryTests testEncodeErrors]' started.
+2026-12-28T23:34:10.3646950Z Test Case '-[LuaRuntimeTests.JSONLibraryTests testEncodeErrors]' passed (0.008 seconds).
+2026-12-28T23:34:10.3647590Z Test Case '-[LuaRuntimeTests.JSONLibraryTests testEncodesArraysAndObjectsWithSortedKeys]' started.
+2026-12-28T23:34:10.3648300Z Test Case '-[LuaRuntimeTests.JSONLibraryTests testEncodesArraysAndObjectsWithSortedKeys]' passed (0.008 seconds).
+2026-12-28T23:34:10.3648970Z Test Case '-[LuaRuntimeTests.JSONLibraryTests testEncodesScalars]' started.
+2026-12-28T23:34:10.3649490Z Test Case '-[LuaRuntimeTests.JSONLibraryTests testEncodesScalars]' passed (0.010 seconds).
+2026-12-28T23:34:10.3650230Z Test Case '-[LuaRuntimeTests.JSONLibraryTests testEncodesStringsWithEscapes]' started.
+2026-12-28T23:34:10.3650880Z Test Case '-[LuaRuntimeTests.JSONLibraryTests testEncodesStringsWithEscapes]' passed (0.007 seconds).
+2026-12-28T23:34:10.3651490Z Test Case '-[LuaRuntimeTests.JSONLibraryTests testNotOpenedWhenNotSelected]' started.
+2026-12-28T23:34:10.3652150Z Test Case '-[LuaRuntimeTests.JSONLibraryTests testNotOpenedWhenNotSelected]' passed (0.008 seconds).
+2026-12-28T23:34:10.3652720Z Test Case '-[LuaRuntimeTests.JSONLibraryTests testNullIsUnchangeable]' started.
+2026-12-28T23:34:10.3653310Z Test Case '-[LuaRuntimeTests.JSONLibraryTests testNullIsUnchangeable]' passed (0.012 seconds).
+2026-12-28T23:34:10.3653840Z Test Case '-[LuaRuntimeTests.JSONLibraryTests testPrettyPrinting]' started.
+2026-12-28T23:34:10.3654400Z Test Case '-[LuaRuntimeTests.JSONLibraryTests testPrettyPrinting]' passed (0.007 seconds).
+2026-12-28T23:34:10.3655020Z Test Case '-[LuaRuntimeTests.JSONLibraryTests testRequireReturnsTheLibrary]' started.
+2026-12-28T23:34:10.3655580Z Test Case '-[LuaRuntimeTests.JSONLibraryTests testRequireReturnsTheLibrary]' passed (0.009 seconds).
+2026-12-28T23:34:10.3656260Z Test Case '-[LuaRuntimeTests.JSONLibraryTests testRoundTripKeepsEmptyArraysAndObjects]' started.
+2026-12-28T23:34:10.3656910Z Test Case '-[LuaRuntimeTests.JSONLibraryTests testRoundTripKeepsEmptyArraysAndObjects]' passed (0.008 seconds).
+2026-12-28T23:34:10.3657600Z Test Case '-[LuaRuntimeTests.JSONLibraryTests testSharedSubtablesAreNotCycles]' started.
+2026-12-28T23:34:10.3658200Z Test Case '-[LuaRuntimeTests.JSONLibraryTests testSharedSubtablesAreNotCycles]' passed (0.007 seconds).
+2026-12-28T23:34:10.3658780Z Test Suite 'JSONLibraryTests' passed at 2026-12-28 23:34:01.249.
+2026-12-28T23:34:10.3659240Z 	 Executed 14 tests, with 0 failures (0 unexpected) in 0.115 (0.116) seconds
+2026-12-28T23:34:10.3659650Z Test Suite 'LexerTests' started at 2026-12-28 23:34:01.249.
+2026-12-28T23:34:10.3660060Z Test Case '-[LuaCompletionTests.LexerTests testTokens]' started.
+2026-12-28T23:34:10.3660510Z Test Case '-[LuaCompletionTests.LexerTests testTokens]' passed (0.000 seconds).
+2026-12-28T23:34:10.3661060Z Test Case '-[LuaCompletionTests.LexerTests testUnfinishedCode]' started.
+2026-12-28T23:34:10.3661560Z Test Case '-[LuaCompletionTests.LexerTests testUnfinishedCode]' passed (0.000 seconds).
+2026-12-28T23:34:10.3662090Z Test Case '-[LuaCompletionTests.LexerTests testUTF16Offsets]' started.
+2026-12-28T23:34:10.3662560Z Test Case '-[LuaCompletionTests.LexerTests testUTF16Offsets]' passed (0.000 seconds).
+2026-12-28T23:34:10.3663040Z Test Suite 'LexerTests' passed at 2026-12-28 23:34:01.250.
+2026-12-28T23:34:10.3663470Z 	 Executed 3 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+2026-12-28T23:34:10.3663880Z Test Suite 'LimitTests' started at 2026-12-28 23:34:01.250.
+2026-12-28T23:34:10.3664340Z Test Case '-[LuaRuntimeTests.LimitTests testInstructionLimit]' started.
+2026-12-28T23:34:10.3664830Z Test Case '-[LuaRuntimeTests.LimitTests testInstructionLimit]' passed (0.009 seconds).
+2026-12-28T23:34:10.3665430Z Test Case '-[LuaRuntimeTests.LimitTests testLimitAppliesInsideCoroutines]' started.
+2026-12-28T23:34:10.3666000Z Test Case '-[LuaRuntimeTests.LimitTests testLimitAppliesInsideCoroutines]' passed (0.010 seconds).
+2026-12-28T23:34:10.3666590Z Test Case '-[LuaRuntimeTests.LimitTests testLimitsCanBeChanged]' started.
+2026-12-28T23:34:10.3667410Z Test Case '-[LuaRuntimeTests.LimitTests testLimitsCanBeChanged]' passed (0.016 seconds).
+2026-12-28T23:34:10.3667900Z Test Case '-[LuaRuntimeTests.LimitTests testMemoryLimit]' started.
+2026-12-28T23:34:10.3668400Z Test Case '-[LuaRuntimeTests.LimitTests testMemoryLimit]' passed (0.025 seconds).
+2026-12-28T23:34:10.3668850Z Test Case '-[LuaRuntimeTests.LimitTests testMemoryLimitTooSmallForState]' started.
+2026-12-28T23:34:10.3669360Z Test Case '-[LuaRuntimeTests.LimitTests testMemoryLimitTooSmallForState]' passed (0.000 seconds).
+2026-12-28T23:34:10.3670040Z Test Case '-[LuaRuntimeTests.LimitTests testMemoryUsedIsTracked]' started.
+2026-12-28T23:34:10.3670660Z Test Case '-[LuaRuntimeTests.LimitTests testMemoryUsedIsTracked]' passed (0.022 seconds).
+2026-12-28T23:34:10.3671200Z Test Case '-[LuaRuntimeTests.LimitTests testPcallCannotSwallowLimit]' started.
+2026-12-28T23:34:10.3687920Z Test Case '-[LuaRuntimeTests.LimitTests testPcallCannotSwallowLimit]' passed (0.009 seconds).
+2026-12-28T23:34:10.3688510Z Test Case '-[LuaRuntimeTests.LimitTests testTimeLimit]' started.
+2026-12-28T23:34:10.3688970Z Test Case '-[LuaRuntimeTests.LimitTests testTimeLimit]' passed (0.225 seconds).
+2026-12-28T23:34:10.3689490Z Test Suite 'LimitTests' passed at 2026-12-28 23:34:01.566.
+2026-12-28T23:34:10.3689940Z 	 Executed 8 tests, with 0 failures (0 unexpected) in 0.316 (0.317) seconds
+2026-12-28T23:34:10.3690470Z Test Suite 'LuaInterfaceSessionTests' started at 2026-12-28 23:34:01.566.
+2026-12-28T23:34:10.3691010Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testACameraScreenIsShown]' started.
+2026-12-28T23:34:10.3691770Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testACameraScreenIsShown]' passed (0.011 seconds).
+2026-12-28T23:34:10.3692520Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testADialogWaitsForASheetToClose]' started.
+2026-12-28T23:34:10.3693220Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testADialogWaitsForASheetToClose]' passed (2.024 seconds).
+2026-12-28T23:34:10.3694010Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testASignalReachesAScriptThatWaitsForIt]' started.
+2026-12-28T23:34:10.3694780Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testASignalReachesAScriptThatWaitsForIt]' passed (0.061 seconds).
+2026-12-28T23:34:10.3695540Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testCallbackErrorsEndTheSession]' started.
+2026-12-28T23:34:10.3696280Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testCallbackErrorsEndTheSession]' passed (0.064 seconds).
+2026-12-28T23:34:10.3698770Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testCanvasShowsPicturesAndTakesEvents]' started.
+2026-12-28T23:34:10.3700700Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testCanvasShowsPicturesAndTakesEvents]' passed (0.107 seconds).
+2026-12-28T23:34:10.3702490Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testCanvasSizeSettlesAndChanges]' started.
+2026-12-28T23:34:10.3704270Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testCanvasSizeSettlesAndChanges]' passed (0.198 seconds).
+2026-12-28T23:34:10.3706070Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testClosingTheCanvasGoesBackToTheScreen]' started.
+2026-12-28T23:34:10.3707990Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testClosingTheCanvasGoesBackToTheScreen]' passed (0.088 seconds).
+2026-12-28T23:34:10.3709710Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testDialogsTakeTurns]' started.
+2026-12-28T23:34:10.3711310Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testDialogsTakeTurns]' passed (0.803 seconds).
+2026-12-28T23:34:10.3713150Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testDialogsWaitForAnAnswer]' started.
+2026-12-28T23:34:10.3714830Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testDialogsWaitForAnAnswer]' passed (0.061 seconds).
+2026-12-28T23:34:10.3716800Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testEventsRunCallbacksAndUpdateTheScreens]' started.
+2026-12-28T23:34:10.3719660Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testEventsRunCallbacksAndUpdateTheScreens]' passed (0.046 seconds).
+2026-12-28T23:34:10.3721510Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testRefreshWaitsForTheScript]' started.
+2026-12-28T23:34:10.3723220Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testRefreshWaitsForTheScript]' passed (0.011 seconds).
+2026-12-28T23:34:10.3725000Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testSensorsKeepAScriptGoingWithoutAScreen]' started.
+2026-12-28T23:34:10.3727420Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testSensorsKeepAScriptGoingWithoutAScreen]' passed (0.185 seconds).
+2026-12-28T23:34:10.3729260Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testSheetsMakeWayForTheCanvas]' started.
+2026-12-28T23:34:10.3730980Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testSheetsMakeWayForTheCanvas]' passed (2.035 seconds).
+2026-12-28T23:34:10.3732770Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testSheetsOpenAndCloseOneAtATime]' started.
+2026-12-28T23:34:10.3734550Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testSheetsOpenAndCloseOneAtATime]' passed (2.268 seconds).
+2026-12-28T23:34:10.3736330Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testStoppingEndsAWaitingDialog]' started.
+2026-12-28T23:34:10.3738340Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testStoppingEndsAWaitingDialog]' passed (0.108 seconds).
+2026-12-28T23:34:10.3739160Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testStoppingWhileTheCanvasAppears]' started.
+2026-12-28T23:34:10.3740040Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testStoppingWhileTheCanvasAppears]' passed (0.056 seconds).
+2026-12-28T23:34:10.3740720Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testTimersSendEvents]' started.
+2026-12-28T23:34:10.3741380Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testTimersSendEvents]' passed (0.123 seconds).
+2026-12-28T23:34:10.3742060Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testTouchTriggersAreWatchedWhileInUse]' started.
+2026-12-28T23:34:10.3742770Z Test Case '-[LuaInterfaceTests.LuaInterfaceSessionTests testTouchTriggersAreWatchedWhileInUse]' passed (0.019 seconds).
+2026-12-28T23:34:10.3743400Z Test Suite 'LuaInterfaceSessionTests' passed at 2026-12-28 23:34:09.837.
+2026-12-28T23:34:10.3743870Z 	 Executed 18 tests, with 0 failures (0 unexpected) in 8.269 (8.271) seconds
+2026-12-28T23:34:10.3744280Z Test Suite 'ModuleTests' started at 2026-12-28 23:34:09.837.
+2026-12-28T23:34:10.3744790Z Test Case '-[LuaRuntimeTests.ModuleTests testDefaultSearchPathsAreRemoved]' started.
+2026-12-28T23:34:10.3745380Z Test Case '-[LuaRuntimeTests.ModuleTests testDefaultSearchPathsAreRemoved]' passed (0.007 seconds).
+2026-12-28T23:34:10.3746020Z Test Case '-[LuaRuntimeTests.ModuleTests testErrorsInModulesNameTheModuleFile]' started.
+2026-12-28T23:34:10.3746680Z Test Case '-[LuaRuntimeTests.ModuleTests testErrorsInModulesNameTheModuleFile]' passed (0.172 seconds).
+2026-12-28T23:34:10.3747230Z Test Case '-[LuaRuntimeTests.ModuleTests testMissingModule]' started.
+2026-12-28T23:34:10.3747740Z Test Case '-[LuaRuntimeTests.ModuleTests testMissingModule]' passed (0.009 seconds).
+2026-12-28T23:34:10.3748210Z Test Case '-[LuaRuntimeTests.ModuleTests testModuleProvider]' started.
+2026-12-28T23:34:10.3748710Z Test Case '-[LuaRuntimeTests.ModuleTests testModuleProvider]' passed (0.009 seconds).
+2026-12-28T23:34:10.3749230Z Test Case '-[LuaRuntimeTests.ModuleTests testRequireFromModuleDirectory]' started.
+2026-12-28T23:34:10.3749820Z Test Case '-[LuaRuntimeTests.ModuleTests testRequireFromModuleDirectory]' passed (0.011 seconds).
+2026-12-28T23:34:10.3750410Z Test Suite 'ModuleTests' passed at 2026-12-28 23:34:10.046.
+2026-12-28T23:34:10.3750810Z 	 Executed 5 tests, with 0 failures (0 unexpected) in 0.208 (0.209) seconds
+2026-12-28T23:34:10.3751320Z Test Suite 'MotionDetectorTests' started at 2026-12-28 23:34:10.046.
+2026-12-28T23:34:10.3752300Z Test Case '-[LuaRuntimeTests.MotionDetectorTests testAKnockOnTheTableOnlyMoves]' started.
+2026-12-28T23:34:10.3752970Z Test Case '-[LuaRuntimeTests.MotionDetectorTests testAKnockOnTheTableOnlyMoves]' passed (0.001 seconds).
+2026-12-28T23:34:10.3753550Z Test Case '-[LuaRuntimeTests.MotionDetectorTests testDropped]' started.
+2026-12-28T23:34:10.3754110Z Test Case '-[LuaRuntimeTests.MotionDetectorTests testDropped]' passed (0.000 seconds).
+2026-12-28T23:34:10.3754690Z Test Case '-[LuaRuntimeTests.MotionDetectorTests testFaceDownAndUp]' started.
+2026-12-28T23:34:10.3755370Z Test Case '-[LuaRuntimeTests.MotionDetectorTests testFaceDownAndUp]' passed (0.000 seconds).
+2026-12-28T23:34:10.3756030Z Test Case '-[LuaRuntimeTests.MotionDetectorTests testLiftedLevelIsPickedUpToo]' started.
+2026-12-28T23:34:10.3758020Z Test Case '-[LuaRuntimeTests.MotionDetectorTests testLiftedLevelIsPickedUpToo]' passed (0.000 seconds).
+2026-12-28T23:34:10.3759680Z Test Case '-[LuaRuntimeTests.MotionDetectorTests testLyingStillFindsNothing]' started.
+2026-12-28T23:34:10.3761190Z Test Case '-[LuaRuntimeTests.MotionDetectorTests testLyingStillFindsNothing]' passed (0.001 seconds).
+2026-12-28T23:34:10.3762900Z Test Case '-[LuaRuntimeTests.MotionDetectorTests testMagnetButNotTurningInTheEarthsField]' started.
+2026-12-28T23:34:10.3764740Z Test Case '-[LuaRuntimeTests.MotionDetectorTests testMagnetButNotTurningInTheEarthsField]' passed (0.001 seconds).
+2026-12-28T23:34:10.3766470Z Test Case '-[LuaRuntimeTests.MotionDetectorTests testPickedUpAndPutDown]' started.
+2026-12-28T23:34:10.3768080Z Test Case '-[LuaRuntimeTests.MotionDetectorTests testPickedUpAndPutDown]' passed (0.000 seconds).
+2026-12-28T23:34:10.3769710Z Test Case '-[LuaRuntimeTests.MotionDetectorTests testPutDownWhenItStartsInTheHand]' started.
+2026-12-28T23:34:10.3771310Z Test Case '-[LuaRuntimeTests.MotionDetectorTests testPutDownWhenItStartsInTheHand]' passed (0.000 seconds).
+2026-12-28T23:34:10.3772820Z Test Case '-[LuaRuntimeTests.MotionDetectorTests testShaken]' started.
+2026-12-28T23:34:10.3774050Z Test Case '-[LuaRuntimeTests.MotionDetectorTests testShaken]' passed (0.000 seconds).
+2026-12-28T23:34:10.3775440Z Test Case '-[LuaRuntimeTests.MotionDetectorTests testWalkingIsNotShaking]' started.
+2026-12-28T23:34:10.3776970Z Test Case '-[LuaRuntimeTests.MotionDetectorTests testWalkingIsNotShaking]' passed (0.001 seconds).
+2026-12-28T23:34:10.3778450Z Test Suite 'MotionDetectorTests' passed at 2026-12-28 23:34:10.051.
+2026-12-28T23:34:10.3779690Z 	 Executed 10 tests, with 0 failures (0 unexpected) in 0.005 (0.005) seconds
+2026-12-28T23:34:10.3780740Z Test Suite 'NearbyChannelTests' started at 2026-12-28 23:34:10.051.
+2026-12-28T23:34:10.3781980Z Test Case '-[LuaRuntimeTests.NearbyChannelTests testBothKnowWhoTheOtherIs]' started.
+2026-12-28T23:34:10.3783470Z Test Case '-[LuaRuntimeTests.NearbyChannelTests testBothKnowWhoTheOtherIs]' passed (0.023 seconds).
+2026-12-28T23:34:10.3785180Z Test Case '-[LuaRuntimeTests.NearbyChannelTests testChangedAndRepeatedFramesAreRefused]' started.
+2026-12-28T23:34:10.3786950Z Test Case '-[LuaRuntimeTests.NearbyChannelTests testChangedAndRepeatedFramesAreRefused]' passed (0.026 seconds).
+2026-12-28T23:34:10.3788630Z Test Case '-[LuaRuntimeTests.NearbyChannelTests testChangedMessagesAreRefused]' started.
+2026-12-28T23:34:10.3790210Z Test Case '-[LuaRuntimeTests.NearbyChannelTests testChangedMessagesAreRefused]' passed (0.062 seconds).
+2026-12-28T23:34:10.3791620Z Test Case '-[LuaRuntimeTests.NearbyChannelTests testCleansNames]' started.
+2026-12-28T23:34:10.3793020Z Test Case '-[LuaRuntimeTests.NearbyChannelTests testCleansNames]' passed (0.000 seconds).
+2026-12-28T23:34:10.3794300Z Test Case '-[LuaRuntimeTests.NearbyChannelTests testCodesDiffer]' started.
+2026-12-28T23:34:10.3795640Z Test Case '-[LuaRuntimeTests.NearbyChannelTests testCodesDiffer]' passed (0.134 seconds).
+2026-12-28T23:34:10.3797360Z Test Case '-[LuaRuntimeTests.NearbyChannelTests testLimitsWhatAPhoneCanSendEarly]' started.
+2026-12-28T23:34:10.3798710Z Test Case '-[LuaRuntimeTests.NearbyChannelTests testLimitsWhatAPhoneCanSendEarly]' passed (0.008 seconds).
+2026-12-28T23:34:10.3799390Z Test Case '-[LuaRuntimeTests.NearbyChannelTests testRefusesItselfAndOtherRooms]' started.
+2026-12-28T23:34:10.3800020Z Test Case '-[LuaRuntimeTests.NearbyChannelTests testRefusesItselfAndOtherRooms]' passed (0.030 seconds).
+2026-12-28T23:34:10.3800680Z Test Case '-[LuaRuntimeTests.NearbyChannelTests testSomeoneInBetweenShows]' started.
+2026-12-28T23:34:10.3801540Z Test Case '-[LuaRuntimeTests.NearbyChannelTests testSomeoneInBetweenShows]' passed (0.026 seconds).
+2026-12-28T23:34:10.3802280Z Test Suite 'NearbyChannelTests' passed at 2026-12-28 23:34:10.361.
+2026-12-28T23:34:10.3802740Z 	 Executed 8 tests, with 0 failures (0 unexpected) in 0.310 (0.310) seconds
+2026-12-28T23:34:10.3803240Z Test Suite 'NearbyLibraryTests' started at 2026-12-28 23:34:10.361.
+2026-12-28T23:34:30.5469810Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testAnswersThatNeverCome]' started.
+2026-12-28T23:34:30.5472220Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testAnswersThatNeverCome]' passed (0.885 seconds).
+2026-12-28T23:34:30.5473870Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testAPhoneThatKnowsTheOtherShowsTheCode]' started.
+2026-12-28T23:34:30.5475680Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testAPhoneThatKnowsTheOtherShowsTheCode]' passed (0.813 seconds).
+2026-12-28T23:34:30.5477280Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testAScriptCanHaveTheUserAsked]' started.
+2026-12-28T23:34:30.5478880Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testAScriptCanHaveTheUserAsked]' passed (1.160 seconds).
+2026-12-28T23:34:30.5480400Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testAScriptDecidesByItself]' started.
+2026-12-28T23:34:30.5481920Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testAScriptDecidesByItself]' passed (1.128 seconds).
+2026-12-28T23:34:30.5483440Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testAskingAHostWithoutFunctions]' started.
+2026-12-28T23:34:30.5485150Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testAskingAHostWithoutFunctions]' passed (0.632 seconds).
+2026-12-28T23:34:30.5487080Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testAsksForThePhonesNameOnce]' started.
+2026-12-28T23:34:30.5488570Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testAsksForThePhonesNameOnce]' passed (0.025 seconds).
+2026-12-28T23:34:30.5492030Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testChoosingBetweenHosts]' started.
+2026-12-28T23:34:30.5493610Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testChoosingBetweenHosts]' passed (0.547 seconds).
+2026-12-28T23:34:30.5495500Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testFirstMeetingAsksBothUsersWithTheSameCode]' started.
+2026-12-28T23:34:30.5497560Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testFirstMeetingAsksBothUsersWithTheSameCode]' passed (0.569 seconds).
+2026-12-28T23:34:30.5499290Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testLeaving]' started.
+2026-12-28T23:34:30.5500620Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testLeaving]' passed (1.126 seconds).
+2026-12-28T23:34:30.5502090Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testMessagesComeInOrderAndBothWays]' started.
+2026-12-28T23:34:30.5503810Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testMessagesComeInOrderAndBothWays]' passed (1.259 seconds).
+2026-12-28T23:34:30.5505250Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testMistakes]' started.
+2026-12-28T23:34:30.5506530Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testMistakes]' passed (0.645 seconds).
+2026-12-28T23:34:30.5507780Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testNobodyThere]' started.
+2026-12-28T23:34:30.5510030Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testNobodyThere]' passed (0.259 seconds).
+2026-12-28T23:34:30.5511420Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testNotAvailable]' started.
+2026-12-28T23:34:30.5512710Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testNotAvailable]' passed (0.008 seconds).
+2026-12-28T23:34:30.5524300Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testPermissionIsForOneScript]' started.
+2026-12-28T23:34:30.5524960Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testPermissionIsForOneScript]' passed (1.789 seconds).
+2026-12-28T23:34:30.5525670Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testPhonesThatHaveMetAreNotAskedAgain]' started.
+2026-12-28T23:34:30.5526360Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testPhonesThatHaveMetAreNotAskedAgain]' passed (1.110 seconds).
+2026-12-28T23:34:30.5527010Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testRefusing]' started.
+2026-12-28T23:34:30.5528090Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testRefusing]' passed (1.097 seconds).
+2026-12-28T23:34:30.5528670Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testStoppingWhileWaiting]' started.
+2026-12-28T23:34:30.5529330Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testStoppingWhileWaiting]' passed (0.343 seconds).
+2026-12-28T23:34:30.5529960Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testTheJoiningUserCanRefuse]' started.
+2026-12-28T23:34:30.5530660Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testTheJoiningUserCanRefuse]' passed (0.576 seconds).
+2026-12-28T23:34:30.5531280Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testValuesArriveAsTheyWere]' started.
+2026-12-28T23:34:30.5531990Z Test Case '-[LuaRuntimeTests.NearbyLibraryTests testValuesArriveAsTheyWere]' passed (0.874 seconds).
+2026-12-28T23:34:30.5534550Z Test Suite 'NearbyLibraryTests' passed at 2026-12-28 23:34:25.206.
+2026-12-28T23:34:30.5535020Z 	 Executed 19 tests, with 0 failures (0 unexpected) in 14.843 (14.845) seconds
+2026-12-28T23:34:30.5536120Z Test Suite 'NotificationButtonsTests' started at 2026-12-28 23:34:25.206.
+2026-12-28T23:34:30.5536620Z Test Case '-[LuaRuntimeTests.NotificationButtonsTests testAction]' started.
+2026-12-28T23:34:30.5537280Z Test Case '-[LuaRuntimeTests.NotificationButtonsTests testAction]' passed (0.019 seconds).
+2026-12-28T23:34:30.5537890Z Test Case '-[LuaRuntimeTests.NotificationButtonsTests testButtons]' started.
+2026-12-28T23:34:30.5538990Z Test Case '-[LuaRuntimeTests.NotificationButtonsTests testButtons]' passed (0.009 seconds).
+2026-12-28T23:34:30.5539580Z Test Case '-[LuaRuntimeTests.NotificationButtonsTests testImage]' started.
+2026-12-28T23:34:30.5540170Z Test Case '-[LuaRuntimeTests.NotificationButtonsTests testImage]' passed (0.009 seconds).
+2026-12-28T23:34:30.5541110Z Test Case '-[LuaRuntimeTests.NotificationButtonsTests testImagesAreCopied]' started.
+2026-12-28T23:34:30.5541730Z Test Case '-[LuaRuntimeTests.NotificationButtonsTests testImagesAreCopied]' passed (0.014 seconds).
+2026-12-28T23:34:30.5542320Z Test Case '-[LuaRuntimeTests.NotificationButtonsTests testMistakes]' started.
+2026-12-28T23:34:30.5542850Z Test Case '-[LuaRuntimeTests.NotificationButtonsTests testMistakes]' passed (0.017 seconds).
+2026-12-28T23:34:30.5543430Z Test Case '-[LuaRuntimeTests.NotificationButtonsTests testTabletsExample]' started.
+2026-12-28T23:34:30.5544020Z Test Case '-[LuaRuntimeTests.NotificationButtonsTests testTabletsExample]' passed (0.029 seconds).
+2026-12-28T23:34:30.5544600Z Test Case '-[LuaRuntimeTests.NotificationButtonsTests testTaps]' started.
+2026-12-28T23:34:30.5545150Z Test Case '-[LuaRuntimeTests.NotificationButtonsTests testTaps]' passed (0.001 seconds).
+2026-12-28T23:34:30.5545690Z Test Case '-[LuaRuntimeTests.NotificationButtonsTests testTrigger]' started.
+2026-12-28T23:34:30.5546260Z Test Case '-[LuaRuntimeTests.NotificationButtonsTests testTrigger]' passed (0.010 seconds).
+2026-12-28T23:34:30.5546860Z Test Case '-[LuaRuntimeTests.NotificationButtonsTests testWithoutButtons]' started.
+2026-12-28T23:34:30.5547480Z Test Case '-[LuaRuntimeTests.NotificationButtonsTests testWithoutButtons]' passed (0.015 seconds).
+2026-12-28T23:34:30.5548070Z Test Suite 'NotificationButtonsTests' passed at 2026-12-28 23:34:25.330.
+2026-12-28T23:34:30.5548600Z 	 Executed 9 tests, with 0 failures (0 unexpected) in 0.123 (0.124) seconds
+2026-12-28T23:34:30.5549090Z Test Suite 'NotificationsLibraryTests' started at 2026-12-28 23:34:25.330.
+2026-12-28T23:34:30.5550260Z Test Case '-[LuaRuntimeTests.NotificationsLibraryTests testInvalidOptions]' started.
+2026-12-28T23:34:30.5550870Z Test Case '-[LuaRuntimeTests.NotificationsLibraryTests testInvalidOptions]' passed (0.010 seconds).
+2026-12-28T23:34:30.5551510Z Test Case '-[LuaRuntimeTests.NotificationsLibraryTests testNotAvailable]' started.
+2026-12-28T23:34:30.5552140Z Test Case '-[LuaRuntimeTests.NotificationsLibraryTests testNotAvailable]' passed (0.017 seconds).
+2026-12-28T23:34:30.5552730Z Test Case '-[LuaRuntimeTests.NotificationsLibraryTests testPendingAndCancel]' started.
+2026-12-28T23:34:30.5553580Z Test Case '-[LuaRuntimeTests.NotificationsLibraryTests testPendingAndCancel]' passed (0.014 seconds).
+2026-12-28T23:34:30.5554230Z Test Case '-[LuaRuntimeTests.NotificationsLibraryTests testSchedule]' started.
+2026-12-28T23:34:30.5554850Z Test Case '-[LuaRuntimeTests.NotificationsLibraryTests testSchedule]' passed (0.015 seconds).
+2026-12-28T23:34:30.5555450Z Test Case '-[LuaRuntimeTests.NotificationsLibraryTests testTurnedOff]' started.
+2026-12-28T23:34:30.5556000Z Test Case '-[LuaRuntimeTests.NotificationsLibraryTests testTurnedOff]' passed (0.031 seconds).
+2026-12-28T23:34:30.5556540Z Test Suite 'NotificationsLibraryTests' passed at 2026-12-28 23:34:25.418.
+2026-12-28T23:34:30.5556980Z 	 Executed 5 tests, with 0 failures (0 unexpected) in 0.087 (0.087) seconds
+2026-12-28T23:34:30.5557410Z Test Suite 'OutputTests' started at 2026-12-28 23:34:25.418.
+2026-12-28T23:34:30.5557840Z Test Case '-[LuaRuntimeTests.OutputTests testConsoleAsDefaultOutput]' started.
+2026-12-28T23:34:30.5558440Z Test Case '-[LuaRuntimeTests.OutputTests testConsoleAsDefaultOutput]' passed (0.017 seconds).
+2026-12-28T23:34:30.5559000Z Test Case '-[LuaRuntimeTests.OutputTests testIoWriteAndStandardStreams]' started.
+2026-12-28T23:34:30.5559590Z Test Case '-[LuaRuntimeTests.OutputTests testIoWriteAndStandardStreams]' passed (0.021 seconds).
+2026-12-28T23:34:30.5560170Z Test Case '-[LuaRuntimeTests.OutputTests testIoWriteFollowsDefaultOutput]' started.
+2026-12-28T23:34:30.5560880Z Test Case '-[LuaRuntimeTests.OutputTests testIoWriteFollowsDefaultOutput]' passed (0.017 seconds).
+2026-12-28T23:34:30.5561480Z Test Case '-[LuaRuntimeTests.OutputTests testOutputBeforeErrorIsDelivered]' started.
+2026-12-28T23:34:30.5562100Z Test Case '-[LuaRuntimeTests.OutputTests testOutputBeforeErrorIsDelivered]' passed (0.008 seconds).
+2026-12-28T23:34:30.5562660Z Test Case '-[LuaRuntimeTests.OutputTests testPrintIsCaptured]' started.
+2026-12-28T23:34:30.5563170Z Test Case '-[LuaRuntimeTests.OutputTests testPrintIsCaptured]' passed (0.008 seconds).
+2026-12-28T23:34:30.5563690Z Test Case '-[LuaRuntimeTests.OutputTests testPrintUsesTostring]' started.
+2026-12-28T23:34:30.5564220Z Test Case '-[LuaRuntimeTests.OutputTests testPrintUsesTostring]' passed (0.010 seconds).
+2026-12-28T23:34:30.5564790Z Test Case '-[LuaRuntimeTests.OutputTests testWarningsGoToStandardError]' started.
+2026-12-28T23:34:30.5565410Z Test Case '-[LuaRuntimeTests.OutputTests testWarningsGoToStandardError]' passed (0.013 seconds).
+2026-12-28T23:34:30.5565910Z Test Suite 'OutputTests' passed at 2026-12-28 23:34:25.512.
+2026-12-28T23:34:30.5566300Z 	 Executed 7 tests, with 0 failures (0 unexpected) in 0.094 (0.094) seconds
+2026-12-28T23:34:30.5566740Z Test Suite 'PhoneLibraryTests' started at 2026-12-28 23:34:25.512.
+2026-12-28T23:34:30.5567170Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testAddresses]' started.
+2026-12-28T23:34:30.5567690Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testAddresses]' passed (0.048 seconds).
+2026-12-28T23:34:30.5568240Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testAskingForASecret]' started.
+2026-12-28T23:34:30.5568780Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testAskingForASecret]' passed (0.045 seconds).
+2026-12-28T23:34:30.5569310Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testBeep]' started.
+2026-12-28T23:34:30.5569760Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testBeep]' passed (0.323 seconds).
+2026-12-28T23:34:30.5570540Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testContext]' started.
+2026-12-28T23:34:30.5571010Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testContext]' passed (0.075 seconds).
+2026-12-28T23:34:30.5571530Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testCountingSteps]' started.
+2026-12-28T23:34:30.5572030Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testCountingSteps]' passed (0.018 seconds).
+2026-12-28T23:34:30.5572590Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testCurrentLocation]' started.
+2026-12-28T23:34:30.5573290Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testCurrentLocation]' passed (3.179 seconds).
+2026-12-28T23:34:30.5573860Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testDistancesAndDirections]' started.
+2026-12-28T23:34:30.5579430Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testDistancesAndDirections]' passed (0.008 seconds).
+2026-12-28T23:34:30.5580120Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testHaptics]' started.
+2026-12-28T23:34:30.5580670Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testHaptics]' passed (0.017 seconds).
+2026-12-28T23:34:30.5581260Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testLibrariesCanBeLeftOut]' started.
+2026-12-28T23:34:30.5581930Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testLibrariesCanBeLeftOut]' passed (0.001 seconds).
+2026-12-28T23:34:30.5582570Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testNotes]' started.
+2026-12-28T23:34:30.5583910Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testNotes]' passed (0.000 seconds).
+2026-12-28T23:34:30.5586100Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testScriptsAskBeforeTheyUseSecretsOfOthers]' started.
+2026-12-28T23:34:30.5588460Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testScriptsAskBeforeTheyUseSecretsOfOthers]' passed (0.098 seconds).
+2026-12-28T23:34:30.5589120Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testSecrets]' started.
+2026-12-28T23:34:30.5589650Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testSecrets]' passed (0.052 seconds).
+2026-12-28T23:34:30.5590200Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testSecretsFollowScripts]' started.
+2026-12-28T23:34:30.5590810Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testSecretsFollowScripts]' passed (0.000 seconds).
+2026-12-28T23:34:30.5591400Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testSecretsThatNeedConfirmation]' started.
+2026-12-28T23:34:30.5592050Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testSecretsThatNeedConfirmation]' passed (0.081 seconds).
+2026-12-28T23:34:30.5592590Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testSpeech]' started.
+2026-12-28T23:34:30.5593140Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testSpeech]' passed (0.012 seconds).
+2026-12-28T23:34:30.5593730Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testStepsAsATrigger]' started.
+2026-12-28T23:34:30.5594340Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testStepsAsATrigger]' passed (0.013 seconds).
+2026-12-28T23:34:30.5594970Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testStoppingTheScriptEndsTheWait]' started.
+2026-12-28T23:34:30.5595620Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testStoppingTheScriptEndsTheWait]' passed (0.319 seconds).
+2026-12-28T23:34:30.5596270Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testTones]' started.
+2026-12-28T23:34:30.5596740Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testTones]' passed (0.251 seconds).
+2026-12-28T23:34:30.5597310Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testTreasureHunt]' started.
+2026-12-28T23:34:30.5597840Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testTreasureHunt]' passed (0.150 seconds).
+2026-12-28T23:34:30.5619410Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testWaitingForSteps]' started.
+2026-12-28T23:34:30.5619950Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testWaitingForSteps]' passed (0.152 seconds).
+2026-12-28T23:34:30.5620440Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testWatchingTheLocation]' started.
+2026-12-28T23:34:30.5622560Z Test Case '-[LuaRuntimeTests.PhoneLibraryTests testWatchingTheLocation]' passed (0.008 seconds).
+2026-12-28T23:34:30.5623370Z Test Suite 'PhoneLibraryTests' passed at 2026-12-28 23:34:30.365.
+2026-12-28T23:34:30.5623740Z 	 Executed 21 tests, with 0 failures (0 unexpected) in 4.851 (4.853) seconds
+2026-12-28T23:34:30.5624100Z Test Suite 'RegexLibraryTests' started at 2026-12-28 23:34:30.365.
+2026-12-28T23:34:30.5624550Z Test Case '-[LuaRuntimeTests.RegexLibraryTests testCompiledPatternsAreSharedSafely]' started.
+2026-12-28T23:34:30.5625150Z Test Case '-[LuaRuntimeTests.RegexLibraryTests testCompiledPatternsAreSharedSafely]' passed (0.049 seconds).
+2026-12-28T23:34:30.5625800Z Test Case '-[LuaRuntimeTests.RegexLibraryTests testErrors]' started.
+2026-12-28T23:34:30.5626220Z Test Case '-[LuaRuntimeTests.RegexLibraryTests testErrors]' passed (0.008 seconds).
+2026-12-28T23:34:30.5626650Z Test Case '-[LuaRuntimeTests.RegexLibraryTests testEscape]' started.
+2026-12-28T23:34:30.5627080Z Test Case '-[LuaRuntimeTests.RegexLibraryTests testEscape]' passed (0.007 seconds).
+2026-12-28T23:34:30.5627500Z Test Case '-[LuaRuntimeTests.RegexLibraryTests testFind]' started.
+2026-12-28T23:34:30.5627910Z Test Case '-[LuaRuntimeTests.RegexLibraryTests testFind]' passed (0.008 seconds).
+2026-12-28T23:34:30.5628370Z Test Case '-[LuaRuntimeTests.RegexLibraryTests testFlags]' started.
+2026-12-28T23:34:30.5628820Z Test Case '-[LuaRuntimeTests.RegexLibraryTests testFlags]' passed (0.008 seconds).
+2026-12-28T23:34:30.5629240Z Test Case '-[LuaRuntimeTests.RegexLibraryTests testGmatch]' started.
+2026-12-28T23:34:30.5629660Z Test Case '-[LuaRuntimeTests.RegexLibraryTests testGmatch]' passed (0.008 seconds).
+2026-12-28T23:34:30.5630070Z Test Case '-[LuaRuntimeTests.RegexLibraryTests testGsub]' started.
+2026-12-28T23:34:30.5630640Z Test Case '-[LuaRuntimeTests.RegexLibraryTests testGsub]' passed (0.008 seconds).
+2026-12-28T23:34:30.5631040Z Test Case '-[LuaRuntimeTests.RegexLibraryTests testMatch]' started.
+2026-12-28T23:34:30.5631450Z Test Case '-[LuaRuntimeTests.RegexLibraryTests testMatch]' passed (0.008 seconds).
+2026-12-28T23:34:30.5631940Z Test Case '-[LuaRuntimeTests.RegexLibraryTests testPositionsAreBytesWithUnicode]' started.
+2026-12-28T23:34:30.5632540Z Test Case '-[LuaRuntimeTests.RegexLibraryTests testPositionsAreBytesWithUnicode]' passed (0.008 seconds).
+2026-12-28T23:34:30.5633070Z Test Case '-[LuaRuntimeTests.RegexLibraryTests testSplit]' started.
+2026-12-28T23:34:30.5633500Z Test Case '-[LuaRuntimeTests.RegexLibraryTests testSplit]' passed (0.008 seconds).
+2026-12-28T23:34:30.5633920Z Test Suite 'RegexLibraryTests' passed at 2026-12-28 23:34:30.484.
+2026-12-28T23:34:30.5634310Z 	 Executed 10 tests, with 0 failures (0 unexpected) in 0.119 (0.119) seconds
+2026-12-28T23:34:30.5634690Z Test Suite 'ReindenterTests' started at 2026-12-28 23:34:30.484.
+2026-12-28T23:34:30.5635120Z Test Case '-[LuaCompletionTests.ReindenterTests testBracketsAndCallbacks]' started.
+2026-12-28T23:34:30.5635680Z Test Case '-[LuaCompletionTests.ReindenterTests testBracketsAndCallbacks]' passed (0.000 seconds).
+2026-12-28T23:34:30.5636190Z Test Case '-[LuaCompletionTests.ReindenterTests testIndentsBlocks]' started.
+2026-12-28T23:34:30.5636660Z Test Case '-[LuaCompletionTests.ReindenterTests testIndentsBlocks]' passed (0.000 seconds).
+2026-12-28T23:34:30.5637170Z Test Case '-[LuaCompletionTests.ReindenterTests testKeywordsInStringsDoNotCount]' started.
+2026-12-28T23:34:30.5637740Z Test Case '-[LuaCompletionTests.ReindenterTests testKeywordsInStringsDoNotCount]' passed (0.000 seconds).
+2026-12-28T23:34:30.5638360Z Test Case '-[LuaCompletionTests.ReindenterTests testLeavesLongStringsAndCommentsAlone]' started.
+2026-12-28T23:34:30.5639000Z Test Case '-[LuaCompletionTests.ReindenterTests testLeavesLongStringsAndCommentsAlone]' passed (0.000 seconds).
+2026-12-28T23:34:30.5639510Z Test Suite 'ReindenterTests' passed at 2026-12-28 23:34:30.485.
+2026-12-28T23:34:30.5639870Z 	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+2026-12-28T23:34:30.5640260Z Test Suite 'RelativeStandardPathTests' started at 2026-12-28 23:34:30.485.
+2026-12-28T23:34:30.5641080Z Test Case '-[LuaRuntimeTests.RelativeStandardPathTests testIOAndOSPathsStartInTheFirstPermittedDirectory]' started.
+2026-12-28T23:34:30.5641870Z Test Case '-[LuaRuntimeTests.RelativeStandardPathTests testIOAndOSPathsStartInTheFirstPermittedDirectory]' passed (0.010 seconds).
+2026-12-28T23:34:30.5643010Z Test Case '-[LuaRuntimeTests.RelativeStandardPathTests testWithoutPermittedDirectoriesPathsAreUnchanged]' started.
+2026-12-28T23:34:30.5643780Z Test Case '-[LuaRuntimeTests.RelativeStandardPathTests testWithoutPermittedDirectoriesPathsAreUnchanged]' passed (0.008 seconds).
+2026-12-28T23:34:30.5644580Z Test Suite 'RelativeStandardPathTests' passed at 2026-12-28 23:34:30.503.
+2026-12-28T23:34:30.5644990Z 	 Executed 2 tests, with 0 failures (0 unexpected) in 0.018 (0.018) seconds
+2026-12-28T23:34:30.5645330Z Test Suite 'ReplTests' started at 2026-12-28 23:34:30.503.
+2026-12-28T23:34:30.5645700Z Test Case '-[LuaRuntimeTests.ReplTests testDescribesValuesOfEntries]' started.
+2026-12-28T23:34:30.5646210Z Test Case '-[LuaRuntimeTests.ReplTests testDescribesValuesOfEntries]' passed (0.009 seconds).
+2026-12-28T23:34:30.5646730Z Test Case '-[LuaRuntimeTests.ReplTests testEntriesThatNeedMoreLines]' started.
+2026-12-28T23:34:30.5647250Z Test Case '-[LuaRuntimeTests.ReplTests testEntriesThatNeedMoreLines]' passed (0.003 seconds).
+2026-12-28T23:34:30.5647750Z Test Case '-[LuaRuntimeTests.ReplTests testExpressionsReturnValues]' started.
+2026-12-28T23:34:30.5648330Z Test Case '-[LuaRuntimeTests.ReplTests testExpressionsReturnValues]' passed (0.008 seconds).
+2026-12-28T23:34:30.5648950Z Test Case '-[LuaRuntimeTests.ReplTests testIncompleteInputIsDetected]' started.
+2026-12-28T23:34:30.5649510Z Test Case '-[LuaRuntimeTests.ReplTests testIncompleteInputIsDetected]' passed (0.008 seconds).
+2026-12-28T23:34:30.5650130Z Test Case '-[LuaRuntimeTests.ReplTests testLocalsLastOnlyForTheirEntry]' started.
+2026-12-28T23:34:30.5650660Z Test Case '-[LuaRuntimeTests.ReplTests testLocalsLastOnlyForTheirEntry]' passed (0.008 seconds).
+2026-12-28T23:34:30.5651210Z Test Case '-[LuaRuntimeTests.ReplTests testStatementsRunAndStatePersists]' started.
+2026-12-28T23:34:30.5651800Z Test Case '-[LuaRuntimeTests.ReplTests testStatementsRunAndStatePersists]' passed (0.008 seconds).
+2026-12-28T23:34:37.2337130Z Test Case '-[LuaRuntimeTests.ReplTests testSyntaxErrorInEntryRunsNothing]' started.
+2026-12-28T23:34:37.2444910Z Test Case '-[LuaRuntimeTests.ReplTests testSyntaxErrorInEntryRunsNothing]' passed (0.001 seconds).
+2026-12-28T23:34:37.2547360Z Test Suite 'ReplTests' passed at 2026-12-28 23:34:30.547.
+2026-12-28T23:34:37.2652810Z 	 Executed 7 tests, with 0 failures (0 unexpected) in 0.044 (0.044) seconds
+2026-12-28T23:34:37.2754660Z Test Suite 'SQLiteLibraryTests' started at 2026-12-28 23:34:30.547.
+2026-12-28T23:34:37.2857030Z Test Case '-[LuaRuntimeTests.SQLiteLibraryTests testAttachIsRefused]' started.
+2026-12-28T23:34:37.2959020Z Test Case '-[LuaRuntimeTests.SQLiteLibraryTests testAttachIsRefused]' passed (0.012 seconds).
+2026-12-28T23:34:37.3061480Z Test Case '-[LuaRuntimeTests.SQLiteLibraryTests testCancellingALongQuery]' started.
+2026-12-28T23:34:37.3164960Z Test Case '-[LuaRuntimeTests.SQLiteLibraryTests testCancellingALongQuery]' passed (0.330 seconds).
+2026-12-28T23:34:37.3267010Z Test Case '-[LuaRuntimeTests.SQLiteLibraryTests testCreateInsertAndQuery]' started.
+2026-12-28T23:34:37.3375140Z Test Case '-[LuaRuntimeTests.SQLiteLibraryTests testCreateInsertAndQuery]' passed (0.015 seconds).
+2026-12-28T23:34:37.3479270Z Test Case '-[LuaRuntimeTests.SQLiteLibraryTests testErrors]' started.
+2026-12-28T23:34:37.3583300Z Test Case '-[LuaRuntimeTests.SQLiteLibraryTests testErrors]' passed (0.010 seconds).
+2026-12-28T23:34:37.3686850Z Test Case '-[LuaRuntimeTests.SQLiteLibraryTests testFilesInPermittedDirectories]' started.
+2026-12-28T23:34:37.3789110Z Test Case '-[LuaRuntimeTests.SQLiteLibraryTests testFilesInPermittedDirectories]' passed (0.022 seconds).
+2026-12-28T23:34:37.3805470Z Test Case '-[LuaRuntimeTests.SQLiteLibraryTests testFirstValueAndChanges]' started.
+2026-12-28T23:34:37.3995410Z Test Case '-[LuaRuntimeTests.SQLiteLibraryTests testFirstValueAndChanges]' passed (0.009 seconds).
+2026-12-28T23:34:37.3995970Z Test Case '-[LuaRuntimeTests.SQLiteLibraryTests testLongQueryStopsAtTimeLimit]' started.
+2026-12-28T23:34:37.3996570Z Test Case '-[LuaRuntimeTests.SQLiteLibraryTests testLongQueryStopsAtTimeLimit]' passed (0.317 seconds).
+2026-12-28T23:34:37.3997090Z Test Case '-[LuaRuntimeTests.SQLiteLibraryTests testOpenFailures]' started.
+2026-12-28T23:34:37.4166810Z Test Case '-[LuaRuntimeTests.SQLiteLibraryTests testOpenFailures]' passed (0.031 seconds).
+2026-12-28T23:34:37.4168730Z Test Case '-[LuaRuntimeTests.SQLiteLibraryTests testParameters]' started.
+2026-12-28T23:34:37.4169940Z Test Case '-[LuaRuntimeTests.SQLiteLibraryTests testParameters]' passed (0.009 seconds).
+2026-12-28T23:34:37.4171250Z Test Case '-[LuaRuntimeTests.SQLiteLibraryTests testRowsLoopCanStopEarly]' started.
+2026-12-28T23:34:37.4172700Z Test Case '-[LuaRuntimeTests.SQLiteLibraryTests testRowsLoopCanStopEarly]' passed (0.008 seconds).
+2026-12-28T23:34:37.4174040Z Test Case '-[LuaRuntimeTests.SQLiteLibraryTests testTransactions]' started.
+2026-12-28T23:34:37.4175290Z Test Case '-[LuaRuntimeTests.SQLiteLibraryTests testTransactions]' passed (0.008 seconds).
+2026-12-28T23:34:37.4176530Z Test Case '-[LuaRuntimeTests.SQLiteLibraryTests testValueTypes]' started.
+2026-12-28T23:34:37.4177880Z Test Case '-[LuaRuntimeTests.SQLiteLibraryTests testValueTypes]' passed (0.008 seconds).
+2026-12-28T23:34:37.4178980Z Test Suite 'SQLiteLibraryTests' passed at 2026-12-28 23:34:31.329.
+2026-12-28T23:34:37.4180330Z 	 Executed 12 tests, with 0 failures (0 unexpected) in 0.780 (0.781) seconds
+2026-12-28T23:34:37.4180880Z Test Suite 'SandboxTests' started at 2026-12-28 23:34:31.329.
+2026-12-28T23:34:37.4181480Z Test Case '-[LuaRuntimeTests.SandboxTests testBinaryChunksAreRejected]' started.
+2026-12-28T23:34:37.4182590Z Test Case '-[LuaRuntimeTests.SandboxTests testBinaryChunksAreRejected]' passed (0.009 seconds).
+2026-12-28T23:34:37.4183120Z Test Case '-[LuaRuntimeTests.SandboxTests testExitEndsOnlyTheScript]' started.
+2026-12-28T23:34:37.4183680Z Test Case '-[LuaRuntimeTests.SandboxTests testExitEndsOnlyTheScript]' passed (0.008 seconds).
+2026-12-28T23:34:37.4184780Z Test Case '-[LuaRuntimeTests.SandboxTests testLibrarySelection]' started.
+2026-12-28T23:34:37.4185230Z Test Case '-[LuaRuntimeTests.SandboxTests testLibrarySelection]' passed (0.000 seconds).
+2026-12-28T23:34:37.4185840Z Test Case '-[LuaRuntimeTests.SandboxTests testLoadPreservesExplicitNilEnvironment]' started.
+2026-12-28T23:34:37.4186490Z Test Case '-[LuaRuntimeTests.SandboxTests testLoadPreservesExplicitNilEnvironment]' passed (0.008 seconds).
+2026-12-28T23:34:37.4187120Z Test Case '-[LuaRuntimeTests.SandboxTests testProcessFunctionsAreUnsupported]' started.
+2026-12-28T23:34:37.4187680Z Test Case '-[LuaRuntimeTests.SandboxTests testProcessFunctionsAreUnsupported]' passed (0.008 seconds).
+2026-12-28T23:34:37.4188240Z Test Case '-[LuaRuntimeTests.SandboxTests testShellCommandsAreNotAvailable]' started.
+2026-12-28T23:34:37.4188780Z Test Case '-[LuaRuntimeTests.SandboxTests testShellCommandsAreNotAvailable]' passed (0.008 seconds).
+2026-12-28T23:34:37.4189300Z Test Case '-[LuaRuntimeTests.SandboxTests testStandardLibrariesAvailable]' started.
+2026-12-28T23:34:37.4189820Z Test Case '-[LuaRuntimeTests.SandboxTests testStandardLibrariesAvailable]' passed (0.007 seconds).
+2026-12-28T23:34:37.4190250Z Test Suite 'SandboxTests' passed at 2026-12-28 23:34:31.377.
+2026-12-28T23:34:37.4190600Z 	 Executed 7 tests, with 0 failures (0 unexpected) in 0.048 (0.048) seconds
+2026-12-28T23:34:37.4190980Z Test Suite 'SensingLibraryTests' started at 2026-12-28 23:34:31.377.
+2026-12-28T23:34:37.4191420Z Test Case '-[LuaRuntimeTests.SensingLibraryTests testCallbackErrorsReachTheHost]' started.
+2026-12-28T23:34:37.4191990Z Test Case '-[LuaRuntimeTests.SensingLibraryTests testCallbackErrorsReachTheHost]' passed (0.011 seconds).
+2026-12-28T23:34:37.4193230Z Test Case '-[LuaRuntimeTests.SensingLibraryTests testErrorsNameTheLineOfTheScript]' started.
+2026-12-28T23:34:37.4193850Z Test Case '-[LuaRuntimeTests.SensingLibraryTests testErrorsNameTheLineOfTheScript]' passed (0.025 seconds).
+2026-12-28T23:34:37.4194390Z Test Case '-[LuaRuntimeTests.SensingLibraryTests testListensToSound]' started.
+2026-12-28T23:34:37.4194890Z Test Case '-[LuaRuntimeTests.SensingLibraryTests testListensToSound]' passed (0.019 seconds).
+2026-12-28T23:34:37.4195410Z Test Case '-[LuaRuntimeTests.SensingLibraryTests testReadsEverySensor]' started.
+2026-12-28T23:34:37.4196120Z Test Case '-[LuaRuntimeTests.SensingLibraryTests testReadsEverySensor]' passed (0.027 seconds).
+2026-12-28T23:34:37.4196630Z Test Case '-[LuaRuntimeTests.SensingLibraryTests testRecordsAndPlays]' started.
+2026-12-28T23:34:37.4197140Z Test Case '-[LuaRuntimeTests.SensingLibraryTests testRecordsAndPlays]' passed (0.121 seconds).
+2026-12-28T23:34:37.4197650Z Test Case '-[LuaRuntimeTests.SensingLibraryTests testRecordsAndSaves]' started.
+2026-12-28T23:34:37.4198140Z Test Case '-[LuaRuntimeTests.SensingLibraryTests testRecordsAndSaves]' passed (0.129 seconds).
+2026-12-28T23:34:37.4198640Z Test Case '-[LuaRuntimeTests.SensingLibraryTests testStoppingEndsAWait]' started.
+2026-12-28T23:34:37.4199150Z Test Case '-[LuaRuntimeTests.SensingLibraryTests testStoppingEndsAWait]' passed (0.346 seconds).
+2026-12-28T23:34:37.4199650Z Test Case '-[LuaRuntimeTests.SensingLibraryTests testWaitsForTriggers]' started.
+2026-12-28T23:34:37.4200140Z Test Case '-[LuaRuntimeTests.SensingLibraryTests testWaitsForTriggers]' passed (0.759 seconds).
+2026-12-28T23:34:37.4200710Z Test Case '-[LuaRuntimeTests.SensingLibraryTests testWatchingSlowerThanTheSensor]' started.
+2026-12-28T23:34:37.4201300Z Test Case '-[LuaRuntimeTests.SensingLibraryTests testWatchingSlowerThanTheSensor]' passed (0.036 seconds).
+2026-12-28T23:34:37.4201790Z Test Suite 'SensingLibraryTests' passed at 2026-12-28 23:34:32.850.
+2026-12-28T23:34:37.4202170Z 	 Executed 9 tests, with 0 failures (0 unexpected) in 1.472 (1.473) seconds
+2026-12-28T23:34:37.4202550Z Test Suite 'ShortcutsLibraryTests' started at 2026-12-28 23:34:32.850.
+2026-12-28T23:34:37.4202930Z Test Case '-[LuaRuntimeTests.ShortcutsLibraryTests testInput]' started.
+2026-12-28T23:34:37.4203410Z Test Case '-[LuaRuntimeTests.ShortcutsLibraryTests testInput]' passed (0.013 seconds).
+2026-12-28T23:34:37.4203940Z Test Case '-[LuaRuntimeTests.ShortcutsLibraryTests testInputChangesWithConfiguration]' started.
+2026-12-28T23:34:37.4204540Z Test Case '-[LuaRuntimeTests.ShortcutsLibraryTests testInputChangesWithConfiguration]' passed (0.015 seconds).
+2026-12-28T23:34:37.4205090Z Test Case '-[LuaRuntimeTests.ShortcutsLibraryTests testJSONInput]' started.
+2026-12-28T23:34:37.4205550Z Test Case '-[LuaRuntimeTests.ShortcutsLibraryTests testJSONInput]' passed (0.010 seconds).
+2026-12-28T23:34:37.4207040Z Test Case '-[LuaRuntimeTests.ShortcutsLibraryTests testNoInput]' started.
+2026-12-28T23:34:37.4207510Z Test Case '-[LuaRuntimeTests.ShortcutsLibraryTests testNoInput]' passed (0.019 seconds).
+2026-12-28T23:34:37.4207980Z Test Case '-[LuaRuntimeTests.ShortcutsLibraryTests testReturningText]' started.
+2026-12-28T23:34:37.4208470Z Test Case '-[LuaRuntimeTests.ShortcutsLibraryTests testReturningText]' passed (0.013 seconds).
+2026-12-28T23:34:37.4208930Z Test Case '-[LuaRuntimeTests.ShortcutsLibraryTests testRun]' started.
+2026-12-28T23:34:37.4209380Z Test Case '-[LuaRuntimeTests.ShortcutsLibraryTests testRun]' passed (0.013 seconds).
+2026-12-28T23:34:37.4209850Z Test Case '-[LuaRuntimeTests.ShortcutsLibraryTests testRunCanBeCancelled]' started.
+2026-12-28T23:34:37.4210370Z Test Case '-[LuaRuntimeTests.ShortcutsLibraryTests testRunCanBeCancelled]' passed (0.411 seconds).
+2026-12-28T23:34:37.4210870Z Test Case '-[LuaRuntimeTests.ShortcutsLibraryTests testRunErrors]' started.
+2026-12-28T23:34:37.4211330Z Test Case '-[LuaRuntimeTests.ShortcutsLibraryTests testRunErrors]' passed (0.012 seconds).
+2026-12-28T23:34:37.4212030Z Test Case '-[LuaRuntimeTests.ShortcutsLibraryTests testRunNotAvailable]' started.
+2026-12-28T23:34:37.4212540Z Test Case '-[LuaRuntimeTests.ShortcutsLibraryTests testRunNotAvailable]' passed (0.054 seconds).
+2026-12-28T23:34:37.4212990Z Test Suite 'ShortcutsLibraryTests' passed at 2026-12-28 23:34:33.415.
+2026-12-28T23:34:37.4213360Z 	 Executed 9 tests, with 0 failures (0 unexpected) in 0.562 (0.565) seconds
+2026-12-28T23:34:37.4213740Z Test Suite 'SnippetSessionTests' started at 2026-12-28 23:34:33.415.
+2026-12-28T23:34:37.4214270Z Test Case '-[LuaCompletionTests.SnippetSessionTests testDeletingOptionalArgumentsRemovesNestedFields]' started.
+2026-12-28T23:34:37.4215140Z Test Case '-[LuaCompletionTests.SnippetSessionTests testDeletingOptionalArgumentsRemovesNestedFields]' passed (0.001 seconds).
+2026-12-28T23:34:37.4215790Z Test Case '-[LuaCompletionTests.SnippetSessionTests testIndentedExpansion]' started.
+2026-12-28T23:34:37.4216340Z Test Case '-[LuaCompletionTests.SnippetSessionTests testIndentedExpansion]' passed (0.003 seconds).
+2026-12-28T23:34:37.4216850Z Test Case '-[LuaCompletionTests.SnippetSessionTests testLinkedEdits]' started.
+2026-12-28T23:34:37.4217360Z Test Case '-[LuaCompletionTests.SnippetSessionTests testLinkedEdits]' passed (0.007 seconds).
+2026-12-28T23:34:37.4217850Z Test Case '-[LuaCompletionTests.SnippetSessionTests testNavigation]' started.
+2026-12-28T23:34:37.4218330Z Test Case '-[LuaCompletionTests.SnippetSessionTests testNavigation]' passed (0.003 seconds).
+2026-12-28T23:34:37.4218830Z Test Case '-[LuaCompletionTests.SnippetSessionTests testNestedSnippets]' started.
+2026-12-28T23:34:37.4219330Z Test Case '-[LuaCompletionTests.SnippetSessionTests testNestedSnippets]' passed (0.002 seconds).
+2026-12-28T23:34:37.4219840Z Test Case '-[LuaCompletionTests.SnippetSessionTests testTextChange]' started.
+2026-12-28T23:34:37.4220320Z Test Case '-[LuaCompletionTests.SnippetSessionTests testTextChange]' passed (0.000 seconds).
+2026-12-28T23:34:37.4220840Z Test Case '-[LuaCompletionTests.SnippetSessionTests testTypingMovesLaterFields]' started.
+2026-12-28T23:34:37.4221410Z Test Case '-[LuaCompletionTests.SnippetSessionTests testTypingMovesLaterFields]' passed (0.001 seconds).
+2026-12-28T23:34:37.4221900Z Test Suite 'SnippetSessionTests' passed at 2026-12-28 23:34:33.433.
+2026-12-28T23:34:37.4222260Z 	 Executed 7 tests, with 0 failures (0 unexpected) in 0.016 (0.017) seconds
+2026-12-28T23:34:37.4222610Z Test Suite 'SnippetTests' started at 2026-12-28 23:34:33.433.
+2026-12-28T23:34:37.4223000Z Test Case '-[LuaMetadataTests.SnippetTests testChoicesAndVariables]' started.
+2026-12-28T23:34:37.4223480Z Test Case '-[LuaMetadataTests.SnippetTests testChoicesAndVariables]' passed (0.001 seconds).
+2026-12-28T23:34:37.4223920Z Test Case '-[LuaMetadataTests.SnippetTests testEscapes]' started.
+2026-12-28T23:34:37.4224310Z Test Case '-[LuaMetadataTests.SnippetTests testEscapes]' passed (0.000 seconds).
+2026-12-28T23:34:37.4224780Z Test Case '-[LuaMetadataTests.SnippetTests testExplicitFinalStopAndTabstops]' started.
+2026-12-28T23:34:37.4225330Z Test Case '-[LuaMetadataTests.SnippetTests testExplicitFinalStopAndTabstops]' passed (0.000 seconds).
+2026-12-28T23:34:37.4225870Z Test Case '-[LuaMetadataTests.SnippetTests testLinkedPlaceholders]' started.
+2026-12-28T23:34:37.4226380Z Test Case '-[LuaMetadataTests.SnippetTests testLinkedPlaceholders]' passed (0.000 seconds).
+2026-12-28T23:34:37.4226850Z Test Case '-[LuaMetadataTests.SnippetTests testNestedPlaceholders]' started.
+2026-12-28T23:34:37.4227310Z Test Case '-[LuaMetadataTests.SnippetTests testNestedPlaceholders]' passed (0.000 seconds).
+2026-12-28T23:34:37.4227810Z Test Case '-[LuaMetadataTests.SnippetTests testPlaceholdersAndFinalStop]' started.
+2026-12-28T23:34:37.4228320Z Test Case '-[LuaMetadataTests.SnippetTests testPlaceholdersAndFinalStop]' passed (0.000 seconds).
+2026-12-28T23:34:37.4228810Z Test Case '-[LuaMetadataTests.SnippetTests testRejectsBadSnippets]' started.
+2026-12-28T23:34:37.4229300Z Test Case '-[LuaMetadataTests.SnippetTests testRejectsBadSnippets]' passed (0.001 seconds).
+2026-12-28T23:34:37.4229950Z Test Case '-[LuaMetadataTests.SnippetTests testUTF16Offsets]' started.
+2026-12-28T23:34:37.4230380Z Test Case '-[LuaMetadataTests.SnippetTests testUTF16Offsets]' passed (0.001 seconds).
+2026-12-28T23:34:37.4230770Z Test Suite 'SnippetTests' passed at 2026-12-28 23:34:33.438.
+2026-12-28T23:34:37.4231120Z 	 Executed 8 tests, with 0 failures (0 unexpected) in 0.005 (0.005) seconds
+2026-12-28T23:34:37.4231490Z Test Suite 'SoundDetectorTests' started at 2026-12-28 23:34:33.438.
+2026-12-28T23:34:37.4231900Z Test Case '-[LuaRuntimeTests.SoundDetectorTests testAClapInAnEchoingRoom]' started.
+2026-12-28T23:34:37.4235730Z Test Case '-[LuaRuntimeTests.SoundDetectorTests testAClapInAnEchoingRoom]' passed (0.020 seconds).
+2026-12-28T23:34:37.4236330Z Test Case '-[LuaRuntimeTests.SoundDetectorTests testClapsAndWhen]' started.
+2026-12-28T23:34:37.4236790Z Test Case '-[LuaRuntimeTests.SoundDetectorTests testClapsAndWhen]' passed (0.022 seconds).
+2026-12-28T23:34:37.4237240Z Test Case '-[LuaRuntimeTests.SoundDetectorTests testLevels]' started.
+2026-12-28T23:34:37.4237670Z Test Case '-[LuaRuntimeTests.SoundDetectorTests testLevels]' passed (0.001 seconds).
+2026-12-28T23:34:37.4238130Z Test Case '-[LuaRuntimeTests.SoundDetectorTests testLoudIsReportedOnce]' started.
+2026-12-28T23:34:37.4238890Z Test Case '-[LuaRuntimeTests.SoundDetectorTests testLoudIsReportedOnce]' passed (0.070 seconds).
+2026-12-28T23:34:37.4239560Z Test Case '-[LuaRuntimeTests.SoundDetectorTests testWhatIsNotAClap]' started.
+2026-12-28T23:34:37.4240060Z Test Case '-[LuaRuntimeTests.SoundDetectorTests testWhatIsNotAClap]' passed (0.091 seconds).
+2026-12-28T23:34:37.4240520Z Test Suite 'SoundDetectorTests' passed at 2026-12-28 23:34:33.642.
+2026-12-28T23:34:37.4240900Z 	 Executed 5 tests, with 0 failures (0 unexpected) in 0.203 (0.204) seconds
+2026-12-28T23:34:37.4241280Z Test Suite 'StandardLibraryTests' started at 2026-12-28 23:34:33.642.
+2026-12-28T23:34:37.4241710Z Test Case '-[LuaMetadataTests.StandardLibraryTests testAddingAUserLibrary]' started.
+2026-12-28T23:34:37.4242250Z Test Case '-[LuaMetadataTests.StandardLibraryTests testAddingAUserLibrary]' passed (0.186 seconds).
+2026-12-28T23:34:37.4242800Z Test Case '-[LuaMetadataTests.StandardLibraryTests testBundledLibrariesAreValid]' started.
+2026-12-28T23:34:37.4243380Z Test Case '-[LuaMetadataTests.StandardLibraryTests testBundledLibrariesAreValid]' passed (0.041 seconds).
+2026-12-28T23:34:37.4244000Z Test Case '-[LuaMetadataTests.StandardLibraryTests testDescribesExactlyWhatTheInterpreterHas]' started.
+2026-12-28T23:34:37.4244670Z Test Case '-[LuaMetadataTests.StandardLibraryTests testDescribesExactlyWhatTheInterpreterHas]' passed (0.033 seconds).
+2026-12-28T23:34:37.4245300Z Test Case '-[LuaMetadataTests.StandardLibraryTests testEveryFunctionSnippetExpands]' started.
+2026-12-28T23:34:37.4245900Z Test Case '-[LuaMetadataTests.StandardLibraryTests testEveryFunctionSnippetExpands]' passed (0.026 seconds).
+2026-12-28T23:34:37.4246480Z Test Case '-[LuaMetadataTests.StandardLibraryTests testEveryParameterIsDescribed]' started.
+2026-12-28T23:34:37.4247060Z Test Case '-[LuaMetadataTests.StandardLibraryTests testEveryParameterIsDescribed]' passed (0.017 seconds).
+2026-12-28T23:34:37.4247620Z Test Case '-[LuaMetadataTests.StandardLibraryTests testExamplesPrintTheirOutput]' started.
+2026-12-28T23:34:37.4248190Z Test Case '-[LuaMetadataTests.StandardLibraryTests testExamplesPrintTheirOutput]' passed (2.386 seconds).
+2026-12-28T23:34:37.4248720Z Test Case '-[LuaMetadataTests.StandardLibraryTests testLookupAndSearch]' started.
+2026-12-28T23:34:37.4249230Z Test Case '-[LuaMetadataTests.StandardLibraryTests testLookupAndSearch]' passed (0.031 seconds).
+2026-12-28T23:34:37.4249750Z Test Case '-[LuaMetadataTests.StandardLibraryTests testStringMethodsWork]' started.
+2026-12-28T23:34:37.4260760Z Test Case '-[LuaMetadataTests.StandardLibraryTests testStringMethodsWork]' passed (0.034 seconds).
+2026-12-28T23:34:37.4262420Z Test Case '-[LuaMetadataTests.StandardLibraryTests testUnavailableEntriesRaiseErrors]' started.
+2026-12-28T23:34:37.4264620Z Test Case '-[LuaMetadataTests.StandardLibraryTests testUnavailableEntriesRaiseErrors]' passed (0.025 seconds).
+2026-12-28T23:34:37.4265960Z Test Suite 'StandardLibraryTests' passed at 2026-12-28 23:34:36.421.
+2026-12-28T23:34:37.4266930Z 	 Executed 9 tests, with 0 failures (0 unexpected) in 2.778 (2.779) seconds
+2026-12-28T23:34:37.4267880Z Test Suite 'StorageLibraryTests' started at 2026-12-28 23:34:36.421.
+2026-12-28T23:34:37.4268980Z Test Case '-[LuaRuntimeTests.StorageLibraryTests testChangesByOthersAreSeen]' started.
+2026-12-28T23:34:37.4270710Z Test Case '-[LuaRuntimeTests.StorageLibraryTests testChangesByOthersAreSeen]' passed (0.075 seconds).
+2026-12-28T23:34:37.4272220Z Test Case '-[LuaRuntimeTests.StorageLibraryTests testConcurrentWritersLoseNothing]' started.
+2026-12-28T23:34:37.4273750Z Test Case '-[LuaRuntimeTests.StorageLibraryTests testConcurrentWritersLoseNothing]' passed (0.567 seconds).
+2026-12-28T23:34:37.4275210Z Test Case '-[LuaRuntimeTests.StorageLibraryTests testDamagedFileIsReported]' started.
+2026-12-28T23:34:37.4276610Z Test Case '-[LuaRuntimeTests.StorageLibraryTests testDamagedFileIsReported]' passed (0.015 seconds).
+2026-12-28T23:34:37.4277990Z Test Case '-[LuaRuntimeTests.StorageLibraryTests testInMemoryWithoutAFile]' started.
+2026-12-28T23:34:37.4279400Z Test Case '-[LuaRuntimeTests.StorageLibraryTests testInMemoryWithoutAFile]' passed (0.025 seconds).
+2026-12-28T23:34:37.4280720Z Test Case '-[LuaRuntimeTests.StorageLibraryTests testRemoveAndClear]' started.
+2026-12-28T23:34:37.4281990Z Test Case '-[LuaRuntimeTests.StorageLibraryTests testRemoveAndClear]' passed (0.067 seconds).
+2026-12-28T23:34:37.4283330Z Test Case '-[LuaRuntimeTests.StorageLibraryTests testReturnedTablesAreCopies]' started.
+2026-12-28T23:34:37.4300690Z Test Case '-[LuaRuntimeTests.StorageLibraryTests testReturnedTablesAreCopies]' passed (0.011 seconds).
+2026-12-28T23:34:37.4301320Z Test Case '-[LuaRuntimeTests.StorageLibraryTests testSetAndGet]' started.
+2026-12-28T23:34:37.4301810Z Test Case '-[LuaRuntimeTests.StorageLibraryTests testSetAndGet]' passed (0.015 seconds).
+2026-12-28T23:34:37.4302350Z Test Case '-[LuaRuntimeTests.StorageLibraryTests testValuesPersistAcrossInterpreters]' started.
+2026-12-28T23:34:37.4302970Z Test Case '-[LuaRuntimeTests.StorageLibraryTests testValuesPersistAcrossInterpreters]' passed (0.017 seconds).
+2026-12-28T23:34:37.4303590Z Test Case '-[LuaRuntimeTests.StorageLibraryTests testValuesThatJSONCannotHoldAreRefused]' started.
+2026-12-28T23:34:37.4304220Z Test Case '-[LuaRuntimeTests.StorageLibraryTests testValuesThatJSONCannotHoldAreRefused]' passed (0.010 seconds).
+2026-12-28T23:34:37.4304820Z Test Case '-[LuaRuntimeTests.StorageLibraryTests testWorksWithoutTheJSONLibrary]' started.
+2026-12-28T23:34:37.4305390Z Test Case '-[LuaRuntimeTests.StorageLibraryTests testWorksWithoutTheJSONLibrary]' passed (0.007 seconds).
+2026-12-28T23:34:37.4305870Z Test Suite 'StorageLibraryTests' passed at 2026-12-28 23:34:37.231.
+2026-12-28T23:34:37.4306250Z 	 Executed 10 tests, with 0 failures (0 unexpected) in 0.809 (0.809) seconds
+2026-12-28T23:34:37.4306620Z Test Suite 'TemplateTests' started at 2026-12-28 23:34:37.231.
+2026-12-28T23:34:37.4306950Z Test Case '-[LuaMetadataTests.TemplateTests testLabels]' started.
+2026-12-28T23:34:37.4307350Z Test Case '-[LuaMetadataTests.TemplateTests testLabels]' passed (0.000 seconds).
+2026-12-28T23:34:37.4307800Z Test Case '-[LuaMetadataTests.TemplateTests testLeadingOptionalArgument]' started.
+2026-12-28T23:34:37.4308310Z Test Case '-[LuaMetadataTests.TemplateTests testLeadingOptionalArgument]' passed (0.000 seconds).
+2026-12-28T23:34:37.8634800Z Test Case '-[LuaMetadataTests.TemplateTests testMethodsUseTheReceiver]' started.
+2026-12-28T23:34:37.8674280Z Test Case '-[LuaMetadataTests.TemplateTests testMethodsUseTheReceiver]' passed (0.000 seconds).
+2026-12-28T23:34:37.8677380Z Test Case '-[LuaMetadataTests.TemplateTests testNestedOptionalArguments]' started.
+2026-12-28T23:34:37.8699460Z Test Case '-[LuaMetadataTests.TemplateTests testNestedOptionalArguments]' passed (0.000 seconds).
+2026-12-28T23:34:37.8700840Z Test Case '-[LuaMetadataTests.TemplateTests testOtherOptionalStyles]' started.
+2026-12-28T23:34:37.8701440Z Test Case '-[LuaMetadataTests.TemplateTests testOtherOptionalStyles]' passed (0.000 seconds).
+2026-12-28T23:34:37.8701980Z Test Case '-[LuaMetadataTests.TemplateTests testTemplatesUseTheirSnippet]' started.
+2026-12-28T23:34:37.8702580Z Test Case '-[LuaMetadataTests.TemplateTests testTemplatesUseTheirSnippet]' passed (0.000 seconds).
+2026-12-28T23:34:37.8703030Z Test Suite 'TemplateTests' passed at 2026-12-28 23:34:37.232.
+2026-12-28T23:34:37.8703540Z 	 Executed 6 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+2026-12-28T23:34:37.8703920Z Test Suite 'TimersLibraryTests' started at 2026-12-28 23:34:37.232.
+2026-12-28T23:34:37.8704280Z Test Case '-[LuaRuntimeTests.TimersLibraryTests testAt]' started.
+2026-12-28T23:34:37.8704750Z Test Case '-[LuaRuntimeTests.TimersLibraryTests testAt]' passed (0.017 seconds).
+2026-12-28T23:34:37.8705180Z Test Case '-[LuaRuntimeTests.TimersLibraryTests testMistakes]' started.
+2026-12-28T23:34:37.8705670Z Test Case '-[LuaRuntimeTests.TimersLibraryTests testMistakes]' passed (0.013 seconds).
+2026-12-28T23:34:37.8706170Z Test Case '-[LuaRuntimeTests.TimersLibraryTests testNotAllowed]' started.
+2026-12-28T23:34:37.8706620Z Test Case '-[LuaRuntimeTests.TimersLibraryTests testNotAllowed]' passed (0.023 seconds).
+2026-12-28T23:34:37.8707090Z Test Case '-[LuaRuntimeTests.TimersLibraryTests testPendingAndCancel]' started.
+2026-12-28T23:34:37.8707580Z Test Case '-[LuaRuntimeTests.TimersLibraryTests testPendingAndCancel]' passed (0.011 seconds).
+2026-12-28T23:34:37.8708040Z Test Case '-[LuaRuntimeTests.TimersLibraryTests testStart]' started.
+2026-12-28T23:34:37.8708460Z Test Case '-[LuaRuntimeTests.TimersLibraryTests testStart]' passed (0.009 seconds).
+2026-12-28T23:34:37.8708860Z Test Suite 'TimersLibraryTests' passed at 2026-12-28 23:34:37.306.
+2026-12-28T23:34:37.8709220Z 	 Executed 5 tests, with 0 failures (0 unexpected) in 0.074 (0.074) seconds
+2026-12-28T23:34:37.8709580Z Test Suite 'TouchDetectorTests' started at 2026-12-28 23:34:37.306.
+2026-12-28T23:34:37.8709990Z Test Case '-[LuaRuntimeTests.TouchDetectorTests testATapAloneCountsAtOnce]' started.
+2026-12-28T23:34:37.8710510Z Test Case '-[LuaRuntimeTests.TouchDetectorTests testATapAloneCountsAtOnce]' passed (0.000 seconds).
+2026-12-28T23:34:37.8711140Z Test Case '-[LuaRuntimeTests.TouchDetectorTests testATapWaitsForASecondOnlyIfThatMeansSomethingElse]' started.
+2026-12-28T23:34:37.8711930Z Test Case '-[LuaRuntimeTests.TouchDetectorTests testATapWaitsForASecondOnlyIfThatMeansSomethingElse]' passed (0.000 seconds).
+2026-12-28T23:34:37.8712660Z Test Case '-[LuaRuntimeTests.TouchDetectorTests testDraggingIsNoTap]' started.
+2026-12-28T23:34:37.8713240Z Test Case '-[LuaRuntimeTests.TouchDetectorTests testDraggingIsNoTap]' passed (0.000 seconds).
+2026-12-28T23:34:37.8713730Z Test Case '-[LuaRuntimeTests.TouchDetectorTests testFingersAreCounted]' started.
+2026-12-28T23:34:37.8714280Z Test Case '-[LuaRuntimeTests.TouchDetectorTests testFingersAreCounted]' passed (0.000 seconds).
+2026-12-28T23:34:37.8714760Z Test Case '-[LuaRuntimeTests.TouchDetectorTests testLongPress]' started.
+2026-12-28T23:34:37.8715210Z Test Case '-[LuaRuntimeTests.TouchDetectorTests testLongPress]' passed (0.000 seconds).
+2026-12-28T23:34:37.8715710Z Test Case '-[LuaRuntimeTests.TouchDetectorTests testTapsApartInTimeOrPlaceAreTwo]' started.
+2026-12-28T23:34:37.8716300Z Test Case '-[LuaRuntimeTests.TouchDetectorTests testTapsApartInTimeOrPlaceAreTwo]' passed (0.000 seconds).
+2026-12-28T23:34:37.8716790Z Test Suite 'TouchDetectorTests' passed at 2026-12-28 23:34:37.307.
+2026-12-28T23:34:37.8717150Z 	 Executed 6 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+2026-12-28T23:34:37.8717510Z Test Suite 'TouchLibraryTests' started at 2026-12-28 23:34:37.307.
+2026-12-28T23:34:37.8717880Z Test Case '-[LuaRuntimeTests.TouchLibraryTests testCoalescing]' started.
+2026-12-28T23:34:37.8718510Z Test Case '-[LuaRuntimeTests.TouchLibraryTests testCoalescing]' passed (0.000 seconds).
+2026-12-28T23:34:37.8719050Z Test Case '-[LuaRuntimeTests.TouchLibraryTests testGesturesAreTriggers]' started.
+2026-12-28T23:34:37.8719550Z Test Case '-[LuaRuntimeTests.TouchLibraryTests testGesturesAreTriggers]' passed (0.014 seconds).
+2026-12-28T23:34:37.8720100Z Test Case '-[LuaRuntimeTests.TouchLibraryTests testPicturesTellWhereTheyWereTouched]' started.
+2026-12-28T23:34:37.8720700Z Test Case '-[LuaRuntimeTests.TouchLibraryTests testPicturesTellWhereTheyWereTouched]' passed (0.008 seconds).
+2026-12-28T23:34:37.8721280Z Test Suite 'TouchLibraryTests' passed at 2026-12-28 23:34:37.331.
+2026-12-28T23:34:37.8721640Z 	 Executed 3 tests, with 0 failures (0 unexpected) in 0.023 (0.023) seconds
+2026-12-28T23:34:37.8722010Z Test Suite 'TriggerLibraryTests' started at 2026-12-28 23:34:37.331.
+2026-12-28T23:34:37.8722460Z Test Case '-[LuaRuntimeTests.TriggerLibraryTests testEndingTheScriptEndsTheSignals]' started.
+2026-12-28T23:34:37.8723060Z Test Case '-[LuaRuntimeTests.TriggerLibraryTests testEndingTheScriptEndsTheSignals]' passed (0.012 seconds).
+2026-12-28T23:34:37.8723650Z Test Case '-[LuaRuntimeTests.TriggerLibraryTests testErrorsNameTheLineOfTheScript]' started.
+2026-12-28T23:34:37.8724230Z Test Case '-[LuaRuntimeTests.TriggerLibraryTests testErrorsNameTheLineOfTheScript]' passed (0.024 seconds).
+2026-12-28T23:34:37.8724940Z Test Case '-[LuaRuntimeTests.TriggerLibraryTests testKnowsEveryTrigger]' started.
+2026-12-28T23:34:37.8725460Z Test Case '-[LuaRuntimeTests.TriggerLibraryTests testKnowsEveryTrigger]' passed (0.008 seconds).
+2026-12-28T23:34:37.8726020Z Test Case '-[LuaRuntimeTests.TriggerLibraryTests testOneFunctionRespondsToAllThatCounts]' started.
+2026-12-28T23:34:37.8726750Z Test Case '-[LuaRuntimeTests.TriggerLibraryTests testOneFunctionRespondsToAllThatCounts]' passed (0.028 seconds).
+2026-12-28T23:34:37.8727350Z Test Case '-[LuaRuntimeTests.TriggerLibraryTests testSeveralFunctionsAndStopping]' started.
+2026-12-28T23:34:37.8727950Z Test Case '-[LuaRuntimeTests.TriggerLibraryTests testSeveralFunctionsAndStopping]' passed (0.011 seconds).
+2026-12-28T23:34:37.8728440Z Test Suite 'TriggerLibraryTests' passed at 2026-12-28 23:34:37.414.
+2026-12-28T23:34:37.8729840Z 	 Executed 5 tests, with 0 failures (0 unexpected) in 0.083 (0.083) seconds
+2026-12-28T23:34:37.8730870Z Test Suite 'TypeExpressionTests' started at 2026-12-28 23:34:37.414.
+2026-12-28T23:34:37.8732150Z Test Case '-[LuaMetadataTests.TypeExpressionTests testParsesAndPrints]' started.
+2026-12-28T23:34:37.8733580Z Test Case '-[LuaMetadataTests.TypeExpressionTests testParsesAndPrints]' passed (0.000 seconds).
+2026-12-28T23:34:37.8734630Z Test Case '-[LuaMetadataTests.TypeExpressionTests testRejectsBadExpressions]' started.
+2026-12-28T23:34:37.8735190Z Test Case '-[LuaMetadataTests.TypeExpressionTests testRejectsBadExpressions]' passed (0.000 seconds).
+2026-12-28T23:34:37.8735720Z Test Case '-[LuaMetadataTests.TypeExpressionTests testStructure]' started.
+2026-12-28T23:34:37.8736210Z Test Case '-[LuaMetadataTests.TypeExpressionTests testStructure]' passed (0.000 seconds).
+2026-12-28T23:34:37.8736650Z Test Suite 'TypeExpressionTests' passed at 2026-12-28 23:34:37.415.
+2026-12-28T23:34:37.8737020Z 	 Executed 3 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+2026-12-28T23:34:37.8737990Z Test Suite 'WidgetsLibraryTests' started at 2026-12-28 23:34:37.415.
+2026-12-28T23:34:37.8738390Z Test Case '-[LuaRuntimeTests.WidgetsLibraryTests testAction]' started.
+2026-12-28T23:34:37.8738890Z Test Case '-[LuaRuntimeTests.WidgetsLibraryTests testAction]' passed (0.026 seconds).
+2026-12-28T23:34:37.8739420Z Test Case '-[LuaRuntimeTests.WidgetsLibraryTests testAppProblemsAreRaised]' started.
+2026-12-28T23:34:37.8739950Z Test Case '-[LuaRuntimeTests.WidgetsLibraryTests testAppProblemsAreRaised]' passed (0.024 seconds).
+2026-12-28T23:34:37.8740490Z Test Case '-[LuaRuntimeTests.WidgetsLibraryTests testErrorsNameTheScriptsLine]' started.
+2026-12-28T23:34:37.8741360Z Test Case '-[LuaRuntimeTests.WidgetsLibraryTests testErrorsNameTheScriptsLine]' passed (0.018 seconds).
+2026-12-28T23:34:37.8741910Z Test Case '-[LuaRuntimeTests.WidgetsLibraryTests testImageDataArrivesAsBase64]' started.
+2026-12-28T23:34:37.8742470Z Test Case '-[LuaRuntimeTests.WidgetsLibraryTests testImageDataArrivesAsBase64]' passed (0.015 seconds).
+2026-12-28T23:34:37.8742960Z Test Case '-[LuaRuntimeTests.WidgetsLibraryTests testShow]' started.
+2026-12-28T23:34:37.8743380Z Test Case '-[LuaRuntimeTests.WidgetsLibraryTests testShow]' passed (0.019 seconds).
+2026-12-28T23:34:37.8744080Z Test Case '-[LuaRuntimeTests.WidgetsLibraryTests testShowTakesAWidgetByItself]' started.
+2026-12-28T23:34:37.8744640Z Test Case '-[LuaRuntimeTests.WidgetsLibraryTests testShowTakesAWidgetByItself]' passed (0.014 seconds).
+2026-12-28T23:34:37.8745140Z Test Case '-[LuaRuntimeTests.WidgetsLibraryTests testTimeline]' started.
+2026-12-28T23:34:37.8746180Z Test Case '-[LuaRuntimeTests.WidgetsLibraryTests testTimeline]' passed (0.016 seconds).
+2026-12-28T23:34:37.8746620Z Test Suite 'WidgetsLibraryTests' passed at 2026-12-28 23:34:37.548.
+2026-12-28T23:34:37.8746990Z 	 Executed 7 tests, with 0 failures (0 unexpected) in 0.132 (0.133) seconds
+2026-12-28T23:34:37.8747400Z Test Suite 'LuaRuntimePackageTests.xctest' passed at 2026-12-28 23:34:37.548.
+2026-12-28T23:34:37.8747810Z 	 Executed 509 tests, with 0 failures (0 unexpected) in 53.662 (53.711) seconds
+2026-12-28T23:34:37.8748160Z Test Suite 'All tests' passed at 2026-12-28 23:34:37.549.
+2026-12-28T23:34:37.8748500Z 	 Executed 509 tests, with 0 failures (0 unexpected) in 53.662 (53.713) seconds
+2026-12-28T23:34:37.8748820Z Completion on 6,000 lines took 0.197894 s
+2026-12-28T23:34:37.8749040Z Graphics frame: 3.8595994313557944 ms
+2026-12-28T23:34:37.8751820Z ◇ Test run started.
+2026-12-28T23:34:37.8752100Z ↳ Testing Library Version: 124.4
+2026-12-28T23:34:37.8752340Z ↳ Target Platform: arm64e-apple-macos14.0
+2026-12-28T23:34:37.8752630Z ✔ Test run with 0 tests passed after 0.001 seconds.
+2026-12-28T23:34:37.9406890Z ##[group]Run xcodebuild build -scheme LuaRuntime-Package -destination 'generic/platform=iOS' -quiet
+2026-12-28T23:34:37.9407690Z [36;1mxcodebuild build -scheme LuaRuntime-Package -destination 'generic/platform=iOS' -quiet[0m
+2026-12-28T23:34:37.9715900Z shell: /bin/bash -e {0}
+2026-12-28T23:34:37.9716100Z ##[endgroup]
+2026-12-28T23:35:34.4790840Z ##[group]Run set -euo pipefail
+2026-12-28T23:35:34.4791450Z [36;1mset -euo pipefail[0m
+2026-12-28T23:35:34.4791890Z [36;1mudid=$(xcrun simctl list devices available -j | python3 -c '[0m
+2026-12-28T23:35:34.4792400Z [36;1mimport json, sys[0m
+2026-12-28T23:35:34.4792770Z [36;1mdevices = json.load(sys.stdin)["devices"][0m
+2026-12-28T23:35:34.4793510Z [36;1mios = [(runtime, d) for runtime, ds in devices.items() if "iOS" in runtime for d in ds if d["name"].startswith("iPhone")][0m
+2026-12-28T23:35:34.4794060Z [36;1mios.sort(key=lambda item: item[0])[0m
+2026-12-28T23:35:34.4794430Z [36;1mprint(ios[-1][1]["udid"])')[0m
+2026-12-28T23:35:34.4794860Z [36;1mecho "Using simulator $udid"[0m
+2026-12-28T23:35:34.4795550Z [36;1m# Shows why a test failed, which -quiet does not.[0m
+2026-12-28T23:35:34.4796020Z [36;1mxcodebuild test -scheme LuaRuntime-Package -destination "id=$udid" 2>&1 \[0m
+2026-12-28T23:35:34.4796760Z [36;1m  | { grep -E "error:|Executed [0-9]+ test|Test Case .* failed|\*\* TEST" || true; }[0m
+2026-12-28T23:35:34.6682180Z shell: /bin/bash -e {0}
+2026-12-28T23:35:34.6682510Z ##[endgroup]
+2026-12-28T23:35:37.2411780Z Using simulator 223EC9CF-EABB-42DE-BEB3-C4F77EDC478F
+2026-12-28T23:41:07.0003950Z 	 Executed 4 tests, with 0 failures (0 unexpected) in 0.011 (0.014) seconds
+2026-12-28T23:41:07.0026310Z 	 Executed 1 test, with 0 failures (0 unexpected) in 0.391 (0.401) seconds
+2026-12-28T23:41:07.0034590Z 	 Executed 15 tests, with 0 failures (0 unexpected) in 0.096 (0.110) seconds
+2026-12-28T23:41:07.0038980Z 	 Executed 2 tests, with 0 failures (0 unexpected) in 0.011 (0.012) seconds
+2026-12-28T23:41:07.0082410Z 	 Executed 4 tests, with 0 failures (0 unexpected) in 0.004 (0.005) seconds
+2026-12-28T23:41:07.0083090Z 	 Executed 3 tests, with 0 failures (0 unexpected) in 0.004 (0.006) seconds
+2026-12-28T23:41:07.0083860Z 	 Executed 4 tests, with 0 failures (0 unexpected) in 0.003 (0.003) seconds
+2026-12-28T23:41:07.0084630Z 	 Executed 7 tests, with 0 failures (0 unexpected) in 0.117 (0.128) seconds
+2026-12-28T23:41:07.0085550Z 	 Executed 40 tests, with 0 failures (0 unexpected) in 0.637 (0.752) seconds
+2026-12-28T23:41:07.0086480Z 	 Executed 40 tests, with 0 failures (0 unexpected) in 0.637 (0.753) seconds
+2026-12-28T23:41:07.0087180Z 	 Executed 14 tests, with 0 failures (0 unexpected) in 0.526 (0.531) seconds
+2026-12-28T23:41:07.0087980Z 	 Executed 14 tests, with 0 failures (0 unexpected) in 0.526 (0.532) seconds
+2026-12-28T23:41:07.0088560Z 	 Executed 14 tests, with 0 failures (0 unexpected) in 0.526 (0.534) seconds
+2026-12-28T23:41:07.0091250Z /Users/runner/work/iphone_lua/iphone_lua/Tests/LuaInterfaceTests/InterfaceElementsTests.swift:141: error: -[LuaInterfaceTests.InterfaceElementsTests testVideosTellWhenTheyPlayAndEnd] : failed - timed out 
+2026-12-28T23:41:07.0097320Z /Users/runner/work/iphone_lua/iphone_lua/Tests/LuaInterfaceTests/InterfaceElementsTests.swift:143: error: -[LuaInterfaceTests.InterfaceElementsTests testVideosTellWhenTheyPlayAndEnd] : XCTAssertTrue failed: throwing "NSInternalInconsistencyException: *** -[AVAssetWriterInputPixelBufferAdaptor appendPixelBuffer:withPresentationTime:] A pixel buffer cannot be appended when readyForMoreMediaData is NO." - nil
+2026-12-28T23:41:07.0102540Z /Users/runner/work/iphone_lua/iphone_lua/Tests/LuaInterfaceTests/InterfaceElementsTests.swift:141: error: -[LuaInterfaceTests.InterfaceElementsTests testVideosTellWhenTheyPlayAndEnd] : failed - timed out 
+2026-12-28T23:41:07.0105040Z /Users/runner/work/iphone_lua/iphone_lua/Tests/LuaInterfaceTests/InterfaceElementsTests.swift:143: error: -[LuaInterfaceTests.InterfaceElementsTests testVideosTellWhenTheyPlayAndEnd] : XCTAssertTrue failed: throwing "NSInternalInconsistencyException: *** -[AVAssetWriterInputPixelBufferAdaptor appendPixelBuffer:withPresentationTime:] A pixel buffer cannot be appended when readyForMoreMediaData is NO." - nil
+2026-12-28T23:41:07.0110290Z /Users/runner/work/iphone_lua/iphone_lua/Tests/LuaInterfaceTests/InterfaceElementsTests.swift:141: error: -[LuaInterfaceTests.InterfaceElementsTests testVideosTellWhenTheyPlayAndEnd] : failed - timed out 
+2026-12-28T23:41:07.0112590Z /Users/runner/work/iphone_lua/iphone_lua/Tests/LuaInterfaceTests/InterfaceElementsTests.swift:143: error: -[LuaInterfaceTests.InterfaceElementsTests testVideosTellWhenTheyPlayAndEnd] : XCTAssertTrue failed: throwing "NSInternalInconsistencyException: *** -[AVAssetWriterInputPixelBufferAdaptor appendPixelBuffer:withPresentationTime:] A pixel buffer cannot be appended when readyForMoreMediaData is NO." - nil
+2026-12-28T23:41:07.0114960Z Test Case '-[LuaInterfaceTests.InterfaceElementsTests testVideosTellWhenTheyPlayAndEnd]' failed (62.851 seconds).
+2026-12-28T23:41:07.0115960Z 	 Executed 9 tests, with 6 failures (3 unexpected) in 67.017 (67.029) seconds
+2026-12-28T23:41:07.0116640Z 	 Executed 18 tests, with 0 failures (0 unexpected) in 9.584 (9.593) seconds
+2026-12-28T23:41:07.0118190Z 	 Executed 27 tests, with 6 failures (3 unexpected) in 76.602 (76.625) seconds
+2026-12-28T23:41:07.0118840Z 	 Executed 27 tests, with 6 failures (3 unexpected) in 76.602 (76.627) seconds
+2026-12-28T23:41:07.0119410Z 	 Executed 4 tests, with 0 failures (0 unexpected) in 0.199 (0.202) seconds
+2026-12-28T23:41:07.0119960Z 	 Executed 4 tests, with 0 failures (0 unexpected) in 1.554 (1.636) seconds
+2026-12-28T23:41:07.0120590Z 	 Executed 3 tests, with 0 failures (0 unexpected) in 0.140 (0.141) seconds
+2026-12-28T23:41:07.0121050Z 	 Executed 8 tests, with 0 failures (0 unexpected) in 0.025 (0.026) seconds
+2026-12-28T23:41:07.0121700Z 	 Executed 9 tests, with 0 failures (0 unexpected) in 3.549 (3.553) seconds
+2026-12-28T23:41:07.0122640Z 	 Executed 6 tests, with 0 failures (0 unexpected) in 0.020 (0.022) seconds
+2026-12-28T23:41:07.0123290Z 	 Executed 3 tests, with 0 failures (0 unexpected) in 0.002 (0.004) seconds
+2026-12-28T23:41:07.0123920Z 	 Executed 37 tests, with 0 failures (0 unexpected) in 5.488 (5.586) seconds
+2026-12-28T23:41:07.0124370Z 	 Executed 37 tests, with 0 failures (0 unexpected) in 5.488 (5.588) seconds
+2026-12-28T23:41:07.0125080Z 	 Executed 8 tests, with 0 failures (0 unexpected) in 5.398 (5.404) seconds
+2026-12-28T23:41:07.0125620Z 	 Executed 9 tests, with 0 failures (0 unexpected) in 3.034 (3.038) seconds
+2026-12-28T23:41:07.0126200Z 	 Executed 3 tests, with 0 failures (0 unexpected) in 0.227 (0.228) seconds
+2026-12-28T23:41:07.0126780Z 	 Executed 2 tests, with 0 failures (0 unexpected) in 0.050 (0.051) seconds
+2026-12-28T23:41:07.0127570Z 	 Executed 15 tests, with 0 failures (0 unexpected) in 0.647 (0.672) seconds
+2026-12-28T23:41:07.0128400Z 	 Executed 8 tests, with 0 failures (0 unexpected) in 0.126 (0.131) seconds
+2026-12-28T23:41:07.0129200Z 	 Executed 9 tests, with 0 failures (0 unexpected) in 0.238 (0.250) seconds
+2026-12-28T23:41:07.0129710Z 	 Executed 8 tests, with 0 failures (0 unexpected) in 3.401 (3.403) seconds
+2026-12-28T23:41:07.0130230Z 	 Executed 5 tests, with 0 failures (0 unexpected) in 0.072 (0.073) seconds
+2026-12-28T23:41:07.0130880Z 	 Executed 9 tests, with 0 failures (0 unexpected) in 0.209 (0.211) seconds
+2026-12-28T23:41:07.0131400Z 	 Executed 15 tests, with 0 failures (0 unexpected) in 0.315 (0.320) seconds
+2026-12-28T23:41:07.0132100Z 	 Executed 20 tests, with 0 failures (0 unexpected) in 0.578 (0.584) seconds
+2026-12-28T23:41:07.0132650Z 	 Executed 12 tests, with 0 failures (0 unexpected) in 0.808 (0.810) seconds
+2026-12-28T23:41:07.0133530Z 	 Executed 15 tests, with 0 failures (0 unexpected) in 0.551 (0.555) seconds
+2026-12-28T23:41:07.0134030Z 	 Executed 19 tests, with 0 failures (0 unexpected) in 0.254 (0.257) seconds
+2026-12-28T23:41:07.0134560Z 	 Executed 30 tests, with 0 failures (0 unexpected) in 0.596 (0.604) seconds
+2026-12-28T23:41:07.0135070Z 	 Executed 14 tests, with 0 failures (0 unexpected) in 0.166 (0.171) seconds
+2026-12-28T23:41:07.0135620Z 	 Executed 8 tests, with 0 failures (0 unexpected) in 0.308 (0.310) seconds
+2026-12-28T23:41:07.0136130Z 	 Executed 5 tests, with 0 failures (0 unexpected) in 0.085 (0.087) seconds
+2026-12-28T23:41:07.0136890Z 	 Executed 10 tests, with 0 failures (0 unexpected) in 0.015 (0.034) seconds
+2026-12-28T23:41:07.0137350Z 	 Executed 8 tests, with 0 failures (0 unexpected) in 0.175 (0.178) seconds
+2026-12-28T23:41:07.0137910Z 	 Executed 19 tests, with 0 failures (0 unexpected) in 13.512 (13.516) seconds
+2026-12-28T23:41:07.0273390Z 	 Executed 9 tests, with 0 failures (0 unexpected) in 0.197 (0.199) seconds
+2026-12-28T23:41:07.0273920Z 	 Executed 5 tests, with 0 failures (0 unexpected) in 0.072 (0.073) seconds
+2026-12-28T23:41:07.0274470Z 	 Executed 7 tests, with 0 failures (0 unexpected) in 0.120 (0.121) seconds
+2026-12-28T23:41:07.0274980Z 	 Executed 21 tests, with 0 failures (0 unexpected) in 4.841 (4.846) seconds
+2026-12-28T23:41:07.0275530Z 	 Executed 10 tests, with 0 failures (0 unexpected) in 0.213 (0.217) seconds
+2026-12-28T23:41:07.0276660Z 	 Executed 2 tests, with 0 failures (0 unexpected) in 0.025 (0.026) seconds
+2026-12-28T23:41:07.0277240Z 	 Executed 7 tests, with 0 failures (0 unexpected) in 0.059 (0.061) seconds
+2026-12-28T23:41:07.0279730Z 	 Executed 12 tests, with 0 failures (0 unexpected) in 0.961 (0.965) seconds
+2026-12-28T23:41:07.0281510Z 	 Executed 7 tests, with 0 failures (0 unexpected) in 0.135 (0.138) seconds
+2026-12-28T23:41:07.0283410Z 	 Executed 9 tests, with 0 failures (0 unexpected) in 1.286 (1.295) seconds
+2026-12-28T23:41:07.0284140Z 	 Executed 9 tests, with 0 failures (0 unexpected) in 0.492 (0.495) seconds
+2026-12-28T23:41:07.0284950Z 	 Executed 5 tests, with 0 failures (0 unexpected) in 0.189 (0.190) seconds
+2026-12-28T23:41:07.0285570Z 	 Executed 10 tests, with 0 failures (0 unexpected) in 0.432 (0.438) seconds
+2026-12-28T23:41:07.0286570Z 	 Executed 5 tests, with 0 failures (0 unexpected) in 0.116 (0.119) seconds
+2026-12-28T23:41:07.0287220Z 	 Executed 6 tests, with 0 failures (0 unexpected) in 0.011 (0.014) seconds
+2026-12-28T23:41:07.0288000Z 	 Executed 3 tests, with 0 failures (0 unexpected) in 0.077 (0.080) seconds
+2026-12-28T23:41:07.0289170Z 	 Executed 5 tests, with 0 failures (0 unexpected) in 0.179 (0.181) seconds
+2026-12-28T23:41:07.0290400Z 	 Executed 7 tests, with 0 failures (0 unexpected) in 0.146 (0.149) seconds
+2026-12-28T23:41:07.0290890Z 	 Executed 390 tests, with 0 failures (0 unexpected) in 40.318 (40.564) seconds
+2026-12-28T23:41:07.0291400Z 	 Executed 390 tests, with 0 failures (0 unexpected) in 40.318 (40.574) seconds
+2026-12-28T23:41:07.0291930Z ** TEST FAILED **
+2026-12-28T23:41:07.0402830Z ##[error]Process completed with exit code 65.
+2026-12-28T23:41:07.0815100Z Post job cleanup.
+2026-12-28T23:41:07.7204540Z [command]/opt/homebrew/bin/git version
+2026-12-28T23:41:07.7680680Z git version 2.56.1
+2026-12-28T23:41:07.7700180Z Copying '/Users/runner/.gitconfig' to '/Users/runner/work/_temp/2c7eb15b-afc0-4125-8b1d-de6d52c292ad/.gitconfig'
+2026-12-28T23:41:07.7707320Z Temporarily overriding HOME='/Users/runner/work/_temp/2c7eb15b-afc0-4125-8b1d-de6d52c292ad' before making global git config changes
+2026-12-28T23:41:07.7708190Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-28T23:41:07.7709980Z [command]/opt/homebrew/bin/git config --global --add safe.directory /Users/runner/work/iphone_lua/iphone_lua
+2026-12-28T23:41:07.7932580Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-28T23:41:07.7974580Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-28T23:41:07.9545510Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-28T23:41:07.9612120Z http.https://github.com/.extraheader
+2026-12-28T23:41:07.9633580Z [command]/opt/homebrew/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-28T23:41:07.9756010Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-28T23:41:08.1814990Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-28T23:41:08.1949530Z [command]/opt/homebrew/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-28T23:41:08.5286760Z Cleaning up orphan processes
+2026-12-28T23:41:12.1216610Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
