@@ -23,7 +23,7 @@ let package = Package(
             // Compiled in through the generated libs/*_script.h headers.
             exclude: ["libs/ui.lua", "libs/graphics.lua", "libs/homekit.lua", "libs/widgets.lua",
                       "libs/sensing.lua", "libs/sensors.lua", "libs/sound.lua", "libs/camera.lua",
-                      "libs/nearby.lua", "libs/trigger.lua", "libs/app.lua", "libs/secrets.lua",
+                      "libs/nearby.lua", "libs/bluetooth.lua", "libs/trigger.lua", "libs/app.lua", "libs/secrets.lua",
                       "libs/haptics.lua", "libs/speech.lua", "libs/location.lua",
                       "libs/timers.lua"],
             cSettings: [

@@ -27,6 +27,7 @@ local sources = {
   {"moved", "sensors"}, {"picked_up", "sensors"}, {"put_down", "sensors"}, {"shaken", "sensors"},
   {"dropped", "sensors"}, {"face_down", "sensors"}, {"face_up", "sensors"}, {"magnet", "sensors"}, {"steps", "sensors"},
   {"homekit", "homekit"},
+  {"bluetooth", "bluetooth"},
 }
 local names, library_of = {}, {}
 for i, source in ipairs(sources) do
@@ -70,6 +71,38 @@ local function check_homekit(options)
   end
   if options.room ~= nil and type(options.room) ~= "string" then
     error("option 'room' must be a string, not " .. type(options.room), 3)
+  end
+end
+
+
+-- For Bluetooth they say which value of which device counts.
+local connect = loaded.bluetooth and loaded.bluetooth.connect
+listen.bluetooth = connect and function(_, respond, options)
+  -- Called this way, their errors come without a position.
+  local ok, device, message = true, options.device, nil
+  if type(device) == "string" then
+    ok, device, message = pcall(connect, device)
+    if not ok or not device then error(message or device, 0) end
+  end
+  local listener
+  ok, listener, message = pcall(device.on_value, device, options.name, respond,
+                                {format = options.format, value = options.value})
+  if not ok or not listener then error(message or listener, 0) end
+  return listener
+end
+
+local function check_bluetooth(options)
+  for key in pairs(options) do
+    if key ~= "device" and key ~= "name" and key ~= "format" and key ~= "value" then
+      error("trigger.use(\"bluetooth\") has no option '" .. tostring(key) .. "'", 3)
+    end
+  end
+  local kind = type(options.device)
+  if kind ~= "string" and not (kind == "table" and options.device.on_value) then
+    error("trigger.use(\"bluetooth\") needs the option 'device', a name or a device", 3)
+  end
+  if type(options.name) ~= "string" then
+    error("trigger.use(\"bluetooth\") needs the option 'name', such as \"heart_rate\" or a UUID", 3)
   end
 end
 
@@ -156,6 +189,10 @@ function trigger.use(source, options)
   if library == "homekit" then
     options = options or {}
     check_homekit(options)
+  end
+  if library == "bluetooth" then
+    options = options or {}
+    check_bluetooth(options)
   end
   -- Called this way, its errors come without a position.
   local ok, listener = pcall(listen[library], source, respond, options)

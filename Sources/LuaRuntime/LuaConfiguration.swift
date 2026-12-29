@@ -78,6 +78,8 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     public static let location = LuaLibraries(rawValue: 1 << 34)
     /// Timers and alarms, through `LuaConfiguration.timers`.
     public static let timers = LuaLibraries(rawValue: 1 << 35)
+    /// Bluetooth Low Energy devices, through `LuaConfiguration.sensing`.
+    public static let bluetooth = LuaLibraries(rawValue: 1 << 42)
 
     /// Every Lua standard library.
     public static let standard: LuaLibraries = [
@@ -86,7 +88,7 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     /// Every library bundled with the app.
     public static let bundled: LuaLibraries = [
         .json, .crypto, .date, .regex, .files, .storage, .http, .sqlite, .clipboard, .notifications, .ui,
-        .shortcuts, .graphics, .homekit, .widgets, .sensors, .sound, .camera, .nearby, .trigger,
+        .shortcuts, .graphics, .homekit, .widgets, .sensors, .sound, .camera, .nearby, .bluetooth, .trigger,
         .app, .secrets, .haptics, .speech, .location, .timers,
     ]
     /// Every library.

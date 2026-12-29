@@ -24,6 +24,7 @@ int luart_open_ui (lua_State *L);
 int luart_open_shortcuts (lua_State *L);
 int luart_open_graphics (lua_State *L);
 int luart_open_homekit (lua_State *L);
+int luart_open_bluetooth (lua_State *L);
 int luart_open_widgets (lua_State *L);
 int luart_open_sensors (lua_State *L);
 int luart_open_sound (lua_State *L);

@@ -122,6 +122,7 @@ public final class LuaSensing: @unchecked Sendable {
     private let locations: LocationService?
     /// Changes of accessories. `LuaConfiguration.homes` reaches them.
     let homes = HomeWatchService()
+    private var devices: BluetoothService?
     /// When the times in readings, triggers and touches start.
     public let started: TimeInterval
 
@@ -159,12 +160,18 @@ public final class LuaSensing: @unchecked Sendable {
                 camera: (any LuaCameraSource)? = nil,
                 pedometer: (any LuaPedometer)? = nil,
                 location: (any LuaLocationSource)? = nil,
+                bluetooth: (any LuaBluetoothRadio)? = nil,
                 started: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         self.motion = motion
         self.microphone = microphone
         self.started = started
         steps = pedometer.map { StepService(source: $0, started: started) }
         locations = location.map(LocationService.init)
+        devices = bluetooth.map { radio in
+            BluetoothService(radio: radio, started: started) { [weak self] id, value in
+                self?.onEvent?(.sensing("bluetooth", id: id, isReading: false, value: value))
+            }
+        }
         self.camera = camera.map { source in
             CameraService(source: source, microphone: microphone, started: started) { [weak self] id, value in
                 self?.onEvent?(.sensing("camera", id: id, isReading: false, value: value))
@@ -183,6 +190,7 @@ public final class LuaSensing: @unchecked Sendable {
     public var isListening: Bool {
         camera?.isListening == true || steps?.isListening == true || locations?.isListening == true
             || homes.isListening
+            || devices?.isListening == true
             || lock.withLock {
                 motionListeners.keys.contains { $0 > 0 } || soundListeners.keys.contains { $0 > 0 }
                     || !signalListeners.isEmpty
@@ -239,6 +247,7 @@ public final class LuaSensing: @unchecked Sendable {
         steps?.stop()
         locations?.stop()
         homes.stop()
+        devices?.stop()
         control.lock()
         defer { control.unlock() }
         lock.withLock {
@@ -544,6 +553,13 @@ public final class LuaSensing: @unchecked Sendable {
         return try locations.handle(call, request, keepGoing: keepGoing, emit: emit)
     }
 
+    static let noBluetooth = "Bluetooth only works in a script on screen"
+
+    func bluetooth(_ call: String, _ request: [String: Any], keepGoing: () -> Bool) throws -> Answer {
+        guard let devices else { return .failure(Self.noBluetooth) }
+        return try devices.handle(call, request, canListen: onEvent != nil, keepGoing: keepGoing)
+    }
+
     func watchHome(_ request: [String: Any], controller: any LuaHomeController,
                    keepGoing: () -> Bool) throws -> Answer {
         guard onEvent != nil else { return .failure(HostBridge.needsScreen) }
@@ -747,15 +763,19 @@ final class Inbox: @unchecked Sendable {
 extension LuaInterfaceEvent {
     /// A reading or a trigger for the listener `id` of `sensors`, `sound`,
     /// `camera`, `location`, `homekit` or `trigger`.
-    static func sensing(_ library: String, id: Int, isReading: Bool, value: [String: Any]) -> Self {
-        let fields: [String: LuaWidgetValue] = value.compactMapValues {
-            if let flag = $0 as? Bool { return .boolean(flag) }
-            if let number = $0 as? Double { return .number(number) }
-            if let text = $0 as? String { return .string(text) }
-            return nil
+    static func sensing(_ library: String, id: Int, isReading: Bool, value: Any) -> Self {
+        func converted(_ value: Any) -> LuaWidgetValue? {
+            switch value {
+            case let flag as Bool: return .boolean(flag)
+            case let number as Double: return .number(number)
+            case let text as String: return .string(text)
+            case let list as [Any]: return .array(list.compactMap(converted))
+            case let fields as [String: Any]: return .object(fields.compactMapValues(converted))
+            default: return nil
+            }
         }
         var event = Self(["event": .string(isReading ? "reading" : "trigger"), "id": .number(Double(id)),
-                          "value": .object(fields)])
+                          "value": converted(value) ?? .null])
         event.library = library
         return event
     }

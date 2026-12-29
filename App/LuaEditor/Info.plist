@@ -23,6 +23,9 @@
 	<string>Lua scripts that use the timers library can set timers and alarms.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<!-- The bluetooth library. -->
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Lua scripts that use the bluetooth library can find Bluetooth devices around you and exchange data with them.</string>
 	<!-- The nearby library: LuaSystemNearbyNetwork.serviceType. -->
 	<key>NSBonjourServices</key>
 	<array>

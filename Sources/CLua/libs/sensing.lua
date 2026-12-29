@@ -97,16 +97,17 @@ function methods:stop()
   end
 end
 
--- Asks the app to send events to 'fn' until the listener is stopped.
+-- Asks the app to send events to 'fn' until the listener is stopped. Returns
+-- the listener and the app's answer.
 function core.listen(level, call, fields, fn)
   next_id = next_id + 1
   local id = next_id
   fields.id = id
-  core.app(level + 1, call, fields)
+  local answer = core.app(level + 1, call, fields)
   callbacks[id] = fn
   local listener = setmetatable({}, meta)
   ids[listener] = id
-  return listener
+  return listener, answer
 end
 
 -- Called by the runtime with each event's JSON text.

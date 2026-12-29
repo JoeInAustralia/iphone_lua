@@ -710,6 +710,7 @@ static int rt_open (lua_State *L) {
     {LUART_LIB_SOUND, "sound", luart_open_sound},
     {LUART_LIB_CAMERA, "camera", luart_open_camera},
     {LUART_LIB_NEARBY, "nearby", luart_open_nearby},
+    {LUART_LIB_BLUETOOTH, "bluetooth", luart_open_bluetooth},
     {LUART_LIB_APP, "app", luart_open_app},
     {LUART_LIB_SECRETS, "secrets", luart_open_secrets},
     {LUART_LIB_HAPTICS, "haptics", luart_open_haptics},

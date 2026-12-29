@@ -83,7 +83,9 @@ enum {
 #define LUART_LIB_SPEECH    (UINT64_C(1) << 33)
 #define LUART_LIB_LOCATION  (UINT64_C(1) << 34)
 #define LUART_LIB_TIMERS    (UINT64_C(1) << 35)
-#define LUART_LIB_ALL       ((UINT64_C(1) << 35) - 1)
+/* 36 to 41 are for libraries being made at the same time. */
+#define LUART_LIB_BLUETOOTH (UINT64_C(1) << 42)
+#define LUART_LIB_ALL       ((UINT64_C(1) << 43) - 1)
 #define LUART_LIB_BUNDLED   (LUART_LIB_ALL & ~(uint64_t)LUART_LIB_STANDARD)
 
 /* Receives text written by print, io.write, io.stdout and io.stderr. */
