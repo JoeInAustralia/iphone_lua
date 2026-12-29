@@ -73,14 +73,21 @@ private final class SystemPictureReader: LuaPictureReader {
                 let turns = ((rotation / 90) % 4 + 4) % 4
                 let orientation: CGImagePropertyOrientation = [.up, .right, .down, .left][turns]
                 let width = Double(CVPixelBufferGetWidth(buffer)), height = Double(CVPixelBufferGetHeight(buffer))
-                aspect = turns % 2 == 0 ? width / height : height / width
-                handler = { VNImageRequestHandler(cvPixelBuffer: buffer, orientation: orientation, options: [:]) }
+                self.init(aspect: turns % 2 == 0 ? width / height : height / width) {
+                    VNImageRequestHandler(cvPixelBuffer: buffer, orientation: orientation, options: [:])
+                }
             }
         }
 
         private init(_ image: CGImage) {
-            aspect = Double(image.width) / Double(max(image.height, 1))
-            handler = { VNImageRequestHandler(cgImage: image, options: [:]) }
+            self.init(aspect: Double(image.width) / Double(max(image.height, 1))) {
+                VNImageRequestHandler(cgImage: image, options: [:])
+            }
+        }
+
+        private init(aspect: Double, handler: @escaping () -> VNImageRequestHandler) {
+            self.aspect = aspect
+            self.handler = handler
         }
 
         /// Turns the picture as its file says, and makes very large ones
@@ -147,7 +154,7 @@ private final class SystemPictureReader: LuaPictureReader {
     }
 
     private static func text(_ picture: Upright, _ options: LuaSightOptions) throws -> [LuaSeen] {
-        let request = try perform(picture) {
+        let request = try perform(picture) { () -> VNRecognizeTextRequest in
             let request = textRequest(isFast: options.isFast)
             if options.languages.isEmpty {
                 request.automaticallyDetectsLanguage = true
@@ -182,7 +189,7 @@ private final class SystemPictureReader: LuaPictureReader {
     private static func faces(_ picture: Upright) throws -> [LuaSeen] {
         let found = try perform(picture) { VNDetectFaceRectanglesRequest() }.results ?? []
         guard !found.isEmpty else { return [] }
-        let detailed = try perform(picture) {
+        let detailed = try perform(picture) { () -> VNDetectFaceLandmarksRequest in
             let request = VNDetectFaceLandmarksRequest()
             request.inputFaceObservations = found
             return request
@@ -257,7 +264,7 @@ private final class SystemPictureReader: LuaPictureReader {
     ]
 
     private static func hands(_ picture: Upright) throws -> [LuaSeen] {
-        let request = try perform(picture) {
+        let request = try perform(picture) { () -> VNDetectHumanHandPoseRequest in
             let request = VNDetectHumanHandPoseRequest()
             request.maximumHandCount = 6
             return request
