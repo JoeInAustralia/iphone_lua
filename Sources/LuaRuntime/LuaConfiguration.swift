@@ -92,6 +92,8 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     public static let webserver = LuaLibraries(rawValue: 1 << 40)
     /// Finding and announcing services on the network.
     public static let bonjour = LuaLibraries(rawValue: 1 << 41)
+    /// Bluetooth Low Energy devices, through `LuaConfiguration.sensing`.
+    public static let bluetooth = LuaLibraries(rawValue: 1 << 42)
 
     /// Every Lua standard library.
     public static let standard: LuaLibraries = [
@@ -102,7 +104,7 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
         .json, .crypto, .date, .regex, .files, .storage, .http, .sqlite, .clipboard, .notifications, .ui,
         .shortcuts, .graphics, .homekit, .widgets, .sensors, .sound, .camera, .nearby, .trigger,
         .app, .secrets, .haptics, .speech, .location, .timers, .vision,
-        .socket, .websocket, .mqtt, .webserver, .bonjour,
+        .socket, .websocket, .mqtt, .webserver, .bonjour, .bluetooth,
     ]
     /// Every library.
     public static let all: LuaLibraries = [.standard, .bundled]

@@ -88,6 +88,14 @@ final class RunController {
     /// that shortcuts run have these too.
     var pedometer: (any LuaPedometer)? = AppPedometer.shared
     var location: (any LuaLocationSource)? = AppLocationSource.shared
+    /// Bluetooth devices, for `bluetooth`. Scripts that shortcuts run do
+    /// without: iOS neither finds devices nor passes on their values in the
+    /// background.
+    #if targetEnvironment(simulator)
+    var bluetooth: (any LuaBluetoothRadio)? = SimulatedBluetooth.shared
+    #else
+    var bluetooth: (any LuaBluetoothRadio)? = AppBluetooth()
+    #endif
     /// Scripts that shortcuts run do without the taps, and the voice.
     var haptics: any LuaHapticPlayer = AppHaptics()
     var speech: any LuaSpeaker = AppSpeaker.shared
@@ -235,7 +243,7 @@ final class RunController {
         let session = LuaInterfaceSession(fileDirectory: configuration.fileAccess.first?.directory,
                                           sensing: LuaSensing(motion: motion, microphone: microphone,
                                                               camera: camera, pedometer: pedometer,
-                                                              location: location),
+                                                              location: location, bluetooth: bluetooth),
                                           nearby: LuaNearby(script: chunkName, network: nearbyNetwork,
                                                             memory: nearbyPhones),
                                           networking: LuaNetworking())
