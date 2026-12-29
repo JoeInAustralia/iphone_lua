@@ -12,13 +12,12 @@
 -- so reading or writing it returns nil and a message.
 --
 -- This file is compiled into the runtime (homekit_script.h, made by
--- Scripts/embed-lua.py) and runs once per Lua state, with:
---   request(call, fields)  calls the app; returns true and its answer's
---                          value, or false and an error
--- It returns the library table. Only the base library may be relied on:
--- scripts can run without the others.
+-- Scripts/embed-lua.py) and runs once per Lua state, with the same
+-- arguments and results as sensors.lua. Only the base library may be relied
+-- on: scripts can run without the others.
 
-local request = ...
+local core = ...
+local request = core.request
 
 local type, pairs, ipairs, error, tostring, setmetatable =
       type, pairs, ipairs, error, tostring, setmetatable
@@ -27,7 +26,8 @@ local lower = type(string) == "table" and string.lower or function(s) return s e
 local homekit = {}
 
 -- The characteristics of accessories and services, by object:
---   {id, name, format, readable, writable, min, max, step, unit, valid}
+--   {id, name, format, readable, writable, watchable, min, max, step, unit,
+--    valid}
 -- Kept out of the objects so that they print and encode cleanly.
 local records = setmetatable({}, {__mode = "k"})
 
@@ -36,6 +36,9 @@ local records = setmetatable({}, {__mode = "k"})
 local flag = {[0] = false, true}
 local states = {
   active = flag,
+  -- The numbers of the HomeKit Accessory Protocol; Apple has no names for
+  -- them in HomeKit itself.
+  button_press = {[0] = "single", "double", "long"},
   air_quality = {[0] = "unknown", "excellent", "good", "fair", "inferior", "poor"},
   carbon_dioxide_detected = flag,
   carbon_monoxide_detected = flag,
@@ -273,6 +276,7 @@ function methods:characteristics()
       name = record.name,
       readable = record.readable,
       writable = record.writable,
+      watchable = record.watchable,
       min = record.min,
       max = record.max,
       step = record.step,
@@ -281,6 +285,44 @@ function methods:characteristics()
     }
   end
   return list
+end
+
+-- accessory:on_change(name, fn [, options])
+function methods:on_change(name, fn, options)
+  checked_object(self, "on_change")
+  check(name, "string", 1, "on_change")
+  check(fn, "function", 2, "on_change")
+  check(options, "table", 3, "on_change", true)
+  local record = record_named(self, name)
+  if not record.watchable then
+    error("'" .. name .. "' of '" .. self.name .. "' does not report its changes", 2)
+  end
+  local wanted
+  for key, value in pairs(options or {}) do
+    if key ~= "value" then
+      error("accessory:on_change has no option '" .. tostring(key) .. "' (use value)", 2)
+    end
+    wanted = value
+  end
+  if wanted ~= nil then
+    local _, wrong = encoded(record, wanted)
+    if wrong then error("option 'value' " .. wrong, 2) end
+  end
+  -- Presses have no state: each counts, even when it is like the last.
+  local fields = {characteristic = record.id, momentary = name == "button_press",
+                  writable = record.writable}
+  return (core.listen(2, "watch", fields, function(given)
+    local value = decoded(record, given.value)
+    if wanted ~= nil and value ~= wanted then return end
+    fn({
+      accessory = self.name,
+      room = self.room,
+      name = name,
+      value = value,
+      previous = decoded(record, given.previous),
+      time = given.time,
+    })
+  end))
 end
 
 -- What turning an accessory on and off changes. Newer kinds of accessory
@@ -474,4 +516,4 @@ end
 
 -- }======================================================
 
-return homekit
+return homekit, core.dispatch, core.idle

@@ -23,6 +23,16 @@ final class HomeKitController: NSObject {
     private var manager: HMHomeManager?
     private var isLoaded = false
 
+    private struct Watcher {
+        var characteristic: String
+        var handler: @Sendable (LuaHomeValue) -> Void
+    }
+
+    private var watchers: [UUID: Watcher] = [:]
+    /// How many watch each characteristic, including those about to.
+    private var uses: [String: Int] = [:]
+    private var wasInBackground = false
+
     private var isInBackground: Bool {
         UIApplication.shared.applicationState == .background
     }
@@ -114,6 +124,120 @@ final class HomeKitController: NSObject {
         throw LuaHomeDeviceError("the scene is no longer in the home")
     }
 
+    // MARK: Changes
+
+    func watch(characteristic id: String,
+               handler: @escaping @Sendable (LuaHomeValue) -> Void) async throws -> LuaHomeWatch {
+        let characteristic = try await characteristic(id)
+        observeApp()
+        use(id, 1)
+        let accessory = characteristic.service?.accessory
+        accessory?.delegate = self
+        do {
+            if accessory?.isReachable == false {
+                // It would take long to fail. `refresh` does this again once
+                // the accessory is there.
+                Task { try? await characteristic.enableNotification(true) }
+            } else {
+                try await prepare(characteristic)
+            }
+        } catch {
+            use(id, -1)
+            throw error
+        }
+        let token = UUID()
+        watchers[token] = Watcher(characteristic: id, handler: handler)
+        // The value from now on comes to the handler, as both happen on the
+        // main thread.
+        return LuaHomeWatch(value: HomeKitNames.value(characteristic)) {
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    let controller = HomeKitController.shared
+                    guard controller.watchers.removeValue(forKey: token) != nil else { return }
+                    controller.use(id, -1)
+                }
+            }
+        }
+    }
+
+    /// Asks for reports of changes, and reads the value. Trouble with the
+    /// accessory is no error here: it may answer later.
+    private func prepare(_ characteristic: HMCharacteristic) async throws {
+        do {
+            try await characteristic.enableNotification(true)
+            if !HomeKitNames.isMomentary(characteristic),
+               characteristic.properties.contains(HMCharacteristicPropertyReadable) {
+                try await characteristic.readValue()
+            }
+        } catch {
+            if let error = scriptError(error) as? LuaServiceError { throw error }
+            try Task.checkCancellation()
+        }
+    }
+
+    private func use(_ id: String, _ change: Int) {
+        let count = (uses[id] ?? 0) + change
+        uses[id] = count > 0 ? count : nil
+        KeepAwake.set(.homekit, !uses.isEmpty)
+        if count <= 0, let characteristic = loadedCharacteristic(id) {
+            Task { try? await characteristic.enableNotification(false) }
+        }
+    }
+
+    private func loadedCharacteristic(_ id: String) -> HMCharacteristic? {
+        for home in manager?.homes ?? [] {
+            for accessory in home.accessories {
+                for service in accessory.services {
+                    if let found = service.characteristics.first(where: { $0.uniqueIdentifier.uuidString == id }) {
+                        return found
+                    }
+                }
+            }
+        }
+        return nil
+    }
+
+    private func received(_ value: LuaHomeValue, from id: String) {
+        for watcher in watchers.values where watcher.characteristic == id { watcher.handler(value) }
+    }
+
+    /// Starts again what iOS may have ended, and finds the changes missed
+    /// meanwhile: after the app was in the background, when an accessory can
+    /// be reached again, and when the homes have changed.
+    private func refresh(accessory: UUID? = nil) {
+        for id in Set(watchers.values.map(\.characteristic)) {
+            guard let characteristic = loadedCharacteristic(id), let owner = characteristic.service?.accessory,
+                  accessory == nil || owner.uniqueIdentifier == accessory else { continue }
+            owner.delegate = self
+            guard owner.isReachable else { continue }
+            Task {
+                try? await prepare(characteristic)
+                if !HomeKitNames.isMomentary(characteristic), let value = HomeKitNames.value(characteristic) {
+                    received(value, from: id)
+                }
+            }
+        }
+    }
+
+    private var isObservingApp = false
+
+    private func observeApp() {
+        guard !isObservingApp else { return }
+        isObservingApp = true
+        let center = NotificationCenter.default
+        center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { HomeKitController.shared.wasInBackground = true }
+        }
+        center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated {
+                let controller = HomeKitController.shared
+                guard controller.wasInBackground else { return }
+                controller.wasInBackground = false
+                controller.refresh()
+            }
+        }
+    }
+
     /// Losing access stops the script; trouble with one accessory does not.
     private func scriptError(_ error: Error) -> Error {
         guard let error = error as? HMError else { return error }
@@ -131,7 +255,32 @@ final class HomeKitController: NSObject {
 
 extension HomeKitController: HMHomeManagerDelegate {
     nonisolated func homeManagerDidUpdateHomes(_ manager: HMHomeManager) {
-        Task { @MainActor in self.isLoaded = true }
+        Task { @MainActor in
+            self.isLoaded = true
+            // Accessories may be new objects now.
+            self.refresh()
+        }
+    }
+}
+
+extension HomeKitController: HMAccessoryDelegate {
+    /// Only called for changes made outside this app.
+    nonisolated func accessory(_ accessory: HMAccessory, service: HMService,
+                               didUpdateValueFor characteristic: HMCharacteristic) {
+        guard let value = HomeKitNames.value(characteristic) else { return }
+        let id = characteristic.uniqueIdentifier.uuidString
+        // In order, unlike tasks.
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated { HomeKitController.shared.received(value, from: id) }
+        }
+    }
+
+    nonisolated func accessoryDidUpdateReachability(_ accessory: HMAccessory) {
+        guard accessory.isReachable else { return }
+        let id = accessory.uniqueIdentifier
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated { HomeKitController.shared.refresh(accessory: id) }
+        }
     }
 }
 
@@ -155,6 +304,11 @@ struct AppHomeController: LuaHomeController {
 
     func runScene(id: String) async throws {
         try await HomeKitController.shared.runScene(id: id)
+    }
+
+    func watch(characteristic id: String,
+               handler: @escaping @Sendable (LuaHomeValue) -> Void) async throws -> LuaHomeWatch {
+        try await HomeKitController.shared.watch(characteristic: id, handler: handler)
     }
 }
 
@@ -203,7 +357,8 @@ enum HomeKitNames {
               let format = format(of: characteristic) else { return nil }
         let isReadable = characteristic.properties.contains(HMCharacteristicPropertyReadable)
         let isWritable = characteristic.properties.contains(HMCharacteristicPropertyWritable)
-        guard isReadable || isWritable else { return nil }
+        let isWatchable = characteristic.properties.contains(HMCharacteristicPropertySupportsEventNotification)
+        guard isReadable || isWritable || isWatchable else { return nil }
         let metadata = characteristic.metadata
         return LuaHomeCharacteristic(
             id: characteristic.uniqueIdentifier.uuidString,
@@ -211,6 +366,7 @@ enum HomeKitNames {
             format: format,
             isReadable: isReadable,
             isWritable: isWritable,
+            isWatchable: isWatchable,
             minimum: metadata?.minimumValue?.doubleValue,
             maximum: metadata?.maximumValue?.doubleValue,
             step: metadata?.stepValue?.doubleValue,
@@ -228,6 +384,16 @@ enum HomeKitNames {
              HMCharacteristicMetadataFormatUInt64: return .int
         default: return nil
         }
+    }
+
+    /// The last value that HomeKit saw.
+    static func value(_ characteristic: HMCharacteristic) -> LuaHomeValue? {
+        value(characteristic.value, format: format(of: characteristic))
+    }
+
+    /// A press of a button: something that happens, not a state.
+    static func isMomentary(_ characteristic: HMCharacteristic) -> Bool {
+        characteristic.characteristicType == HMCharacteristicTypeInputEvent
     }
 
     static func value(_ value: Any?, format: LuaHomeCharacteristic.Format?) -> LuaHomeValue? {
@@ -308,6 +474,7 @@ enum HomeKitNames {
         HMCharacteristicTypeAirQuality: "air_quality",
         HMCharacteristicTypeBatteryLevel: "battery_level",
         HMCharacteristicTypeBrightness: "brightness",
+        HMCharacteristicTypeInputEvent: "button_press",
         HMCharacteristicTypeCarbonDioxideDetected: "carbon_dioxide_detected",
         HMCharacteristicTypeCarbonDioxideLevel: "carbon_dioxide_level",
         HMCharacteristicTypeCarbonMonoxideDetected: "carbon_monoxide_detected",

@@ -86,7 +86,7 @@ final class TriggerLibraryTests: XCTestCase {
     /// Whatever the other libraries notice can be a trigger.
     func testKnowsEveryTrigger() throws {
         let known = LuaSignal.allCases.map(\.rawValue) + LuaTouchTrigger.allCases.map(\.rawValue) + LuaMotionTrigger.allCases.map(\.rawValue)
-            + LuaSoundTrigger.allCases.map(\.rawValue) + ["movement", "barcode", "steps"]
+            + LuaSoundTrigger.allCases.map(\.rawValue) + ["movement", "barcode", "steps", "homekit"]
         let (lua, _) = try make()
         let text = message(lua, "trigger.use('luck')")
         XCTAssertTrue(text.hasPrefix("main:1: there is no trigger 'luck' (use "), text)

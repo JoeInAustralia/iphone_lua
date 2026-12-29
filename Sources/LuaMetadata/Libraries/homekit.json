@@ -3,7 +3,7 @@
   "name": "homekit",
   "origin": "bundled",
   "summary": "Lights, locks, sensors and scenes in the Home app.",
-  "description": "Reads and controls the accessories in the Home app, and runs its scenes. The first use asks for access to your homes.\n\niOS allows this only while the app is open on screen. In a script that a shortcut runs in the background, these functions stop the script with an error; there, return a value and let Shortcuts' own Home actions act on it, or use the Run Lua Script on Screen action, which opens the app.\n\nAn accessory that does not answer, for example because it is unplugged, does not stop the script: reading or changing it returns nil and the reason. When an accessory has several parts with the same kind of value, its methods use the first; use its `services` for the others.",
+  "description": "Reads and controls the accessories in the Home app, and runs its scenes. The first use asks for access to your homes.\n\niOS allows this only while the app is open on screen. In a script that a shortcut runs in the background, these functions stop the script with an error; there, return a value and let Shortcuts' own Home actions act on it, or use the Run Lua Script on Screen action, which opens the app.\n\n`accessory:on_change` calls a function when something changes in your home: a door is opened, a sensor sees movement, a button is pressed.\n\nAn accessory that does not answer, for example because it is unplugged, does not stop the script: reading or changing it returns nil and the reason. When an accessory has several parts with the same kind of value, its methods use the first; use its `services` for the others.",
   "types": [
     {
       "name": "accessory",
@@ -298,7 +298,8 @@
       ],
       "seeAlso": [
         "accessory:set",
-        "accessory:has"
+        "accessory:has",
+        "accessory:on_change"
       ]
     },
     {
@@ -565,6 +566,117 @@
       ]
     },
     {
+      "name": "accessory:on_change",
+      "kind": "method",
+      "category": "Changes",
+      "summary": "Calls a function when a value of an accessory changes.",
+      "description": "It hears of changes made by hand, by the Home app, by automations or by the accessory itself. Changes that the script makes with `set`, `turn_on` and the like are not reported.\n\nThe script goes on after its last line, and the screen stays on, until every listener is stopped or you tap Stop. iOS sends changes only while the app is on screen, so this suits a phone or iPad used as a panel on the wall, not a script in the background. When you come back to the app, the function is called for values that are different now; what happened in between is lost, and so are button presses.\n\nSome accessories report a change late or now and then not at all. Read the value with `accessory:get` where it matters. An accessory that does not answer is heard again once it does.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "What to listen to, such as \"on\", \"motion\" or \"contact\". `accessory:characteristics` lists what an accessory has; those with `watchable` report their changes.",
+              "suggestions": [
+                {
+                  "insert": "\"on\"",
+                  "description": "Turned on or off."
+                },
+                {
+                  "insert": "\"motion\"",
+                  "description": "Whether something is moving."
+                },
+                {
+                  "insert": "\"contact\"",
+                  "description": "Whether a door or window is closed."
+                },
+                {
+                  "insert": "\"button_press\"",
+                  "description": "A button is pressed: single, double or long."
+                },
+                {
+                  "insert": "\"occupancy\"",
+                  "description": "Whether someone is there."
+                },
+                {
+                  "insert": "\"temperature\"",
+                  "description": "Degrees Celsius."
+                },
+                {
+                  "insert": "\"humidity\"",
+                  "description": "Percent."
+                },
+                {
+                  "insert": "\"brightness\"",
+                  "description": "Percent, 0 to 100."
+                },
+                {
+                  "insert": "\"current_lock\"",
+                  "description": "locked, unlocked, jammed or unknown."
+                },
+                {
+                  "insert": "\"current_door\"",
+                  "description": "open, closed, opening, closing or stopped."
+                },
+                {
+                  "insert": "\"leak\"",
+                  "description": "Whether there is water."
+                },
+                {
+                  "insert": "\"smoke\"",
+                  "description": "Whether there is smoke."
+                }
+              ]
+            },
+            {
+              "name": "fn",
+              "type": "function",
+              "description": "Called at each change, with a table: the new `value`, the `previous` one (nil when not known), the `name` of what changed, the names of the `accessory` and its `room`, and the `time` in seconds since the script started.",
+              "suggestions": [
+                {
+                  "insert": "function(event)\n  ${1:print(event.accessory, event.value)}\nend",
+                  "label": "function(event) ... end",
+                  "description": "Called with what changed."
+                }
+              ]
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "optional": true,
+              "description": "`value`: call the function only when it changes to this, such as false for a \"contact\" that opens."
+            }
+          ],
+          "returns": [
+            {
+              "type": "listener",
+              "description": "Call its `stop` method to stop listening."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local door = assert(homekit.find(\"Front Door\"))\ndoor:on_change(\"contact\", function(event)\n  print(event.value and \"closed\" or \"open\")\nend)"
+        },
+        {
+          "code": "local sensor = assert(homekit.find(\"Hall Sensor\"))\nsensor:on_change(\"motion\", function()\n  speech.say(\"Someone is in the hall\")\nend, {value = true})",
+          "description": "Only when movement starts, not when it ends."
+        },
+        {
+          "code": "local remote = assert(homekit.find(\"Remote\"))\nfor i, button in ipairs(remote.services) do\n  if button:has(\"button_press\") then\n    button:on_change(\"button_press\", function(event) print(i, event.value) end)\n  end\nend",
+          "description": "Tells the buttons of a remote control apart."
+        }
+      ],
+      "seeAlso": [
+        "accessory:get",
+        "accessory:characteristics",
+        "trigger.use",
+        "listener:stop"
+      ]
+    },
+    {
       "name": "accessory:characteristics",
       "kind": "method",
       "category": "Reading and changing",
@@ -575,7 +687,7 @@
           "returns": [
             {
               "type": "table[]",
-              "description": "One table each, with `name`, `readable` and `writable`; for numbers, `min`, `max`, `step` and `unit` when known; for states, `values`."
+              "description": "One table each, with `name`, `readable`, `writable` and `watchable` (it reports changes); for numbers, `min`, `max`, `step` and `unit` when known; for states, `values`."
             }
           ]
         }
@@ -587,7 +699,8 @@
       ],
       "seeAlso": [
         "accessory:get",
-        "accessory:set"
+        "accessory:set",
+        "accessory:on_change"
       ]
     }
   ]
