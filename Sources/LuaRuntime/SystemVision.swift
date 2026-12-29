@@ -108,9 +108,6 @@ private final class SystemPictureReader: LuaPictureReader {
     // MARK: Requests
 
     private static func perform<Request: VNRequest>(_ picture: Upright, _ make: () throws -> Request) throws -> Request {
-        #if targetEnvironment(simulator)
-        return try performOnProcessor(picture, make)
-        #else
         do {
             let request = try make()
             try picture.handler().perform([request])
@@ -118,10 +115,10 @@ private final class SystemPictureReader: LuaPictureReader {
         } catch let error as LuaServiceError {
             throw error
         } catch {
-            // iOS may refuse the graphics chip to an app in the background.
+            // iOS may refuse the graphics chip to an app in the background, and
+            // the Simulator has no neural engine.
             return try performOnProcessor(picture, make)
         }
-        #endif
     }
 
     private static func performOnProcessor<Request: VNRequest>(_ picture: Upright,
