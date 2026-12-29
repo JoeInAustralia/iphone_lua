@@ -36,6 +36,17 @@ final class TimerUITests: XCTestCase {
         return false
     }
 
+    /// Waits for iOS's alert on the Home Screen.
+    private func assertRings(_ app: XCUIApplication) {
+        if springboard.buttons["Pour it"].firstMatch.waitForExistence(timeout: 30) { return }
+        // Tells a timer that iOS did not show from one that did not ring.
+        attachScreenshot("timer-not-shown")
+        app.activate()
+        let asks = app.alerts["Tea is ready"].waitForExistence(timeout: 5)
+        attachScreenshot("timer-not-shown-app")
+        XCTFail("no alert on the Home Screen; the app says that the timer \(asks ? "is ringing" : "is not ringing")")
+    }
+
     func testTimerRuns() throws {
         let app = XCUIApplication()
         app.launchEnvironment["LUA_EDITOR_SOURCE"] = """
@@ -59,17 +70,9 @@ final class TimerUITests: XCTestCase {
         XCUIDevice.shared.press(.home)
         Thread.sleep(forTimeInterval: 2)
         attachScreenshot("timer-counting")
-        let button = springboard.buttons["Pour it"].firstMatch
-        let rang = button.waitForExistence(timeout: 30)
+        assertRings(app)
         attachScreenshot("timer-ringing")
-        if !rang {
-            // Tells a timer that iOS did not show from one that did not ring.
-            app.activate()
-            _ = app.alerts.firstMatch.waitForExistence(timeout: 5)
-            attachScreenshot("timer-not-shown")
-        }
-        XCTAssertTrue(rang, springboard.debugDescription)
-        button.tap()
+        springboard.buttons["Pour it"].firstMatch.tap()
         XCTAssertTrue(output(app, containing: "tapped\ttea\tPour it\ttimer\t0").waitForExistence(timeout: 20))
         attachScreenshot("timer-opened")
         #else
@@ -103,7 +106,7 @@ final class TimerUITests: XCTestCase {
 
         // It rings on the Home Screen, and the app is opened.
         XCUIDevice.shared.press(.home)
-        XCTAssertTrue(springboard.buttons["Pour it"].firstMatch.waitForExistence(timeout: 30), springboard.debugDescription)
+        assertRings(app)
         app.activate()
         let question = app.alerts["Tea is ready"]
         XCTAssertTrue(question.waitForExistence(timeout: 10), app.debugDescription)
