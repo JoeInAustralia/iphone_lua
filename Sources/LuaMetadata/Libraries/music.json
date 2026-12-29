@@ -159,7 +159,7 @@
           "code": "music.save(\"C5 E5 G5 C6:2\", \"done.wav\", {instrument = \"bells\", tempo = 240})\nsound.play(\"done.wav\")"
         },
         {
-          "code": "local song = {tempo = 90, tracks = {\n  {tune = \"E4 G4 B4 D5\", instrument = \"piano\"},\n  {tune = \"E2:4\", instrument = \"bass\"},\n}}\nui.share(music.save(song, \"sketch.mid\"))",
+          "code": "local song = {tempo = 90, tracks = {\n  {tune = \"E4 G4 B4 D5\", instrument = \"piano\"},\n  {tune = \"E2:4\", instrument = \"bass\"},\n}}\nui.share{file = music.save(song, \"sketch.mid\")}",
           "description": "Sends the notes to another app."
         }
       ],

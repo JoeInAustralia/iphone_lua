@@ -202,6 +202,22 @@ final class MusicTests: XCTestCase {
         }
     }
 
+    /// The note itself is the loudest part of its sound. When the fifth above
+    /// its octave was, chords clashed.
+    func testChordsDoNotClash() throws {
+        for instrument in LuaInstrument.allCases where instrument != .drums {
+            for name in ["G2", "C3", "E3", "B3", "G4", "E5"] {
+                let sound = samples(try song("\(name):2", ["instrument": instrument.rawValue]).render().start)[4410..<26_460]
+                let frequency = LuaTone.frequency(ofNote: name)!
+                let note = strength(sound, at: frequency)
+                for partial in [3.0, 5, 6, 7] {
+                    XCTAssertGreaterThan(note, 1.8 * strength(sound, at: frequency * partial),
+                                         "\(instrument) \(name), partial \(partial)")
+                }
+            }
+        }
+    }
+
     func testEveryDrumAndExtremeNoteSounds() throws {
         for drum in LuaDrum.allCases {
             let sound = samples(try song(drum.rawValue).render().start)

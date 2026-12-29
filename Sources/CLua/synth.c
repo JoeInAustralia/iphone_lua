@@ -3,8 +3,8 @@
 ** The instruments of the 'music' library (see luart_synth.h). There are three
 ** ways of making a note:
 **   struck    partials that die away, each at its own speed (piano, bells)
-**   plucked   a burst of noise going round a delay line, as a wave on a
-**             string (Karplus and Strong's method)
+**   plucked   the same with the partials of a string pulled aside and let go
+**             (guitar, bass)
 **   steady    a waveform that goes on as long as the note does (organ)
 */
 
@@ -103,10 +103,10 @@ typedef struct partial {
   double seconds;   /* to die away, for A4 */
 } partial;
 
+/* Without the minor third of a church bell, which spoils major chords. */
 static const partial bells[] = {
-  {0.5, 0.35, 4.5}, {1, 1, 3.5}, {1.19, 0.35, 2.8}, {1.5, 0.25, 2.2},
-  {2, 0.6, 2.4}, {2.51, 0.2, 1.5}, {3.01, 0.22, 1.2}, {4.17, 0.15, 0.8},
-  {5.43, 0.08, 0.5}, {0, 0, 0}
+  {0.5, 0.15, 4}, {1, 1, 3.5}, {2, 0.5, 2.4}, {3, 0.2, 1.4},
+  {4.2, 0.14, 0.7}, {5.4, 0.07, 0.4}, {0, 0, 0}
 };
 static const partial music_box[] = {
   {1, 1, 2.2}, {2, 0.12, 1.2}, {3, 0.06, 0.8}, {5.4, 0.22, 0.45},
@@ -169,60 +169,23 @@ static void piano (double frequency, double rate, float *out, size_t count) {
 ** ======================================================= */
 
 /*
-** 'softness' is how often the noise is smoothed first, and 'seconds' how long
-** the note rings.
+** A string that is pulled aside at 'place' (a part of its length) and let go:
+** partial n is sin(n pi place) / n ^ falloff strong. That keeps the note
+** itself the strongest. Noise would not: another partial, such as the fifth
+** above the octave, would often be louder, and chords then clash.
+** 'seconds' is how long the lowest partial rings, for A4.
 */
-static int plucked (double frequency, double rate, int softness,
-                    double seconds, float *out, size_t count) {
-  double angle = TWO_PI * frequency / rate;
-  double period = rate / frequency;
-  /* The averaging in the loop delays by half a sample. The rest that is not
-     a whole number of samples goes through an all-pass filter. */
-  size_t length = (size_t)(period - 0.6), i;
-  double rest = period - 0.5 - (double)length;
-  double c = sin((1 - rest) * angle / 2) / sin((1 + rest) * angle / 2);
-  double gain = pow(10, -3 / (frequency * seconds));
-  double before = 0, in = 0, all_pass = 0, mean = 0;
-  uint32_t state = 12345;
-  size_t at = 0, pick;
-  float *line, *source;
-  int pass;
-  if (frequency > 3000) {
-    /* Too few samples for a string. */
-    add_partial(out, count, rate, frequency, 1, 0.4);
-    return 1;
+static void plucked (double frequency, double rate, double place,
+                     double falloff, double seconds, float *out,
+                     size_t count) {
+  int n;
+  for (n = 1; n <= 24; n++) {
+    double strength = sin(n * TWO_PI / 2 * place) / pow(n, falloff);
+    if (frequency * n >= limit_of(rate) && n > 1) break;
+    if (fabs(strength) < 0.0005) continue;
+    add_partial(out, count, rate, frequency * n, strength,
+                decay_time(seconds / (1 + 0.45 * (n - 1)), frequency));
   }
-  line = (float *)malloc(2 * length * sizeof(float));
-  if (line == NULL) return 0;
-  source = line + length;
-  for (i = 0; i < length; i++) source[i] = (float)noise(&state);
-  for (pass = 0; pass < softness; pass++) {
-    float previous = source[length - 1];
-    for (i = 0; i < length; i++) {
-      float now = source[i];
-      source[i] = (now + previous) / 2;
-      previous = now;
-    }
-  }
-  for (i = 0; i < length; i++) mean += source[i] / (double)length;
-  /* Plucked a fifth of the way along the string. */
-  pick = length / 5;
-  for (i = 0; i < length; i++)
-    line[i] = (float)(source[i] - mean)
-              - 0.8f * (float)(source[(i + length - pick) % length] - mean);
-  for (i = 0; i < count; i++) {
-    double now = line[at];
-    double smooth = gain * (now + before) / 2;
-    double next = c * smooth + in - c * all_pass;
-    before = now;
-    in = smooth;
-    all_pass = next;
-    line[at] = (float)next;
-    if (++at == length) at = 0;
-    out[i] = (float)now;
-  }
-  free(line);
-  return 1;
 }
 
 /* }====================================================== */
@@ -253,7 +216,7 @@ static const double organ_strengths[] = {
 };
 static const double flute_strengths[] = {1, 0.32, 0.13, 0.04, 0.015};
 static const double brass_strengths[] = {
-  0.7, 0.95, 1, 0.85, 0.65, 0.5, 0.36, 0.26, 0.18, 0.12, 0.08, 0.05
+  1, 0.75, 0.48, 0.42, 0.3, 0.24, 0.17, 0.13, 0.1, 0.07, 0.05, 0.03
 };
 
 static const steady organ = {0.5, 16, 0, organ_strengths, 1, 0, 0, 0.012, 0.07, 0};
@@ -362,11 +325,11 @@ int luart_synth_note (luart_instrument instrument, double frequency,
       release(out, count, rate, end, 0.4);
       break;
     case LUART_GUITAR:
-      ok = plucked(frequency, rate, 1, 4, out, count);
+      plucked(frequency, rate, 0.23, 1.5, 2.6, out, count);
       release(out, count, rate, end, 0.3);
       break;
     case LUART_BASS:
-      ok = plucked(frequency, rate, 6, 3, out, count);
+      plucked(frequency, rate, 0.27, 1.3, 2, out, count);
       release(out, count, rate, end, 0.15);
       level = 0.9f;
       break;
