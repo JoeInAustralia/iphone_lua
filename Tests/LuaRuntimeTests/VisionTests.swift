@@ -321,32 +321,45 @@ final class SystemVisionTests: XCTestCase {
                    .boolean(true), .boolean(true)])
     }
 
-    func testFaceAndBody() throws {
+    func testFace() throws {
         XCTAssertEqual(try run("""
             local faces = vision.faces("astronaut.jpg")
             local f = faces[1]
             print(f.x, f.y, f.width, f.yaw, f.pitch, f.roll, f.nose.x, f.mouth.y)
-            local body = vision.bodies("astronaut.jpg")[1]
-            for name, at in pairs(body.joints) do print(name, at.x, at.y) end
-            local j = body.joints
             return #faces, math.abs(f.x - 0.44) < 0.05, math.abs(f.y - 0.24) < 0.08, #f.eyes,
-              f.eyes[1].x < f.eyes[2].x, f.eyes[1].y < f.nose.y, f.nose.y < f.mouth.y,
-              j.left_shoulder.x > j.right_shoulder.x, j.nose.y < j.neck.y
+              f.eyes[1].x < f.eyes[2].x, f.eyes[1].y < f.nose.y, f.nose.y < f.mouth.y
             """), [.integer(1), .boolean(true), .boolean(true), .integer(2), .boolean(true), .boolean(true),
-                   .boolean(true), .boolean(true), .boolean(true)])
+                   .boolean(true)])
     }
 
     func testCat() throws {
         XCTAssertEqual(try run("""
-            local things, names = vision.classify("chelsea.jpg"), {}
-            for _, thing in ipairs(things) do
+            local animals = vision.animals("chelsea.jpg")
+            return #animals, animals[1] and animals[1].name, #vision.names() > 1000, #vision.faces("chelsea.jpg")
+            """), [.integer(1), .string("cat"), .boolean(true), .integer(0)])
+    }
+
+    #if os(macOS)
+    // Vision in the iOS Simulator finds no hands, refuses to look for bodies
+    // and names things wrongly, whichever chip it is told to use.
+
+    func testClassifying() throws {
+        XCTAssertEqual(try run("""
+            local names = {}
+            for _, thing in ipairs(vision.classify("chelsea.jpg")) do
               print(thing.name, thing.confidence)
               names[thing.name] = true
             end
-            local animals = vision.animals("chelsea.jpg")
-            return names.cat, #animals, animals[1] and animals[1].name, #vision.names() > 1000,
-              #vision.faces("chelsea.jpg")
-            """), [.boolean(true), .integer(1), .string("cat"), .boolean(true), .integer(0)])
+            return names.cat
+            """), [.boolean(true)])
+    }
+
+    func testBody() throws {
+        XCTAssertEqual(try run("""
+            local j = vision.bodies("astronaut.jpg")[1].joints
+            for name, at in pairs(j) do print(name, at.x, at.y) end
+            return j.left_shoulder.x > j.right_shoulder.x, j.nose.y < j.neck.y
+            """), [.boolean(true), .boolean(true)])
     }
 
     func testHands() throws {
@@ -360,6 +373,7 @@ final class SystemVisionTests: XCTestCase {
             return table.concat(counts, " ")
             """), [.string("0 1 2 1")])
     }
+    #endif
 
     func testLanguages() throws {
         XCTAssertEqual(try run("""

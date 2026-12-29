@@ -333,7 +333,7 @@ vision.watch("bodies", function(people) print(#people) end)
 - `SystemVision.swift` turns Vision's results into `LuaSeen`. What counts as coming into view, how many fingers are stretched out and which listeners share a look is in `Vision.swift`, which is tested without a phone.
 - For triggers the camera's picture is looked at about four times a second, one request at a time, and only for what the listeners want.
 - Files and images also work in scripts that a shortcut runs in the background; if iOS refuses the graphics chip there, the processor does the work. The camera needs the app on screen.
-- The macOS tests run Vision on the photos in `Tests/Pictures`.
+- The tests run Vision on the photos in `Tests/Pictures`. In the Simulator it reads text and finds faces and animals, but no hands or bodies, and `classify` is unreliable; a Mac and a phone do it all.
 - `Examples/look-around.lua` shows live what the camera sees, and `Examples/rock-paper-scissors.lua` is a game played with your hand.
 
 ### Triggers
