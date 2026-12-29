@@ -717,7 +717,9 @@ static int rt_open (lua_State *L) {
     {LUART_LIB_SPEECH, "speech", luart_open_speech},
     {LUART_LIB_LOCATION, "location", luart_open_location},
     {LUART_LIB_TIMERS, "timers", luart_open_timers},
-    /* after 'sensors', 'sound', 'camera' and 'homekit', which it listens to */
+    {LUART_LIB_VISION, "vision", luart_open_vision},
+    /* after 'sensors', 'sound', 'camera', 'vision' and 'homekit', which it
+       listens to */
     {LUART_LIB_TRIGGER, "trigger", luart_open_trigger},
   };
   open_args *args = (open_args *)lua_touserdata(L, 1);

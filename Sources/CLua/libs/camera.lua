@@ -36,8 +36,6 @@ local function output(path, fn, kind)
   return path, full
 end
 
-local sides = {"x", "y", "width", "height"}
-
 -- Checks the options of a trigger; returns the fields of the request.
 local function check_trigger(name, options, fn, index)
   core.check(3, name, "string", 1, fn)
@@ -49,17 +47,7 @@ local function check_trigger(name, options, fn, index)
   core.check_options(3, options, allowed, fn)
   core.check_range(3, options.sensitivity, 0, 1, "option 'sensitivity'")
   core.check_range(3, options.gap, 0.5, 3600, "option 'gap'")
-  local area
-  if options.area then
-    core.check_options(3, options.area, {x = "number", y = "number", width = "number", height = "number"}, fn)
-    area = {}
-    for i = 1, 4 do
-      local side = sides[i]
-      area[side] = options.area[side] or i > 2 and 1 - area[sides[i - 2]] or 0
-      core.check_range(3, area[side], 0, 1, "'" .. side .. "' of the area")
-    end
-    if area.width == 0 or area.height == 0 then error("the area is empty", 3) end
-  end
+  local area = core.check_area(3, options.area, fn)
   return {trigger = name, sensitivity = options.sensitivity, text = options.text, gap = options.gap, area = area}
 end
 

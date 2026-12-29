@@ -62,7 +62,7 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     /// `LuaConfiguration.nearby`.
     public static let nearby = LuaLibraries(rawValue: 1 << 28)
     /// Functions that respond to triggers, whatever these are: something the
-    /// `sensors`, `sound` and `camera` libraries notice, or a signal from
+    /// `sensors`, `sound`, `camera` and `vision` libraries notice, or a signal from
     /// outside (`LuaSensing.signal(_:)`), through `LuaConfiguration.sensing`.
     public static let trigger = LuaLibraries(rawValue: 1 << 29)
     /// How the script was started (`LuaConfiguration.execution`).
@@ -80,6 +80,9 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     public static let location = LuaLibraries(rawValue: 1 << 34)
     /// Timers and alarms, through `LuaConfiguration.timers`.
     public static let timers = LuaLibraries(rawValue: 1 << 35)
+    /// What is in pictures and in the camera's view: text, objects, faces,
+    /// animals, bodies and hands, through `LuaConfiguration.sensing`.
+    public static let vision = LuaLibraries(rawValue: 1 << 36)
 
     /// Every Lua standard library.
     public static let standard: LuaLibraries = [
@@ -89,7 +92,7 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     public static let bundled: LuaLibraries = [
         .json, .crypto, .date, .regex, .files, .storage, .http, .sqlite, .clipboard, .notifications, .ui,
         .shortcuts, .graphics, .homekit, .widgets, .sensors, .sound, .camera, .nearby, .trigger,
-        .app, .secrets, .haptics, .music, .speech, .location, .timers,
+        .app, .secrets, .haptics, .music, .speech, .location, .timers, .vision,
     ]
     /// Every library.
     public static let all: LuaLibraries = [.standard, .bundled]
@@ -182,7 +185,8 @@ public struct LuaConfiguration: Sendable {
     public var widgets: (any LuaHomeWidgetHost)?
 
     /// Reads the sensors, the microphone, the camera and the location of the
-    /// `sensors`, `sound`, `camera` and `location` libraries, and passes
+    /// `sensors`, `sound`, `camera` and `location` libraries, looks at
+    /// pictures for `vision`, and passes
     /// signals on to `trigger`.
     /// `nil` (the default) makes their functions fail with "not available".
     public var sensing: LuaSensing?

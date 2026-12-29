@@ -84,6 +84,7 @@ enum {
 #define LUART_LIB_SPEECH    (UINT64_C(1) << 33)
 #define LUART_LIB_LOCATION  (UINT64_C(1) << 34)
 #define LUART_LIB_TIMERS    (UINT64_C(1) << 35)
+#define LUART_LIB_VISION    (UINT64_C(1) << 36)
 #define LUART_LIB_ALL       ((UINT64_C(1) << 44) - 1)
 #define LUART_LIB_BUNDLED   (LUART_LIB_ALL & ~(uint64_t)LUART_LIB_STANDARD)
 
