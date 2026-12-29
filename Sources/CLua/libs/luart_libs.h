@@ -24,6 +24,7 @@ int luart_open_ui (lua_State *L);
 int luart_open_shortcuts (lua_State *L);
 int luart_open_graphics (lua_State *L);
 int luart_open_homekit (lua_State *L);
+int luart_open_bluetooth (lua_State *L);
 int luart_open_widgets (lua_State *L);
 int luart_open_sensors (lua_State *L);
 int luart_open_sound (lua_State *L);
@@ -38,6 +39,11 @@ int luart_open_speech (lua_State *L);
 int luart_open_location (lua_State *L);
 int luart_open_timers (lua_State *L);
 int luart_open_vision (lua_State *L);
+int luart_open_socket (lua_State *L);
+int luart_open_websocket (lua_State *L);
+int luart_open_mqtt (lua_State *L);
+int luart_open_webserver (lua_State *L);
+int luart_open_bonjour (lua_State *L);
 
 /*
 ** Registers a library that receives events with the runtime: pops its idle

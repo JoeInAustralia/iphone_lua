@@ -42,7 +42,7 @@ Input and result, with the `shortcuts` library:
 - What the script returns is the action's result: text as it is, numbers and booleans as text, and tables as JSON. Get Dictionary from Input turns JSON into a Shortcuts dictionary, and Get Dictionary Value reads its fields. A script that returns nothing gives back what it printed.
 - Scripts run from Shortcuts have 25 seconds and 128 MB, since Shortcuts gives an action about 30 seconds in the background. They cannot show `ui` screens, dialogs or a `graphics` canvas, but can draw into images and save them. Errors stop the shortcut with the Lua error message, such as `sunset.lua:12: attempt to index a nil value`.
 
-Run Lua Script on Screen is for scripts that need the screen: `ui` interfaces, `graphics`, `homekit`, `sensors`, `sound`, `camera`, `nearby` and `trigger`. It has no time limit; the shortcut goes on without waiting and gets no result.
+Run Lua Script on Screen is for scripts that need the screen: `ui` interfaces, `graphics`, `homekit`, `sensors`, `sound`, `camera`, `nearby`, `bluetooth` and `trigger`. It has no time limit; the shortcut goes on without waiting and gets no result.
 
 Siri knows these without a shortcut:
 
@@ -177,7 +177,7 @@ lua.cancel()                                   // from any thread
 | Limits | Memory (custom allocator), instructions and wall-clock time per execution. All three can be changed between executions |
 | Modules | `require` searches `moduleDirectories` (`name.lua`, `name/init.lua`) and an optional `moduleProvider` closure, for example for unsaved editor buffers |
 | Isolation | Each `LuaInterpreter` is a separate Lua state |
-| Bundled libraries | `json`, `files`, `storage`, `date`, `regex`, `crypto`, `http`, `sqlite`, `clipboard`, `notifications`, `ui`, `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors`, `sound`, `camera`, `nearby`, `trigger`, `app`, `secrets`, `haptics`, `music`, `speech`, `location`, `timers` and `vision` (below) |
+| Bundled libraries | `json`, `files`, `storage`, `date`, `regex`, `crypto`, `http`, `sqlite`, `clipboard`, `notifications`, `ui`, `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors`, `sound`, `camera`, `nearby`, `trigger`, `app`, `secrets`, `haptics`, `music`, `speech`, `location`, `timers`, `vision`, `socket`, `websocket`, `mqtt`, `webserver`, `bonjour` and `bluetooth` (below) |
 
 ### Bundled libraries
 
@@ -204,6 +204,7 @@ Opened by default alongside the standard libraries; choose with `LuaConfiguratio
 | `sound` | Loudness (`level`, `watch`, `graph`), claps and loud noises with `on` and `wait_for`, recording, playing files and `beep` | `sensing`, made with a `LuaMicrophone`. The app's uses AVAudioEngine (`Microphone.swift`) |
 | `camera` | Photos (`take_photo`), videos (`record`, `start_recording`), movement and barcodes in view with `on` and `wait_for`, a live view (`show`, `ui.camera`), settings (`set`) and `save_to_photos` | `sensing`, made with a `LuaCameraSource`. The app's uses AVFoundation (`Camera.swift`) |
 | `nearby` | Messages between scripts on phones near each other: `host`, `join`, `me`; phones with `send`, `ask` and `disconnect` | `nearby`: a `LuaNearby`, none by default, made with a `LuaNearbyNetwork` (`LuaSystemNearbyNetwork.shared` uses the Network framework) and a `LuaNearbyMemory`. The app's keeps the phone's key and the allowed phones in the keychain (`NearbyPhones.swift`) |
+| `bluetooth` | Bluetooth Low Energy devices: `devices`, `find`, `connect`, `watch`, `state`, `authorize`; devices with `read`, `write`, `ask`, `on_value`, `on_connection`, `characteristics` and more | `sensing`, made with a `LuaBluetoothRadio`. The app's uses Core Bluetooth (`BluetoothController.swift`) |
 | `trigger` | Functions that respond to triggers (`on`), apart from the choice of what counts as one (`use`); `fire` for the script's own | `sensing`. `LuaSensing.signal(_:)` passes signals on from outside, such as Siri's |
 | `app` | How the script was started (`context`: "editor", "shortcut", "widget", "notification" or "timer") and whether it is `on_screen` | `execution`: a `LuaExecution` |
 | `secrets` | Passwords and keys: `ask` (once, hidden as you type), `get`, `set`, `remove`, `names` | `secrets`: `LuaSecrets`, for one script, with a `LuaSecretStore`; none by default. The app's store is `LuaKeychainSecrets`, in a keychain group that it shares with its widgets |
@@ -213,8 +214,13 @@ Opened by default alongside the standard libraries; choose with `LuaConfiguratio
 | `location` | Where the phone is (`current`, `watch`), `distance`, `bearing`, `destination`, and addresses (`find`, `address`) | `sensing`, made with a `LuaLocationSource`. The app's uses Core Location (`LocationSource.swift`). Distances need none |
 | `timers` | Timers and alarms that ring when the phone is silent and the app closed: `start`, `at` (once or weekly), `action`, `pending`, `cancel`, `cancel_all`, `authorize` | `timers`: a `LuaTimerScheduler`, none by default. The app's uses AlarmKit (`AppTimers.swift`) |
 | `vision` | Reads text (`text`), says what a picture shows (`classify`) and finds `faces`, `animals`, `bodies` and `hands`, in files, images and the camera's view; triggers with `on` and `wait_for`, and `watch` | `sensing`, with a `LuaPictureReader`: by default Apple's Vision framework (`SystemVision.swift`), none on Linux |
+| `socket` | TCP connections (`connect`, `listen`) with `send`, `read_line`, `read` and `receive`; UDP messages (`udp`); this phone's `address` | `networking`: a `LuaNetworking`, none by default, for this and the four below. It connects through a `LuaNetwork`, by default the system's (`SystemNetwork.swift`, with the Network framework) |
+| `websocket` | WebSocket connections: `connect`, then `send`, `receive` and `close` | `networking` |
+| `mqtt` | Messages through an MQTT broker: `connect`, then `publish`, `subscribe`, `unsubscribe` and `receive` | `networking` |
+| `webserver` | Web pages that the script makes, for browsers on the same network: `start` | `networking` |
+| `bonjour` | Finding services on the network (`find`, `watch`) and announcing one (`advertise`) | `networking` |
 
-They are written in C (`Sources/CLua/libs`) so that Lua errors never unwind through Swift frames. The one exception is matching in `regex`, which calls NSRegularExpression through a C callback that does not touch the Lua state, so patterns behave the same on Apple platforms and Linux. `http`, `clipboard`, `notifications`, `ui`, `graphics`, `homekit`, `sensors`, `sound`, `camera`, `vision`, `nearby` and `shortcuts.run` reach Swift through one host callback that exchanges JSON (and raw bytes for HTTP bodies); while the host waits, stopping the script or its time limit ends the wait. Long SQLite queries are stopped the same way.
+They are written in C (`Sources/CLua/libs`) so that Lua errors never unwind through Swift frames. The one exception is matching in `regex`, which calls NSRegularExpression through a C callback that does not touch the Lua state, so patterns behave the same on Apple platforms and Linux. `http`, `clipboard`, `notifications`, `ui`, `graphics`, `homekit`, `sensors`, `sound`, `camera`, `vision`, `nearby`, `bluetooth` and `shortcuts.run` reach Swift through one host callback that exchanges JSON (and raw bytes for HTTP bodies); while the host waits, stopping the script or its time limit ends the wait. Long SQLite queries are stopped the same way.
 
 ### Devices on the home network
 
@@ -229,6 +235,38 @@ local r = http.get("https://192.168.1.20:8443/status", {trust = trust})
 - iOS asks for the Local Network permission the first time, but only while the app is on screen. In the background (a widget button or a shortcut) it refuses without asking, so run the script in the app once.
 - `NSAllowsLocalNetworking` in the app's `Info.plist` lets App Transport Security pass these connections on to the check above. It also allows plain `http` to local devices.
 - The Simulator has no Local Network permission, so that part can only be tested on a phone. On Linux `trust` and `fingerprint` are not available.
+
+### Connections, web pages and MQTT
+
+```lua
+local server = webserver.start(8080, function(request)
+  if request.path == "/" then return "<h1>Hello</h1>" end
+end)
+print(server.url)
+
+local client = assert(mqtt.connect("192.168.1.5"))
+client:subscribe("home/+/temperature", function(message, topic) print(topic, message) end)
+client:publish("home/lamp/set", "ON")
+
+websocket.connect("wss://example.com/live", function(message) print(message) end)
+
+for _, service in ipairs(bonjour.find("_http._tcp")) do print(service.name, service.host, service.port) end
+
+local c = assert(socket.connect("192.168.1.20", 7000))
+c:send("status\n")
+print(c:read_line())
+```
+
+- What arrives goes to the script's functions, or, without any, waits for calls such as `receive`. Functions need the app on screen; the calls that wait also work in shortcuts and widgets. `webserver` always needs the screen.
+- What may fail as networks do returns nil and a message. Mistakes in the script are errors.
+- `LuaNetworking` keeps what a script has open, and `WebSocket.swift`, `MQTT.swift` and `WebServer.swift` speak the protocols (RFC 6455; MQTT 3.1.1 with qualities of service 0 and 1; HTTP/1.1). They only need a `LuaNetwork`, so `NetworkingTests` runs them on Linux too. UDP uses the system's sockets directly (`DatagramSocket.swift`), as the Network framework has only connections between two addresses.
+- `trust` accepts one certificate, as in `http`.
+- When a script takes nothing in, the other side is slowed down after 1 MB; for UDP, messages are lost instead.
+- The web server is open to everyone on the same network while the script runs, without encryption. It leaves out the mobile network.
+- iOS lets an app look only for the Bonjour types in its `Info.plist`, under `NSBonjourServices`. To look for another, add it there.
+- Sending to broadcast and multicast addresses needs an entitlement that Apple gives on request to paid accounts, so it does not work on a phone. Nothing else here needs one.
+- iOS suspends the app soon after it leaves the screen, which ends the connections.
+- `Examples/score-board.lua` is a score board that others change from their browsers.
 
 ### Sensors and sound
 
@@ -371,7 +409,7 @@ trigger.use("movement", {sensitivity = 0.7})
 ui.show(ui.screen{ui.button{title = "Photo", on_tap = function() trigger.fire("button") end}})
 ```
 
-- `trigger.use` takes every trigger of `sound.on`, `camera.on`, `vision.on` and `sensors.on`, with the same options and event fields, "siri", "homekit", and "notification" and "timer" (taps on what the script's own show). Those functions work as before, for scripts that respond to one thing only.
+- `trigger.use` takes every trigger of `sound.on`, `camera.on`, `vision.on` and `sensors.on`, with the same options and event fields, "siri", "homekit", "bluetooth", and "notification" and "timer" (taps on what the script's own show). Those functions work as before, for scripts that respond to one thing only.
 - "tap", "double_tap" and "long_press" (with `fingers`) are touches on the canvas or the script's screens. The app only watches for them (`LuaTouchController.swift`), so buttons and scrolling work as ever. Touches on controls, bars and the Close button never count, and the Close button stays while touches are triggers.
 - `on_touch`, of the canvas, `ui.image` and `ui.camera`, says where a touch was and works beside these triggers. It hears of every touch at once; the touch that completes a double tap or long press ends as "cancelled" for it.
 - "siri" is the Trigger Lua Script action, so a shortcut or an automation can set it off too. The action opens the app, and the script gets the signal once the app is in front, when iOS lets it use the camera again. When no script waits for the signal, the action says so.
@@ -398,6 +436,28 @@ print(camera:ask("take photo"))
 - iOS suspends the app soon after it leaves the screen, which ends the connections. Scripts that a shortcut runs in the background do without the library.
 - `NearbyLibraryTests` connects simulated phones in memory. It needs CryptoKit, so it does not run on Linux.
 - `Examples/dice-table.lua` is a dice table for role-playing games.
+
+### Bluetooth devices
+
+```lua
+local strap = assert(bluetooth.connect(nil, {services = {"heart_rate"}}))
+print(strap:read("battery_level"))
+strap:on_value("heart_rate", function(event) print(event.value) end)
+
+local board = assert(bluetooth.connect("My Board"))   -- an ESP32, say
+board:write("uart", "led on\n")
+board:on_value("FFE1", function() print("pressed") end, {format = "uint8", value = 1})
+```
+
+- The phone is the one that connects; it does not offer services of its own. Phones reach each other with `nearby`.
+- bluetooth.lua knows the names and layouts of common standard values. Others go by UUID, with a format: "text", "uint16" or anything `string.unpack` takes.
+- A device that does not answer gives nil and a message. A name the device does not have is an error that lists what it has.
+- While a script listens to a device, `BluetoothService` makes a lost connection again and listens anew. That, finding, time limits and formats are in the package, so they are tested without a radio.
+- `trigger.use("bluetooth", {device = "My Board", name = "FFE1", format = "uint8", value = 1})` makes a value a trigger.
+- iOS neither finds devices nor passes on their values while the app is in the background, so scripts that a shortcut runs there do without the library.
+- iOS gives each device an ID of its own on each phone, not its Bluetooth address. Headphones and other classic Bluetooth devices are out of reach.
+- This needs `NSBluetoothAlwaysUsageDescription` in the app's `Info.plist` but no entitlement. The Simulator has no Bluetooth: there the app makes up a heart rate strap.
+- `Examples/bluetooth-explorer.lua` lists the devices around you and what they have.
 
 ### Home accessories
 

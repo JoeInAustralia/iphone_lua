@@ -124,6 +124,7 @@ public final class LuaSensing: @unchecked Sendable {
     private let locations: LocationService?
     /// Changes of accessories. `LuaConfiguration.homes` reaches them.
     let homes = HomeWatchService()
+    private var devices: BluetoothService?
     /// When the times in readings, triggers and touches start.
     public let started: TimeInterval
 
@@ -162,6 +163,7 @@ public final class LuaSensing: @unchecked Sendable {
                 camera: (any LuaCameraSource)? = nil,
                 pedometer: (any LuaPedometer)? = nil,
                 location: (any LuaLocationSource)? = nil,
+                bluetooth: (any LuaBluetoothRadio)? = nil,
                 vision: (any LuaPictureReader)? = LuaSystemVision.reader,
                 started: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         self.motion = motion
@@ -169,6 +171,11 @@ public final class LuaSensing: @unchecked Sendable {
         self.started = started
         steps = pedometer.map { StepService(source: $0, started: started) }
         locations = location.map(LocationService.init)
+        devices = bluetooth.map { radio in
+            BluetoothService(radio: radio, started: started) { [weak self] id, value in
+                self?.onEvent?(.sensing("bluetooth", id: id, isReading: false, value: value))
+            }
+        }
         self.camera = camera.map { source in
             CameraService(source: source, microphone: microphone, started: started) { [weak self] id, value in
                 self?.onEvent?(.sensing("camera", id: id, isReading: false, value: value))
@@ -192,6 +199,7 @@ public final class LuaSensing: @unchecked Sendable {
     public var isListening: Bool {
         camera?.isListening == true || sight?.isListening == true || steps?.isListening == true
             || locations?.isListening == true || homes.isListening
+            || devices?.isListening == true
             || lock.withLock {
                 motionListeners.keys.contains { $0 > 0 } || soundListeners.keys.contains { $0 > 0 }
                     || !signalListeners.isEmpty
@@ -249,6 +257,7 @@ public final class LuaSensing: @unchecked Sendable {
         steps?.stop()
         locations?.stop()
         homes.stop()
+        devices?.stop()
         control.lock()
         defer { control.unlock() }
         lock.withLock {
@@ -552,6 +561,13 @@ public final class LuaSensing: @unchecked Sendable {
             self?.send("location", id, isReading: true)(value)
         }
         return try locations.handle(call, request, keepGoing: keepGoing, emit: emit)
+    }
+
+    static let noBluetooth = "Bluetooth only works in a script on screen"
+
+    func bluetooth(_ call: String, _ request: [String: Any], keepGoing: () -> Bool) throws -> Answer {
+        guard let devices else { return .failure(Self.noBluetooth) }
+        return try devices.handle(call, request, canListen: onEvent != nil, keepGoing: keepGoing)
     }
 
     func vision(_ call: String, _ request: [String: Any], payload: Data?, keepGoing: () -> Bool) throws -> Answer {

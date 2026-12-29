@@ -88,6 +88,14 @@ final class RunController {
     /// that shortcuts run have these too.
     var pedometer: (any LuaPedometer)? = AppPedometer.shared
     var location: (any LuaLocationSource)? = AppLocationSource.shared
+    /// Bluetooth devices, for `bluetooth`. Scripts that shortcuts run do
+    /// without: iOS neither finds devices nor passes on their values in the
+    /// background.
+    #if targetEnvironment(simulator)
+    var bluetooth: (any LuaBluetoothRadio)? = SimulatedBluetooth.shared
+    #else
+    var bluetooth: (any LuaBluetoothRadio)? = AppBluetooth()
+    #endif
     /// Scripts that shortcuts run do without the taps, and the voice.
     var haptics: any LuaHapticPlayer = AppHaptics()
     var music: any LuaMusicPlayer = AppMusicPlayer.shared
@@ -216,6 +224,7 @@ final class RunController {
                     self.append(.info, "Listening. Tap Stop to end.\n")
                 }
                 KeepAwake.set(.nearby, session.nearby?.isListening == true)
+                KeepAwake.set(.networking, session.networking?.isListening == true)
                 KeepAwake.set(.signal, session.sensing?.isListening(for: .siri) == true)
                 session.start(environment.interpreter) { [weak self] outcome in
                     environment.buffer.flush()
@@ -235,9 +244,10 @@ final class RunController {
         let session = LuaInterfaceSession(fileDirectory: configuration.fileAccess.first?.directory,
                                           sensing: LuaSensing(motion: motion, microphone: microphone,
                                                               camera: camera, pedometer: pedometer,
-                                                              location: location),
+                                                              location: location, bluetooth: bluetooth),
                                           nearby: LuaNearby(script: chunkName, network: nearbyNetwork,
-                                                            memory: nearbyPhones))
+                                                            memory: nearbyPhones),
+                                          networking: LuaNetworking())
         session.cameraPreview = { AnyView(CameraPreview(fills: $0)) }
         session.cameraPicturePoint = CameraPreview.picturePoint
         let widgets = HomeWidgets.host(for: chunkName)
@@ -246,6 +256,7 @@ final class RunController {
         configuration.canvas = session.canvasHost
         configuration.sensing = session.sensing
         configuration.nearby = session.nearby
+        configuration.networking = session.networking
         configuration.widgets = widgets
         configuration.secrets = LuaSecrets(script: chunkName, store: SharedFolder.secrets)
         configuration.haptics = haptics
@@ -348,6 +359,7 @@ final class RunController {
         music.stopAll()
         speech.stop()
         KeepAwake.set(.nearby, false)
+        KeepAwake.set(.networking, false)
         KeepAwake.set(.signal, false)
         tidy()
     }

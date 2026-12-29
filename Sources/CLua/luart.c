@@ -710,6 +710,7 @@ static int rt_open (lua_State *L) {
     {LUART_LIB_SOUND, "sound", luart_open_sound},
     {LUART_LIB_CAMERA, "camera", luart_open_camera},
     {LUART_LIB_NEARBY, "nearby", luart_open_nearby},
+    {LUART_LIB_BLUETOOTH, "bluetooth", luart_open_bluetooth},
     {LUART_LIB_APP, "app", luart_open_app},
     {LUART_LIB_SECRETS, "secrets", luart_open_secrets},
     {LUART_LIB_HAPTICS, "haptics", luart_open_haptics},
@@ -718,6 +719,11 @@ static int rt_open (lua_State *L) {
     {LUART_LIB_LOCATION, "location", luart_open_location},
     {LUART_LIB_TIMERS, "timers", luart_open_timers},
     {LUART_LIB_VISION, "vision", luart_open_vision},
+    {LUART_LIB_SOCKET, "socket", luart_open_socket},
+    {LUART_LIB_WEBSOCKET, "websocket", luart_open_websocket},
+    {LUART_LIB_MQTT, "mqtt", luart_open_mqtt},
+    {LUART_LIB_WEBSERVER, "webserver", luart_open_webserver},
+    {LUART_LIB_BONJOUR, "bonjour", luart_open_bonjour},
     /* after 'sensors', 'sound', 'camera', 'vision' and 'homekit', which it
        listens to */
     {LUART_LIB_TRIGGER, "trigger", luart_open_trigger},

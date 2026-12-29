@@ -4,7 +4,7 @@ import Foundation
 /// The services that scripts reach through the runtime's host callback
 /// (luart_set_host): the `http`, `clipboard`, `notifications`, `ui`,
 /// `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors`, `sound`,
-/// `camera`, `nearby`, `trigger`, `app`, `secrets`, `haptics`, `music`, `speech`,
+/// `camera`, `nearby`, `bluetooth`, `trigger`, `app`, `secrets`, `haptics`, `music`, `speech`,
 /// `location`, `timers` and `vision` libraries.
 struct HostServices: Sendable {
     var http: (any LuaHTTPClient)?
@@ -17,6 +17,7 @@ struct HostServices: Sendable {
     var widgets: (any LuaHomeWidgetHost)?
     var sensing: LuaSensing?
     var nearby: LuaNearby?
+    var networking: LuaNetworking?
     var execution: LuaExecution
     var secrets: LuaSecrets?
     var haptics: (any LuaHapticPlayer)?
@@ -35,6 +36,7 @@ struct HostServices: Sendable {
         widgets = configuration.widgets
         sensing = configuration.sensing
         nearby = configuration.nearby
+        networking = configuration.networking
         execution = configuration.execution
         secrets = configuration.secrets
         haptics = configuration.haptics
@@ -168,6 +170,12 @@ enum HostBridge {
             case "nearby":
                 guard let nearby = services.nearby else { return .failure("nearby is not available here") }
                 return try nearby.handle(call, request, payload: payload, keepGoing: keepGoing)
+            case "bluetooth":
+                guard let sensing = services.sensing else { return .failure(LuaSensing.noBluetooth) }
+                return try sensing.bluetooth(call, request, keepGoing: keepGoing)
+            case _ where LuaNetworking.libraries.contains(service):
+                guard let networking = services.networking else { return .failure("\(service) is not available here") }
+                return try networking.handle(service, call, request, payload: payload, keepGoing: keepGoing)
             case "app":
                 return services.execution.handle(call)
             case "secrets":

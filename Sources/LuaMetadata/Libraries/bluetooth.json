@@ -1,0 +1,839 @@
+{
+  "format": 1,
+  "name": "bluetooth",
+  "origin": "bundled",
+  "summary": "Sensors, tags and boards with Bluetooth Low Energy.",
+  "description": "Finds Bluetooth Low Energy devices around you, reads and writes their values, and hears the values that they send: heart rate straps, thermometers, key finders, and boards that you program yourself, such as an ESP32 or a Raspberry Pi. The first use asks for permission.\n\nA device has services, such as \"heart_rate\" and \"battery\", and these have the values. The library knows the names of common ones and what their bytes mean. The others go by their UUIDs, such as \"FFE1\", and you say what the bytes are with a format.\n\nA device that is out of reach does not stop the script: what needs it returns nil and the reason. Bluetooth being off is an error.\n\nIt works while the app is open on screen, not in a script that a shortcut runs in the background; use the Run Lua Script on Screen action there. Headphones and speakers use another kind of Bluetooth, which iOS does not let apps reach.",
+  "types": [
+    {
+      "name": "device",
+      "luaType": "table",
+      "summary": "A Bluetooth device: `name` (may be nil), `id`, `signal` (dBm, nearer to 0 is stronger), `services`, `connectable`, and the bytes it tells everyone, `manufacturer` and `service_data` (by service)."
+    }
+  ],
+  "entries": [
+    {
+      "name": "bluetooth.devices",
+      "kind": "function",
+      "category": "Finding devices",
+      "summary": "Lists the Bluetooth devices around you, the strongest signal first.",
+      "description": "Finds Bluetooth Low Energy devices: sensors, tags, watches, lamps and boards such as an ESP32 or a Raspberry Pi. Headphones and speakers use another kind of Bluetooth, which iOS keeps to itself.\n\nA device that is connected to another phone or computer usually cannot be found.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "options",
+              "type": "number|table",
+              "description": "How many seconds to look for, 5 by default; or a table with `seconds` and `services` (a list of names such as \"heart_rate\" or UUIDs: only devices that say they have one of them).",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "device[]",
+              "description": "The devices. Many have no `name`."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "for _, device in ipairs(bluetooth.devices()) do\n  print(device.name or device.id, device.signal)\nend"
+        },
+        {
+          "code": "for _, device in ipairs(bluetooth.devices{seconds = 10, services = {\"heart_rate\"}}) do\n  print(device.name)\nend",
+          "description": "Only heart rate monitors."
+        }
+      ],
+      "seeAlso": [
+        "bluetooth.find",
+        "bluetooth.watch"
+      ]
+    },
+    {
+      "name": "bluetooth.find",
+      "kind": "function",
+      "category": "Finding devices",
+      "summary": "Finds a device by its name.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "name",
+              "type": "string?",
+              "description": "The device's name, or its `id` from an earlier time. Capital letters do not matter. Leave it nil to take the first with one of the `services`.",
+              "optional": true
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`seconds` to look for at most, 10 by default, and `services` (a list of names such as \"heart_rate\" or UUIDs: only devices that say they have one of them).",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "device?",
+              "description": "The device, not connected yet; nil when it was not found."
+            },
+            {
+              "type": "string?",
+              "description": "A message saying that it was not found."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local device = assert(bluetooth.find(\"Thermometer\"))\nprint(device.name, device.signal)"
+        },
+        {
+          "code": "local strap = assert(bluetooth.find(nil, {services = {\"heart_rate\"}}))\nprint(strap.name)",
+          "description": "Any heart rate monitor."
+        }
+      ],
+      "seeAlso": [
+        "bluetooth.connect",
+        "bluetooth.devices"
+      ]
+    },
+    {
+      "name": "bluetooth.connect",
+      "kind": "function",
+      "category": "Connecting",
+      "summary": "Finds a device and connects it.",
+      "description": "The device is disconnected when the script ends. Some devices make iOS ask you to pair them when a value is first read or written.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "device",
+              "type": "string|device|nil",
+              "description": "The device's name or `id`, or a device that you found. Leave it nil to take the first with one of the `services`."
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`seconds` for finding it (10 by default) and again for connecting (15 by default), and `services` (a list of names such as \"heart_rate\" or UUIDs: only devices that say they have one of them).",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "device?",
+              "description": "The device, connected; nil when that did not work."
+            },
+            {
+              "type": "string?",
+              "description": "Why it did not work, such as the device being out of reach."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local sensor = assert(bluetooth.connect(\"Thermometer\"))\nprint(sensor:read(\"temperature\"))"
+        },
+        {
+          "code": "local strap = assert(bluetooth.connect(nil, {services = {\"heart_rate\"}}))\nstrap:on_value(\"heart_rate\", function(event) print(event.value) end)",
+          "description": "Any heart rate monitor."
+        },
+        {
+          "code": "local id = storage.get(\"board\")\nlocal board = id and bluetooth.connect(id) or assert(bluetooth.connect(\"My Board\"))\nstorage.set(\"board\", board.id)",
+          "description": "Connecting by the `id` is faster, as it needs no search. It is different on every phone."
+        }
+      ],
+      "seeAlso": [
+        "bluetooth.find",
+        "device:read",
+        "device:on_value",
+        "device:disconnect"
+      ]
+    },
+    {
+      "name": "bluetooth.watch",
+      "kind": "function",
+      "category": "Finding devices",
+      "summary": "Calls a function for each device that comes near.",
+      "description": "The script goes on after its last line until every listener is stopped or you tap Stop. iOS does this only while the app is on screen.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "fn",
+              "type": "function",
+              "description": "Called with a device: its `name`, `signal`, `id` and so on, and the `time` in seconds since the script started.",
+              "suggestions": [
+                {
+                  "insert": "function(device)\n  ${1:print(device.name, device.signal)}\nend",
+                  "label": "function(device) ... end",
+                  "description": "Called with a device."
+                }
+              ]
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`name`: only devices of this name. `signal`: only those with at least this signal, such as -60 for something close by. `repeats`: true to be called again and again, up to twice a second for each device, instead of once. And `services` (a list of names such as \"heart_rate\" or UUIDs: only devices that say they have one of them).",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "listener",
+              "description": "Call its `stop` method to stop looking."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "bluetooth.watch(function(device)\n  print(device.name or \"no name\", device.signal)\nend)"
+        },
+        {
+          "code": "bluetooth.watch(function(device)\n  print(device.signal > -60 and \"close\" or \"far\")\nend, {name = \"Keys\", repeats = true})",
+          "description": "How near a tag is."
+        },
+        {
+          "code": "bluetooth.watch(function(device)\n  local data = device.service_data.environmental_sensing\n  if data then print(string.unpack(\"<i2\", data) / 100) end\nend, {repeats = true})",
+          "description": "Some sensors tell everyone their values, without a connection."
+        }
+      ],
+      "seeAlso": [
+        "bluetooth.devices",
+        "listener:stop"
+      ]
+    },
+    {
+      "name": "bluetooth.state",
+      "kind": "function",
+      "category": "Permission",
+      "summary": "Whether Bluetooth can be used.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "string",
+              "description": "\"on\", \"off\", \"not_asked\" (you have not been asked for permission), \"not_allowed\" or \"unsupported\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "if bluetooth.state() == \"off\" then print(\"Turn Bluetooth on\") end"
+        }
+      ],
+      "seeAlso": [
+        "bluetooth.authorize"
+      ]
+    },
+    {
+      "name": "bluetooth.authorize",
+      "kind": "function",
+      "category": "Permission",
+      "summary": "Asks for permission to use Bluetooth, if not asked before.",
+      "description": "The other functions ask by themselves; call this to ask at a better moment, or to check first.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "boolean",
+              "description": "Whether it is allowed."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "if not bluetooth.authorize() then\n  print(\"Allow Bluetooth for this app in Settings\")\nend"
+        }
+      ],
+      "seeAlso": [
+        "bluetooth.state"
+      ]
+    },
+    {
+      "name": "device:connect",
+      "kind": "method",
+      "category": "Connecting",
+      "summary": "Connects the device.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "seconds",
+              "type": "number",
+              "description": "How long to try, 15 by default.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "true, or nil when it could not be reached."
+            },
+            {
+              "type": "string?",
+              "description": "Why it did not work, such as the device being out of reach."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "for _, device in ipairs(bluetooth.devices{services = {\"battery\"}}) do\n  if device:connect() then\n    print(device.name, device:read(\"battery_level\"))\n    device:disconnect()\n  end\nend"
+        }
+      ],
+      "seeAlso": [
+        "bluetooth.connect",
+        "device:disconnect"
+      ]
+    },
+    {
+      "name": "device:disconnect",
+      "kind": "method",
+      "category": "Connecting",
+      "summary": "Ends the connection.",
+      "description": "Also stops the listeners of the device. Disconnecting twice does nothing.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "local sensor = assert(bluetooth.connect(\"Thermometer\"))\nprint(sensor:read(\"temperature\"))\nsensor:disconnect()"
+        }
+      ],
+      "seeAlso": [
+        "device:connect"
+      ]
+    },
+    {
+      "name": "device:connected",
+      "kind": "method",
+      "category": "Connecting",
+      "summary": "Whether the device is connected.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "boolean",
+              "description": "Whether it is connected now."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local board = assert(bluetooth.connect(\"My Board\"))\nui.every(5, function()\n  print(board:connected() and \"connected\" or \"out of reach\")\nend)"
+        }
+      ],
+      "seeAlso": [
+        "device:on_connection"
+      ]
+    },
+    {
+      "name": "device:characteristics",
+      "kind": "method",
+      "category": "Reading and writing",
+      "summary": "Lists what a connected device has.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "table[]",
+              "description": "One table each, with `name` (or the UUID, when it is not a standard one), `uuid`, `service`, `readable`, `writable` and `watchable` (the device sends new values by itself)."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local device = assert(bluetooth.connect(\"My Board\"))\nfor _, c in ipairs(device:characteristics()) do\n  print(c.service, c.name, c.readable, c.writable, c.watchable)\nend"
+        }
+      ],
+      "seeAlso": [
+        "device:read",
+        "device:write",
+        "device:on_value"
+      ]
+    },
+    {
+      "name": "device:read",
+      "kind": "method",
+      "category": "Reading and writing",
+      "summary": "Reads a value.",
+      "description": "A value that the device only sends by itself, such as a heart rate, is waited for, up to 10 seconds.\n\nAsking for something the device does not have is an error that lists what it does have.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Which value: a name such as \"battery_level\", or the UUID in the device's manual, such as \"FFE1\". `device:characteristics` lists what a device has. Put the service first, as in \"battery/battery_level\", when several have the same.",
+              "suggestions": [
+                {
+                  "insert": "\"battery_level\"",
+                  "description": "Percent."
+                },
+                {
+                  "insert": "\"heart_rate\"",
+                  "description": "Beats a minute."
+                },
+                {
+                  "insert": "\"temperature\"",
+                  "description": "Degrees Celsius."
+                },
+                {
+                  "insert": "\"humidity\"",
+                  "description": "Percent."
+                },
+                {
+                  "insert": "\"pressure\"",
+                  "description": "Air pressure, in hPa."
+                },
+                {
+                  "insert": "\"illuminance\"",
+                  "description": "Light, in lux."
+                },
+                {
+                  "insert": "\"body_temperature\"",
+                  "description": "A thermometer's, in degrees Celsius."
+                },
+                {
+                  "insert": "\"weight\"",
+                  "description": "A scale's, in kilograms."
+                },
+                {
+                  "insert": "\"cycling_power\"",
+                  "description": "Watts."
+                },
+                {
+                  "insert": "\"uart\"",
+                  "description": "The serial line of many boards, such as an ESP32."
+                },
+                {
+                  "insert": "\"manufacturer_name\"",
+                  "description": "Who made it."
+                },
+                {
+                  "insert": "\"model_number\"",
+                  "description": "Its model."
+                }
+              ]
+            },
+            {
+              "name": "format",
+              "type": "string",
+              "description": "What the bytes are: \"text\", \"bytes\", a kind of number such as \"uint8\" or \"int16\" (the low byte first), or a format of `string.unpack`, such as \"<i2i2\". Not needed for the names in the list.",
+              "optional": true,
+              "suggestions": [
+                {
+                  "insert": "\"text\"",
+                  "description": "Text."
+                },
+                {
+                  "insert": "\"bytes\"",
+                  "description": "The bytes as they are, in a string."
+                },
+                {
+                  "insert": "\"uint8\"",
+                  "description": "A whole number from 0 to 255."
+                },
+                {
+                  "insert": "\"int8\"",
+                  "description": "From -128 to 127."
+                },
+                {
+                  "insert": "\"uint16\"",
+                  "description": "From 0 to 65535."
+                },
+                {
+                  "insert": "\"int16\"",
+                  "description": "From -32768 to 32767."
+                },
+                {
+                  "insert": "\"uint32\"",
+                  "description": "From 0 to 4294967295."
+                },
+                {
+                  "insert": "\"int32\"",
+                  "description": "A whole number of 4 bytes."
+                },
+                {
+                  "insert": "\"float\"",
+                  "description": "A number with a fraction, of 4 bytes."
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "any",
+              "description": "The value, or nil when there is none. Without a format, one that the library does not know comes as bytes, in a string. A format of several values gives a list."
+            },
+            {
+              "type": "string?",
+              "description": "Why it did not work, such as the device being out of reach."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local sensor = assert(bluetooth.connect(\"Thermometer\"))\nprint(sensor:read(\"temperature\"), sensor:read(\"battery_level\"))"
+        },
+        {
+          "code": "local board = assert(bluetooth.connect(\"My Board\"))\nlocal knob = board:read(\"FFE1\", \"uint16\")\nprint(knob)",
+          "description": "Says what the bytes of the board's own value are."
+        }
+      ],
+      "seeAlso": [
+        "device:on_value",
+        "device:characteristics"
+      ]
+    },
+    {
+      "name": "device:write",
+      "kind": "method",
+      "category": "Reading and writing",
+      "summary": "Writes a value to the device.",
+      "description": "Devices that confirm what they get are waited for. The others may miss it without a word.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Which value: a name such as \"battery_level\", or the UUID in the device's manual, such as \"FFE1\". `device:characteristics` lists what a device has. Put the service first, as in \"battery/battery_level\", when several have the same.",
+              "suggestions": [
+                {
+                  "insert": "\"uart\"",
+                  "description": "The serial line of many boards, such as an ESP32."
+                },
+                {
+                  "insert": "\"alert_level\"",
+                  "description": "Makes a tag beep: none, mild or high."
+                }
+              ]
+            },
+            {
+              "name": "value",
+              "type": "string|number|table",
+              "description": "What to write: text or bytes in a string, or, with a `format`, a number or a list of numbers."
+            },
+            {
+              "name": "format",
+              "type": "string",
+              "description": "How to write it as bytes: \"text\", \"bytes\", a kind of number such as \"uint8\" or \"int16\" (the low byte first), or a format of `string.unpack`, such as \"<i2i2\". Text needs none.",
+              "optional": true,
+              "suggestions": [
+                {
+                  "insert": "\"text\"",
+                  "description": "Text."
+                },
+                {
+                  "insert": "\"bytes\"",
+                  "description": "The bytes as they are, in a string."
+                },
+                {
+                  "insert": "\"uint8\"",
+                  "description": "A whole number from 0 to 255."
+                },
+                {
+                  "insert": "\"int8\"",
+                  "description": "From -128 to 127."
+                },
+                {
+                  "insert": "\"uint16\"",
+                  "description": "From 0 to 65535."
+                },
+                {
+                  "insert": "\"int16\"",
+                  "description": "From -32768 to 32767."
+                },
+                {
+                  "insert": "\"uint32\"",
+                  "description": "From 0 to 4294967295."
+                },
+                {
+                  "insert": "\"int32\"",
+                  "description": "A whole number of 4 bytes."
+                },
+                {
+                  "insert": "\"float\"",
+                  "description": "A number with a fraction, of 4 bytes."
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "true, or nil when the device did not take it."
+            },
+            {
+              "type": "string?",
+              "description": "Why it did not work, such as the device being out of reach."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local board = assert(bluetooth.connect(\"My Board\"))\nboard:write(\"uart\", \"led on\\n\")"
+        },
+        {
+          "code": "local lamp = assert(bluetooth.connect(\"My Lamp\"))\nlamp:write(\"FFE1\", {255, 120, 0}, \"BBB\")",
+          "description": "Three bytes: red, green and blue."
+        },
+        {
+          "code": "local tag = assert(bluetooth.connect(\"Keys\"))\ntag:write(\"alert_level\", \"high\")",
+          "description": "Makes many key finders beep."
+        }
+      ],
+      "seeAlso": [
+        "device:ask",
+        "device:read"
+      ]
+    },
+    {
+      "name": "device:ask",
+      "kind": "method",
+      "category": "Reading and writing",
+      "summary": "Writes a value and returns what the device sends next.",
+      "description": "A long answer may come in pieces, of which this returns the first; collect them with `device:on_value`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Which value: a name such as \"battery_level\", or the UUID in the device's manual, such as \"FFE1\". `device:characteristics` lists what a device has. Put the service first, as in \"battery/battery_level\", when several have the same.",
+              "suggestions": [
+                {
+                  "insert": "\"uart\"",
+                  "description": "The serial line of many boards, such as an ESP32."
+                }
+              ]
+            },
+            {
+              "name": "value",
+              "type": "string|number|table",
+              "description": "What to write, as with `device:write`."
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`answer`: the name of the value that the answer comes in, when it is another. `format`: what the bytes are, both ways, as with `device:read`. `seconds` to wait, 10 by default.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "any",
+              "description": "The answer, or nil when none came."
+            },
+            {
+              "type": "string?",
+              "description": "Why it did not work, such as the device being out of reach."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local board = assert(bluetooth.connect(\"My Board\"))\nprint(board:ask(\"uart\", \"temperature?\\n\"))"
+        }
+      ],
+      "seeAlso": [
+        "device:write",
+        "device:on_value"
+      ]
+    },
+    {
+      "name": "device:on_value",
+      "kind": "method",
+      "category": "Reading and writing",
+      "summary": "Calls a function with each value that the device sends.",
+      "description": "The script goes on after its last line, and the screen stays on, until every listener is stopped or you tap Stop. iOS passes values on only while the app is on screen.\n\nWhen the connection is lost, it is made again as soon as the device is back, and the values go on.\n\nThe function may also hear of a value that the script itself reads.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Which value: a name such as \"battery_level\", or the UUID in the device's manual, such as \"FFE1\". `device:characteristics` lists what a device has. Put the service first, as in \"battery/battery_level\", when several have the same. It must be `watchable`.",
+              "suggestions": [
+                {
+                  "insert": "\"battery_level\"",
+                  "description": "Percent."
+                },
+                {
+                  "insert": "\"heart_rate\"",
+                  "description": "Beats a minute."
+                },
+                {
+                  "insert": "\"temperature\"",
+                  "description": "Degrees Celsius."
+                },
+                {
+                  "insert": "\"humidity\"",
+                  "description": "Percent."
+                },
+                {
+                  "insert": "\"pressure\"",
+                  "description": "Air pressure, in hPa."
+                },
+                {
+                  "insert": "\"illuminance\"",
+                  "description": "Light, in lux."
+                },
+                {
+                  "insert": "\"body_temperature\"",
+                  "description": "A thermometer's, in degrees Celsius."
+                },
+                {
+                  "insert": "\"weight\"",
+                  "description": "A scale's, in kilograms."
+                },
+                {
+                  "insert": "\"cycling_power\"",
+                  "description": "Watts."
+                },
+                {
+                  "insert": "\"uart\"",
+                  "description": "The serial line of many boards, such as an ESP32."
+                }
+              ]
+            },
+            {
+              "name": "fn",
+              "type": "function",
+              "description": "Called with a table: the `value`, its bytes as `data`, the `name`, the name of the `device` and the `time` in seconds since the script started. `value` is nil when the bytes do not fit the format.",
+              "suggestions": [
+                {
+                  "insert": "function(event)\n  ${1:print(event.value)}\nend",
+                  "label": "function(event) ... end",
+                  "description": "Called with each value."
+                }
+              ]
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`format`: what the bytes are, as with `device:read`. `value`: call the function only for this value, such as 1 for a button that is pressed.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "listener?",
+              "description": "Call its `stop` method to stop listening. nil when the device is not connected."
+            },
+            {
+              "type": "string?",
+              "description": "Why it did not work, such as the device being out of reach."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local strap = assert(bluetooth.connect(\"Heart Strap\"))\nstrap:on_value(\"heart_rate\", function(event) print(event.value) end)"
+        },
+        {
+          "code": "local board = assert(bluetooth.connect(\"My Board\"))\nboard:on_value(\"FFE1\", function() speech.say(\"Ding dong\") end, {format = \"uint8\", value = 1})",
+          "description": "Something happens when a button on the board is pressed."
+        }
+      ],
+      "seeAlso": [
+        "device:read",
+        "device:on_connection",
+        "trigger.use",
+        "listener:stop"
+      ]
+    },
+    {
+      "name": "device:on_connection",
+      "kind": "method",
+      "category": "Connecting",
+      "summary": "Calls a function when the connection is lost, and when it is back.",
+      "description": "While there is a listener, a lost connection is made again as soon as the device is back. `device:disconnect` is not reported.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "fn",
+              "type": "function",
+              "description": "Called with a table: `connected` (true or false), the name of the `device`, the `time`, and perhaps the `reason` for the loss.",
+              "suggestions": [
+                {
+                  "insert": "function(event)\n  ${1:print(event.connected)}\nend",
+                  "label": "function(event) ... end",
+                  "description": "Called at each change."
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "listener?",
+              "description": "Call its `stop` method to stop listening. nil when the device is not connected."
+            },
+            {
+              "type": "string?",
+              "description": "Why it did not work, such as the device being out of reach."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local tag = assert(bluetooth.connect(\"Keys\"))\ntag:on_connection(function(event)\n  if not event.connected then speech.say(\"You are leaving your keys behind\") end\nend)"
+        }
+      ],
+      "seeAlso": [
+        "device:connected",
+        "listener:stop"
+      ]
+    },
+    {
+      "name": "device:read_signal",
+      "kind": "method",
+      "category": "Connecting",
+      "summary": "Measures how strong the signal of a connected device is.",
+      "description": "Walls, hands and pockets weaken it too, so it tells the distance only roughly.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "integer?",
+              "description": "The strength in dBm: about -40 beside the phone, -90 far away; nil when it is not connected."
+            },
+            {
+              "type": "string?",
+              "description": "Why it did not work, such as the device being out of reach."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local tag = assert(bluetooth.connect(\"Keys\"))\nui.every(1, function() print(tag:read_signal()) end)"
+        }
+      ],
+      "seeAlso": [
+        "bluetooth.watch"
+      ]
+    }
+  ]
+}

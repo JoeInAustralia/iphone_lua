@@ -1,0 +1,185 @@
+{
+  "format": 1,
+  "name": "websocket",
+  "origin": "bundled",
+  "summary": "Connections to web servers that send by themselves, such as live prices or a smart home.",
+  "description": "A WebSocket stays open, and both sides send messages whenever they like. Either give a function that is called with each message, or wait for the next one with `websocket:receive`.\n\nA script with functions for what arrives goes on after its last line, until you tap Stop. Functions need the app on screen: in a shortcut or widget, use the calls that wait instead.",
+  "types": [
+    {
+      "name": "websocket",
+      "luaType": "table",
+      "summary": "An open WebSocket, with its `url` and the `protocol` that the server chose."
+    }
+  ],
+  "entries": [
+    {
+      "name": "websocket.connect",
+      "kind": "function",
+      "category": "Connecting",
+      "summary": "Opens a WebSocket.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "url",
+              "type": "string",
+              "description": "The address, starting with \"wss://\" (encrypted) or \"ws://\"."
+            },
+            {
+              "name": "options",
+              "type": "table|function",
+              "description": "A function called with each message, the WebSocket and \"text\" or \"binary\"; or a table.\n`on_message`: that function.\n`on_close`: a function called with the WebSocket, the reason and the server's code when the server ends it.\n`headers`: a table of names and values, such as an `Authorization`.\n`protocols`: a list of names to offer the server.\n`trust`: the fingerprint of the only certificate to accept, as `http.fingerprint` returns, for a device that made its own.\n`timeout`: how many seconds to try; 10 if left out.",
+              "suggestions": [
+                {
+                  "insert": "function(message, ws)\n  ${1:print(message)}\nend",
+                  "label": "function(message, ws) ... end",
+                  "description": "Called with each message."
+                },
+                {
+                  "insert": "{\n  on_message = function(message, ws)\n    ${1:print(message)}\n  end,\n  on_close = function(ws, reason)\n    ${2:print(\"closed\", reason)}\n  end,\n}",
+                  "label": "{on_message = ..., on_close = ...}",
+                  "description": "Both functions."
+                }
+              ],
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "websocket?",
+              "description": "The WebSocket, or nil when it could not be opened."
+            },
+            {
+              "type": "string?",
+              "description": "What went wrong."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local ws = assert(websocket.connect(\"wss://echo.websocket.org\"))\nws:send(\"hello\")\nprint(ws:receive())\nws:close()"
+        },
+        {
+          "code": "local token = secrets.ask(\"home token\")\nassert(websocket.connect(\"ws://homeassistant.local:8123/api/websocket\", function(message, ws)\n  local event = json.decode(message)\n  if event.type == \"auth_required\" then\n    ws:send{type = \"auth\", access_token = token}\n  elseif event.type == \"auth_ok\" then\n    ws:send{id = 1, type = \"subscribe_events\", event_type = \"state_changed\"}\n  else\n    print(message)\n  end\nend))",
+          "description": "Follows what happens in Home Assistant."
+        }
+      ],
+      "seeAlso": [
+        "websocket:send",
+        "websocket:receive"
+      ]
+    },
+    {
+      "name": "websocket:send",
+      "kind": "method",
+      "category": "Messages",
+      "summary": "Sends a message.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "message",
+              "type": "string|number|boolean|table",
+              "description": "What to send, at most 16 MB. A table is sent as JSON."
+            },
+            {
+              "name": "kind",
+              "type": "string",
+              "description": "\"text\" or \"binary\". If left out, a string that is no valid text is sent as binary.",
+              "suggestions": [
+                {
+                  "insert": "\"text\"",
+                  "label": "\"text\"",
+                  "description": "Text."
+                },
+                {
+                  "insert": "\"binary\"",
+                  "label": "\"binary\"",
+                  "description": "Bytes."
+                }
+              ],
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "True, or nil when it could not be sent."
+            },
+            {
+              "type": "string?",
+              "description": "What went wrong."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local ws = assert(websocket.connect(\"wss://echo.websocket.org\"))\nws:send{command = \"start\", speed = 3}"
+        }
+      ],
+      "seeAlso": [
+        "websocket:receive"
+      ]
+    },
+    {
+      "name": "websocket:receive",
+      "kind": "method",
+      "category": "Messages",
+      "summary": "Waits for the next message.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "seconds",
+              "type": "number",
+              "description": "How long to wait for one.",
+              "optional": true,
+              "default": "10"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?",
+              "description": "The message, or nil when none came."
+            },
+            {
+              "type": "string?",
+              "description": "\"text\" or \"binary\"; without a message, \"timeout\" or \"closed\", or what went wrong."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local ws = assert(websocket.connect(\"wss://echo.websocket.org\"))\nprint(ws:receive(5))"
+        }
+      ],
+      "seeAlso": [
+        "websocket:send"
+      ]
+    },
+    {
+      "name": "websocket:close",
+      "kind": "method",
+      "category": "Connecting",
+      "summary": "Closes the WebSocket, after what was sent.",
+      "description": "The end of the script does the same.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "local ws = assert(websocket.connect(\"wss://echo.websocket.org\"))\nws:send(\"bye\")\nws:close()"
+        }
+      ],
+      "seeAlso": [
+        "websocket.connect"
+      ]
+    }
+  ]
+}

@@ -1,11 +1,11 @@
 import UIKit
 
 /// Keeps the screen on while scripts use the sensors, the microphone, the
-/// camera or the location, play music, or wait for other phones, accessories or Siri: a phone that
+/// camera or the location, play music, or wait for other phones, the network, accessories or Siri: a phone that
 /// lies still would lock itself, and iOS stops all of these then.
 enum KeepAwake {
     enum Reason {
-        case music, motion, microphone, camera, nearby, signal, steps, location, homekit
+        case music, motion, microphone, camera, nearby, networking, signal, steps, location, homekit, bluetooth
     }
 
     @MainActor private static var reasons: Set<Reason> = []

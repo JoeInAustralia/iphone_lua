@@ -15,6 +15,7 @@
 
 #include "luart_libs.h"
 #include "app_script.h"
+#include "bluetooth_script.h"
 #include "camera_script.h"
 #include "haptics_script.h"
 #include "homekit_script.h"
@@ -71,6 +72,39 @@ static int s_write (lua_State *L) {
 }
 
 
+/* hex(bytes) */
+static int s_hex (lua_State *L) {
+  static const char digits[] = "0123456789abcdef";
+  size_t length, i;
+  const unsigned char *s = (const unsigned char *)luaL_checklstring(L, 1, &length);
+  luaL_Buffer b;
+  luaL_buffinit(L, &b);
+  for (i = 0; i < length; i++) {
+    luaL_addchar(&b, digits[s[i] >> 4]);
+    luaL_addchar(&b, digits[s[i] & 15]);
+  }
+  luaL_pushresult(&b);
+  return 1;
+}
+
+
+static int digit (char c) {
+  return c <= '9' ? c - '0' : c - 'a' + 10;
+}
+
+/* unhex(digits): the opposite, for what the app sends */
+static int s_unhex (lua_State *L) {
+  size_t length, i;
+  const char *s = luaL_checklstring(L, 1, &length);
+  luaL_Buffer b;
+  luaL_buffinit(L, &b);
+  for (i = 0; i + 1 < length; i += 2)
+    luaL_addchar(&b, (char)(digit(s[i]) << 4 | digit(s[i + 1])));
+  luaL_pushresult(&b);
+  return 1;
+}
+
+
 static int open_library (lua_State *L, const char *name, const char *chunk,
                          const char *script, size_t length) {
   /* the library's own part */
@@ -92,8 +126,10 @@ static int open_library (lua_State *L, const char *name, const char *chunk,
   lua_pushcfunction(L, s_write);
   luaL_getsubtable(L, LUA_REGISTRYINDEX, LUA_LOADED_TABLE);
   lua_getfield(L, -1, "ui");  /* nil when not open */
-  lua_insert(L, -2);  /* the table of open libraries comes last */
-  lua_call(L, 5, 3);  /* library, dispatch, idle */
+  lua_insert(L, -2);  /* the table of open libraries */
+  lua_pushcfunction(L, s_hex);
+  lua_pushcfunction(L, s_unhex);
+  lua_call(L, 7, 3);  /* library, dispatch, idle */
   luart_set_events(L, name);
   return 1;
 }
@@ -126,6 +162,12 @@ int luart_open_vision (lua_State *L) {
 int luart_open_trigger (lua_State *L) {
   return open_library(L, "trigger", "=trigger", trigger_script,
                       sizeof(trigger_script) - 1);
+}
+
+
+int luart_open_bluetooth (lua_State *L) {
+  return open_library(L, "bluetooth", "=bluetooth", bluetooth_script,
+                      sizeof(bluetooth_script) - 1);
 }
 
 
