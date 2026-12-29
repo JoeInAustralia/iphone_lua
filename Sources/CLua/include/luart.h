@@ -80,10 +80,11 @@ enum {
 /* These do not fit in an enum's constants. */
 #define LUART_LIB_SECRETS   (UINT64_C(1) << 31)
 #define LUART_LIB_HAPTICS   (UINT64_C(1) << 32)
+#define LUART_LIB_MUSIC     (UINT64_C(1) << 43)
 #define LUART_LIB_SPEECH    (UINT64_C(1) << 33)
 #define LUART_LIB_LOCATION  (UINT64_C(1) << 34)
 #define LUART_LIB_TIMERS    (UINT64_C(1) << 35)
-#define LUART_LIB_ALL       ((UINT64_C(1) << 35) - 1)
+#define LUART_LIB_ALL       ((UINT64_C(1) << 44) - 1)
 #define LUART_LIB_BUNDLED   (LUART_LIB_ALL & ~(uint64_t)LUART_LIB_STANDARD)
 
 /* Receives text written by print, io.write, io.stdout and io.stderr. */
@@ -257,7 +258,7 @@ void luart_set_regex_engine(luart_regex_fn engine);
 /*
 ** Services of the host (network, clipboard, notifications, interface,
 ** shortcuts, graphics, homekit, widgets, sensors, sound, camera, nearby,
-** trigger, app, secrets, haptics, speech, location), reached through one
+** trigger, app, secrets, haptics, music, speech, location), reached through one
 ** callback. The runtime fills in a request: JSON text naming the service and
 ** the call, with its arguments, and optional bytes (such as an HTTP body). The host
 ** answers with JSON text, {"value": ...} or

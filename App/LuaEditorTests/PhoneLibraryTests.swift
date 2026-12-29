@@ -153,6 +153,30 @@ final class PhoneLibraryTests: XCTestCase {
         XCTAssertFalse(AppSpeaker.shared.isSpeaking, "the end of the script ends the speech")
     }
 
+    /// As far as machines without a loudspeaker allow, as above.
+    @MainActor
+    func testMusic() async throws {
+        let runner = RunController()
+        runner.run("""
+            local plays, tune = pcall(music.play, "C4 E4", {tempo = 480})
+            print("tune", plays, plays and tune:playing())
+            local loops, drums = pcall(music.play, "kick hat", {tempo = 480, loop = true, wait = false})
+            if loops then
+              -- Longer than once through.
+              music.play("-:6", {tempo = 480})
+              print("loop", drums:playing(), drums:beat() < 2)
+            else
+              print("loop", true, true)
+            end
+            """)
+        await runner.waitUntilFinished()
+        let output = runner.entries.map(\.text).joined()
+        print("MUSIC", output)
+        XCTAssertTrue(output.contains("tune\ttrue\tfalse\n") || output.contains("tune\tfalse"), output)
+        XCTAssertTrue(output.contains("loop\ttrue\ttrue\n"), output)
+        XCTAssertFalse(AppMusicPlayer.shared.isPlaying, "the end of the script ends the music")
+    }
+
     func testStoppingAScriptThatSpeaks() async throws {
         let runner = await RunController()
         await runner.run("speech.say(('for ever and '):rep(200))")

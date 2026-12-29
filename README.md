@@ -177,7 +177,7 @@ lua.cancel()                                   // from any thread
 | Limits | Memory (custom allocator), instructions and wall-clock time per execution. All three can be changed between executions |
 | Modules | `require` searches `moduleDirectories` (`name.lua`, `name/init.lua`) and an optional `moduleProvider` closure, for example for unsaved editor buffers |
 | Isolation | Each `LuaInterpreter` is a separate Lua state |
-| Bundled libraries | `json`, `files`, `storage`, `date`, `regex`, `crypto`, `http`, `sqlite`, `clipboard`, `notifications`, `ui`, `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors`, `sound`, `camera`, `nearby`, `trigger`, `app`, `secrets`, `haptics`, `speech`, `location` and `timers` (below) |
+| Bundled libraries | `json`, `files`, `storage`, `date`, `regex`, `crypto`, `http`, `sqlite`, `clipboard`, `notifications`, `ui`, `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors`, `sound`, `camera`, `nearby`, `trigger`, `app`, `secrets`, `haptics`, `music`, `speech`, `location` and `timers` (below) |
 
 ### Bundled libraries
 
@@ -208,6 +208,7 @@ Opened by default alongside the standard libraries; choose with `LuaConfiguratio
 | `app` | How the script was started (`context`: "editor", "shortcut", "widget", "notification" or "timer") and whether it is `on_screen` | `execution`: a `LuaExecution` |
 | `secrets` | Passwords and keys: `ask` (once, hidden as you type), `get`, `set`, `remove`, `names` | `secrets`: `LuaSecrets`, for one script, with a `LuaSecretStore`; none by default. The app's store is `LuaKeychainSecrets`, in a keychain group that it shares with its widgets |
 | `haptics` | Taps and vibrations: `play`, `vibrate`, `pattern`, `stop`, `available` | `haptics`: a `LuaHapticPlayer`, none by default. The app's uses Core Haptics (`Haptics.swift`) |
+| `music` | Tunes and songs from text or lists of notes, on several instruments and drums: `play`, `stop`, `length`, `save` (WAV and MIDI); `chord`, `scale`, `number`, `name`, `pitch`, `instruments`, `drums` | `music`: a `LuaMusicPlayer`, for playing only; none by default. The app's uses AVAudioPlayer (`MusicPlayer.swift`) |
 | `speech` | Reads text aloud: `say`, `stop`, `speaking`, `voices` | `speech`: a `LuaSpeaker`, none by default. The app's uses `AVSpeechSynthesizer` (`Speaker.swift`) |
 | `location` | Where the phone is (`current`, `watch`), `distance`, `bearing`, `destination`, and addresses (`find`, `address`) | `sensing`, made with a `LuaLocationSource`. The app's uses Core Location (`LocationSource.swift`). Distances need none |
 | `timers` | Timers and alarms that ring when the phone is silent and the app closed: `start`, `at` (once or weekly), `action`, `pending`, `cancel`, `cancel_all`, `authorize` | `timers`: a `LuaTimerScheduler`, none by default. The app's uses AlarmKit (`AppTimers.swift`) |
@@ -263,6 +264,26 @@ print(location.distance(here, home), location.bearing(here, home))
 - `sensors.steps`, `location.current` and addresses also work in scripts that a shortcut runs in the background, as far as iOS allows; it may refuse the location there. The trigger "steps" and `location.watch` need the app on screen.
 - None of these needs a paid developer account. The Simulator makes up the steps, and has no haptics.
 - `Examples/treasure-hunt.lua` is an outdoor game made with all of them.
+
+### Music
+
+```lua
+music.play("E4 E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | E4:1.5 D4:1/2 D4:2")
+music.play("(Am):4 (F):4 (C):4 (G):4", {instrument = "guitar", tempo = 160})
+music.play({60, {64, 2}, {"C4", "E4", "G4"}})             -- numbers, beats, a chord
+local song = {tempo = 100, tracks = {
+  {tune = "C5 G4 A4 E4", instrument = "flute"},
+  {tune = "kick hat snare hat", length = 1/2, repeats = 2},
+}}
+local playing = music.play(song, {loop = true, wait = false})
+music.save(song, "song.mid")
+```
+
+- The instruments are made by the phone (`synth.c`), so there are no sound files to download, and they only resemble the real ones. They are in C so that a song is ready at once in a debug build too.
+- The package reads the notes (`Music.swift`, `MusicTheory.swift`) and makes a whole piece as one WAV file before it plays, so the timing is exact. All of that is tested without a phone; the app only plays the result.
+- Music that loops goes round without a gap, and its last notes ring on into the next round.
+- Playing needs the app on screen. `music.save` and the functions for notes also work in shortcuts.
+- `Examples/ode-to-joy.lua` is a song for four players, and `Examples/music-maker.lua` a board of squares to tap, which play round and round.
 
 ### Notifications and timers
 

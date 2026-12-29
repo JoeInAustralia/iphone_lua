@@ -71,6 +71,8 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     public static let secrets = LuaLibraries(rawValue: 1 << 31)
     /// Taps and vibrations, through `LuaConfiguration.haptics`.
     public static let haptics = LuaLibraries(rawValue: 1 << 32)
+    /// Tunes and songs, played through `LuaConfiguration.music` or saved.
+    public static let music = LuaLibraries(rawValue: 1 << 43)
     /// Reading text aloud, through `LuaConfiguration.speech`.
     public static let speech = LuaLibraries(rawValue: 1 << 33)
     /// Where the phone is, through `LuaConfiguration.sensing`, and distances
@@ -87,7 +89,7 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     public static let bundled: LuaLibraries = [
         .json, .crypto, .date, .regex, .files, .storage, .http, .sqlite, .clipboard, .notifications, .ui,
         .shortcuts, .graphics, .homekit, .widgets, .sensors, .sound, .camera, .nearby, .trigger,
-        .app, .secrets, .haptics, .speech, .location, .timers,
+        .app, .secrets, .haptics, .music, .speech, .location, .timers,
     ]
     /// Every library.
     public static let all: LuaLibraries = [.standard, .bundled]
@@ -201,6 +203,10 @@ public struct LuaConfiguration: Sendable {
     /// default) makes its functions fail with "not available".
     public var haptics: (any LuaHapticPlayer)?
 
+    /// Plays the music of the `music` library. `nil` (the default) makes
+    /// playing fail with "not available"; music can still be saved.
+    public var music: (any LuaMusicPlayer)?
+
     /// Reads text aloud for the `speech` library. `nil` (the default) makes
     /// its functions fail with "not available".
     public var speech: (any LuaSpeaker)?
@@ -232,6 +238,7 @@ public struct LuaConfiguration: Sendable {
                 execution: LuaExecution = LuaExecution(),
                 secrets: LuaSecrets? = nil,
                 haptics: (any LuaHapticPlayer)? = nil,
+                music: (any LuaMusicPlayer)? = nil,
                 speech: (any LuaSpeaker)? = nil,
                 timers: (any LuaTimerScheduler)? = nil) {
         self.libraries = libraries
@@ -257,6 +264,7 @@ public struct LuaConfiguration: Sendable {
         self.execution = execution
         self.secrets = secrets
         self.haptics = haptics
+        self.music = music
         self.speech = speech
         self.timers = timers
     }

@@ -713,6 +713,7 @@ static int rt_open (lua_State *L) {
     {LUART_LIB_APP, "app", luart_open_app},
     {LUART_LIB_SECRETS, "secrets", luart_open_secrets},
     {LUART_LIB_HAPTICS, "haptics", luart_open_haptics},
+    {LUART_LIB_MUSIC, "music", luart_open_music},
     {LUART_LIB_SPEECH, "speech", luart_open_speech},
     {LUART_LIB_LOCATION, "location", luart_open_location},
     {LUART_LIB_TIMERS, "timers", luart_open_timers},
