@@ -19,30 +19,40 @@ final class NotificationUITests: XCTestCase {
         app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
-    /// Runs the script `main.lua` and answers the question about permission.
-    private func launch(_ script: String) -> XCUIApplication {
+    /// Runs the script `main.lua`, and answers the question about permission
+    /// if iOS asks, until the console shows `text`. It wastes no time on a
+    /// question that iOS asked before, as the notification soon comes and goes.
+    private func launch(_ script: String, until text: String) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["LUA_EDITOR_SOURCE"] = script
         app.launch()
         app.buttons["Run"].tap()
         let allow = springboard.alerts.buttons["Allow"]
-        if allow.waitForExistence(timeout: 5) { allow.tap() }
+        let started = output(app, containing: text)
+        let end = Date(timeIntervalSinceNow: 25)
+        while !started.exists, Date() < end {
+            if allow.exists { allow.tap() }
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        XCTAssertTrue(started.exists, app.debugDescription)
         return app
     }
 
-    private func banner() -> XCUIElement {
-        let banner = springboard.otherElements.descendants(matching: .any)["NotificationShortLookView"].firstMatch
-        XCTAssertTrue(banner.waitForExistence(timeout: 20), springboard.debugDescription)
-        return banner
-    }
-
-    /// Opens the notification, so that its buttons show.
+    /// Opens the notification, so that its buttons show. A slow Simulator can
+    /// take many seconds for that, and the banner may be gone by then; the
+    /// notification is still in Notification Centre.
     private func button(_ title: String) -> XCUIElement {
         let button = springboard.buttons[title].firstMatch
-        for _ in 0..<3 where !button.exists {
-            banner().press(forDuration: 1.5)
-            _ = button.waitForExistence(timeout: 4)
+        let banner = springboard.otherElements.descendants(matching: .any)["NotificationShortLookView"].firstMatch
+        for attempt in 0..<3 where !button.exists {
+            if !banner.waitForExistence(timeout: attempt == 0 ? 20 : 2) {
+                springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0))
+                    .press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.8)))
+            }
+            if banner.waitForExistence(timeout: 5) { banner.press(forDuration: 1.5) }
+            _ = button.waitForExistence(timeout: 10)
         }
+        if !button.exists { attachScreenshot("notification-not-shown") }
         XCTAssertTrue(button.exists, springboard.debugDescription)
         return button
     }
@@ -64,18 +74,18 @@ final class NotificationUITests: XCTestCase {
               end)
               files.write("ui-test.png", picture:encode("png"))
               print("scheduled", notifications.schedule{
-                id = "tea", title = "Tea", body = "It is ready", after = 2, image = "ui-test.png",
+                id = "tea", title = "Tea", body = "It is ready", after = 4, image = "ui-test.png",
                 buttons = {"Poured", {title = "Show me", open = true}},
               })
             end
-            """)
-        XCTAssertTrue(output(app, containing: "scheduled\ttea").waitForExistence(timeout: 15))
+            """, until: "scheduled\ttea")
         let poured = button("Poured")
         attachScreenshot("notification-buttons")
         poured.tap()
         Thread.sleep(forTimeInterval: 3)
 
         // What it stored shows that it ran; the next notification is opened.
+        app.activate()
         app.buttons["Run"].tap()
         XCTAssertTrue(output(app, containing: "before\ttea Poured notification").waitForExistence(timeout: 15))
         button("Show me").tap()
@@ -88,10 +98,9 @@ final class NotificationUITests: XCTestCase {
         let app = launch("""
             trigger.on(function(event) print("got", event.source, event.button, event.text) end)
             trigger.use("notification")
-            notifications.schedule{title = "Question", body = "How are you?", after = 2,
+            notifications.schedule{title = "Question", body = "How are you?", after = 4,
                                    buttons = {{title = "Answer", reply = true, placeholder = "Your answer"}}}
-            """)
-        XCTAssertTrue(output(app, containing: "Listening").waitForExistence(timeout: 15))
+            """, until: "Listening")
         button("Answer").tap()
         let field = springboard.textFields.firstMatch
         let view = springboard.textViews.firstMatch

@@ -74,6 +74,7 @@
 		BBAA9F26153CFD7A6DE1C641 /* TimerUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0690FED3C15A72261A17B17 /* TimerUITests.swift */; };
 		BCB3A978427B51A93C9579DE /* HomeKitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 822FF1385155CCFF95A5F31C /* HomeKitTests.swift */; };
 		BD714C550ADA82D024496228 /* ScriptsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2AAF80B3FA5DF47C329C905 /* ScriptsView.swift */; };
+		BF5B47F97C7EAD6FDD60F8C0 /* RingingTimers.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDB80FE8B497EBEAFBEC8E79 /* RingingTimers.swift */; };
 		BF7B220A60F03A32430E4FA9 /* ScriptTimerActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6433E3A5FC33945AAE5F0972 /* ScriptTimerActivity.swift */; };
 		C45744DC143722E233127539 /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7EB2A9951B3031AEEA9F5BA /* Haptics.swift */; };
 		C70F32B65E009A39431845D3 /* ConsolePrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 115F815C61A9A84B69823B93 /* ConsolePrompt.swift */; };
@@ -217,6 +218,7 @@
 		EC67150992CF6A15FA6FBC37 /* HomeWidgetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWidgetTests.swift; sourceTree = "<group>"; };
 		EC750BAF5500A2BE7F5D6BBE /* ScriptImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptImport.swift; sourceTree = "<group>"; };
 		ED9205A426FAF599C32E8437 /* RunController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunController.swift; sourceTree = "<group>"; };
+		EDB80FE8B497EBEAFBEC8E79 /* RingingTimers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RingingTimers.swift; sourceTree = "<group>"; };
 		F0690FED3C15A72261A17B17 /* TimerUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerUITests.swift; sourceTree = "<group>"; };
 		F687141B7C0BB854B5C1D106 /* CameraUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraUITests.swift; sourceTree = "<group>"; };
 		F6CD4566A6AF8F9A45C288E3 /* InterfaceElementsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InterfaceElementsUITests.swift; sourceTree = "<group>"; };
@@ -375,6 +377,7 @@
 				06630E42DCC1DA4D8C930672 /* MotionSource.swift */,
 				3BCCEC685FDE2597CC7911E8 /* NearbyPhones.swift */,
 				10756A27DFAA90CE4B35EB1E /* Pedometer.swift */,
+				EDB80FE8B497EBEAFBEC8E79 /* RingingTimers.swift */,
 				ED9205A426FAF599C32E8437 /* RunController.swift */,
 				EC750BAF5500A2BE7F5D6BBE /* ScriptImport.swift */,
 				5B848F223AC00D2EFA29F6F4 /* ScriptLibrary.swift */,
@@ -699,6 +702,7 @@
 				DB5A4715920C3322E91809FD /* MotionSource.swift in Sources */,
 				80A694DCAADDD7A81DA35B79 /* NearbyPhones.swift in Sources */,
 				57B84A64EB3C9336FABC841B /* Pedometer.swift in Sources */,
+				BF5B47F97C7EAD6FDD60F8C0 /* RingingTimers.swift in Sources */,
 				CFF89B26FDA2132A9AEE5F0C /* RunController.swift in Sources */,
 				2F3D084C6D1AB749BD79E7E6 /* ScriptImport.swift in Sources */,
 				B6CB443D29FC5D2B4D6D2759 /* ScriptLibrary.swift in Sources */,

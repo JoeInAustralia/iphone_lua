@@ -115,10 +115,19 @@ jobs:
           ios = [(runtime, d) for runtime, ds in devices.items() if "iOS" in runtime for d in ds if d["name"].startswith("iPhone")]
           ios.sort(key=lambda item: item[0])
           print(ios[-1][1]["udid"])')
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          # iOS did not show every alert when the tests began as it started up.
+          xcrun simctl bootstatus "$udid" -b
           xcodebuild test -project App/LuaEditor.xcodeproj -scheme LuaEditor -destination "id=$udid" \
             -only-testing:LuaEditorUITests/TimerUITests -only-testing:LuaEditorUITests/NotificationUITests \
             -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" 2>&1 | tee "$RUNNER_TEMP/build.log" \
             | { grep -E "App/Lua.*warning:|error:|Executed [0-9]+ test|Test Case .* (passed|failed)|\*\* TEST" || true; }
+      - name: What iOS says about the timers
+        if: failure()
+        run: |
+          xcrun simctl spawn "$UDID" log show --last 20m --style compact --info \
+            --predicate 'process == "alarmd" OR process == "mobiletimerd" OR subsystem CONTAINS[c] "alarmkit" OR (process == "SpringBoard" AND (eventMessage CONTAINS[c] "alarm")) OR (process == "liveactivitiesd")' \
+            | cut -c1-400 | tail -n 3000
       - name: Screenshots
         if: always()
         run: |

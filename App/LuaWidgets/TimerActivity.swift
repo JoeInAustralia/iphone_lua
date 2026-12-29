@@ -6,7 +6,7 @@ import SwiftUI
 import WidgetKit
 
 /// Shows a script's timer while it counts down, on the Lock Screen and in
-/// the Dynamic Island. iOS itself draws it once it rings.
+/// the Dynamic Island, and once iOS's own alert is gone while it still rings.
 @available(iOS 26.0, *)
 struct TimerActivity: Widget {
     typealias Context = ActivityViewContext<AlarmAttributes<ScriptTimerMetadata>>
@@ -54,6 +54,8 @@ struct TimerActivity: Widget {
             Text(timerInterval: min(Date(), countdown.fireDate)...countdown.fireDate, countsDown: true)
                 .monospacedDigit()
                 .lineLimit(1)
+        case .alert:
+            Text("Time is up").lineLimit(1).minimumScaleFactor(0.5)
         default:
             EmptyView()
         }
@@ -61,10 +63,15 @@ struct TimerActivity: Widget {
 
     private func cancelButton(_ context: Context) -> some View {
         Button(intent: CancelTimerIntent(timer: context.state.alarmID.uuidString)) {
-            Image(systemName: "xmark").font(.title3.bold()).frame(width: 32, height: 32)
+            Image(systemName: isRinging(context) ? "stop.fill" : "xmark").font(.title3.bold()).frame(width: 32, height: 32)
         }
         .buttonBorderShape(.circle)
-        .accessibilityLabel("Cancel")
+        .accessibilityLabel(isRinging(context) ? "Stop" : "Cancel")
+    }
+
+    private func isRinging(_ context: Context) -> Bool {
+        if case .alert = context.state.mode { return true }
+        return false
     }
 }
 #endif
