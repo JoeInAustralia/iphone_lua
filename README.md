@@ -198,7 +198,7 @@ Opened by default alongside the standard libraries; choose with `LuaConfiguratio
 | `shortcuts` | `input`, `input_json` (the input from a shortcut) and `run` (run a shortcut) | `shortcutInput`: the input text. `shortcuts`: a `LuaShortcutRunner` for `run`; none by default. `executeReturningText` gives returned values as a shortcut takes them (tables as JSON) |
 
 | `graphics` | Shapes, text, images, transformations, clipping, blending and pixels, on a full-screen canvas with frames, touches and keys, or into images (PNG, JPEG) and PDF documents | `graphics`: makes a `LuaGraphicsRenderer`, by default Core Graphics; none on Linux. `canvas`: a `LuaCanvasHost`, none by default. In a SwiftUI app use `LuaInterfaceSession.canvasHost` |
-| `homekit` | `find`, `accessories`, `homes`, `scenes`, `run_scene`, `authorize`; accessories with `get`, `set`, `has`, `turn_on`, `turn_off`, `toggle`, `characteristics` and their `services` | `homes`: a `LuaHomeController`; none by default. The app's uses HomeKit (`HomeKitController.swift`) |
+| `homekit` | `find`, `accessories`, `homes`, `scenes`, `run_scene`, `authorize`; accessories with `get`, `set`, `has`, `turn_on`, `turn_off`, `toggle`, `characteristics`, `on_change` and their `services` | `homes`: a `LuaHomeController`; none by default. `on_change` also needs `sensing`. The app's uses HomeKit (`HomeKitController.swift`) |
 | `widgets` | What Home Screen widgets show: `show`, `timeline` and `action` | `widgets`: a `LuaHomeWidgetHost`, none by default. `HomeWidgetHost` in the `LuaHomeWidget` module keeps the contents in a `HomeWidgetStore`; `HomeWidgetRunner` runs due scripts in a widget extension, and `LuaHomeWidgetView` in `LuaInterface` draws them |
 | `sensors` | Motion, tilt and magnetic field: `read`, `watch`, `record` (with CSV), `graph`; triggers (`picked_up`, `shaken`, `dropped`, `steps`...) with `on` and `wait_for`; `steps` taken | `sensing`: a `LuaSensing`, none by default, made with a `LuaMotionSource` and a `LuaPedometer`. The app's use Core Motion (`MotionSource.swift`, `Pedometer.swift`) |
 | `sound` | Loudness (`level`, `watch`, `graph`), claps and loud noises with `on` and `wait_for`, recording, playing files and `beep` | `sensing`, made with a `LuaMicrophone`. The app's uses AVAudioEngine (`Microphone.swift`) |
@@ -332,7 +332,7 @@ trigger.use("movement", {sensitivity = 0.7})
 ui.show(ui.screen{ui.button{title = "Photo", on_tap = function() trigger.fire("button") end}})
 ```
 
-- `trigger.use` takes every trigger of `sound.on`, `camera.on` and `sensors.on`, with the same options and event fields, "siri", and "notification" and "timer" (taps on what the script's own show). Those functions work as before, for scripts that respond to one thing only.
+- `trigger.use` takes every trigger of `sound.on`, `camera.on` and `sensors.on`, with the same options and event fields, "siri", "homekit", and "notification" and "timer" (taps on what the script's own show). Those functions work as before, for scripts that respond to one thing only.
 - "tap", "double_tap" and "long_press" (with `fingers`) are touches on the canvas or the script's screens. The app only watches for them (`LuaTouchController.swift`), so buttons and scrolling work as ever. Touches on controls, bars and the Close button never count, and the Close button stays while touches are triggers.
 - `on_touch`, of the canvas, `ui.image` and `ui.camera`, says where a touch was and works beside these triggers. It hears of every touch at once; the touch that completes a double tap or long press ends as "cancelled" for it.
 - "siri" is the Trigger Lua Script action, so a shortcut or an automation can set it off too. The action opens the app, and the script gets the signal once the app is in front, when iOS lets it use the camera again. When no script waits for the signal, the action says so.
@@ -368,10 +368,18 @@ lamp:turn_on()
 lamp:set("brightness", 40)
 print(homekit.find("Hall Sensor"):get("temperature"))
 homekit.run_scene("Good Night")
+homekit.find("Front Door"):on_change("contact", function(event)
+  print(event.value and "closed" or "open")
+end)
 ```
 
 - iOS lets apps reach accessories only while they are on screen. In a script that a shortcut runs in the background, `homekit` functions raise an error. There, return a value and let Shortcuts' own Home actions act on it, or use the Run Lua Script on Screen action, which opens the app.
 - An accessory that does not answer gives nil and a message. A name or value the accessory does not have is an error that lists what it has.
+- `on_change` uses HomeKit's notifications (`HMAccessoryDelegate`), which leave out what the app itself changes and come only while it is on screen. Coming back to the app, or an accessory that can be reached again, has the values read anew. The package decides which values are changes (`HomeWatchService`), so that is tested without a home.
+- `button_press` is an event rather than a state: every press counts, and there is nothing to read.
+- `trigger.use("homekit", {accessory = "Front Door", name = "contact", value = false})` makes a change a trigger.
+- `Examples/home-dashboard.lua` is a panel for the wall that follows your lights and sensors.
+- The Simulator has no accessories, so what HomeKit itself sends can only be tried on a phone.
 - The app needs the HomeKit capability (`LuaEditor.entitlements`), which free Apple accounts may use. The first use asks for permission.
 
 ### Drawing

@@ -55,7 +55,7 @@
       "kind": "function",
       "category": "Choosing triggers",
       "summary": "Makes something count as a trigger.",
-      "description": "Call it once for each thing. \"siri\" is the phrase \"Trigger LuaScript\", and also the Trigger Lua Script action in the Shortcuts app. Siri needs the microphone while it listens, so claps may be missed then.\n\n\"tap\", \"double_tap\" and \"long_press\" are touches anywhere on the canvas or on the script's screens. Touches on buttons and other controls, on the bars at the top and bottom and on the app's Close button are never triggers. The Close button is always there while touches are triggers, even with `close_button = false`.\n\nThey go together with `on_touch`, which says where a touch was. `on_touch` hears of every touch at once, so also of the first tap of a double tap; the touch that completes a double tap or a long press ends for it as `\"cancelled\"`. If \"tap\" and \"double_tap\" are both used, a tap counts after 0.3 seconds, when no second one has come.\n\n\"notification\" and \"timer\" are taps on what the script's own notifications and timers show. The event has the `id` of the notification or timer, the `button` and any `text` typed. The running script gets them, and is not started again. A button that does not open the app is noticed even in the background, but only for some seconds, and only if iOS has kept the app in memory; otherwise it starts the script anew.",
+      "description": "Call it once for each thing. \"siri\" is the phrase \"Trigger LuaScript\", and also the Trigger Lua Script action in the Shortcuts app. Siri needs the microphone while it listens, so claps may be missed then.\n\n\"tap\", \"double_tap\" and \"long_press\" are touches anywhere on the canvas or on the script's screens. Touches on buttons and other controls, on the bars at the top and bottom and on the app's Close button are never triggers. The Close button is always there while touches are triggers, even with `close_button = false`.\n\nThey go together with `on_touch`, which says where a touch was. `on_touch` hears of every touch at once, so also of the first tap of a double tap; the touch that completes a double tap or a long press ends for it as `\"cancelled\"`. If \"tap\" and \"double_tap\" are both used, a tap counts after 0.3 seconds, when no second one has come.\n\n\"notification\" and \"timer\" are taps on what the script's own notifications and timers show. The event has the `id` of the notification or timer, the `button` and any `text` typed. The running script gets them, and is not started again. A button that does not open the app is noticed even in the background, but only for some seconds, and only if iOS has kept the app in memory; otherwise it starts the script anew.\n\n\"homekit\" is a change of an accessory in the Home app, as with `accessory:on_change`. It needs the options `accessory` and `name`.",
       "signatures": [
         {
           "parameters": [
@@ -139,6 +139,10 @@
                 {
                   "insert": "\"steps\"",
                   "description": "Steps are taken: each one, or every so many."
+                },
+                {
+                  "insert": "\"homekit\"",
+                  "description": "An accessory in your home changes: a door, a sensor, a button."
                 }
               ]
             },
@@ -146,7 +150,7 @@
               "name": "options",
               "type": "table",
               "optional": true,
-              "description": "For \"clap\" and \"loud\" those of `sound.on`, such as `level`; for \"movement\" and \"barcode\" those of `camera.on`, such as `sensitivity`. For \"tap\", \"double_tap\" and \"long_press\" `fingers`, from 1 to 5. For \"steps\" `every`, how many steps it takes. The others have none."
+              "description": "For \"clap\" and \"loud\" those of `sound.on`, such as `level`; for \"movement\" and \"barcode\" those of `camera.on`, such as `sensitivity`. For \"tap\", \"double_tap\" and \"long_press\" `fingers`, from 1 to 5. For \"steps\" `every`, how many steps it takes. For \"homekit\" `accessory` (its name, or what `homekit.find` returned) and `name` (such as \"motion\"), and if you like `room` and `value`, to count only changes to that value. The others have none."
             }
           ],
           "returns": [
@@ -172,6 +176,10 @@
         {
           "code": "trigger.on(function(event) print(event.button) end)\ntrigger.use(\"notification\")\nnotifications.schedule{title = \"Ready?\", after = 5, buttons = {\"Yes\", \"No\"}}",
           "description": "Goes on when a button of the notification is tapped."
+        },
+        {
+          "code": "trigger.on(function(event)\n  camera.take_photo()\nend)\ntrigger.use(\"homekit\", {accessory = \"Front Door\", name = \"contact\", value = false})",
+          "description": "Takes a photo when the front door is opened."
         }
       ],
       "seeAlso": [
@@ -180,6 +188,7 @@
         "sound.on",
         "camera.on",
         "sensors.on",
+        "accessory:on_change",
         "listener:stop",
         "notifications.schedule",
         "timers.start"

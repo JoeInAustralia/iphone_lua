@@ -86,6 +86,8 @@ public struct LuaHomeCharacteristic: Sendable, Equatable {
     public var format: Format
     public var isReadable: Bool
     public var isWritable: Bool
+    /// Whether the accessory reports its changes.
+    public var isWatchable: Bool
     public var minimum: Double?
     public var maximum: Double?
     public var step: Double?
@@ -94,6 +96,7 @@ public struct LuaHomeCharacteristic: Sendable, Equatable {
     public var validValues: [Int]?
 
     public init(id: String, name: String, format: Format, isReadable: Bool = true, isWritable: Bool = true,
+                isWatchable: Bool = true,
                 minimum: Double? = nil, maximum: Double? = nil, step: Double? = nil, unit: String? = nil,
                 validValues: [Int]? = nil) {
         self.id = id
@@ -101,6 +104,7 @@ public struct LuaHomeCharacteristic: Sendable, Equatable {
         self.format = format
         self.isReadable = isReadable
         self.isWritable = isWritable
+        self.isWatchable = isWatchable
         self.minimum = minimum
         self.maximum = maximum
         self.step = step
@@ -114,6 +118,14 @@ public enum LuaHomeValue: Sendable, Equatable {
     case bool(Bool)
     case number(Double)
     case string(String)
+
+    var any: Any {
+        switch self {
+        case .bool(let value): return value
+        case .number(let value): return value
+        case .string(let value): return value
+        }
+    }
 }
 
 /// An accessory or scene did not do what it was asked, for example because
@@ -135,11 +147,140 @@ public protocol LuaHomeController: Sendable {
     func value(ofCharacteristic id: String) async throws -> LuaHomeValue?
     func setValue(_ value: LuaHomeValue, ofCharacteristic id: String) async throws
     func runScene(id: String) async throws
+    /// Starts sending the values of a characteristic to `handler`, on any
+    /// thread but in order, until the watch ends. The value may be the same
+    /// as before. Changes that this app makes need not be sent. An accessory
+    /// that does not answer is no error: its values come once it does.
+    func watch(characteristic id: String,
+               handler: @escaping @Sendable (LuaHomeValue) -> Void) async throws -> LuaHomeWatch
+}
+
+/// A characteristic being watched.
+public struct LuaHomeWatch: Sendable {
+    /// The value when the watch started; `handler` gets every later one.
+    public var value: LuaHomeValue?
+    /// Ends the watch. Called once, on any thread.
+    public var end: @Sendable () -> Void
+
+    public init(value: LuaHomeValue?, end: @escaping @Sendable () -> Void) {
+        self.value = value
+        self.end = end
+    }
+}
+
+/// The accessories that the script of a `LuaSensing` listens to: finds out
+/// which of the values that the app sends are changes.
+final class HomeWatchService: @unchecked Sendable {
+    private struct Listener {
+        var characteristic: String
+        /// Whether each value is an event, such as a button's press.
+        var isMomentary: Bool
+        var isWritable: Bool
+        /// The last value known; `nil` when it may be anything.
+        var last: LuaHomeValue?
+        /// Values that came before the watch had started for us.
+        var waiting: [LuaHomeValue]? = []
+        var end: (@Sendable () -> Void)?
+        var deliver: (_ value: LuaHomeValue, _ previous: LuaHomeValue?) -> Void
+    }
+
+    /// Guards the listeners. Never held while calling out.
+    private let lock = NSLock()
+    /// Keeps the events in order.
+    private let delivery = NSRecursiveLock()
+    private var listeners: [Int: Listener] = [:]
+
+    var isListening: Bool { lock.withLock { !listeners.isEmpty } }
+
+    func add(_ id: Int, characteristic: String, isMomentary: Bool, isWritable: Bool,
+             controller: any LuaHomeController, keepGoing: () -> Bool,
+             deliver: @escaping (LuaHomeValue, LuaHomeValue?) -> Void) throws {
+        lock.withLock {
+            listeners[id] = Listener(characteristic: characteristic, isMomentary: isMomentary,
+                                     isWritable: isWritable, deliver: deliver)
+        }
+        do {
+            try HostBridge.wait(keepGoing: keepGoing) { [self] in
+                let watch = try await controller.watch(characteristic: characteristic) { [weak self] in
+                    self?.receive($0, for: id)
+                }
+                // The script may have ended meanwhile.
+                if !started(id, watch) { watch.end() }
+            }
+        } catch {
+            remove(id)
+            throw error
+        }
+    }
+
+    private func started(_ id: Int, _ watch: LuaHomeWatch) -> Bool {
+        delivery.withLock {
+            let waiting: [LuaHomeValue]? = lock.withLock {
+                guard var listener = listeners[id] else { return nil }
+                let waiting = listener.waiting
+                listener.waiting = nil
+                listener.last = watch.value
+                listener.end = watch.end
+                listeners[id] = listener
+                return waiting
+            }
+            waiting?.forEach { receive($0, for: id) }
+            return waiting != nil
+        }
+    }
+
+    private func receive(_ value: LuaHomeValue, for id: Int) {
+        delivery.withLock {
+            let event: (() -> Void)? = lock.withLock {
+                guard var listener = listeners[id] else { return nil }
+                defer { listeners[id] = listener }
+                if listener.waiting != nil {
+                    listener.waiting?.append(value)
+                    return nil
+                }
+                let previous = listener.isMomentary ? nil : listener.last
+                if previous == value { return nil }
+                listener.last = value
+                let deliver = listener.deliver
+                return { deliver(value, previous) }
+            }
+            event?()
+        }
+    }
+
+    func remove(_ id: Int) {
+        lock.withLock { listeners.removeValue(forKey: id) }?.end?()
+    }
+
+    func stop() {
+        let all = lock.withLock {
+            defer { listeners.removeAll() }
+            return Array(listeners.values)
+        }
+        all.forEach { $0.end?() }
+    }
+
+    /// The script itself changes the value, which is no event for it, but
+    /// a change back is. `nil` when it is not known what the value is now.
+    func scriptChanged(_ characteristic: String, to value: LuaHomeValue?) {
+        lock.withLock {
+            for id in listeners.keys where listeners[id]?.characteristic == characteristic {
+                listeners[id]?.last = value
+            }
+        }
+    }
+
+    /// The script ran a scene, which may have changed anything.
+    func scriptRanScene() {
+        lock.withLock {
+            for id in listeners.keys where listeners[id]?.isWritable == true { listeners[id]?.last = nil }
+        }
+    }
 }
 
 extension HostBridge {
     static func homekit(_ call: String, _ request: [String: Any], controller: any LuaHomeController,
-                        keepGoing: () -> Bool) throws -> Answer {
+                        sensing: LuaSensing?, keepGoing: () -> Bool) throws -> Answer {
         let id = request["id"] as? String ?? ""
         do {
             switch call {
@@ -159,6 +300,12 @@ extension HostBridge {
                 case .string(let value): return Answer(value: ["value": value])
                 case nil: return Answer(value: ["failed": "the accessory gave no value"])
                 }
+            case "watch":
+                guard let sensing else { return .failure(needsScreen) }
+                return try sensing.watchHome(request, controller: controller, keepGoing: keepGoing)
+            case "stop":
+                sensing?.homes.remove(Int(number(request["id"]) ?? 0))
+                return Answer()
             case "write":
                 let value: LuaHomeValue
                 switch request["format"] as? String {
@@ -166,9 +313,18 @@ extension HostBridge {
                 case "string": value = .string(request["value"] as? String ?? "")
                 default: value = .number(number(request["value"]) ?? 0)
                 }
-                try wait(keepGoing: keepGoing) { try await controller.setValue(value, ofCharacteristic: id) }
+                // Before the change, as its effects may be reported at once.
+                sensing?.homes.scriptChanged(id, to: value)
+                do {
+                    try wait(keepGoing: keepGoing) { try await controller.setValue(value, ofCharacteristic: id) }
+                } catch {
+                    sensing?.homes.scriptChanged(id, to: nil)
+                    throw error
+                }
                 return Answer(value: [String: Any]())
             case "run_scene":
+                sensing?.homes.scriptRanScene()
+                defer { sensing?.homes.scriptRanScene() }
                 try wait(keepGoing: keepGoing) { try await controller.runScene(id: id) }
                 return Answer(value: [String: Any]())
             default:
@@ -178,6 +334,8 @@ extension HostBridge {
             return Answer(value: ["failed": error.message])
         }
     }
+
+    static let needsScreen = "accessory:on_change only works in a script on screen"
 
     private static func object(_ home: LuaHome) -> [String: Any] {
         ["id": home.id, "name": home.name, "primary": home.isPrimary, "rooms": home.rooms,
@@ -204,7 +362,8 @@ extension HostBridge {
         var object: [String: Any] = ["id": characteristic.id, "name": characteristic.name,
                                      "format": characteristic.format.rawValue,
                                      "readable": characteristic.isReadable,
-                                     "writable": characteristic.isWritable]
+                                     "writable": characteristic.isWritable,
+                                     "watchable": characteristic.isWatchable]
         object["min"] = characteristic.minimum.map(jsonNumber)
         object["max"] = characteristic.maximum.map(jsonNumber)
         object["step"] = characteristic.step.map(jsonNumber)
