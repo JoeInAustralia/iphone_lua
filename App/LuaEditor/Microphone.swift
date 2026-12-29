@@ -17,6 +17,7 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
     private var isShared = false
     /// Whether text is read aloud.
     private var isSpeaking: Bool { AppSpeaker.shared.isSpeaking }
+    private var isPlayingMusic: Bool { AppMusicPlayer.shared.isPlaying }
 
     /// Guards the recording, which the engine's thread writes.
     private let lock = NSLock()
@@ -111,8 +112,24 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
         }
     }
 
-    /// Lets the audio session go after speech, but not at once: more often
-    /// follows.
+    /// Prepares the audio session for the `music` library.
+    func prepareForMusic() throws {
+        try control.sync {
+            guard engine == nil, !isShared, !isSpeaking else { return }
+            do {
+                let session = AVAudioSession.sharedInstance()
+                if session.category != .playback || !session.categoryOptions.isEmpty {
+                    try session.setCategory(.playback)
+                }
+                try session.setActive(true)
+            } catch {
+                throw LuaServiceError("the speaker cannot be used now: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    /// Lets the audio session go after speech or music, but not at once: more
+    /// often follows.
     func speechEnded() {
         control.asyncAfter(deadline: .now() + 1) { [weak self] in self?.releaseSession() }
     }
@@ -173,7 +190,7 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
     /// Lets other apps' sound go on.
     private func releaseSession() {
         beeps.removeAll { !$0.isPlaying }
-        guard engine == nil, !isShared, !isSpeaking, player?.isPlaying != true, beeps.isEmpty else { return }
+        guard engine == nil, !isShared, !isSpeaking, !isPlayingMusic, player?.isPlaying != true, beeps.isEmpty else { return }
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
@@ -264,7 +281,7 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
         let beep = try control.sync {
             do {
                 let session = AVAudioSession.sharedInstance()
-                if engine == nil, !isShared, !isSpeaking, player?.isPlaying != true {
+                if engine == nil, !isShared, !isSpeaking, !isPlayingMusic, player?.isPlaying != true {
                     // Music goes on.
                     if session.category != .playback || !session.categoryOptions.contains(.mixWithOthers) {
                         try session.setCategory(.playback, options: [.mixWithOthers])

@@ -1,7 +1,7 @@
 import CoreLocation
 import XCTest
 
-/// Scripts that use the `secrets` and `location` libraries.
+/// Scripts that use the `secrets`, `location` and `music` libraries.
 final class PhoneLibraryUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -129,5 +129,23 @@ final class PhoneLibraryUITests: XCTestCase {
         XCTAssertTrue(output(app, containing: "m to go").waitForExistence(timeout: 40))
         sleep(4)
         attachScreenshot("treasure-hunt")
+    }
+
+    /// The squares of the example can be tapped while it plays. Machines
+    /// without a loudspeaker cannot play, so there it is silent.
+    func testMusicMakerExample() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Examples/music-maker.lua")
+        let app = launch("""
+            local play = music.play
+            music.play = function(...) print("plays", pcall(play, ...)) end
+            """ + "\n" + (try String(contentsOf: url, encoding: .utf8)))
+        let canvas = app.descendants(matching: .any)["canvas"].firstMatch
+        XCTAssertTrue(canvas.waitForExistence(timeout: 10))
+        canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        sleep(2)
+        attachScreenshot("music-maker")
+        app.buttons["closeCanvas"].tap()
+        XCTAssertTrue(output(app, containing: "plays").waitForExistence(timeout: 5))
     }
 }

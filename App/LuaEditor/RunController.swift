@@ -98,6 +98,7 @@ final class RunController {
     #endif
     /// Scripts that shortcuts run do without the taps, and the voice.
     var haptics: any LuaHapticPlayer = AppHaptics()
+    var music: any LuaMusicPlayer = AppMusicPlayer.shared
     var speech: any LuaSpeaker = AppSpeaker.shared
     var timers: any LuaTimerScheduler = AppTimers.shared
     /// Finds other phones for the `nearby` library, and remembers them.
@@ -259,6 +260,7 @@ final class RunController {
         configuration.widgets = widgets
         configuration.secrets = LuaSecrets(script: chunkName, store: SharedFolder.secrets)
         configuration.haptics = haptics
+        configuration.music = music
         configuration.speech = speech
         configuration.timers = timers
         configuration.execution.script = chunkName
@@ -354,6 +356,7 @@ final class RunController {
         task = nil
         session?.stop()
         session = nil
+        music.stopAll()
         speech.stop()
         KeepAwake.set(.nearby, false)
         KeepAwake.set(.networking, false)

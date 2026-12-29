@@ -29,20 +29,7 @@ public struct LuaTone: Sendable, Equatable {
     /// 440 Hz; `nil` when it is not one. Without a number it is in the
     /// octave from middle C, as if with 4.
     public static func frequency(ofNote note: String) -> Double? {
-        var rest = Substring(note)
-        guard let letter = rest.popFirst()?.lowercased(),
-              let step = ["c": 0, "d": 2, "e": 4, "f": 5, "g": 7, "a": 9, "b": 11][letter] else { return nil }
-        var semitone = step
-        if let sign = rest.first, "#♯b♭".contains(sign) {
-            semitone += "#♯".contains(sign) ? 1 : -1
-            rest.removeFirst()
-        }
-        var octave = 4
-        if !rest.isEmpty {
-            guard let number = Int(rest), (0...9).contains(number), rest.count == 1 else { return nil }
-            octave = number
-        }
-        return 440 * pow(2, (Double((octave - 4) * 12 + semitone) - 9) / 12)
+        LuaNote.number(of: note).map { LuaNote.frequency(of: Double($0)) }
     }
 
     /// Samples from -1 to 1.
@@ -122,8 +109,7 @@ public struct LuaTone: Sendable, Equatable {
         self.init()
         if let note = request["pitch"] as? String {
             guard let frequency = Self.frequency(ofNote: note) else {
-                throw LuaServiceError("there is no note '\(note)' (use a letter from A to G, # or b if need be, "
-                                      + "and an octave from 0 to 9, as in \"C5\" or \"F#4\")")
+                throw LuaNote.unknown(note)
             }
             self.frequency = frequency
         } else if let frequency = HostBridge.number(request["pitch"]) {

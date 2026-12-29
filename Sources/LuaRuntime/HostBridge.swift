@@ -4,7 +4,7 @@ import Foundation
 /// The services that scripts reach through the runtime's host callback
 /// (luart_set_host): the `http`, `clipboard`, `notifications`, `ui`,
 /// `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors`, `sound`,
-/// `camera`, `nearby`, `bluetooth`, `trigger`, `app`, `secrets`, `haptics`, `speech`,
+/// `camera`, `nearby`, `bluetooth`, `trigger`, `app`, `secrets`, `haptics`, `music`, `speech`,
 /// `location`, `timers` and `vision` libraries.
 struct HostServices: Sendable {
     var http: (any LuaHTTPClient)?
@@ -21,6 +21,7 @@ struct HostServices: Sendable {
     var execution: LuaExecution
     var secrets: LuaSecrets?
     var haptics: (any LuaHapticPlayer)?
+    var music: (any LuaMusicPlayer)?
     var speech: (any LuaSpeaker)?
     var graphics: GraphicsService
 
@@ -39,6 +40,7 @@ struct HostServices: Sendable {
         execution = configuration.execution
         secrets = configuration.secrets
         haptics = configuration.haptics
+        music = configuration.music
         speech = configuration.speech
         self.graphics = graphics
         graphics.factory = configuration.graphics
@@ -182,6 +184,8 @@ enum HostBridge {
             case "haptics":
                 guard let player = services.haptics else { return .failure("haptics are not available here") }
                 return try haptics(call, request, player: player, keepGoing: keepGoing)
+            case "music":
+                return try music(call, request, player: services.music, keepGoing: keepGoing)
             case "speech":
                 guard let speaker = services.speech else { return .failure("speech is not available here") }
                 return try speech(call, request, speaker: speaker, keepGoing: keepGoing)

@@ -34,6 +34,7 @@
 		57B84A64EB3C9336FABC841B /* Pedometer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10756A27DFAA90CE4B35EB1E /* Pedometer.swift */; };
 		5B379C9745DE7F6EE191299C /* KeyboardAccessoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95C4A291D9F92D36D0A49C01 /* KeyboardAccessoryView.swift */; };
 		5B6DC9FAD96AF59AECC1C92B /* TappedScripts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14145CA173C4CD0726908082 /* TappedScripts.swift */; };
+		5D1C7A40E2B94F6683A1C9D2 /* MusicPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E8B21F6A37D40C5921FBE60 /* MusicPlayer.swift */; };
 		64B5F36A80E2EB570B28F4E4 /* LuaHomeWidget in Frameworks */ = {isa = PBXBuildFile; productRef = 7EDFCFF957D2877BEF8D12F3 /* LuaHomeWidget */; };
 		67803C3A9F6FBDDD5D92C0A1 /* LuaIndenterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9ED800ED5BD7A7B8BF0E347 /* LuaIndenterTests.swift */; };
 		6A2C6175E3D5E09D3015DB57 /* SharedFolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D23172E0C97F23580108973 /* SharedFolder.swift */; };
@@ -162,6 +163,7 @@
 		3F695CCA67B33A2B0EF59BA9 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		B1E7007400000000000000F2 /* BluetoothUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothUITests.swift; sourceTree = "<group>"; };
 		41E55587FC65A2CF02546052 /* SensorsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorsUITests.swift; sourceTree = "<group>"; };
+		4E8B21F6A37D40C5921FBE60 /* MusicPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicPlayer.swift; sourceTree = "<group>"; };
 		500F4D91C272C3F4506ADFC1 /* LuaEditorUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = LuaEditorUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5015FC137B63D95CDE369519 /* ScriptLibraryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptLibraryTests.swift; sourceTree = "<group>"; };
 		519628A8177D359B933C2796 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -381,6 +383,7 @@
 				AE0FE60F3AEE2E198D2A79F5 /* LuaTheme.swift */,
 				C970FE6FCF206AB9FA95BA81 /* Microphone.swift */,
 				06630E42DCC1DA4D8C930672 /* MotionSource.swift */,
+				4E8B21F6A37D40C5921FBE60 /* MusicPlayer.swift */,
 				3BCCEC685FDE2597CC7911E8 /* NearbyPhones.swift */,
 				10756A27DFAA90CE4B35EB1E /* Pedometer.swift */,
 				EDB80FE8B497EBEAFBEC8E79 /* RingingTimers.swift */,
@@ -708,6 +711,7 @@
 				4DCC2F7EFAE5BAF81376D951 /* LuaTheme.swift in Sources */,
 				F8107CFC91EFE6D4712E9AEB /* Microphone.swift in Sources */,
 				DB5A4715920C3322E91809FD /* MotionSource.swift in Sources */,
+				5D1C7A40E2B94F6683A1C9D2 /* MusicPlayer.swift in Sources */,
 				80A694DCAADDD7A81DA35B79 /* NearbyPhones.swift in Sources */,
 				57B84A64EB3C9336FABC841B /* Pedometer.swift in Sources */,
 				BF5B47F97C7EAD6FDD60F8C0 /* RingingTimers.swift in Sources */,
