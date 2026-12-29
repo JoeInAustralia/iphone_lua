@@ -27,6 +27,35 @@ final class HomeWidgetUITests: XCTestCase {
         XCTFail("nothing to tap: \(elements)")
     }
 
+    /// Finds the app in the widget gallery. iOS can take a while to list an app
+    /// that was just installed, so this opens the gallery again until it does.
+    private func openWidgetsOfTheApp() {
+        let results = [springboard.collectionViews.cells["Lua"], springboard.cells["Lua"], springboard.staticTexts["Lua"]]
+        for _ in 1...8 {
+            // Leaves the app, or closes the gallery. Only once: twice goes to
+            // the first page, which has no empty place to press.
+            XCUIDevice.shared.press(.home)
+            Thread.sleep(forTimeInterval: 1.5)
+            // After the gallery, the Home Screen may still be being arranged.
+            if !springboard.buttons["Edit"].exists {
+                springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72)).press(forDuration: 2.5)
+            }
+            tap(springboard.buttons["Edit"], springboard.buttons["Add Widget"])
+            tap(springboard.buttons["Add Widget"], springboard.collectionViews.buttons["Add Widget"], timeout: 3)
+            let search = springboard.searchFields.firstMatch
+            XCTAssertTrue(search.waitForExistence(timeout: 10))
+            search.tap()
+            search.typeText("Lua")
+            let end = Date(timeIntervalSinceNow: 10)
+            repeat {
+                if let result = results.first(where: { $0.exists && $0.isHittable }) { return result.tap() }
+                Thread.sleep(forTimeInterval: 0.3)
+            } while Date() < end
+        }
+        attachScreenshot("widget-stuck")
+        XCTFail("the widget gallery does not list the app")
+    }
+
     func testWidgetOnTheHomeScreen() {
         let app = XCUIApplication()
         app.launchEnvironment["LUA_EDITOR_SOURCE"] = """
@@ -48,16 +77,7 @@ final class HomeWidgetUITests: XCTestCase {
         // Saves the script, which the widget runs again.
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
-        XCUIDevice.shared.press(.home)
-        Thread.sleep(forTimeInterval: 1)
-        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72)).press(forDuration: 2.5)
-        tap(springboard.buttons["Edit"], springboard.buttons["Add Widget"])
-        tap(springboard.buttons["Add Widget"], springboard.collectionViews.buttons["Add Widget"], timeout: 3)
-        let search = springboard.searchFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: 10))
-        search.tap()
-        search.typeText("Lua")
-        tap(springboard.collectionViews.cells["Lua"], springboard.cells["Lua"], springboard.staticTexts["Lua"])
+        openWidgetsOfTheApp()
         Thread.sleep(forTimeInterval: 1.5)
         attachScreenshot("widget-gallery")
         tap(springboard.buttons[" Add Widget"], springboard.buttons["Add Widget"])

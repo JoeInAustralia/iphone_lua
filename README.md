@@ -177,7 +177,7 @@ lua.cancel()                                   // from any thread
 | Limits | Memory (custom allocator), instructions and wall-clock time per execution. All three can be changed between executions |
 | Modules | `require` searches `moduleDirectories` (`name.lua`, `name/init.lua`) and an optional `moduleProvider` closure, for example for unsaved editor buffers |
 | Isolation | Each `LuaInterpreter` is a separate Lua state |
-| Bundled libraries | `json`, `files`, `storage`, `date`, `regex`, `crypto`, `http`, `sqlite`, `clipboard`, `notifications`, `ui`, `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors`, `sound`, `camera`, `nearby`, `bluetooth`, `trigger`, `app`, `secrets`, `haptics`, `speech`, `location` and `timers` (below) |
+| Bundled libraries | `json`, `files`, `storage`, `date`, `regex`, `crypto`, `http`, `sqlite`, `clipboard`, `notifications`, `ui`, `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors`, `sound`, `camera`, `nearby`, `trigger`, `app`, `secrets`, `haptics`, `speech`, `location`, `timers`, `vision`, `socket`, `websocket`, `mqtt`, `webserver`, `bonjour` and `bluetooth` (below) |
 
 ### Bundled libraries
 
@@ -212,8 +212,14 @@ Opened by default alongside the standard libraries; choose with `LuaConfiguratio
 | `speech` | Reads text aloud: `say`, `stop`, `speaking`, `voices` | `speech`: a `LuaSpeaker`, none by default. The app's uses `AVSpeechSynthesizer` (`Speaker.swift`) |
 | `location` | Where the phone is (`current`, `watch`), `distance`, `bearing`, `destination`, and addresses (`find`, `address`) | `sensing`, made with a `LuaLocationSource`. The app's uses Core Location (`LocationSource.swift`). Distances need none |
 | `timers` | Timers and alarms that ring when the phone is silent and the app closed: `start`, `at` (once or weekly), `action`, `pending`, `cancel`, `cancel_all`, `authorize` | `timers`: a `LuaTimerScheduler`, none by default. The app's uses AlarmKit (`AppTimers.swift`) |
+| `vision` | Reads text (`text`), says what a picture shows (`classify`) and finds `faces`, `animals`, `bodies` and `hands`, in files, images and the camera's view; triggers with `on` and `wait_for`, and `watch` | `sensing`, with a `LuaPictureReader`: by default Apple's Vision framework (`SystemVision.swift`), none on Linux |
+| `socket` | TCP connections (`connect`, `listen`) with `send`, `read_line`, `read` and `receive`; UDP messages (`udp`); this phone's `address` | `networking`: a `LuaNetworking`, none by default, for this and the four below. It connects through a `LuaNetwork`, by default the system's (`SystemNetwork.swift`, with the Network framework) |
+| `websocket` | WebSocket connections: `connect`, then `send`, `receive` and `close` | `networking` |
+| `mqtt` | Messages through an MQTT broker: `connect`, then `publish`, `subscribe`, `unsubscribe` and `receive` | `networking` |
+| `webserver` | Web pages that the script makes, for browsers on the same network: `start` | `networking` |
+| `bonjour` | Finding services on the network (`find`, `watch`) and announcing one (`advertise`) | `networking` |
 
-They are written in C (`Sources/CLua/libs`) so that Lua errors never unwind through Swift frames. The one exception is matching in `regex`, which calls NSRegularExpression through a C callback that does not touch the Lua state, so patterns behave the same on Apple platforms and Linux. `http`, `clipboard`, `notifications`, `ui`, `graphics`, `homekit`, `sensors`, `sound`, `camera`, `nearby`, `bluetooth` and `shortcuts.run` reach Swift through one host callback that exchanges JSON (and raw bytes for HTTP bodies); while the host waits, stopping the script or its time limit ends the wait. Long SQLite queries are stopped the same way.
+They are written in C (`Sources/CLua/libs`) so that Lua errors never unwind through Swift frames. The one exception is matching in `regex`, which calls NSRegularExpression through a C callback that does not touch the Lua state, so patterns behave the same on Apple platforms and Linux. `http`, `clipboard`, `notifications`, `ui`, `graphics`, `homekit`, `sensors`, `sound`, `camera`, `vision`, `nearby`, `bluetooth` and `shortcuts.run` reach Swift through one host callback that exchanges JSON (and raw bytes for HTTP bodies); while the host waits, stopping the script or its time limit ends the wait. Long SQLite queries are stopped the same way.
 
 ### Devices on the home network
 
@@ -228,6 +234,38 @@ local r = http.get("https://192.168.1.20:8443/status", {trust = trust})
 - iOS asks for the Local Network permission the first time, but only while the app is on screen. In the background (a widget button or a shortcut) it refuses without asking, so run the script in the app once.
 - `NSAllowsLocalNetworking` in the app's `Info.plist` lets App Transport Security pass these connections on to the check above. It also allows plain `http` to local devices.
 - The Simulator has no Local Network permission, so that part can only be tested on a phone. On Linux `trust` and `fingerprint` are not available.
+
+### Connections, web pages and MQTT
+
+```lua
+local server = webserver.start(8080, function(request)
+  if request.path == "/" then return "<h1>Hello</h1>" end
+end)
+print(server.url)
+
+local client = assert(mqtt.connect("192.168.1.5"))
+client:subscribe("home/+/temperature", function(message, topic) print(topic, message) end)
+client:publish("home/lamp/set", "ON")
+
+websocket.connect("wss://example.com/live", function(message) print(message) end)
+
+for _, service in ipairs(bonjour.find("_http._tcp")) do print(service.name, service.host, service.port) end
+
+local c = assert(socket.connect("192.168.1.20", 7000))
+c:send("status\n")
+print(c:read_line())
+```
+
+- What arrives goes to the script's functions, or, without any, waits for calls such as `receive`. Functions need the app on screen; the calls that wait also work in shortcuts and widgets. `webserver` always needs the screen.
+- What may fail as networks do returns nil and a message. Mistakes in the script are errors.
+- `LuaNetworking` keeps what a script has open, and `WebSocket.swift`, `MQTT.swift` and `WebServer.swift` speak the protocols (RFC 6455; MQTT 3.1.1 with qualities of service 0 and 1; HTTP/1.1). They only need a `LuaNetwork`, so `NetworkingTests` runs them on Linux too. UDP uses the system's sockets directly (`DatagramSocket.swift`), as the Network framework has only connections between two addresses.
+- `trust` accepts one certificate, as in `http`.
+- When a script takes nothing in, the other side is slowed down after 1 MB; for UDP, messages are lost instead.
+- The web server is open to everyone on the same network while the script runs, without encryption. It leaves out the mobile network.
+- iOS lets an app look only for the Bonjour types in its `Info.plist`, under `NSBonjourServices`. To look for another, add it there.
+- Sending to broadcast and multicast addresses needs an entitlement that Apple gives on request to paid accounts, so it does not work on a phone. Nothing else here needs one.
+- iOS suspends the app soon after it leaves the screen, which ends the connections.
+- `Examples/score-board.lua` is a score board that others change from their browsers.
 
 ### Sensors and sound
 
@@ -320,6 +358,23 @@ camera.set{camera = "front", zoom = 2, shutter = 1/500}
 - `camera.set{focus = {x = 0.5, y = 0.2}}` focuses on a place in the picture. `on_touch` of `ui.camera` gives such places as `picture_x` and `picture_y`: `Examples/touch-camera.lua` focuses where you touch.
 - `Examples/camera-triggers.lua` takes photos on a tap, a clap, a request to Siri, movement or a QR code.
 
+### Vision
+
+```lua
+print(vision.text("receipt.jpg"))
+print(vision.classify()[1].name)                    -- what the camera sees now
+vision.on("hand", function() camera.take_photo() end, {fingers = 2})
+vision.on("text", function(event) print(event.text) end, {text = "open sesame"})
+vision.watch("bodies", function(people) print(#people) end)
+```
+
+- Everything is recognised on the phone by Apple's Vision framework. It finds faces but does not say whose they are.
+- `SystemVision.swift` turns Vision's results into `LuaSeen`. What counts as coming into view, how many fingers are stretched out and which listeners share a look is in `Vision.swift`, which is tested without a phone.
+- For triggers the camera's picture is looked at about four times a second, one request at a time, and only for what the listeners want.
+- Files and images also work in scripts that a shortcut runs in the background; if iOS refuses the graphics chip there, the processor does the work. The camera needs the app on screen.
+- The tests run Vision on the photos in `Tests/Pictures`. In the Simulator it reads text and finds faces and animals, but no hands or bodies, and `classify` is unreliable; a Mac and a phone do it all.
+- `Examples/look-around.lua` shows live what the camera sees, and `Examples/rock-paper-scissors.lua` is a game played with your hand.
+
 ### Triggers
 
 ```lua
@@ -333,7 +388,7 @@ trigger.use("movement", {sensitivity = 0.7})
 ui.show(ui.screen{ui.button{title = "Photo", on_tap = function() trigger.fire("button") end}})
 ```
 
-- `trigger.use` takes every trigger of `sound.on`, `camera.on` and `sensors.on`, with the same options and event fields, "siri", "homekit", "bluetooth", and "notification" and "timer" (taps on what the script's own show). Those functions work as before, for scripts that respond to one thing only.
+- `trigger.use` takes every trigger of `sound.on`, `camera.on`, `vision.on` and `sensors.on`, with the same options and event fields, "siri", "homekit", "bluetooth", and "notification" and "timer" (taps on what the script's own show). Those functions work as before, for scripts that respond to one thing only.
 - "tap", "double_tap" and "long_press" (with `fingers`) are touches on the canvas or the script's screens. The app only watches for them (`LuaTouchController.swift`), so buttons and scrolling work as ever. Touches on controls, bars and the Close button never count, and the Close button stays while touches are triggers.
 - `on_touch`, of the canvas, `ui.image` and `ui.camera`, says where a touch was and works beside these triggers. It hears of every touch at once; the touch that completes a double tap or long press ends as "cancelled" for it.
 - "siri" is the Trigger Lua Script action, so a shortcut or an automation can set it off too. The action opens the app, and the script gets the signal once the app is in front, when iOS lets it use the camera again. When no script waits for the signal, the action says so.

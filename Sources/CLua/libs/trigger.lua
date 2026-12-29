@@ -24,6 +24,8 @@ local sources = {
   {"tap", "touch"}, {"double_tap", "touch"}, {"long_press", "touch"},
   {"clap", "sound"}, {"loud", "sound"},
   {"movement", "camera"}, {"barcode", "camera"},
+  {"text", "vision"}, {"object", "vision"}, {"face", "vision"}, {"animal", "vision"}, {"body", "vision"},
+  {"hand", "vision"},
   {"moved", "sensors"}, {"picked_up", "sensors"}, {"put_down", "sensors"}, {"shaken", "sensors"},
   {"dropped", "sensors"}, {"face_down", "sensors"}, {"face_up", "sensors"}, {"magnet", "sensors"}, {"steps", "sensors"},
   {"homekit", "homekit"},
@@ -37,7 +39,7 @@ end
 
 -- Each library's 'on', kept now in case the script changes the library.
 local listen = {}
-for _, name in ipairs{"sound", "camera", "sensors"} do
+for _, name in ipairs{"sound", "camera", "vision", "sensors"} do
   listen[name] = loaded[name] and loaded[name].on
 end
 

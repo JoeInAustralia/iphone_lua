@@ -62,7 +62,7 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     /// `LuaConfiguration.nearby`.
     public static let nearby = LuaLibraries(rawValue: 1 << 28)
     /// Functions that respond to triggers, whatever these are: something the
-    /// `sensors`, `sound` and `camera` libraries notice, or a signal from
+    /// `sensors`, `sound`, `camera` and `vision` libraries notice, or a signal from
     /// outside (`LuaSensing.signal(_:)`), through `LuaConfiguration.sensing`.
     public static let trigger = LuaLibraries(rawValue: 1 << 29)
     /// How the script was started (`LuaConfiguration.execution`).
@@ -78,6 +78,20 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     public static let location = LuaLibraries(rawValue: 1 << 34)
     /// Timers and alarms, through `LuaConfiguration.timers`.
     public static let timers = LuaLibraries(rawValue: 1 << 35)
+    /// What is in pictures and in the camera's view: text, objects, faces,
+    /// animals, bodies and hands, through `LuaConfiguration.sensing`.
+    public static let vision = LuaLibraries(rawValue: 1 << 36)
+    /// TCP connections and UDP messages, through
+    /// `LuaConfiguration.networking`, as are the four below.
+    public static let socket = LuaLibraries(rawValue: 1 << 37)
+    /// WebSocket connections.
+    public static let websocket = LuaLibraries(rawValue: 1 << 38)
+    /// Messages through an MQTT broker.
+    public static let mqtt = LuaLibraries(rawValue: 1 << 39)
+    /// Web pages that the script makes.
+    public static let webserver = LuaLibraries(rawValue: 1 << 40)
+    /// Finding and announcing services on the network.
+    public static let bonjour = LuaLibraries(rawValue: 1 << 41)
     /// Bluetooth Low Energy devices, through `LuaConfiguration.sensing`.
     public static let bluetooth = LuaLibraries(rawValue: 1 << 42)
 
@@ -88,8 +102,9 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     /// Every library bundled with the app.
     public static let bundled: LuaLibraries = [
         .json, .crypto, .date, .regex, .files, .storage, .http, .sqlite, .clipboard, .notifications, .ui,
-        .shortcuts, .graphics, .homekit, .widgets, .sensors, .sound, .camera, .nearby, .bluetooth, .trigger,
-        .app, .secrets, .haptics, .speech, .location, .timers,
+        .shortcuts, .graphics, .homekit, .widgets, .sensors, .sound, .camera, .nearby, .trigger,
+        .app, .secrets, .haptics, .speech, .location, .timers, .vision,
+        .socket, .websocket, .mqtt, .webserver, .bonjour, .bluetooth,
     ]
     /// Every library.
     public static let all: LuaLibraries = [.standard, .bundled]
@@ -182,7 +197,8 @@ public struct LuaConfiguration: Sendable {
     public var widgets: (any LuaHomeWidgetHost)?
 
     /// Reads the sensors, the microphone, the camera and the location of the
-    /// `sensors`, `sound`, `camera` and `location` libraries, and passes
+    /// `sensors`, `sound`, `camera` and `location` libraries, looks at
+    /// pictures for `vision`, and passes
     /// signals on to `trigger`.
     /// `nil` (the default) makes their functions fail with "not available".
     public var sensing: LuaSensing?
@@ -190,6 +206,11 @@ public struct LuaConfiguration: Sendable {
     /// Connects the `nearby` library to other phones. `nil` (the default)
     /// makes its functions fail with "not available".
     public var nearby: LuaNearby?
+
+    /// Connects the `socket`, `websocket`, `mqtt`, `webserver` and `bonjour`
+    /// libraries. `nil` (the default) makes their functions fail with "not
+    /// available".
+    public var networking: LuaNetworking?
 
     /// How the script was started, which the `app`, `notifications` and
     /// `timers` libraries tell it, and its name.
@@ -231,6 +252,7 @@ public struct LuaConfiguration: Sendable {
                 widgets: (any LuaHomeWidgetHost)? = nil,
                 sensing: LuaSensing? = nil,
                 nearby: LuaNearby? = nil,
+                networking: LuaNetworking? = nil,
                 execution: LuaExecution = LuaExecution(),
                 secrets: LuaSecrets? = nil,
                 haptics: (any LuaHapticPlayer)? = nil,
@@ -256,6 +278,7 @@ public struct LuaConfiguration: Sendable {
         self.widgets = widgets
         self.sensing = sensing
         self.nearby = nearby
+        self.networking = networking
         self.execution = execution
         self.secrets = secrets
         self.haptics = haptics

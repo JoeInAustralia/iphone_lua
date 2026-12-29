@@ -41,6 +41,9 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
 
     /// Guards the rest, which several queues use.
     private let lock = NSLock()
+    /// Who waits for the next picture, by number.
+    private var pictureWaiters: [Int: CheckedContinuation<LuaPicture, Error>] = [:]
+    private var nextWaiter = 0
     private var handler: (@Sendable (LuaCameraFrame) -> Void)?
     private var rotation: AVCaptureDevice.RotationCoordinator?
     private var _device: AVCaptureDevice?
@@ -381,6 +384,34 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
         try data.write(to: url, options: .atomic)
     }
 
+    // MARK: Pictures to look at
+
+    func nextPicture(settled: Bool) async throws -> LuaPicture {
+        if settled { try await settle() }
+        return try await withCheckedThrowingContinuation { continuation in
+            let id = lock.withLock {
+                nextWaiter += 1
+                pictureWaiters[nextWaiter] = continuation
+                return nextWaiter
+            }
+            // The first picture of a camera that comes on takes a moment.
+            DispatchQueue.global().asyncAfter(deadline: .now() + 4) { [self] in
+                lock.withLock { pictureWaiters.removeValue(forKey: id) }?.resume(throwing: LuaServiceError(
+                    "the camera cannot be used now; the app must be open on screen"))
+            }
+        }
+    }
+
+    private func give(_ buffer: CVPixelBuffer) {
+        let waiters = lock.withLock {
+            defer { pictureWaiters.removeAll() }
+            return pictureWaiters.values.map { $0 }
+        }
+        guard !waiters.isEmpty else { return }
+        let picture = LuaPicture.pixels(buffer, rotation: Int(angle))
+        waiters.forEach { $0.resume(returning: picture) }
+    }
+
     func saveToPhotos(_ url: URL) async throws {
         let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
         guard status == .authorized || status == .limited else {
@@ -562,6 +593,7 @@ extension AppCamera: AVCaptureVideoDataOutputSampleBufferDelegate, AVCaptureMeta
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer,
                        from connection: AVCaptureConnection) {
+        if let buffer = CMSampleBufferGetImageBuffer(sampleBuffer) { give(buffer) }
         let time = CMSampleBufferGetPresentationTimeStamp(sampleBuffer).seconds
         // About ten a second, whatever the camera's rate.
         guard time - lastFrame > 0.09 || time < lastFrame, let handler = lock.withLock({ handler }),

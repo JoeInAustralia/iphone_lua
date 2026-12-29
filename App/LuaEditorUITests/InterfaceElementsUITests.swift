@@ -94,8 +94,9 @@ final class InterfaceElementsUITests: XCTestCase {
 
     /// Waits for part of a system panel. If it does not come, the message says
     /// what there is instead, on the one line that the log keeps.
+    /// Panels are other processes: one has come just after 30 seconds.
     private func wait(for element: XCUIElement, in app: XCUIApplication, _ name: String, line: UInt = #line) {
-        let found = element.waitForExistence(timeout: 30)
+        let found = element.waitForExistence(timeout: 90)
         sleep(1)
         attachScreenshot(name)
         XCTAssertTrue(found, app.debugDescription.replacingOccurrences(of: "\n", with: " | "), line: line)

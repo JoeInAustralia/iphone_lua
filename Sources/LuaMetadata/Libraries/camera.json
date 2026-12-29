@@ -154,6 +154,7 @@
       "seeAlso": [
         "camera.wait_for",
         "camera.show",
+        "vision.on",
         "sound.on",
         "listener:stop"
       ]

@@ -51,6 +51,12 @@ final class FakeCamera: LuaCameraSource, @unchecked Sendable {
         }
     }
 
+    func nextPicture(settled: Bool) async throws -> LuaPicture {
+        guard isOn else { throw LuaServiceError("the camera is off") }
+        note(settled ? "settled picture" : "picture")
+        return .data(Data())
+    }
+
     func takePhoto(to url: URL) async throws {
         note("photo \(url.lastPathComponent)")
         try Data([1]).write(to: url)

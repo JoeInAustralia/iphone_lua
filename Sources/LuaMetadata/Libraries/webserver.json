@@ -1,0 +1,126 @@
+{
+  "format": 1,
+  "name": "webserver",
+  "origin": "bundled",
+  "summary": "Web pages that your script makes, for any browser on the same network.",
+  "description": "While the script runs, computers, phones and devices on the same Wi-Fi can open its address in a browser, press the page's buttons and send it data.\n\nAnyone on the network can, and nothing is encrypted, so do not show secrets, and check what you get before you act on it. The script goes on until you tap Stop, and needs the app on screen: iOS stops it soon after you leave.",
+  "types": [
+    {
+      "name": "server",
+      "luaType": "table",
+      "summary": "A web server that runs, with its `url` and `port`."
+    },
+    {
+      "name": "request",
+      "luaType": "table",
+      "summary": "What a browser asked for: `method`, `path`, `query`, `form`, `headers`, `body` and `address`."
+    }
+  ],
+  "entries": [
+    {
+      "name": "webserver.start",
+      "kind": "function",
+      "category": "Serving",
+      "summary": "Starts a web server.",
+      "description": "Answers one request at a time, so be quick; a browser waits for 60 seconds at most. An error in the function ends the script.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "port",
+              "type": "integer",
+              "description": "Which port, such as 8080, or 0 for any free one."
+            },
+            {
+              "name": "on_request",
+              "type": "function",
+              "description": "Called with each request; returns the answer.\nThe request has the `method` (\"GET\", \"POST\"...), the `path` (\"/lamp\"), the `query` (for \"?name=Sam\", a table with `name`), the `form` (the fields of a form sent with POST), the `headers` (with lower case names), the `body` and the `address` of the asker.\nThe answer is a string, which is a web page if it starts with \"<\" and otherwise text; nil for \"not found\"; or a table with `body` (a table in it is sent as JSON), `file` (a file to send), `redirect` (a path to go to), `status`, `type` and `headers`.",
+              "suggestions": [
+                {
+                  "insert": "function(request)\n  if request.path == \"/\" then\n    return ${1:\"<h1>Hello</h1>\"}\n  end\nend",
+                  "label": "function(request) ... end",
+                  "description": "Answers for one page."
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "server?",
+              "description": "It has the `url` to open; nil when the port is in use."
+            },
+            {
+              "type": "string?",
+              "description": "What went wrong."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local visits = 0\nlocal server = assert(webserver.start(8080, function(request)\n  if request.path == \"/\" then\n    visits = visits + 1\n    return \"<h1>Visit \" .. visits .. \"</h1>\"\n  end\nend))\nprint(server.url)"
+        },
+        {
+          "code": "assert(webserver.start(8080, function(request)\n  if request.path == \"/steps\" then return {body = {steps = sensors.steps().steps}} end\n  if request.path == \"/photo.jpg\" then return {file = \"photo.jpg\"} end\n  if request.path == \"/say\" and request.method == \"POST\" then\n    speech.say(request.form.text)\n    return {redirect = \"/\"}\n  end\n  if request.path == \"/\" then\n    return '<form method=\"post\" action=\"/say\"><input name=\"text\"><button>Say</button></form>'\n  end\nend))",
+          "description": "JSON, a file and a form."
+        }
+      ],
+      "seeAlso": [
+        "bonjour.advertise",
+        "ui.qrcode",
+        "http.get"
+      ]
+    },
+    {
+      "name": "request:json",
+      "kind": "method",
+      "category": "Serving",
+      "summary": "Decodes the JSON that was sent.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "table|string|number|boolean|nil",
+              "description": "The value, or nil when the body is not JSON."
+            },
+            {
+              "type": "string?",
+              "description": "What went wrong."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "assert(webserver.start(8080, function(request)\n  local reading = request:json()\n  if reading then print(reading.temperature) end\n  return \"thanks\"\nend))"
+        }
+      ],
+      "seeAlso": [
+        "webserver.start",
+        "json.decode"
+      ]
+    },
+    {
+      "name": "server:close",
+      "kind": "method",
+      "category": "Serving",
+      "summary": "Stops the web server.",
+      "description": "The end of the script does the same.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "local server\nserver = assert(webserver.start(8080, function(request)\n  if request.path == \"/stop\" then ui.after(1, function() server:close() end) end\n  return \"ok\"\nend))"
+        }
+      ],
+      "seeAlso": [
+        "webserver.start"
+      ]
+    }
+  ]
+}
