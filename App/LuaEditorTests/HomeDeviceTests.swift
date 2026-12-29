@@ -54,6 +54,45 @@ final class HomeDeviceTests: XCTestCase {
         XCTAssertTrue(text.contains("plain\thello"), text)
     }
 
+    /// Two scripts, as on two devices: one shows a page and announces it,
+    /// the other finds it with Bonjour and opens it.
+    func testFindsAndOpensAScriptsPage() async {
+        let name = "test " + UUID().uuidString.prefix(8)
+        let server = RunController()
+        server.run("""
+            local server = assert(webserver.start(0, function(request)
+              print("asked for", request.path)
+              return "<h1>" .. request.query.name .. "</h1>"
+            end))
+            assert(bonjour.advertise("\(name)", "_http._tcp", server.port, {path = "/scores"}))
+            print("serving")
+            """)
+        let deadline = Date().addingTimeInterval(30)
+        while !server.entries.contains(where: { $0.text.contains("Listening") }) {
+            guard Date() < deadline, server.isRunning else {
+                return XCTFail(server.entries.map(\.text).joined())
+            }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        let text = await output("""
+            local mine
+            for _ = 1, 10 do
+              for _, service in ipairs(assert(bonjour.find("_http._tcp", 1))) do
+                if service.name == "\(name)" then mine = service end
+              end
+              if mine then break end
+            end
+            assert(mine, "not found")
+            local r, err = http.get("http://" .. mine.host .. ":" .. mine.port .. mine.details.path .. "?name=Sam")
+            print("page", r and r.body or err)
+            print(select(2, bonjour.find("_unknown._tcp")))
+            """)
+        XCTAssertTrue(text.contains("page\t<h1>Sam</h1>"), text)
+        XCTAssertTrue(text.contains("'_unknown._tcp' is not one of them"), text)
+        XCTAssertTrue(server.entries.contains { $0.text.contains("asked for\t/scores") })
+        server.stop()
+    }
+
     func testAsksForTheLocalNetwork() {
         XCTAssertNotNil(Bundle.main.object(forInfoDictionaryKey: "NSLocalNetworkUsageDescription"))
     }

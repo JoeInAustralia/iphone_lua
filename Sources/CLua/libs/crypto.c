@@ -436,6 +436,11 @@ static int hash_with (lua_State *L, const hash_algo *a) {
 }
 
 static int crypto_md5 (lua_State *L) { return hash_with(L, &md5_algo); }
+void luart_sha1 (const void *data, size_t length, unsigned char *out) {
+  digest(&sha1_algo, (const unsigned char *)data, length, out);
+}
+
+
 static int crypto_sha1 (lua_State *L) { return hash_with(L, &sha1_algo); }
 static int crypto_sha256 (lua_State *L) { return hash_with(L, &sha256_algo); }
 static int crypto_sha512 (lua_State *L) { return hash_with(L, &sha512_algo); }

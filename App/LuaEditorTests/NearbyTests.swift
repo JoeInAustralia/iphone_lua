@@ -97,7 +97,7 @@ final class NearbyTests: XCTestCase {
     }
 
     func testInfoPlistNamesTheService() {
-        XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "NSBonjourServices") as? [String],
-                       [LuaSystemNearbyNetwork.serviceType])
+        let types = Bundle.main.object(forInfoDictionaryKey: "NSBonjourServices") as? [String]
+        XCTAssertEqual(types?.contains(LuaSystemNearbyNetwork.serviceType), true)
     }
 }

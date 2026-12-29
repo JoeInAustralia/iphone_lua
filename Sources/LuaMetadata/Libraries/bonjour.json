@@ -1,0 +1,247 @@
+{
+  "format": 1,
+  "name": "bonjour",
+  "origin": "bundled",
+  "summary": "Finds devices and programs on the network, and lets others find your script.",
+  "description": "Printers, speakers, smart home hubs and many programs announce themselves under a type such as \"_http._tcp\" (web pages). iOS lets this app look only for the types that `bonjour.types` lists.\n\nThe first use on your own network asks for access to it; allow it and run the script again.",
+  "types": [
+    {
+      "name": "service",
+      "luaType": "table",
+      "summary": "What `bonjour.advertise` returns: something this script announces, with its `name`."
+    }
+  ],
+  "entries": [
+    {
+      "name": "bonjour.find",
+      "kind": "function",
+      "category": "Finding",
+      "summary": "Looks for services and returns those that answered.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "type",
+              "type": "string",
+              "description": "What kind, such as \"_http._tcp\".",
+              "suggestions": [
+                {
+                  "insert": "\"_http._tcp\"",
+                  "label": "\"_http._tcp\"",
+                  "description": "Web pages."
+                },
+                {
+                  "insert": "\"_mqtt._tcp\"",
+                  "label": "\"_mqtt._tcp\"",
+                  "description": "MQTT brokers."
+                },
+                {
+                  "insert": "\"_hap._tcp\"",
+                  "label": "\"_hap._tcp\"",
+                  "description": "HomeKit accessories."
+                },
+                {
+                  "insert": "\"_ipp._tcp\"",
+                  "label": "\"_ipp._tcp\"",
+                  "description": "Printers."
+                },
+                {
+                  "insert": "\"_lua._tcp\"",
+                  "label": "\"_lua._tcp\"",
+                  "description": "For your own scripts."
+                }
+              ]
+            },
+            {
+              "name": "seconds",
+              "type": "number",
+              "description": "How long to look.",
+              "optional": true,
+              "default": "2"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table[]?",
+              "description": "For each its `name`, `type`, `host` (a name such as \"printer.local\", which `http` and `socket` take), `port` and `details` (a table of what it says about itself). Nil when looking is not allowed."
+            },
+            {
+              "type": "string?",
+              "description": "What went wrong."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "for _, service in ipairs(assert(bonjour.find(\"_http._tcp\"))) do\n  print(service.name, \"http://\" .. service.host .. \":\" .. service.port)\nend"
+        }
+      ],
+      "seeAlso": [
+        "bonjour.watch",
+        "bonjour.types"
+      ]
+    },
+    {
+      "name": "bonjour.watch",
+      "kind": "function",
+      "category": "Finding",
+      "summary": "Calls a function whenever services come or go.",
+      "description": "The script goes on after its last line, until you tap Stop.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "type",
+              "type": "string",
+              "description": "What kind, such as \"_http._tcp\"."
+            },
+            {
+              "name": "fn",
+              "type": "function",
+              "description": "Called with a list of all there are, as `bonjour.find` returns it.",
+              "suggestions": [
+                {
+                  "insert": "function(services)\n  ${1:print(#services)}\nend",
+                  "label": "function(services) ... end",
+                  "description": "Called with all there are."
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "listener?",
+              "description": "Stops it; nil when looking is not allowed."
+            },
+            {
+              "type": "string?",
+              "description": "What went wrong."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "bonjour.watch(\"_lua._tcp\", function(services)\n  for _, service in ipairs(services) do print(service.name, service.host) end\nend)"
+        }
+      ],
+      "seeAlso": [
+        "bonjour.find",
+        "listener:stop"
+      ]
+    },
+    {
+      "name": "bonjour.advertise",
+      "kind": "function",
+      "category": "Being found",
+      "summary": "Lets others on the network find something of this script.",
+      "description": "It does not keep the script running: something must listen at the port, such as `webserver.start`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "What they see, at most 63 bytes. If it is taken, the system adds a number."
+            },
+            {
+              "name": "type",
+              "type": "string",
+              "description": "What kind, such as \"_http._tcp\" for a web server.",
+              "suggestions": [
+                {
+                  "insert": "\"_http._tcp\"",
+                  "label": "\"_http._tcp\"",
+                  "description": "A web server."
+                },
+                {
+                  "insert": "\"_lua._tcp\"",
+                  "label": "\"_lua._tcp\"",
+                  "description": "For your own scripts."
+                }
+              ]
+            },
+            {
+              "name": "port",
+              "type": "integer",
+              "description": "Where it listens."
+            },
+            {
+              "name": "details",
+              "type": "table",
+              "description": "More about it: names and short values.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "service?",
+              "description": "Stops it; nil when it is not allowed."
+            },
+            {
+              "type": "string?",
+              "description": "What went wrong."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local server = assert(webserver.start(8080, function() return \"<h1>Scores</h1>\" end))\nassert(bonjour.advertise(\"Score Board\", \"_http._tcp\", server.port))"
+        }
+      ],
+      "seeAlso": [
+        "webserver.start",
+        "socket.listen",
+        "bonjour.find"
+      ]
+    },
+    {
+      "name": "service:stop",
+      "kind": "method",
+      "category": "Being found",
+      "summary": "Stops announcing it.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "local service = assert(bonjour.advertise(\"Game\", \"_lua._tcp\", 7000))\nui.after(60, function() service:stop() end)"
+        }
+      ],
+      "seeAlso": [
+        "bonjour.advertise"
+      ]
+    },
+    {
+      "name": "bonjour.types",
+      "kind": "function",
+      "category": "Finding",
+      "summary": "Lists the types that this app may look for.",
+      "description": "They are in the app's `Info.plist` under `NSBonjourServices`; add others there and build the app again.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "string[]?",
+              "description": "The types, or nil when any will do, as on a Mac."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "for _, kind in ipairs(bonjour.types() or {}) do\n  for _, service in ipairs(bonjour.find(kind, 0.5) or {}) do print(kind, service.name) end\nend"
+        }
+      ],
+      "seeAlso": [
+        "bonjour.find"
+      ]
+    }
+  ]
+}

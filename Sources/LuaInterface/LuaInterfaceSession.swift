@@ -53,6 +53,9 @@ public final class LuaInterfaceSession {
     /// Give this to `LuaConfiguration.nearby`, if there is one.
     @ObservationIgnored public nonisolated let nearby: LuaNearby?
 
+    /// Give this to `LuaConfiguration.networking`, if there is one.
+    @ObservationIgnored public nonisolated let networking: LuaNetworking?
+
     @ObservationIgnored private var interpreter: LuaInterpreter?
     @ObservationIgnored private var onEnd: (@MainActor (Result<Void, Error>) -> Void)?
     @ObservationIgnored private let events = EventQueue()
@@ -77,12 +80,15 @@ public final class LuaInterfaceSession {
     private static let transitionTime: TimeInterval = 0.65
 
     /// `sensing` reads the sensors, the microphone and the camera for the
-    /// `sensors`, `sound` and `camera` libraries, and `nearby` connects to other phones; the session
+    /// `sensors`, `sound` and `camera` libraries, `nearby` connects to other phones,
+    /// and `networking` is for `socket`, `websocket`, `mqtt`, `webserver` and `bonjour`; the session
     /// delivers their events and stops them.
-    public init(fileDirectory: URL? = nil, sensing: LuaSensing? = nil, nearby: LuaNearby? = nil) {
+    public init(fileDirectory: URL? = nil, sensing: LuaSensing? = nil, nearby: LuaNearby? = nil,
+                networking: LuaNetworking? = nil) {
         self.fileDirectory = fileDirectory
         self.sensing = sensing
         self.nearby = nearby
+        self.networking = networking
         let bridge = Bridge()
         canvas = LuaCanvasController()
         touches = LuaTouchController(sensing: sensing)
@@ -99,6 +105,7 @@ public final class LuaInterfaceSession {
         }
         sensing?.onEvent = deliver
         nearby?.onEvent = deliver
+        networking?.onEvent = deliver
         nearby?.present = { await bridge.present($0) }
     }
 
@@ -110,10 +117,11 @@ public final class LuaInterfaceSession {
     public nonisolated var wasShown: Bool { bridge.isShown || canvas.isShown }
 
     /// Whether the script goes on after its last line: it shows something,
-    /// or waits for sensors, sounds or other phones. Safe to read from any
+    /// or waits for sensors, sounds, other phones or the network. Safe to read from any
     /// thread.
     public nonisolated var isActive: Bool {
         wasShown || sensing?.isListening == true || nearby?.isListening == true
+            || networking?.isListening == true
     }
 
     /// Starts delivering events to `interpreter`, which ran the script.
@@ -129,6 +137,7 @@ public final class LuaInterfaceSession {
             // Canvas widgets that were on the screen while the script still ran.
             for (id, size) in canvasWidgetSizes { send(.canvasWidgetSized(id, size)) }
             nearby?.eventsStarted()
+            networking?.eventsStarted()
         } else {
             end(.success(()))
         }
@@ -435,6 +444,7 @@ public final class LuaInterfaceSession {
         events.stop()
         sensing?.stop()
         nearby?.stop()
+        networking?.stop()
         for timer in timers.values { timer.cancel() }
         timers.removeAll()
         answer(LuaDialogResponse(button: 1))

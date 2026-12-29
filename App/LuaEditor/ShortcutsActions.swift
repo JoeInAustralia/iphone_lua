@@ -377,7 +377,12 @@ enum ShortcutScriptRun {
         let sensing = LuaSensing(motion: nil, microphone: nil, pedometer: AppPedometer.shared,
                                  location: AppLocationSource.shared)
         configuration.sensing = sensing
-        defer { sensing.stop() }
+        let networking = LuaNetworking()
+        configuration.networking = networking
+        defer {
+            sensing.stop()
+            networking.stop()
+        }
         let printed = PrintedText()
         do {
             let lua = try LuaInterpreter(configuration: configuration) { stream, text in
