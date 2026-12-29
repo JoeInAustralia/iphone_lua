@@ -3,8 +3,9 @@ import Foundation
 // The `sensors` and `sound` libraries' view of the phone. The package does
 // not use Core Motion or the microphone itself: the app gives a
 // `LuaMotionSource` and a `LuaMicrophone` that do. Camera.swift is the same
-// for `camera`,
-// Vision.swift for `vision`, Steps.swift for steps and Location.swift for `location`.
+// for `camera`, Vision.swift for `vision`, Steps.swift for steps,
+// Location.swift for `location` and HomeControl.swift for changes of
+// accessories.
 
 /// What `sensors` can read.
 public enum LuaSensor: String, Sendable, CaseIterable {
@@ -80,7 +81,8 @@ public enum LuaSignal: String, Sendable, CaseIterable {
     case timer
 }
 
-/// What the `sensors`, `sound`, `camera`, `vision`, `location` and `trigger` libraries of
+/// What the `sensors`, `sound`, `camera`, `vision`, `location`, `trigger` and
+/// (for changes) `homekit` libraries of
 /// one run need from the phone: passes readings and triggers on to the script. Give a new one to each
 /// interpreter (`LuaConfiguration.sensing`). `onEvent` receives the events
 /// to deliver with `LuaInterpreter.send(_:)`; `LuaInterfaceSession` does so.
@@ -120,6 +122,8 @@ public final class LuaSensing: @unchecked Sendable {
     private var sight: VisionService?
     private let steps: StepService?
     private let locations: LocationService?
+    /// Changes of accessories. `LuaConfiguration.homes` reaches them.
+    let homes = HomeWatchService()
     /// When the times in readings, triggers and touches start.
     public let started: TimeInterval
 
@@ -186,7 +190,8 @@ public final class LuaSensing: @unchecked Sendable {
     /// Whether the script waits for readings or triggers, so that it has
     /// not finished when its last line has run.
     public var isListening: Bool {
-        camera?.isListening == true || sight?.isListening == true || steps?.isListening == true || locations?.isListening == true
+        camera?.isListening == true || sight?.isListening == true || steps?.isListening == true
+            || locations?.isListening == true || homes.isListening
             || lock.withLock {
                 motionListeners.keys.contains { $0 > 0 } || soundListeners.keys.contains { $0 > 0 }
                     || !signalListeners.isEmpty
@@ -243,6 +248,7 @@ public final class LuaSensing: @unchecked Sendable {
         camera?.stop()
         steps?.stop()
         locations?.stop()
+        homes.stop()
         control.lock()
         defer { control.unlock() }
         lock.withLock {
@@ -553,6 +559,24 @@ public final class LuaSensing: @unchecked Sendable {
         return try sight.handle(call, request, payload: payload, isOnScreen: onEvent != nil, keepGoing: keepGoing)
     }
 
+    func watchHome(_ request: [String: Any], controller: any LuaHomeController,
+                   keepGoing: () -> Bool) throws -> Answer {
+        guard onEvent != nil else { return .failure(HostBridge.needsScreen) }
+        let id = Int(number(request, "id") ?? 0)
+        let send = send("homekit", id, isReading: false)
+        let started = started
+        try homes.add(id, characteristic: request["characteristic"] as? String ?? "",
+                      isMomentary: request["momentary"] as? Bool ?? false,
+                      isWritable: request["writable"] as? Bool ?? false,
+                      controller: controller, keepGoing: keepGoing) { value, previous in
+            var event: [String: Any] = ["value": value.any,
+                                        "time": rounded(ProcessInfo.processInfo.systemUptime - started)]
+            event["previous"] = previous?.any
+            send(event)
+        }
+        return Answer()
+    }
+
     func trigger(_ call: String, _ request: [String: Any]) throws -> Answer {
         let id = Int(number(request, "id") ?? 0)
         switch call {
@@ -737,10 +761,11 @@ final class Inbox: @unchecked Sendable {
 
 extension LuaInterfaceEvent {
     /// A reading or a trigger for the listener `id` of `sensors`, `sound`,
-    /// `camera`, `vision`, `location` or `trigger`.
+    /// `camera`, `vision`, `location`, `homekit` or `trigger`.
     static func sensing(_ library: String, id: Int, isReading: Bool, value: Any) -> Self {
         func converted(_ value: Any) -> LuaWidgetValue? {
             switch value {
+            case let flag as Bool: return .boolean(flag)
             case let number as Double: return .number(number)
             case let text as String: return .string(text)
             case let list as [Any]: return .array(list.compactMap(converted))

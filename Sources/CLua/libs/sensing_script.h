@@ -20,7 +20,7 @@ static const char sensing_script[] =
   "local type, pairs, ipairs, error, pcall, tostring, setmetatable =\n"
   "      type, pairs, ipairs, error, pcall, tostring, setmetatable\n"
   "\n"
-  "local core = {}\n"
+  "local core = {request = request}\n"
   "\n"
   "-- The functions to call, by listener id, and the ids by listener.\n"
   "local callbacks = {}\n"

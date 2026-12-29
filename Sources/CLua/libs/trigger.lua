@@ -10,7 +10,8 @@
 
 local core, _, _, _, loaded = ...
 
-local ipairs, error, pcall, setmetatable = ipairs, error, pcall, setmetatable
+local type, pairs, ipairs, error, pcall, tostring, setmetatable =
+      type, pairs, ipairs, error, pcall, tostring, setmetatable
 
 -- Calls are in parentheses where they return, so that they are not tail
 -- calls: errors count the levels to the line of the script.
@@ -27,6 +28,7 @@ local sources = {
   {"hand", "vision"},
   {"moved", "sensors"}, {"picked_up", "sensors"}, {"put_down", "sensors"}, {"shaken", "sensors"},
   {"dropped", "sensors"}, {"face_down", "sensors"}, {"face_up", "sensors"}, {"magnet", "sensors"}, {"steps", "sensors"},
+  {"homekit", "homekit"},
 }
 local names, library_of = {}, {}
 for i, source in ipairs(sources) do
@@ -38,6 +40,39 @@ end
 local listen = {}
 for _, name in ipairs{"sound", "camera", "vision", "sensors"} do
   listen[name] = loaded[name] and loaded[name].on
+end
+
+-- For HomeKit the options say which accessory to listen to, and to what.
+local find_accessory = loaded.homekit and loaded.homekit.find
+listen.homekit = find_accessory and function(_, respond, options)
+  local accessory, message = options.accessory, nil
+  if type(accessory) == "string" then
+    accessory, message = find_accessory(accessory, options.room)
+    if not accessory then error(message, 0) end
+  end
+  -- Called this way, its errors come without a position.
+  local ok, listener = pcall(accessory.on_change, accessory, options.name, respond, {value = options.value})
+  if not ok then error(listener, 0) end
+  return listener
+end
+
+-- Checks what 'listen.homekit' does not.
+local function check_homekit(options)
+  for key in pairs(options) do
+    if key ~= "accessory" and key ~= "room" and key ~= "name" and key ~= "value" then
+      error("trigger.use(\"homekit\") has no option '" .. tostring(key) .. "'", 3)
+    end
+  end
+  local kind = type(options.accessory)
+  if kind ~= "string" and not (kind == "table" and options.accessory.on_change) then
+    error("trigger.use(\"homekit\") needs the option 'accessory', a name or an accessory", 3)
+  end
+  if type(options.name) ~= "string" then
+    error("trigger.use(\"homekit\") needs the option 'name', such as \"motion\" or \"on\"", 3)
+  end
+  if options.room ~= nil and type(options.room) ~= "string" then
+    error("option 'room' must be a string, not " .. type(options.room), 3)
+  end
 end
 
 
@@ -119,6 +154,10 @@ function trigger.use(source, options)
   end
   if listen[library] == nil then
     error("the trigger '" .. source .. "' needs the '" .. library .. "' library", 2)
+  end
+  if library == "homekit" then
+    options = options or {}
+    check_homekit(options)
   end
   -- Called this way, its errors come without a position.
   local ok, listener = pcall(listen[library], source, respond, options)

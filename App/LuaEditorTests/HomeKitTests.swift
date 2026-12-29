@@ -29,6 +29,11 @@ private final class ConstantHome: LuaHomeController, @unchecked Sendable {
 
     func runScene(id: String) async throws {}
 
+    func watch(characteristic id: String,
+               handler: @escaping @Sendable (LuaHomeValue) -> Void) async throws -> LuaHomeWatch {
+        LuaHomeWatch(value: withLock { values[id] }) {}
+    }
+
     private func withLock<T>(_ body: () -> T) -> T {
         lock.lock()
         defer { lock.unlock() }

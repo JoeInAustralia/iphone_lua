@@ -41,26 +41,52 @@ struct AppTimers: LuaTimerScheduler {
     }
 }
 
-#if canImport(AlarmKit)
-@available(iOS 26.0, *)
-private struct AlarmTimers: LuaTimerScheduler {
-    /// What AlarmKit does not tell about an alarm.
-    private struct Record: Codable {
+/// What AlarmKit does not tell about an alarm.
+struct TimerRecord: Codable {
+    struct Button: Codable {
         var id: String
         var title: String
-        /// When a timer rings, unless it was paused.
-        var date: Date?
+        var opensApp: Bool
     }
+
+    var id: String
+    var title: String
+    /// When a timer rings, unless it was paused.
+    var date: Date?
+    /// The button that runs `script`.
+    var button: Button?
+    var script: String?
+    var snoozes: Bool?
 
     private static let key = "timers"
 
-    private var records: [String: Record] {
-        let data = UserDefaults.standard.data(forKey: Self.key) ?? Data()
-        return (try? JSONDecoder().decode([String: Record].self, from: data)) ?? [:]
+    /// By the UUIDs that AlarmKit knows.
+    static var all: [String: TimerRecord] {
+        get {
+            let data = UserDefaults.standard.data(forKey: key) ?? Data()
+            return (try? JSONDecoder().decode([String: TimerRecord].self, from: data)) ?? [:]
+        }
+        set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: key) }
     }
 
-    private func save(_ records: [String: Record]) {
-        UserDefaults.standard.set(try? JSONEncoder().encode(records), forKey: Self.key)
+    /// Does what the button of the timer named `timer` is for.
+    static func respond(timer: String, button: String, script: String, opensApp: Bool) async {
+        #if canImport(AlarmKit)
+        // iOS leaves it ringing when a button of ours is tapped.
+        if #available(iOS 26.0, *) { try? AlarmManager.shared.stop(id: AppTimers.identifier(for: timer)) }
+        #endif
+        await TappedScripts.respond(to: LuaAction(.timer, id: timer, button: button), script: script, opensApp: opensApp)
+    }
+}
+
+#if canImport(AlarmKit)
+@available(iOS 26.0, *)
+private struct AlarmTimers: LuaTimerScheduler {
+    /// Ends an alarm for good, ringing or not.
+    private func remove(_ id: UUID) {
+        // Each fails in the state that the other is for, which is fine.
+        try? AlarmManager.shared.stop(id: id)
+        try? AlarmManager.shared.cancel(id: id)
     }
 
     func requestAuthorization() async throws -> Bool {
@@ -75,7 +101,7 @@ private struct AlarmTimers: LuaTimerScheduler {
         }
         let manager = AlarmManager.shared
         let uuid = AppTimers.identifier(for: timer.id)
-        try? manager.cancel(id: uuid)
+        remove(uuid)
 
         var schedule: Alarm.Schedule?
         var countdown: TimeInterval?
@@ -106,9 +132,12 @@ private struct AlarmTimers: LuaTimerScheduler {
         _ = try await manager.schedule(id: uuid, configuration: configuration)
 
         let known = Set(((try? manager.alarms) ?? []).map(\.id.uuidString))
-        var records = records.filter { known.contains($0.key) }
-        records[uuid.uuidString] = Record(id: timer.id, title: timer.title, date: date)
-        save(records)
+        var records = TimerRecord.all.filter { known.contains($0.key) }
+        records[uuid.uuidString] = TimerRecord(
+            id: timer.id, title: timer.title, date: date,
+            button: timer.button.map { .init(id: $0.id, title: $0.title, opensApp: $0.opensApp) },
+            script: timer.script, snoozes: timer.snooze != nil)
+        TimerRecord.all = records
     }
 
     private func presentation(of timer: LuaTimer) -> AlarmPresentation {
@@ -146,20 +175,17 @@ private struct AlarmTimers: LuaTimerScheduler {
 
     func cancel(id: String) async throws {
         let uuid = AppTimers.identifier(for: id)
-        // Fails when there is none, which is fine.
-        try? AlarmManager.shared.cancel(id: uuid)
-        var records = records
-        records[uuid.uuidString] = nil
-        save(records)
+        remove(uuid)
+        TimerRecord.all[uuid.uuidString] = nil
     }
 
     func cancelAll() async throws {
-        for alarm in try AlarmManager.shared.alarms { try? AlarmManager.shared.cancel(id: alarm.id) }
-        save([:])
+        for alarm in try AlarmManager.shared.alarms { remove(alarm.id) }
+        TimerRecord.all = [:]
     }
 
     func pending() async throws -> [LuaPendingTimer] {
-        let records = records
+        let records = TimerRecord.all
         return try AlarmManager.shared.alarms.map { alarm in
             let record = records[alarm.id.uuidString]
             let state: LuaPendingTimer.State
@@ -212,7 +238,7 @@ struct TimerRunsScriptIntent: LiveActivityIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        await TappedScripts.respond(to: LuaAction(.timer, id: timer, button: button), script: script, opensApp: false)
+        await TimerRecord.respond(timer: timer, button: button, script: script, opensApp: false)
         return .result()
     }
 }
@@ -242,7 +268,7 @@ struct TimerOpensScriptIntent: LiveActivityIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        await TappedScripts.respond(to: LuaAction(.timer, id: timer, button: button), script: script, opensApp: true)
+        await TimerRecord.respond(timer: timer, button: button, script: script, opensApp: true)
         return .result()
     }
 }

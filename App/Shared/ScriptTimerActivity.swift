@@ -8,7 +8,7 @@ import Foundation
 @available(iOS 26.0, *)
 struct ScriptTimerMetadata: AlarmMetadata {}
 
-/// The button beside a countdown on the Lock Screen. As with
+/// The button beside a timer on the Lock Screen, counting down or ringing. As with
 /// `WidgetActionIntent`, iOS performs it in the app's process.
 @available(iOS 26.0, *)
 struct CancelTimerIntent: LiveActivityIntent {
@@ -24,7 +24,16 @@ struct CancelTimerIntent: LiveActivityIntent {
 
     func perform() async throws -> some IntentResult {
         #if !WIDGET_EXTENSION
-        if let id = UUID(uuidString: timer) { try? AlarmManager.shared.cancel(id: id) }
+        if let id = UUID(uuidString: timer) {
+            // Cancelling does not end the sound, and would also end one that
+            // repeats every week.
+            let isRinging = try? AlarmManager.shared.alarms.first { $0.id == id }?.state == .alerting
+            if isRinging == true {
+                try? AlarmManager.shared.stop(id: id)
+            } else {
+                try? AlarmManager.shared.cancel(id: id)
+            }
+        }
         #endif
         return .result()
     }

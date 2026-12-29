@@ -135,7 +135,8 @@ enum HostBridge {
                 return try services.graphics.handle(call, request, payload: payload, keepGoing: keepGoing)
             case "homekit":
                 guard let controller = services.homes else { return .failure("HomeKit is not available here") }
-                return try homekit(call, request, controller: controller, keepGoing: keepGoing)
+                return try homekit(call, request, controller: controller, sensing: services.sensing,
+                                   keepGoing: keepGoing)
             case "widgets":
                 // Outside a widget, no button was tapped.
                 if call == "action" { return Answer(value: services.widgets?.action) }

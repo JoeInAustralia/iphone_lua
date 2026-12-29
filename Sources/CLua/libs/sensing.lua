@@ -17,7 +17,7 @@ local service, request, decode, graphics = ...
 local type, pairs, ipairs, error, pcall, tostring, setmetatable =
       type, pairs, ipairs, error, pcall, tostring, setmetatable
 
-local core = {}
+local core = {request = request}
 
 -- The functions to call, by listener id, and the ids by listener.
 local callbacks = {}

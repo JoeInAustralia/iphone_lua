@@ -556,7 +556,8 @@
         "sound.on",
         "sound.watch",
         "trigger.on",
-        "trigger.use"
+        "trigger.use",
+        "accessory:on_change"
       ]
     }
   ]
