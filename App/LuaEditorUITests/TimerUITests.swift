@@ -19,6 +19,23 @@ final class TimerUITests: XCTestCase {
         app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
+    /// Allows timers if iOS asks, until `element` shows that the timer has
+    /// started. It may ring soon after, so this wastes no time on a question
+    /// that iOS asked an earlier test.
+    private func allowTimers(until element: XCUIElement) -> Bool {
+        let allow = springboard.alerts.buttons["Allow"]
+        let end = Date(timeIntervalSinceNow: 25)
+        while Date() < end {
+            if element.exists { return true }
+            if allow.exists {
+                attachScreenshot("timer-question")
+                allow.tap()
+            }
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        return false
+    }
+
     func testTimerRuns() throws {
         let app = XCUIApplication()
         app.launchEnvironment["LUA_EDITOR_SOURCE"] = """
@@ -29,7 +46,7 @@ final class TimerUITests: XCTestCase {
               print("tapped", action.id, action.button, app.context(), #timers.pending())
             else
               timers.cancel_all()
-              print("started", timers.start(12, {id = "tea", title = "Tea is ready", button = "Pour it"}))
+              print("started", timers.start(15, {id = "tea", title = "Tea is ready", button = "Pour it"}))
               local list = timers.pending()
               print("pending", #list, list[1] and list[1].id, list[1] and list[1].state)
             end
@@ -37,12 +54,7 @@ final class TimerUITests: XCTestCase {
         app.launch()
         app.buttons["Run"].tap()
         #if canImport(AlarmKit)
-        let allow = springboard.alerts.buttons["Allow"]
-        if allow.waitForExistence(timeout: 10) {
-            attachScreenshot("timer-question")
-            allow.tap()
-        }
-        XCTAssertTrue(output(app, containing: "started\ttea").waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(allowTimers(until: output(app, containing: "started\ttea")), app.debugDescription)
         XCTAssertTrue(output(app, containing: "pending\t1\ttea\tcounting").waitForExistence(timeout: 5), app.debugDescription)
         XCUIDevice.shared.press(.home)
         Thread.sleep(forTimeInterval: 2)
@@ -50,6 +62,12 @@ final class TimerUITests: XCTestCase {
         let button = springboard.buttons["Pour it"].firstMatch
         let rang = button.waitForExistence(timeout: 30)
         attachScreenshot("timer-ringing")
+        if !rang {
+            // Tells a timer that iOS did not show from one that did not ring.
+            app.activate()
+            _ = app.alerts.firstMatch.waitForExistence(timeout: 5)
+            attachScreenshot("timer-not-shown")
+        }
         XCTAssertTrue(rang, springboard.debugDescription)
         button.tap()
         XCTAssertTrue(output(app, containing: "tapped\ttea\tPour it\ttimer\t0").waitForExistence(timeout: 20))
@@ -75,14 +93,13 @@ final class TimerUITests: XCTestCase {
               timers.start(8, {id = "tea", title = "Tea again", button = "Pour it"})
             else
               storage.set("ui test rang", true)
-              print("started", timers.start(8, {id = "tea", title = "Tea is ready", button = "Pour it"}))
+              print("started", timers.start(12, {id = "tea", title = "Tea is ready", button = "Pour it"}))
               graphics.show{on_draw = function() graphics.clear("orange") end}
             end
             """
         app.launch()
         app.buttons["Run"].tap()
-        let allow = springboard.alerts.buttons["Allow"]
-        if allow.waitForExistence(timeout: 5) { allow.tap() }
+        XCTAssertTrue(allowTimers(until: app.buttons["closeCanvas"].firstMatch), app.debugDescription)
 
         // It rings on the Home Screen, and the app is opened.
         XCUIDevice.shared.press(.home)
