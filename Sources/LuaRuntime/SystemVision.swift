@@ -10,6 +10,11 @@ public enum LuaSystemVision {
         return nil
         #endif
     }
+
+    #if canImport(Vision) && canImport(ImageIO)
+    /// A reader that reads text as on iOS 27, for the tests.
+    static var readerForNewerSystems: any LuaPictureReader { SystemPictureReader(avoidsNewestText: true) }
+    #endif
 }
 
 #if canImport(Vision) && canImport(ImageIO)
@@ -19,7 +24,17 @@ import ImageIO
 import Vision
 
 private final class SystemPictureReader: LuaPictureReader {
-    static let shared = SystemPictureReader()
+    static let shared: SystemPictureReader = {
+        if #available(iOS 27, macOS 27, *) { return SystemPictureReader(avoidsNewestText: true) }
+        return SystemPictureReader(avoidsNewestText: false)
+    }()
+
+    /// Vision's newest way to read text finds little or nothing in iOS 27 and
+    /// macOS 27, without an error, after half a minute of getting ready. The
+    /// one before it and the quick one still work.
+    private let avoidsNewestText: Bool
+
+    init(avoidsNewestText: Bool) { self.avoidsNewestText = avoidsNewestText }
 
     /// One thing at a time: Vision can come to a standstill when several
     /// requests run at once.
@@ -36,14 +51,14 @@ private final class SystemPictureReader: LuaPictureReader {
     }
 
     func languages() async throws -> [String] {
-        try await run { try Self.textRequest(isFast: false).supportedRecognitionLanguages() }
+        try await run { try Self.textRequest(.newest).supportedRecognitionLanguages() }
     }
 
     func look(for sight: LuaSight, in picture: LuaPicture, options: LuaSightOptions) async throws -> [LuaSeen] {
-        try await run {
+        try await run { [avoidsNewestText] in
             let picture = try Upright(picture)
             switch sight {
-            case .text: return try Self.text(picture, options)
+            case .text: return try Self.text(picture, options, avoidsNewest: avoidsNewestText)
             case .classify: return try Self.classify(picture)
             case .faces: return try Self.faces(picture)
             case .animals: return try Self.animals(picture)
@@ -144,29 +159,72 @@ private final class SystemPictureReader: LuaPictureReader {
         LuaPictureBox(left: rect.minX, top: 1 - rect.maxY, width: rect.width, height: rect.height)
     }
 
-    private static func textRequest(isFast: Bool) -> VNRecognizeTextRequest {
+    /// Vision's ways to read text.
+    private enum TextReading { case newest, older, quick }
+
+    private static func textRequest(_ reading: TextReading) -> VNRecognizeTextRequest {
         let request = VNRecognizeTextRequest()
-        request.recognitionLevel = isFast ? .fast : .accurate
+        request.recognitionLevel = reading == .quick ? .fast : .accurate
+        if reading == .older { request.revision = VNRecognizeTextRequestRevision2 }
         return request
     }
 
-    private static func text(_ picture: Upright, _ options: LuaSightOptions) throws -> [LuaSeen] {
+    /// The supported languages that these mean, or `nil` when one is missing.
+    private static func languages(_ wanted: [String], for request: VNRecognizeTextRequest) throws -> [String]? {
+        let supported = try request.supportedRecognitionLanguages()
+        var found: [String] = []
+        for language in wanted {
+            let name = language.lowercased().replacingOccurrences(of: "_", with: "-")
+            guard let match = supported.first(where: { $0.lowercased() == name })
+                ?? supported.first(where: { $0.lowercased().hasPrefix(name + "-") }) else { return nil }
+            found.append(match)
+        }
+        return found
+    }
+
+    private static func text(_ picture: Upright, _ options: LuaSightOptions, avoidsNewest: Bool) throws -> [LuaSeen] {
+        if options.isFast { return try text(picture, options.languages, .quick) }
+        guard avoidsNewest else { return try text(picture, options.languages, .newest) }
+        if try canReadOlder(options.languages), let found = try? text(picture, options.languages, .older),
+           !found.isEmpty {
+            return found
+        }
+        // The quick way reads fewer languages.
+        if options.languages.isEmpty || (try languages(options.languages, for: textRequest(.quick))) != nil {
+            return try text(picture, options.languages, .quick)
+        }
+        return try text(picture, options.languages, .newest)
+    }
+
+    private static func canReadOlder(_ wanted: [String]) throws -> Bool {
+        guard VNRecognizeTextRequest.supportedRevisions.contains(VNRecognizeTextRequestRevision2) else { return false }
+        return try languages(wanted, for: textRequest(.older)) != nil
+    }
+
+    private static func text(_ picture: Upright, _ wanted: [String], _ reading: TextReading) throws -> [LuaSeen] {
         let request = try perform(picture) { () -> VNRecognizeTextRequest in
-            let request = textRequest(isFast: options.isFast)
-            if options.languages.isEmpty {
-                request.automaticallyDetectsLanguage = true
+            let request = textRequest(reading)
+            if wanted.isEmpty {
+                if reading == .older {
+                    // It cannot find out the language, so it gets those of the
+                    // phone and the others with the same letters.
+                    let phone = Locale.preferredLanguages.compactMap { try? languages([$0], for: request)?.first }
+                    let latin = try ["en", "fr", "it", "de", "es", "pt"].compactMap {
+                        try languages([$0], for: request)?.first
+                    }
+                    var seen = Set<String>()
+                    request.recognitionLanguages = (phone + latin).filter { seen.insert($0).inserted }
+                } else {
+                    request.automaticallyDetectsLanguage = true
+                }
                 return request
             }
-            let supported = try request.supportedRecognitionLanguages()
-            request.recognitionLanguages = try options.languages.map { wanted in
-                let name = wanted.lowercased().replacingOccurrences(of: "_", with: "-")
-                guard let language = supported.first(where: { $0.lowercased() == name })
-                    ?? supported.first(where: { $0.lowercased().hasPrefix(name + "-") }) else {
-                    throw LuaServiceError("the language '\(wanted)' cannot be read"
-                        + (options.isFast ? " with fast = true" : "") + "; vision.languages lists those that can")
-                }
-                return language
+            guard let found = try languages(wanted, for: request) else {
+                let missing = try wanted.first { try languages([$0], for: request) == nil } ?? ""
+                throw LuaServiceError("the language '\(missing)' cannot be read"
+                    + (reading == .quick ? " with fast = true" : "") + "; vision.languages lists those that can")
             }
+            request.recognitionLanguages = found
             return request
         }
         return (request.results ?? []).compactMap { line in

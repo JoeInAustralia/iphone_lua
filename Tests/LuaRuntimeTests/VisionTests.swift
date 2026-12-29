@@ -293,11 +293,11 @@ final class SightTests: XCTestCase {
 #if canImport(Vision)
 /// What Apple's Vision framework makes of real pictures.
 final class SystemVisionTests: XCTestCase {
-    private func run(_ code: String) throws -> [LuaValue] {
+    private func run(_ code: String, reader: (any LuaPictureReader)? = LuaSystemVision.reader) throws -> [LuaValue] {
         let pictures = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Pictures")
         let directory = FileManager.default.temporaryDirectory
-        let sensing = LuaSensing(motion: nil, microphone: nil)
+        let sensing = LuaSensing(motion: nil, microphone: nil, vision: reader)
         let lua = try LuaInterpreter(configuration: LuaConfiguration(
             timeLimit: 120, fileAccess: [LuaFileAccess(pictures, writable: false), LuaFileAccess(directory)],
             sensing: sensing), output: { _, text in print(text, terminator: "") })
@@ -319,6 +319,31 @@ final class SystemVisionTests: XCTestCase {
             return text, #lines, lines[1].y < 0.4, lines[2].y > 0.6, lines[1].left < 0.15, quick:find("42") ~= nil
             """), [.string("Hello from Lua\nPlatform 42"), .integer(2), .boolean(true), .boolean(true),
                    .boolean(true), .boolean(true)])
+    }
+
+    /// iOS 27 gets an older way to read, which must do as well.
+    func testTextAsOnNewerSystems() throws {
+        XCTAssertEqual(try run("""
+            local picture = graphics.new_image(600, 300)
+            local function write(first, second)
+              picture:draw(function()
+                graphics.clear("white")
+                graphics.set_font(48)
+                graphics.text(first, 40, 30, "black")
+                graphics.text(second, 40, 200, "black")
+              end)
+            end
+            write("Hello from Lua", "Platform 42")
+            local text, lines = vision.text(picture)
+            print(text)
+            write("Straße nach Köln", "Gleis 7")
+            local german = vision.text(picture, {languages = {"de"}})
+            print(german)
+            write("", "")
+            return text, #lines, german, vision.text(picture)
+            """, reader: LuaSystemVision.readerForNewerSystems),
+                       [.string("Hello from Lua\nPlatform 42"), .integer(2),
+                        .string("Straße nach Köln\nGleis 7"), .string("")])
     }
 
     func testFace() throws {

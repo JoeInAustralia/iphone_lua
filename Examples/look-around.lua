@@ -20,6 +20,8 @@ end
 
 local function look_for(sight)
   if listener then listener:stop() end
+  -- The phone can need some seconds the first time it looks for something.
+  status.text = "Getting ready"
   listener = vision.watch(sight, function(found)
     local lines = {}
     for i = 1, math.min(#found, 6) do lines[i] = describe(found[i]) end
