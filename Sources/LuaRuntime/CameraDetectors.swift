@@ -3,7 +3,7 @@ import Foundation
 // Recognises, in what the camera sees, the triggers of the `camera` library.
 
 /// A part of the picture, in fractions of it from the top left.
-struct LuaCameraArea: Equatable {
+struct LuaCameraArea: Hashable {
     var x = 0.0
     var y = 0.0
     var width = 1.0
@@ -21,6 +21,15 @@ struct LuaCameraArea: Equatable {
         let first = min(max(Int((start * Double(count)).rounded(.down)), 0), count - 1)
         let end = min(Int(((start + length) * Double(count)).rounded(.up)), count)
         return first..<max(end, first + 1)
+    }
+}
+
+extension LuaCameraArea {
+    /// From a script's request; everything when it names no area.
+    init(_ request: Any?) {
+        let fields = request as? [String: Any] ?? [:]
+        func number(_ name: String, _ other: Double) -> Double { HostBridge.number(fields[name]) ?? other }
+        self.init(x: number("x", 0), y: number("y", 0), width: number("width", 1), height: number("height", 1))
     }
 }
 

@@ -3,7 +3,7 @@
   "name": "trigger",
   "origin": "bundled",
   "summary": "Functions that respond to triggers, whatever sets them off.",
-  "description": "Keeps apart what a script does and what sets it off. `trigger.on` gives the function that responds, and `trigger.use` chooses what counts as a trigger: Siri, a double tap, a clap, movement in front of the camera and more. For anything else, such as a button, a timer or a message from another phone, call `trigger.fire`.\n\nA script that uses a trigger goes on after its last line. It ends when every listener is stopped, or when you tap Stop. Triggers are noticed only while the app is on screen, except for the buttons of notifications and timers.\n\n`sound.on`, `camera.on` and `sensors.on` are for functions that respond to one thing only.",
+  "description": "Keeps apart what a script does and what sets it off. `trigger.on` gives the function that responds, and `trigger.use` chooses what counts as a trigger: Siri, a double tap, a clap, movement in front of the camera and more. For anything else, such as a button, a timer or a message from another phone, call `trigger.fire`.\n\nA script that uses a trigger goes on after its last line. It ends when every listener is stopped, or when you tap Stop. Triggers are noticed only while the app is on screen, except for the buttons of notifications and timers.\n\n`sound.on`, `camera.on`, `vision.on` and `sensors.on` are for functions that respond to one thing only.",
   "entries": [
     {
       "name": "trigger.on",
@@ -17,7 +17,7 @@
             {
               "name": "fn",
               "type": "function",
-              "description": "Called each time, with a table. Its `source` says what the trigger was, such as \"clap\"; the rest is what `sound.on`, `camera.on` or `sensors.on` would give, such as the `text` of a barcode.",
+              "description": "Called each time, with a table. Its `source` says what the trigger was, such as \"clap\"; the rest is what `sound.on`, `camera.on`, `vision.on` or `sensors.on` would give, such as the `text` of a barcode.",
               "suggestions": [
                 {
                   "insert": "function(event)\n  ${1:print(event.source)}\nend",
@@ -105,6 +105,30 @@
                   "description": "A barcode or QR code comes into view."
                 },
                 {
+                  "insert": "\"text\"",
+                  "description": "Text comes into view: any, or some words."
+                },
+                {
+                  "insert": "\"object\"",
+                  "description": "The picture shows something, such as a cup."
+                },
+                {
+                  "insert": "\"face\"",
+                  "description": "A face comes into view."
+                },
+                {
+                  "insert": "\"animal\"",
+                  "description": "A cat or a dog comes into view."
+                },
+                {
+                  "insert": "\"body\"",
+                  "description": "A person comes into view."
+                },
+                {
+                  "insert": "\"hand\"",
+                  "description": "A hand comes into view."
+                },
+                {
                   "insert": "\"moved\"",
                   "description": "The phone is moved."
                 },
@@ -150,7 +174,7 @@
               "name": "options",
               "type": "table",
               "optional": true,
-              "description": "For \"clap\" and \"loud\" those of `sound.on`, such as `level`; for \"movement\" and \"barcode\" those of `camera.on`, such as `sensitivity`. For \"tap\", \"double_tap\" and \"long_press\" `fingers`, from 1 to 5. For \"steps\" `every`, how many steps it takes. For \"homekit\" `accessory` (its name, or what `homekit.find` returned) and `name` (such as \"motion\"), and if you like `room` and `value`, to count only changes to that value. The others have none."
+              "description": "For \"clap\" and \"loud\" those of `sound.on`, such as `level`; for \"movement\" and \"barcode\" those of `camera.on`, such as `sensitivity`; for \"text\", \"object\", \"face\", \"animal\", \"body\" and \"hand\" those of `vision.on`, such as `text`. For \"tap\", \"double_tap\" and \"long_press\" `fingers`, from 1 to 5. For \"steps\" `every`, how many steps it takes. For \"homekit\" `accessory` (its name, or what `homekit.find` returned) and `name` (such as \"motion\"), and if you like `room` and `value`, to count only changes to that value. The others have none."
             }
           ],
           "returns": [
@@ -164,6 +188,10 @@
       "examples": [
         {
           "code": "trigger.on(function(event) print(event.source) end)\ntrigger.use(\"clap\", {level = -40})\ntrigger.use(\"movement\", {sensitivity = 0.7})"
+        },
+        {
+          "code": "trigger.on(function(event) print(event.source, event.text) end)\ntrigger.use(\"text\", {text = \"open sesame\"})\ntrigger.use(\"hand\", {fingers = 5})",
+          "description": "A written password, or an open hand."
         },
         {
           "code": "trigger.on(function() print(\"Triggered\") end)\nlocal clap\nui.show(ui.screen{\n  ui.switch{title = \"Clap\", on_change = function(on)\n    if on then clap = trigger.use(\"clap\") else clap:stop() end\n  end},\n})",
@@ -187,6 +215,7 @@
         "trigger.on",
         "sound.on",
         "camera.on",
+        "vision.on",
         "sensors.on",
         "accessory:on_change",
         "listener:stop",

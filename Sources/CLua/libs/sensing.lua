@@ -30,9 +30,10 @@ local next_id = 0
 -- =======================================================
 
 -- Calls the app, raising its errors at the line of the script that called
--- the library ('level' counts from the caller of this function).
-function core.app(level, call, fields)
-  local ok, value = request(call, fields)
+-- the library ('level' counts from the caller of this function). 'payload'
+-- is for bytes, such as those of a picture.
+function core.app(level, call, fields, payload)
+  local ok, value = request(call, fields, payload)
   if not ok then error(value, level + 1) end
   return value
 end
@@ -73,6 +74,22 @@ function core.check_name(level, name, list, what)
     text = text .. (i > 1 and ", " or "") .. known
   end
   error("there is no " .. what .. " '" .. name .. "' (use " .. text .. ")", level + 1)
+end
+
+local sides = {"x", "y", "width", "height"}
+
+-- Checks a part of the camera's picture; returns it with all its sides.
+function core.check_area(level, area, name)
+  if area == nil then return nil end
+  core.check_options(level + 1, area, {x = "number", y = "number", width = "number", height = "number"}, name)
+  local whole = {}
+  for i = 1, 4 do
+    local side = sides[i]
+    whole[side] = area[side] or i > 2 and 1 - whole[sides[i - 2]] or 0
+    core.check_range(level + 1, whole[side], 0, 1, "'" .. side .. "' of the area")
+  end
+  if whole.width == 0 or whole.height == 0 then error("the area is empty", level + 1) end
+  return whole
 end
 
 -- }======================================================

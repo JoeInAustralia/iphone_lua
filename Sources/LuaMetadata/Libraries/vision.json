@@ -1,0 +1,576 @@
+{
+  "format": 1,
+  "name": "vision",
+  "origin": "bundled",
+  "summary": "Reads text and finds objects, faces, animals, bodies and hands in pictures and in the camera's view.",
+  "description": "Looks at a picture file, at an image made with `graphics`, or at what the camera sees now. `vision.on` calls a function when something comes into view, and `trigger.use` takes the same triggers.\n\nEverything happens on the phone, without the internet. Places are fractions of the picture from the top left, so 0.5, 0.5 is the middle; multiply them by the width and height of the picture. The front camera's live picture is a mirror image, but places are those in the photo.\n\nIt makes mistakes: check the `confidence`, from 0 to 1, where it matters.\n\nPictures from files can be looked at in any script. The camera needs the app on screen, and `vision.on` and `vision.watch` use more battery than other triggers.",
+  "entries": [
+    {
+      "name": "vision.text",
+      "kind": "function",
+      "category": "Looking",
+      "summary": "Reads the text in a picture.",
+      "description": "Reads print and clear handwriting. The text comes line by line, roughly from the top. Hold the phone still and near enough; if something is misread, try `fast = true` too, which reads in another way.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "picture",
+              "type": "string|image",
+              "description": "The picture: an image file's path, or an image of `graphics`. Without it, what the camera sees now.",
+              "optional": true
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`languages`: those of the text, the likeliest first, such as `{\"fr\", \"en\"}`; otherwise the phone finds out by itself. `fast = true` reads quicker, but fewer languages and less well.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "string",
+              "description": "All the text, with a line break after each line but the last. Empty when there is none."
+            },
+            {
+              "type": "table[]",
+              "description": "The lines, each with its `text`, its place and the `confidence`."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(vision.text())",
+          "description": "Reads what the camera sees."
+        },
+        {
+          "code": "local text = vision.text(\"receipt.jpg\")\nfor price in text:gmatch(\"%d+%.%d%d\") do print(price) end"
+        },
+        {
+          "code": "local text, lines = vision.text(\"sign.jpg\", {languages = {\"de\"}})\nfor _, line in ipairs(lines) do\n  print(line.text, line.x, line.y)\nend",
+          "description": "Where each line is."
+        },
+        {
+          "code": "speech.say(vision.text(ui.photopicker()))",
+          "description": "Reads a photo aloud."
+        }
+      ],
+      "seeAlso": [
+        "vision.languages",
+        "vision.on",
+        "camera.take_photo",
+        "speech.say"
+      ]
+    },
+    {
+      "name": "vision.classify",
+      "kind": "function",
+      "category": "Looking",
+      "summary": "Says what a picture shows.",
+      "description": "Knows over a thousand things, from \"cat\" and \"bicycle\" to \"beach\" and \"sunset\"; `vision.names` lists them. It judges the picture as a whole, so it does not say where a thing is. General words such as \"animal\" come along with the particular ones.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "picture",
+              "type": "string|image",
+              "description": "The picture: an image file's path, or an image of `graphics`. Without it, what the camera sees now.",
+              "optional": true
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`confidence`: the least to report, from 0 to 1. 0.3 by default.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "table[]",
+              "description": "The likeliest first, each with its `name` and `confidence`. Empty when nothing is likely enough."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "for _, thing in ipairs(vision.classify(\"garden.jpg\")) do\n  print(thing.name, thing.confidence)\nend"
+        },
+        {
+          "code": "local best = vision.classify()[1]\nspeech.say(best and best.name or \"I don't know\")",
+          "description": "Says what the camera sees."
+        }
+      ],
+      "seeAlso": [
+        "vision.names",
+        "vision.animals",
+        "vision.on"
+      ]
+    },
+    {
+      "name": "vision.faces",
+      "kind": "function",
+      "category": "Looking",
+      "summary": "Finds the faces in a picture.",
+      "description": "Finds faces, but does not know whose they are. Each thing has `x` and `y`, its middle, and the `left`, `top`, `width` and `height` of the box around it. A face also has its `eyes` (a list, from left to right in the picture), `nose` and `mouth`, each with `x` and `y`, and how the head is held, in degrees: `yaw` (turned to the side), `pitch` (looking up or down) and `roll` (leaning). All three are near 0 when it looks straight at the camera.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "picture",
+              "type": "string|image",
+              "description": "The picture: an image file's path, or an image of `graphics`. Without it, what the camera sees now.",
+              "optional": true
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`confidence`: the least to report, from 0 to 1. 0 by default.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "table[]",
+              "description": "The faces, empty when there are none."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(#vision.faces(\"party.jpg\"), \"people\")"
+        },
+        {
+          "code": "local picture = graphics.load_image(\"party.jpg\")\npicture:draw(function()\n  local w, h = picture.width, picture.height\n  for _, face in ipairs(vision.faces(\"party.jpg\")) do\n    graphics.rect(face.left * w, face.top * h, face.width * w, face.height * h, \"yellow\", 4)\n  end\nend)\npicture:save(\"faces.jpg\")",
+          "description": "Draws a frame around each face."
+        }
+      ],
+      "seeAlso": [
+        "vision.bodies",
+        "vision.on"
+      ]
+    },
+    {
+      "name": "vision.animals",
+      "kind": "function",
+      "category": "Looking",
+      "summary": "Finds the cats and dogs in a picture.",
+      "description": "Each thing has `x` and `y`, its middle, and the `left`, `top`, `width` and `height` of the box around it. Other animals are not found this way, but `vision.classify` knows many.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "picture",
+              "type": "string|image",
+              "description": "The picture: an image file's path, or an image of `graphics`. Without it, what the camera sees now.",
+              "optional": true
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`confidence`: the least to report, from 0 to 1. 0 by default.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "table[]",
+              "description": "The animals, each with its `name`, \"cat\" or \"dog\", its place and the `confidence`."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "for _, animal in ipairs(vision.animals(\"sofa.jpg\")) do\n  print(animal.name, animal.x, animal.y)\nend"
+        }
+      ],
+      "seeAlso": [
+        "vision.classify",
+        "vision.on"
+      ]
+    },
+    {
+      "name": "vision.bodies",
+      "kind": "function",
+      "category": "Looking",
+      "summary": "Finds people and how they stand.",
+      "description": "Each person has `joints`, a table of places with `x` and `y`: `nose`, `neck`, `hips` (their middle), and with `left_` or `right_` in front `eye`, `ear`, `shoulder`, `elbow`, `wrist`, `hip`, `knee` and `ankle`. Left is the person's own left. Joints that cannot be seen are missing, so check before you use one.\n\nEach thing has `x` and `y`, its middle, and the `left`, `top`, `width` and `height` of the box around it.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "picture",
+              "type": "string|image",
+              "description": "The picture: an image file's path, or an image of `graphics`. Without it, what the camera sees now.",
+              "optional": true
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`confidence`: the least to report, from 0 to 1. 0 by default.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "table[]",
+              "description": "The people, empty when there are none."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local person = vision.bodies()[1]\nif person then\n  local wrist, nose = person.joints.right_wrist, person.joints.nose\n  if wrist and nose and wrist.y < nose.y then print(\"Right hand up!\") end\nend",
+          "description": "`y` counts from the top, so a raised hand has the smaller one."
+        }
+      ],
+      "seeAlso": [
+        "vision.hands",
+        "vision.faces",
+        "vision.watch"
+      ]
+    },
+    {
+      "name": "vision.hands",
+      "kind": "function",
+      "category": "Looking",
+      "summary": "Finds hands and how their fingers are held.",
+      "description": "Each hand has `fingers`, how many are stretched out (0 to 5, the thumb included; nil when too little can be seen), and `side`, \"left\" or \"right\", when that is clear. Its `joints` is a table of places with `x` and `y`: `wrist`, and for `thumb`, `index`, `middle`, `ring` and `little` four each, such as `index_base`, `index_lower`, `index_upper` and `index_tip`. Joints that cannot be seen are missing.\n\nCounting works best with the palm or the back of the hand towards the camera. At most six hands are found.\n\nEach thing has `x` and `y`, its middle, and the `left`, `top`, `width` and `height` of the box around it.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "picture",
+              "type": "string|image",
+              "description": "The picture: an image file's path, or an image of `graphics`. Without it, what the camera sees now.",
+              "optional": true
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`confidence`: the least to report, from 0 to 1. 0 by default.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "table[]",
+              "description": "The hands, empty when there are none."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local hand = vision.hands()[1]\nif hand then print(hand.fingers, \"fingers\") end"
+        },
+        {
+          "code": "local hand = vision.hands()[1]\nlocal tip = hand and hand.joints.index_tip\nif tip then print(tip.x, tip.y) end",
+          "description": "Where the index finger points in the picture."
+        }
+      ],
+      "seeAlso": [
+        "vision.bodies",
+        "vision.on",
+        "vision.watch"
+      ]
+    },
+    {
+      "name": "vision.on",
+      "kind": "function",
+      "category": "Watching",
+      "summary": "Calls a function each time something comes into the camera's view.",
+      "description": "It counts once for as long as it stays in view. The function gets a table with the `time` and what the function that looks for it would give, such as `vision.hands`; `count` says how many there are, and the rest is about the largest. For \"text\" without words to wait for, `text` is all that can be read.\n\nThe camera looks about four times a second, less often for text. The first use takes a second or two, while the phone gets ready. To see what the camera sees, use `camera.show`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "trigger",
+              "type": "string",
+              "description": "What to look for.",
+              "suggestions": [
+                {
+                  "insert": "\"text\"",
+                  "description": "Text comes into view: any, or some words."
+                },
+                {
+                  "insert": "\"object\"",
+                  "description": "The picture shows something, such as a cup."
+                },
+                {
+                  "insert": "\"face\"",
+                  "description": "A face comes into view."
+                },
+                {
+                  "insert": "\"animal\"",
+                  "description": "A cat or a dog comes into view."
+                },
+                {
+                  "insert": "\"body\"",
+                  "description": "A person comes into view."
+                },
+                {
+                  "insert": "\"hand\"",
+                  "description": "A hand comes into view."
+                }
+              ]
+            },
+            {
+              "name": "fn",
+              "type": "function",
+              "description": "Called each time, with a table about what came into view.",
+              "suggestions": [
+                {
+                  "insert": "function(event)\n  ${1:print(event.time)}\nend",
+                  "label": "function(event) ... end",
+                  "description": "Called with what came into view."
+                }
+              ]
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "For all but \"object\" `area`, as for `camera.on`; for all `gap`, how many seconds without it make the next one new (2 by default). \"text\": `text`, the words to wait for, and `languages` and `fast`. \"object\": `name`, which it needs, and `confidence` (0.5 by default). \"animal\": `name`, \"cat\" or \"dog\". \"hand\": `side`, \"left\" or \"right\", and `fingers`, how many are stretched out, from 0 to 5. \"face\", \"animal\", \"body\" and \"hand\": `count`, how many there must be.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "listener",
+              "description": "Call its `stop` method to stop."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "vision.on(\"text\", function(event)\n  print(\"Bus coming:\", event.text)\nend, {text = \"333\"})",
+          "description": "Waits for a number."
+        },
+        {
+          "code": "vision.on(\"face\", function()\n  camera.take_photo()\nend, {count = 3})",
+          "description": "Takes a photo when three people are in the picture."
+        },
+        {
+          "code": "vision.on(\"animal\", function() sound.beep() end, {name = \"cat\", area = {y = 0.5}})",
+          "description": "Beeps at a cat in the lower half of the picture."
+        },
+        {
+          "code": "vision.on(\"object\", function(event) speech.say(event.name) end, {name = \"cup\"})"
+        }
+      ],
+      "seeAlso": [
+        "vision.wait_for",
+        "trigger.use",
+        "camera.on",
+        "listener:stop"
+      ]
+    },
+    {
+      "name": "vision.wait_for",
+      "kind": "function",
+      "category": "Watching",
+      "summary": "Waits until something comes into the camera's view.",
+      "description": "What stays in view is returned once, also when you wait again.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "trigger",
+              "type": "string",
+              "description": "What to look for.",
+              "suggestions": [
+                {
+                  "insert": "\"text\"",
+                  "description": "Text comes into view: any, or some words."
+                },
+                {
+                  "insert": "\"object\"",
+                  "description": "The picture shows something, such as a cup."
+                },
+                {
+                  "insert": "\"face\"",
+                  "description": "A face comes into view."
+                },
+                {
+                  "insert": "\"animal\"",
+                  "description": "A cat or a dog comes into view."
+                },
+                {
+                  "insert": "\"body\"",
+                  "description": "A person comes into view."
+                },
+                {
+                  "insert": "\"hand\"",
+                  "description": "A hand comes into view."
+                }
+              ]
+            },
+            {
+              "name": "seconds",
+              "type": "number",
+              "description": "How long to wait at most. Without it, as long as it takes.",
+              "optional": true
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "Which one counts, as for `vision.on`.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "table?",
+              "description": "What came into view, as for `vision.on`, or nil when nothing did in the time given."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(\"Show two fingers\")\nif vision.wait_for(\"hand\", 20, {fingers = 2}) then\n  camera.take_photo()\nend",
+          "description": "A photo without touching the phone."
+        }
+      ],
+      "seeAlso": [
+        "vision.on"
+      ]
+    },
+    {
+      "name": "vision.watch",
+      "kind": "function",
+      "category": "Watching",
+      "summary": "Calls a function with everything found, again and again.",
+      "description": "For following something as it moves. The function gets the list that `vision.hands` or the like would give, also when it is empty. For \"text\" it is the list of lines.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "sight",
+              "type": "string",
+              "description": "What to look for: the name of the function that finds it.",
+              "suggestions": [
+                {
+                  "insert": "\"hands\"",
+                  "description": "Hands and their fingers."
+                },
+                {
+                  "insert": "\"bodies\"",
+                  "description": "People and their joints."
+                },
+                {
+                  "insert": "\"faces\"",
+                  "description": "Faces."
+                },
+                {
+                  "insert": "\"animals\"",
+                  "description": "Cats and dogs."
+                },
+                {
+                  "insert": "\"text\"",
+                  "description": "Lines of text."
+                },
+                {
+                  "insert": "\"classify\"",
+                  "description": "What the picture shows."
+                }
+              ]
+            },
+            {
+              "name": "fn",
+              "type": "function",
+              "description": "Called with the list, after each look.",
+              "suggestions": [
+                {
+                  "insert": "function(found)\n  ${1:print(#found)}\nend",
+                  "label": "function(found) ... end",
+                  "description": "Called with what was found."
+                }
+              ]
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`rate`: how many looks a second, at most 30 (10 by default); it is slower when the phone cannot keep up. The others are those of the function that finds it.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "listener",
+              "description": "Call its `stop` method to stop."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local x, y\nvision.watch(\"hands\", function(hands)\n  local tip = hands[1] and hands[1].joints.index_tip\n  if tip then x, y = 1 - tip.x, tip.y end\nend, {rate = 20})\ncamera.set{camera = \"front\"}\ngraphics.show{on_draw = function()\n  if x then graphics.circle(x * graphics.width(), y * graphics.height(), 8, \"red\") end\nend}",
+          "description": "Draws with a finger in the air. `1 - tip.x` makes it a mirror."
+        }
+      ],
+      "seeAlso": [
+        "vision.on",
+        "vision.hands"
+      ]
+    },
+    {
+      "name": "vision.names",
+      "kind": "function",
+      "category": "What it knows",
+      "summary": "Lists the things that `vision.classify` can name.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "string[]",
+              "description": "The names, in alphabetical order."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "for _, name in ipairs(vision.names()) do\n  if name:find(\"bird\") then print(name) end\nend",
+          "description": "Finds the right name for the trigger \"object\"."
+        }
+      ],
+      "seeAlso": [
+        "vision.classify",
+        "vision.on"
+      ]
+    },
+    {
+      "name": "vision.languages",
+      "kind": "function",
+      "category": "What it knows",
+      "summary": "Lists the languages that `vision.text` can read.",
+      "description": "Newer versions of iOS read more. With `fast = true` there are fewer.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "string[]",
+              "description": "Codes such as \"en-US\" and \"fr-FR\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(table.concat(vision.languages(), \" \"))"
+        }
+      ],
+      "seeAlso": [
+        "vision.text"
+      ]
+    }
+  ]
+}
