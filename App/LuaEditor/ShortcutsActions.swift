@@ -194,12 +194,15 @@ struct TriggerLuaScriptIntent: AppIntent {
     }
 }
 
-/// A script that Siri or a shortcut wants on screen.
+/// A script that Siri, a shortcut, a notification or a timer wants on screen.
 struct ScriptRequest: Equatable {
     var script: String
     var input: String?
     /// Whether to run it, too.
     var runs = true
+    /// What was tapped in a notification or a timer. A running script that
+    /// waits for it gets it as a trigger.
+    var action: LuaAction?
 }
 
 /// Hands requests to the app's screen (`ContentView`), which may not be there
@@ -356,10 +359,10 @@ enum ShortcutScriptRun {
     static let timeLimit: TimeInterval = 25
 
     /// `script` names the script, for its Home Screen widgets and its
-    /// secrets; `action` is
-    /// that of the widget's button that was tapped.
+    /// secrets; `action` is that of the widget's button that was tapped, and
+    /// `tapped` what was in a notification or a timer.
     static func run(_ code: String, chunkName: String, input: String?,
-                    script: String? = nil, action: String? = nil,
+                    script: String? = nil, action: String? = nil, tapped: LuaAction? = nil,
                     timeLimit: TimeInterval = timeLimit) async throws -> String {
         var configuration = RunController.standardConfiguration
         configuration.timeLimit = timeLimit
@@ -367,7 +370,9 @@ enum ShortcutScriptRun {
         configuration.shortcutInput = input
         if let script { configuration.findModules(besideScript: script, in: ScriptLibrary.directory) }
         configuration.widgets = HomeWidgets.host(for: script, action: action)
-        configuration.execution = LuaExecution(action == nil ? .shortcut : .widget, isOnScreen: false)
+        configuration.execution = tapped.map { LuaExecution($0, isOnScreen: false, script: script) }
+            ?? LuaExecution(action == nil ? .shortcut : .widget, isOnScreen: false, script: script)
+        configuration.timers = AppTimers.shared
         configuration.secrets = LuaSecrets(script: script ?? LuaSecrets.shortcutCode, store: SharedFolder.secrets)
         let sensing = LuaSensing(motion: nil, microphone: nil, pedometer: AppPedometer.shared,
                                  location: AppLocationSource.shared)

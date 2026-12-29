@@ -123,33 +123,33 @@ final class InterfaceElementsTests: XCTestCase {
         XCTAssertEqual(WebContents.page("<HTML>x</HTML>"), "<HTML>x</HTML>")
     }
 
-    /// Writes a silent, blank video of half a second.
-    private func makeVideo() async throws -> URL {
+    /// Writes a silent, blank video of half a second. It was made beforehand
+    /// (H.264, 64 by 64, 30 frames a second), as the Simulator's encoder
+    /// sometimes never starts on GitHub's Macs.
+    private func makeVideo() throws -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).mov")
-        let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
-        let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
-            AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: 64, AVVideoHeightKey: 64,
-        ])
-        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: nil)
-        writer.add(input)
-        XCTAssertTrue(writer.startWriting())
-        writer.startSession(atSourceTime: .zero)
-        var buffer: CVPixelBuffer?
-        CVPixelBufferCreate(nil, 64, 64, kCVPixelFormatType_32BGRA,
-                            [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary, &buffer)
-        for frame in 0..<15 {
-            try await waitUntil { input.isReadyForMoreMediaData }
-            let time = CMTime(value: CMTimeValue(frame), timescale: 30)
-            XCTAssertTrue(adaptor.append(try XCTUnwrap(buffer), withPresentationTime: time), "\(String(describing: writer.error))")
-        }
-        input.markAsFinished()
-        await writer.finishWriting()
-        XCTAssertEqual(writer.status, .completed, "\(String(describing: writer.error))")
+        try XCTUnwrap(Data(base64Encoded: Self.video, options: .ignoreUnknownCharacters)).write(to: url)
         return url
     }
 
+    private static let video = """
+        AAAAFGZ0eXBxdCAgAAACAHF0ICAAAAM2bW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAAfQAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAA
+        AAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAqJ0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAA
+        AAABAAAAAAAAAfQAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAEAAAABAAAAAAAAkZWR0cwAAAB
+        xlbHN0AAAAAAAAAAEAAAH0AAAAAAABAAAAAAIabWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAAA8AAAAHgB//wAAAAAALWhkbHIAAAAAbWhscnZp
+        ZGUAAAAAAAAAAAAAAAAMVmlkZW9IYW5kbGVyAAABxW1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACxoZGxyAAAAAGRobHJ1cmwgAAAAAAAAAA
+        AAAAAAC0RhdGFIYW5kbGVyAAAAJGRpbmYAAAAcZHJlZgAAAAAAAAABAAAADHVybCAAAAABAAABWXN0YmwAAAClc3RzZAAAAAAAAAABAAAAlWF2
+        YzEAAAAAAAAAAQAAAABGRk1QAAACAAAAAgAAQABAAEgAAABIAAAAAAAAAAEUTGF2YzYzLjEuMTAyIGxpYngyNjQAAAAAAAAAAAAAAAAY//8AAA
+        AvYXZjQwFCwAr/4QAXZ0LACtkEJsBEAAADAAQAAAMA8DxImSABAAVoy4PLIAAAABBwYXNwAAAAAQAAAAEAAAAYc3R0cwAAAAAAAAABAAAADwAA
+        AgAAAAAUc3RzcwAAAAAAAAABAAAAAQAAABxzdHNjAAAAAAAAAAEAAAABAAAADwAAAAEAAABQc3RzegAAAAAAAAAAAAAADwAAABoAAAAKAAAACg
+        AAAAoAAAAKAAAACgAAAAoAAAAKAAAACgAAAAoAAAAKAAAACgAAAAoAAAAKAAAACgAAABRzdGNvAAAAAAAAAAEAAANaAAAAIHVkdGEAAAAYqXN3
+        cgAMVcRMYXZmNjMuMS4xMDIAAAAId2lkZQAAAK5tZGF0AAAAFmWIhAvyYoAAq8ycnJ1111111111114AAAAGQZo4F+EYAAAABkGaVAX4RgAAAA
+        ZBmmAvwjAAAAAGQZqAL8IwAAAABkGaoC/CMAAAAAZBmsAvwjAAAAAGQZrgL8IwAAAABkGbAC/CMAAAAAZBmyAvwjAAAAAGQZtAL8IwAAAABkGb
+        YC/CMAAAAAZBm4AvwjAAAAAGQZugK8IwAAAABkGbwCfCMA==
+        """
+
     func testVideosTellWhenTheyPlayAndEnd() async throws {
-        let video = try await makeVideo()
+        let video = try makeVideo()
         defer { try? FileManager.default.removeItem(at: video) }
         let playback = VideoPlayback()
         var log: [String] = []

@@ -99,7 +99,7 @@ The app and the extension share an app group, `group.<prefix>.LuaEditor`, whose 
 
 ### Run it in the iOS Simulator
 
-You need a Mac with Xcode 16 or later. A paid Apple developer account is not needed.
+You need a Mac with Xcode 16 or later; the `timers` library needs Xcode 26 and iOS 26. A paid Apple developer account is not needed.
 
 1. Clone the repository: `git clone https://github.com/JoeInAustralia/iphone_lua.git`
 2. Open `App/LuaEditor.xcodeproj` in Xcode (double-click it, or `open App/LuaEditor.xcodeproj`).
@@ -177,7 +177,7 @@ lua.cancel()                                   // from any thread
 | Limits | Memory (custom allocator), instructions and wall-clock time per execution. All three can be changed between executions |
 | Modules | `require` searches `moduleDirectories` (`name.lua`, `name/init.lua`) and an optional `moduleProvider` closure, for example for unsaved editor buffers |
 | Isolation | Each `LuaInterpreter` is a separate Lua state |
-| Bundled libraries | `json`, `files`, `storage`, `date`, `regex`, `crypto`, `http`, `sqlite`, `clipboard`, `notifications`, `ui`, `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors`, `sound`, `camera`, `nearby`, `trigger`, `app`, `secrets`, `haptics`, `speech` and `location` (below) |
+| Bundled libraries | `json`, `files`, `storage`, `date`, `regex`, `crypto`, `http`, `sqlite`, `clipboard`, `notifications`, `ui`, `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors`, `sound`, `camera`, `nearby`, `trigger`, `app`, `secrets`, `haptics`, `speech`, `location` and `timers` (below) |
 
 ### Bundled libraries
 
@@ -194,7 +194,7 @@ Opened by default alongside the standard libraries; choose with `LuaConfiguratio
 | `http` | `get`, `post`, `request` (any method, headers, query, JSON or form bodies, timeout, `trust`), `fingerprint`, `urlencode`; responses with `status`, `ok`, `body`, `headers`, `url` and `:json()` | `http`: a `LuaHTTPClient`. By default `LuaURLSessionClient.shared` (an ephemeral `URLSession`) |
 | `sqlite` | `open` (file or memory); `exec`, `query`, `rows`, `first`, `value`, `transaction`, `last_insert_id`, `close` with `?` and `:name` parameters | Files are confined like `files` (`fileAccess`); `ATTACH` is refused. Uses the system SQLite |
 | `clipboard` | `get`, `set`, `clear`, `has_text` | `clipboard`: a `LuaClipboard`. By default the system's (`UIPasteboard`, `NSPasteboard`); none on Linux. `LuaMemoryClipboard` for tests |
-| `notifications` | `notify`, `schedule` (after seconds or at a time, with ids), `cancel`, `cancel_all`, `pending`, `authorize` | `notifications`: a `LuaNotificationScheduler`. By default the system's in an app (`UNUserNotificationCenter`); none on Linux or in test processes |
+| `notifications` | `notify`, `schedule` (after seconds or at a time, with ids, a picture and buttons), `action` (what was tapped), `cancel`, `cancel_all`, `pending`, `authorize` | `notifications`: a `LuaNotificationScheduler`. By default the system's in an app (`UNUserNotificationCenter`); none on Linux or in test processes |
 | `shortcuts` | `input`, `input_json` (the input from a shortcut) and `run` (run a shortcut) | `shortcutInput`: the input text. `shortcuts`: a `LuaShortcutRunner` for `run`; none by default. `executeReturningText` gives returned values as a shortcut takes them (tables as JSON) |
 
 | `graphics` | Shapes, text, images, transformations, clipping, blending and pixels, on a full-screen canvas with frames, touches and keys, or into images (PNG, JPEG) and PDF documents | `graphics`: makes a `LuaGraphicsRenderer`, by default Core Graphics; none on Linux. `canvas`: a `LuaCanvasHost`, none by default. In a SwiftUI app use `LuaInterfaceSession.canvasHost` |
@@ -205,11 +205,12 @@ Opened by default alongside the standard libraries; choose with `LuaConfiguratio
 | `camera` | Photos (`take_photo`), videos (`record`, `start_recording`), movement and barcodes in view with `on` and `wait_for`, a live view (`show`, `ui.camera`), settings (`set`) and `save_to_photos` | `sensing`, made with a `LuaCameraSource`. The app's uses AVFoundation (`Camera.swift`) |
 | `nearby` | Messages between scripts on phones near each other: `host`, `join`, `me`; phones with `send`, `ask` and `disconnect` | `nearby`: a `LuaNearby`, none by default, made with a `LuaNearbyNetwork` (`LuaSystemNearbyNetwork.shared` uses the Network framework) and a `LuaNearbyMemory`. The app's keeps the phone's key and the allowed phones in the keychain (`NearbyPhones.swift`) |
 | `trigger` | Functions that respond to triggers (`on`), apart from the choice of what counts as one (`use`); `fire` for the script's own | `sensing`. `LuaSensing.signal(_:)` passes signals on from outside, such as Siri's |
-| `app` | How the script was started (`context`: "editor", "shortcut" or "widget") and whether it is `on_screen` | `execution`: a `LuaExecution` |
+| `app` | How the script was started (`context`: "editor", "shortcut", "widget", "notification" or "timer") and whether it is `on_screen` | `execution`: a `LuaExecution` |
 | `secrets` | Passwords and keys: `ask` (once, hidden as you type), `get`, `set`, `remove`, `names` | `secrets`: `LuaSecrets`, for one script, with a `LuaSecretStore`; none by default. The app's store is `LuaKeychainSecrets`, in a keychain group that it shares with its widgets |
 | `haptics` | Taps and vibrations: `play`, `vibrate`, `pattern`, `stop`, `available` | `haptics`: a `LuaHapticPlayer`, none by default. The app's uses Core Haptics (`Haptics.swift`) |
 | `speech` | Reads text aloud: `say`, `stop`, `speaking`, `voices` | `speech`: a `LuaSpeaker`, none by default. The app's uses `AVSpeechSynthesizer` (`Speaker.swift`) |
 | `location` | Where the phone is (`current`, `watch`), `distance`, `bearing`, `destination`, and addresses (`find`, `address`) | `sensing`, made with a `LuaLocationSource`. The app's uses Core Location (`LocationSource.swift`). Distances need none |
+| `timers` | Timers and alarms that ring when the phone is silent and the app closed: `start`, `at` (once or weekly), `action`, `pending`, `cancel`, `cancel_all`, `authorize` | `timers`: a `LuaTimerScheduler`, none by default. The app's uses AlarmKit (`AppTimers.swift`) |
 
 They are written in C (`Sources/CLua/libs`) so that Lua errors never unwind through Swift frames. The one exception is matching in `regex`, which calls NSRegularExpression through a C callback that does not touch the Lua state, so patterns behave the same on Apple platforms and Linux. `http`, `clipboard`, `notifications`, `ui`, `graphics`, `homekit`, `sensors`, `sound`, `camera`, `nearby` and `shortcuts.run` reach Swift through one host callback that exchanges JSON (and raw bytes for HTTP bodies); while the host waits, stopping the script or its time limit ends the wait. Long SQLite queries are stopped the same way.
 
@@ -263,6 +264,27 @@ print(location.distance(here, home), location.bearing(here, home))
 - None of these needs a paid developer account. The Simulator makes up the steps, and has no haptics.
 - `Examples/treasure-hunt.lua` is an outdoor game made with all of them.
 
+### Notifications and timers
+
+```lua
+local action = notifications.action() or timers.action()
+if action then
+  print("You tapped", action.button, action.text)
+else
+  notifications.schedule{title = "Tea", body = "Pour it?", after = 240, image = "tea.jpg", run = true,
+                         buttons = {"Done", {title = "Show", open = true}, {title = "Note", reply = true}}}
+  timers.start(240, {title = "Tea", button = "Pour it"})
+  timers.at("06:45", {title = "Wake up", snooze = 540, repeats = {"monday", "friday"}})
+end
+```
+
+- A button runs the script that made the notification or timer, even when the app is closed (`TappedScripts.swift`): on screen, or out of sight with the same 25 seconds as in a shortcut. An error there comes as a notification.
+- When the script is running and uses the trigger "notification" or "timer", it gets the tap as an event instead.
+- iOS starts no script when a notification appears or a timer rings, only when something is tapped.
+- Pictures may be JPEG, PNG or GIF; others, such as HEIC, and those above 10 MB are converted.
+- Timers use AlarmKit, which needs no entitlement, so a free Personal Team is enough. The countdown on the Lock Screen is a Live Activity in the widget extension (`TimerActivity.swift`).
+- `Examples/tablets.lua` asks every evening whether you have taken your tablets.
+
 ### Secrets
 
 ```lua
@@ -309,7 +331,7 @@ trigger.use("movement", {sensitivity = 0.7})
 ui.show(ui.screen{ui.button{title = "Photo", on_tap = function() trigger.fire("button") end}})
 ```
 
-- `trigger.use` takes every trigger of `sound.on`, `camera.on` and `sensors.on`, with the same options and event fields, and "siri". Those functions work as before, for scripts that respond to one thing only.
+- `trigger.use` takes every trigger of `sound.on`, `camera.on` and `sensors.on`, with the same options and event fields, "siri", and "notification" and "timer" (taps on what the script's own show). Those functions work as before, for scripts that respond to one thing only.
 - "tap", "double_tap" and "long_press" (with `fingers`) are touches on the canvas or the script's screens. The app only watches for them (`LuaTouchController.swift`), so buttons and scrolling work as ever. Touches on controls, bars and the Close button never count, and the Close button stays while touches are triggers.
 - `on_touch`, of the canvas, `ui.image` and `ui.camera`, says where a touch was and works beside these triggers. It hears of every touch at once; the touch that completes a double tap or long press ends as "cancelled" for it.
 - "siri" is the Trigger Lua Script action, so a shortcut or an automation can set it off too. The action opens the app, and the script gets the signal once the app is in front, when iOS lets it use the camera again. When no script waits for the signal, the action says so.

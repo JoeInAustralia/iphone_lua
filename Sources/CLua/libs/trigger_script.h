@@ -22,7 +22,7 @@ static const char trigger_script[] =
   "-- What can be a trigger, and the library that notices it. The app itself\n"
   "-- gives those of 'trigger' and 'touch'.\n"
   "local sources = {\n"
-  "  {\"siri\", \"trigger\"},\n"
+  "  {\"siri\", \"trigger\"}, {\"notification\", \"trigger\"}, {\"timer\", \"trigger\"},\n"
   "  {\"tap\", \"touch\"}, {\"double_tap\", \"touch\"}, {\"long_press\", \"touch\"},\n"
   "  {\"clap\", \"sound\"}, {\"loud\", \"sound\"},\n"
   "  {\"movement\", \"camera\"}, {\"barcode\", \"camera\"},\n"

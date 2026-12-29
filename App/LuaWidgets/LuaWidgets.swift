@@ -9,6 +9,9 @@ import WidgetKit
 struct LuaWidgets: WidgetBundle {
     var body: some Widget {
         ScriptWidget()
+        #if canImport(AlarmKit)
+        if #available(iOS 26.0, *) { TimerActivity() }
+        #endif
     }
 }
 

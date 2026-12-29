@@ -1,0 +1,236 @@
+{
+  "format": 1,
+  "name": "timers",
+  "origin": "bundled",
+  "summary": "Timers and alarms that ring like those of the Clock app.",
+  "description": "Rings at a set time even when the phone is silent, a Focus is on or the app is closed. iOS does not let a timer start a script by itself, but its alert can have a button that does. The first timer asks for permission; if you refuse, setting one returns nil and a message.\n\nTimers need iOS 26 or later. For a quiet reminder use `notifications.schedule`, and for something to do while the script runs `ui.after`.",
+  "entries": [
+    {
+      "name": "timers.start",
+      "kind": "function",
+      "category": "Setting",
+      "summary": "Rings after some time.",
+      "description": "Counts down on the Lock Screen and in the Dynamic Island, with a button to cancel it. Starting a timer with the id of another replaces it.\n\nThe `button` is a title, or a table with a `title`, an `id` (the title unless given) and `open`. It opens the app and runs the script on screen, or with `open = false` runs it out of sight, for at most 25 seconds. `timers.action` tells the script which timer it was.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "seconds",
+              "type": "number",
+              "description": "How long to wait, from 1 second to a week."
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`title`; `button`, which runs the script; `snooze`, the seconds until it rings again after a tap on Snooze; `id`, a name to cancel or replace it by. There can be a `button` or a `snooze`, not both, as iOS shows one button beside Stop.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?",
+              "description": "The timer's id, or nil when it cannot be set."
+            },
+            {
+              "type": "string?",
+              "description": "The reason, such as timers not being allowed."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "timers.start(4 * 60, {title = \"Tea\"})",
+          "description": "The countdown is on the Lock Screen."
+        },
+        {
+          "code": "local steps = {\"Knead the dough\", \"Let it rise\", \"Bake it\"}\nlocal step = timers.action() and storage.get(\"step\") + 1 or 1\nstorage.set(\"step\", step)\nprint(steps[step])\nif steps[step + 1] then\n  timers.start(20 * 60, {id = \"bread\", title = steps[step] .. \": done\", button = \"Next step\"})\nend",
+          "description": "The button runs the script again, for the next step."
+        }
+      ],
+      "seeAlso": [
+        "timers.at",
+        "timers.action",
+        "timers.cancel",
+        "notifications.schedule",
+        "ui.after"
+      ]
+    },
+    {
+      "name": "timers.at",
+      "kind": "function",
+      "category": "Setting",
+      "summary": "Rings at a time, once or every week.",
+      "description": "Setting an alarm with the id of another replaces it.\n\nThe `button` is a title, or a table with a `title`, an `id` (the title unless given) and `open`. It opens the app and runs the script on screen, or with `open = false` runs it out of sight, for at most 25 seconds. `timers.action` tells the script which timer it was.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "time",
+              "type": "string | number",
+              "description": "A time of day, such as \"07:30\": the next time it comes. Or a time as from `os.time` or `date.now`."
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`title`; `button`, which runs the script; `snooze`, the seconds until it rings again after a tap on Snooze; `id`, a name to cancel or replace it by. There can be a `button` or a `snooze`, not both, as iOS shows one button beside Stop. With a time of day also `repeats`: \"daily\", or a list of days such as {\"monday\", \"friday\"}.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?",
+              "description": "The timer's id, or nil when it cannot be set."
+            },
+            {
+              "type": "string?",
+              "description": "The reason, such as timers not being allowed."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "timers.at(\"06:45\", {title = \"Wake up\", snooze = 9 * 60, repeats = {\"monday\", \"wednesday\", \"friday\"}})"
+        },
+        {
+          "code": "local candles = os.time{year = 2027, month = 1, day = 8, hour = 19, min = 50}\ntimers.at(candles - 30 * 60, {id = \"candles\", title = \"Candles in half an hour\"})",
+          "description": "At a time that the script works out."
+        }
+      ],
+      "seeAlso": [
+        "timers.start",
+        "timers.cancel",
+        "timers.pending"
+      ]
+    },
+    {
+      "name": "timers.action",
+      "kind": "function",
+      "category": "Responding",
+      "summary": "Says which timer's button started the script.",
+      "description": "If the script is already running and uses the trigger \"timer\", it gets that instead of being started again.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "table?",
+              "description": "The `id` of the timer and the `button` that was tapped (its id, or its title when it has none). Nil when something else started the script."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local action = timers.action()\nif action then\n  print(\"Time is up:\", action.id)\nelse\n  timers.start(60, {id = \"eggs\", title = \"Eggs\", button = \"Show\"})\nend"
+        }
+      ],
+      "seeAlso": [
+        "timers.start",
+        "notifications.action",
+        "app.context"
+      ]
+    },
+    {
+      "name": "timers.pending",
+      "kind": "function",
+      "category": "Managing",
+      "summary": "Lists the timers that have not been stopped.",
+      "description": "Those of all scripts are listed.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "table[]",
+              "description": "One table each, with `id`, `title`, `state` (\"counting\", \"waiting\", \"paused\" or \"ringing\") and `at` (the time it rings, when known)."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "for _, timer in ipairs(timers.pending()) do\n  print(timer.title, timer.state, timer.at and os.date(\"%H:%M\", math.floor(timer.at)))\nend"
+        }
+      ],
+      "seeAlso": [
+        "timers.cancel"
+      ]
+    },
+    {
+      "name": "timers.cancel",
+      "kind": "function",
+      "category": "Managing",
+      "summary": "Cancels a timer, or stops it ringing.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "id",
+              "type": "string",
+              "description": "The id that `timers.start` or `timers.at` returned or was given. Unknown ids are ignored."
+            }
+          ],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "timers.start(600, {id = \"eggs\", title = \"Eggs\"})\ntimers.cancel(\"eggs\")"
+        }
+      ],
+      "seeAlso": [
+        "timers.cancel_all",
+        "timers.pending"
+      ]
+    },
+    {
+      "name": "timers.cancel_all",
+      "kind": "function",
+      "category": "Managing",
+      "summary": "Cancels every timer.",
+      "description": "Those of other scripts too, but not those of the Clock app.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "timers.cancel_all()\nprint(#timers.pending())"
+        }
+      ],
+      "seeAlso": [
+        "timers.cancel"
+      ]
+    },
+    {
+      "name": "timers.authorize",
+      "kind": "function",
+      "category": "Permission",
+      "summary": "Asks to allow timers, if not asked before.",
+      "description": "Setting a timer asks by itself; call this to ask at a better moment, or to check first.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "boolean",
+              "description": "Whether timers are allowed."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "if not timers.authorize() then\n  print(\"Allow alarms for this app in Settings\")\nend"
+        }
+      ],
+      "seeAlso": [
+        "timers.start"
+      ]
+    }
+  ]
+}

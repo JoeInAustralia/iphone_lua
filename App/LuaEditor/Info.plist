@@ -18,6 +18,11 @@
 	<!-- Secrets that need confirmation. -->
 	<key>NSFaceIDUsageDescription</key>
 	<string>Lua scripts can keep secrets that need your confirmation every time they are used.</string>
+	<!-- The timers library, and its countdowns on the Lock Screen. -->
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Lua scripts that use the timers library can set timers and alarms.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<!-- The nearby library: LuaSystemNearbyNetwork.serviceType. -->
 	<key>NSBonjourServices</key>
 	<array>

@@ -76,6 +76,8 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     /// Where the phone is, through `LuaConfiguration.sensing`, and distances
     /// and directions.
     public static let location = LuaLibraries(rawValue: 1 << 34)
+    /// Timers and alarms, through `LuaConfiguration.timers`.
+    public static let timers = LuaLibraries(rawValue: 1 << 35)
 
     /// Every Lua standard library.
     public static let standard: LuaLibraries = [
@@ -85,7 +87,7 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     public static let bundled: LuaLibraries = [
         .json, .crypto, .date, .regex, .files, .storage, .http, .sqlite, .clipboard, .notifications, .ui,
         .shortcuts, .graphics, .homekit, .widgets, .sensors, .sound, .camera, .nearby, .trigger,
-        .app, .secrets, .haptics, .speech, .location,
+        .app, .secrets, .haptics, .speech, .location, .timers,
     ]
     /// Every library.
     public static let all: LuaLibraries = [.standard, .bundled]
@@ -143,6 +145,10 @@ public struct LuaConfiguration: Sendable {
     /// "not available".
     public var notifications: (any LuaNotificationScheduler)?
 
+    /// Runs the timers of the `timers` library. `nil` (the default) makes
+    /// them fail with "not available".
+    public var timers: (any LuaTimerScheduler)?
+
     /// Draws the `ui` library's screens and dialogs. `nil` (the default)
     /// makes showing them fail with "not available".
     public var interface: (any LuaInterfaceHost)?
@@ -183,7 +189,8 @@ public struct LuaConfiguration: Sendable {
     /// makes its functions fail with "not available".
     public var nearby: LuaNearby?
 
-    /// How the script was started, which the `app` library tells it.
+    /// How the script was started, which the `app`, `notifications` and
+    /// `timers` libraries tell it, and its name.
     public var execution: LuaExecution
 
     /// The passwords and keys that the `secrets` library gives the script. `nil` (the
@@ -225,7 +232,8 @@ public struct LuaConfiguration: Sendable {
                 execution: LuaExecution = LuaExecution(),
                 secrets: LuaSecrets? = nil,
                 haptics: (any LuaHapticPlayer)? = nil,
-                speech: (any LuaSpeaker)? = nil) {
+                speech: (any LuaSpeaker)? = nil,
+                timers: (any LuaTimerScheduler)? = nil) {
         self.libraries = libraries
         self.memoryLimit = memoryLimit
         self.instructionLimit = instructionLimit
@@ -250,6 +258,7 @@ public struct LuaConfiguration: Sendable {
         self.secrets = secrets
         self.haptics = haptics
         self.speech = speech
+        self.timers = timers
     }
 
     /// The `package.path` for `moduleDirectories`.
