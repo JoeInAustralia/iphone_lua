@@ -174,6 +174,8 @@ final class PhoneLibraryTests: XCTestCase {
         print("MUSIC", output)
         XCTAssertTrue(output.contains("tune\ttrue\tfalse\n") || output.contains("tune\tfalse"), output)
         XCTAssertTrue(output.contains("loop\ttrue\ttrue\n"), output)
+        // What has reached its end may still ring out, but a loop never would.
+        for _ in 0..<20 where AppMusicPlayer.shared.isPlaying { try await Task.sleep(for: .milliseconds(100)) }
         XCTAssertFalse(AppMusicPlayer.shared.isPlaying, "the end of the script ends the music")
     }
 
