@@ -1,0 +1,551 @@
+{
+  "format": 1,
+  "name": "socket",
+  "origin": "bundled",
+  "summary": "TCP connections and UDP messages, for devices and programs with a protocol of their own.",
+  "description": "Connects to a device or server, or waits for others to connect to this phone. Two ways to take what arrives: give functions, which are called with it, or wait for it with calls such as `connection:read_line`.\n\nA connection's data has no borders: what was sent in one piece may arrive in several, and the other way round. UDP keeps each message whole but may lose some.\n\nFor web addresses use `http`, for WebSockets `websocket`, for MQTT `mqtt` and for scripts on other phones `nearby`.\n\nThe first use on your own network asks for access to it; allow it and run the script again. A script with functions for what arrives goes on after its last line, until you tap Stop. Functions need the app on screen: in a shortcut or widget, use the calls that wait instead.",
+  "types": [
+    {
+      "name": "connection",
+      "luaType": "table",
+      "summary": "A TCP connection, with the `address` and `port` of the other side."
+    },
+    {
+      "name": "tcpserver",
+      "luaType": "table",
+      "summary": "What `socket.listen` returns, for the connections that others make; it has the `port`."
+    },
+    {
+      "name": "udp",
+      "luaType": "table",
+      "summary": "A UDP socket, which sends to anyone and hears from anyone; it has its own `port`."
+    }
+  ],
+  "entries": [
+    {
+      "name": "socket.connect",
+      "kind": "function",
+      "category": "Connections",
+      "summary": "Connects to a device or server over TCP.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "host",
+              "type": "string",
+              "description": "Where to: a name or a number, such as \"192.168.1.20\"."
+            },
+            {
+              "name": "port",
+              "type": "integer",
+              "description": "Which port, from 1 to 65535."
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`tls`: true for an encrypted connection.\n`trust`: the fingerprint of the only certificate to accept, as `http.fingerprint` returns, for a device that made its own; this also encrypts.\n`timeout`: how many seconds to try; 10 if left out.\n`on_data`: a function called with what has arrived and the connection.\n`on_close`: a function called with the connection, and with what went wrong if something did, when the other side ends it.",
+              "suggestions": [
+                {
+                  "insert": "{on_data = function(data, connection)\n  ${1:print(data)}\nend}",
+                  "label": "{on_data = function(data) ... end}",
+                  "description": "Called with what arrives."
+                },
+                {
+                  "insert": "{tls = true}",
+                  "label": "{tls = true}",
+                  "description": "Encrypted."
+                }
+              ],
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "connection?",
+              "description": "The connection, or nil when there is none."
+            },
+            {
+              "type": "string?",
+              "description": "What went wrong."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local c = assert(socket.connect(\"192.168.1.20\", 7000))\nc:send(\"status\\n\")\nprint(c:read_line())\nc:close()"
+        },
+        {
+          "code": "assert(socket.connect(\"192.168.1.20\", 7000, {\n  on_data = function(data) print(data) end,\n  on_close = function(_, problem) print(\"closed\", problem) end,\n}))",
+          "description": "Goes on after the last line, printing all that arrives."
+        }
+      ],
+      "seeAlso": [
+        "connection:send",
+        "connection:read_line",
+        "socket.listen"
+      ]
+    },
+    {
+      "name": "connection:send",
+      "kind": "method",
+      "category": "Connections",
+      "summary": "Sends data to the other side.",
+      "description": "Adds nothing: devices that take commands in lines need the \"\\n\", or often \"\\r\\n\", at the end.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "data",
+              "type": "string|number|boolean|table",
+              "description": "What to send. A string can hold any bytes; a table is sent as JSON."
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "True, or nil when it could not be sent."
+            },
+            {
+              "type": "string?",
+              "description": "What went wrong."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local c = assert(socket.connect(\"192.168.1.20\", 7000))\nassert(c:send(\"volume 40\\r\\n\"))"
+        }
+      ],
+      "seeAlso": [
+        "connection:receive"
+      ]
+    },
+    {
+      "name": "connection:read_line",
+      "kind": "method",
+      "category": "Connections",
+      "summary": "Waits for the next line and returns it without its end.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "seconds",
+              "type": "number",
+              "description": "How long to wait for the line.",
+              "optional": true,
+              "default": "10"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?",
+              "description": "The line, or nil when none came."
+            },
+            {
+              "type": "string?",
+              "description": "\"timeout\" or \"closed\", or what went wrong."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local c = assert(socket.connect(\"192.168.1.20\", 7000))\nfor line in function() return c:read_line(60) end do print(line) end"
+        }
+      ],
+      "seeAlso": [
+        "connection:read",
+        "connection:receive"
+      ]
+    },
+    {
+      "name": "connection:read",
+      "kind": "method",
+      "category": "Connections",
+      "summary": "Waits for a number of bytes and returns them.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "count",
+              "type": "integer",
+              "description": "How many bytes, at most 16 MB."
+            },
+            {
+              "name": "seconds",
+              "type": "number",
+              "description": "How long to wait for them all.",
+              "optional": true,
+              "default": "10"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?",
+              "description": "The bytes, or nil when fewer came. Those stay there for the next call."
+            },
+            {
+              "type": "string?",
+              "description": "\"timeout\" or \"closed\", or what went wrong."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local c = assert(socket.connect(\"192.168.1.20\", 7000))\nlocal length = string.unpack(\">I4\", assert(c:read(4)))\nlocal message = assert(c:read(length))"
+        }
+      ],
+      "seeAlso": [
+        "connection:read_line",
+        "connection:receive"
+      ]
+    },
+    {
+      "name": "connection:receive",
+      "kind": "method",
+      "category": "Connections",
+      "summary": "Returns what has arrived, waiting until there is something.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "seconds",
+              "type": "number",
+              "description": "How long to wait for data.",
+              "optional": true,
+              "default": "10"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?",
+              "description": "The data, or nil when none came."
+            },
+            {
+              "type": "string?",
+              "description": "\"timeout\" or \"closed\", or what went wrong."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local c = assert(socket.connect(\"192.168.1.20\", 7000))\nprint(c:receive())"
+        }
+      ],
+      "seeAlso": [
+        "connection:read_line",
+        "connection:read"
+      ]
+    },
+    {
+      "name": "connection:close",
+      "kind": "method",
+      "category": "Connections",
+      "summary": "Ends the connection, after what was sent.",
+      "description": "The end of the script does the same.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "local c = assert(socket.connect(\"192.168.1.20\", 7000))\nc:send(\"off\\n\")\nc:close()"
+        }
+      ],
+      "seeAlso": [
+        "socket.connect"
+      ]
+    },
+    {
+      "name": "socket.listen",
+      "kind": "function",
+      "category": "Connections",
+      "summary": "Lets others connect to this phone over TCP.",
+      "description": "Anyone on the same network can connect while the script runs, so check what they send. The mobile network is left out.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "port",
+              "type": "integer",
+              "description": "Which port they connect to, or 0 for any free one. Numbers below 1024 may be refused."
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "Functions; without any, use `tcpserver:accept`.\n`on_connect`: called with each new connection.\n`on_data`: called with what has arrived and the connection it came from.\n`on_close`: called with a connection that the other side ended.",
+              "suggestions": [
+                {
+                  "insert": "{on_data = function(data, connection)\n  ${1:connection:send(data)}\nend}",
+                  "label": "{on_data = function(data, connection) ... end}",
+                  "description": "Called with what arrives."
+                }
+              ],
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "tcpserver?",
+              "description": "It has the `port`; nil when the port is in use."
+            },
+            {
+              "type": "string?",
+              "description": "What went wrong."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "assert(socket.listen(7000, {\n  on_connect = function(c) c:send(\"Hello, \" .. c.address .. \"\\n\") end,\n  on_data = function(data, c) c:send(\"You said \" .. data) end,\n}))\nprint(\"Connect to\", socket.address(), 7000)"
+        }
+      ],
+      "seeAlso": [
+        "tcpserver:accept",
+        "socket.address",
+        "bonjour.advertise"
+      ]
+    },
+    {
+      "name": "tcpserver:accept",
+      "kind": "method",
+      "category": "Connections",
+      "summary": "Waits for the next connection.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "seconds",
+              "type": "number",
+              "description": "How long to wait for one.",
+              "optional": true,
+              "default": "10"
+            }
+          ],
+          "returns": [
+            {
+              "type": "connection?",
+              "description": "The connection, or nil when none came."
+            },
+            {
+              "type": "string?",
+              "description": "\"timeout\" or \"closed\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local server = assert(socket.listen(7000))\nlocal c = assert(server:accept(60))\nprint(c:read_line())"
+        }
+      ],
+      "seeAlso": [
+        "socket.listen"
+      ]
+    },
+    {
+      "name": "tcpserver:close",
+      "kind": "method",
+      "category": "Connections",
+      "summary": "Stops listening.",
+      "description": "Connections that were made stay open.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "local server = assert(socket.listen(7000))\nlocal c = server:accept(60)\nserver:close()"
+        }
+      ],
+      "seeAlso": [
+        "socket.listen"
+      ]
+    },
+    {
+      "name": "socket.udp",
+      "kind": "function",
+      "category": "Messages",
+      "summary": "Opens a UDP socket.",
+      "description": "iOS does not let this app send to everyone at once (broadcast or multicast addresses such as 255.255.255.255), which needs a permission from Apple. Use `bonjour.find` to find devices.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`port`: which port to listen at; any free one if left out.\n`on_message`: a function called with each message, the sender's address and port, and the socket. Without it, use `udp:receive`.",
+              "suggestions": [
+                {
+                  "insert": "{port = ${1:7000}, on_message = function(data, address, port, udp)\n  ${2:print(address, data)}\nend}",
+                  "label": "{port = ..., on_message = ...}",
+                  "description": "Called with each message."
+                }
+              ],
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "udp?",
+              "description": "The socket, or nil when the port is in use."
+            },
+            {
+              "type": "string?",
+              "description": "What went wrong."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "assert(socket.udp{port = 7000, on_message = function(data, address, port, udp)\n  print(address, data)\n  udp:send(\"got it\", address, port)\nend})"
+        }
+      ],
+      "seeAlso": [
+        "udp:send",
+        "udp:receive"
+      ]
+    },
+    {
+      "name": "udp:send",
+      "kind": "method",
+      "category": "Messages",
+      "summary": "Sends a message.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "data",
+              "type": "string|number|boolean|table",
+              "description": "What to send. A string can hold any bytes; a table is sent as JSON. Messages above some 1,400 bytes are often lost on the way."
+            },
+            {
+              "name": "host",
+              "type": "string",
+              "description": "Where to: a name or a number."
+            },
+            {
+              "name": "port",
+              "type": "integer",
+              "description": "Which port, from 1 to 65535."
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "True once it is sent, which does not say that it arrives; nil when it could not be sent."
+            },
+            {
+              "type": "string?",
+              "description": "What went wrong."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local udp = assert(socket.udp())\nudp:send(\"on\", \"192.168.1.20\", 7000)"
+        }
+      ],
+      "seeAlso": [
+        "udp:receive"
+      ]
+    },
+    {
+      "name": "udp:receive",
+      "kind": "method",
+      "category": "Messages",
+      "summary": "Waits for the next message.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "seconds",
+              "type": "number",
+              "description": "How long to wait for one.",
+              "optional": true,
+              "default": "10"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?",
+              "description": "The message, or nil when none came."
+            },
+            {
+              "type": "string?",
+              "description": "The sender's address, or \"timeout\"."
+            },
+            {
+              "type": "integer?",
+              "description": "The sender's port."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local udp = assert(socket.udp())\nudp:send(\"status\", \"192.168.1.20\", 7000)\nlocal data, address, port = udp:receive(2)\nprint(data, address, port)"
+        }
+      ],
+      "seeAlso": [
+        "udp:send"
+      ]
+    },
+    {
+      "name": "udp:close",
+      "kind": "method",
+      "category": "Messages",
+      "summary": "Closes the socket.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": []
+        }
+      ],
+      "examples": [
+        {
+          "code": "local udp = assert(socket.udp{port = 7000})\nprint(udp:receive(30))\nudp:close()"
+        }
+      ],
+      "seeAlso": [
+        "socket.udp"
+      ]
+    },
+    {
+      "name": "socket.address",
+      "kind": "function",
+      "category": "Messages",
+      "summary": "Gives this phone's address on the network.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "string?",
+              "description": "Such as \"192.168.1.23\", or nil without Wi-Fi."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(\"This phone is\", socket.address())"
+        }
+      ],
+      "seeAlso": [
+        "socket.listen"
+      ]
+    }
+  ]
+}

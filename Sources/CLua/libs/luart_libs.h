@@ -37,6 +37,11 @@ int luart_open_speech (lua_State *L);
 int luart_open_location (lua_State *L);
 int luart_open_timers (lua_State *L);
 int luart_open_vision (lua_State *L);
+int luart_open_socket (lua_State *L);
+int luart_open_websocket (lua_State *L);
+int luart_open_mqtt (lua_State *L);
+int luart_open_webserver (lua_State *L);
+int luart_open_bonjour (lua_State *L);
 
 /*
 ** Registers a library that receives events with the runtime: pops its idle

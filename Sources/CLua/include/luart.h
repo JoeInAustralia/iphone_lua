@@ -84,7 +84,12 @@ enum {
 #define LUART_LIB_LOCATION  (UINT64_C(1) << 34)
 #define LUART_LIB_TIMERS    (UINT64_C(1) << 35)
 #define LUART_LIB_VISION    (UINT64_C(1) << 36)
-#define LUART_LIB_ALL       ((UINT64_C(1) << 37) - 1)
+#define LUART_LIB_SOCKET    (UINT64_C(1) << 37)
+#define LUART_LIB_WEBSOCKET (UINT64_C(1) << 38)
+#define LUART_LIB_MQTT      (UINT64_C(1) << 39)
+#define LUART_LIB_WEBSERVER (UINT64_C(1) << 40)
+#define LUART_LIB_BONJOUR   (UINT64_C(1) << 41)
+#define LUART_LIB_ALL       ((UINT64_C(1) << 42) - 1)
 #define LUART_LIB_BUNDLED   (LUART_LIB_ALL & ~(uint64_t)LUART_LIB_STANDARD)
 
 /* Receives text written by print, io.write, io.stdout and io.stderr. */
@@ -215,6 +220,9 @@ void luart_set_storage_path(luart_runtime *rt, const char *path);
 */
 int luart_set_shortcut_input(luart_runtime *rt, const char *text,
                              size_t length);
+
+/* The 20 bytes of the SHA-1 digest, which opening a WebSocket needs. */
+void luart_sha1(const void *data, size_t length, unsigned char *digest);
 
 /* Flags for regular expressions. */
 enum {

@@ -62,6 +62,9 @@ public actor HomeWidgetRunner {
             execution: LuaExecution(.widget, isOnScreen: false),
             secrets: secrets.map { LuaSecrets(script: script, store: $0) })
         configuration.findModules(besideScript: script, in: scriptsDirectory)
+        let networking = LuaNetworking()
+        configuration.networking = networking
+        defer { networking.stop() }
         do {
             let lua = try LuaInterpreter(configuration: configuration)
             try await lua.execute(code, chunkName: (script as NSString).lastPathComponent)

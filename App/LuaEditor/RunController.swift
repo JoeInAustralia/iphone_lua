@@ -215,6 +215,7 @@ final class RunController {
                     self.append(.info, "Listening. Tap Stop to end.\n")
                 }
                 KeepAwake.set(.nearby, session.nearby?.isListening == true)
+                KeepAwake.set(.networking, session.networking?.isListening == true)
                 KeepAwake.set(.signal, session.sensing?.isListening(for: .siri) == true)
                 session.start(environment.interpreter) { [weak self] outcome in
                     environment.buffer.flush()
@@ -236,7 +237,8 @@ final class RunController {
                                                               camera: camera, pedometer: pedometer,
                                                               location: location),
                                           nearby: LuaNearby(script: chunkName, network: nearbyNetwork,
-                                                            memory: nearbyPhones))
+                                                            memory: nearbyPhones),
+                                          networking: LuaNetworking())
         session.cameraPreview = { AnyView(CameraPreview(fills: $0)) }
         session.cameraPicturePoint = CameraPreview.picturePoint
         let widgets = HomeWidgets.host(for: chunkName)
@@ -245,6 +247,7 @@ final class RunController {
         configuration.canvas = session.canvasHost
         configuration.sensing = session.sensing
         configuration.nearby = session.nearby
+        configuration.networking = session.networking
         configuration.widgets = widgets
         configuration.secrets = LuaSecrets(script: chunkName, store: SharedFolder.secrets)
         configuration.haptics = haptics
@@ -345,6 +348,7 @@ final class RunController {
         session = nil
         speech.stop()
         KeepAwake.set(.nearby, false)
+        KeepAwake.set(.networking, false)
         KeepAwake.set(.signal, false)
         tidy()
     }
