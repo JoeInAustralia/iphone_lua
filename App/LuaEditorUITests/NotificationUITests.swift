@@ -38,19 +38,21 @@ final class NotificationUITests: XCTestCase {
         return app
     }
 
-    private func banner() -> XCUIElement {
-        let banner = springboard.otherElements.descendants(matching: .any)["NotificationShortLookView"].firstMatch
-        XCTAssertTrue(banner.waitForExistence(timeout: 20), springboard.debugDescription)
-        return banner
-    }
-
-    /// Opens the notification, so that its buttons show.
+    /// Opens the notification, so that its buttons show. A slow Simulator can
+    /// take many seconds for that, and the banner may be gone by then; the
+    /// notification is still in Notification Centre.
     private func button(_ title: String) -> XCUIElement {
         let button = springboard.buttons[title].firstMatch
-        for _ in 0..<3 where !button.exists {
-            banner().press(forDuration: 1.5)
-            _ = button.waitForExistence(timeout: 4)
+        let banner = springboard.otherElements.descendants(matching: .any)["NotificationShortLookView"].firstMatch
+        for attempt in 0..<3 where !button.exists {
+            if !banner.waitForExistence(timeout: attempt == 0 ? 20 : 2) {
+                springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0))
+                    .press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.8)))
+            }
+            if banner.waitForExistence(timeout: 5) { banner.press(forDuration: 1.5) }
+            _ = button.waitForExistence(timeout: 10)
         }
+        if !button.exists { attachScreenshot("notification-not-shown") }
         XCTAssertTrue(button.exists, springboard.debugDescription)
         return button
     }
@@ -83,6 +85,7 @@ final class NotificationUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 3)
 
         // What it stored shows that it ran; the next notification is opened.
+        app.activate()
         app.buttons["Run"].tap()
         XCTAssertTrue(output(app, containing: "before\ttea Poured notification").waitForExistence(timeout: 15))
         button("Show me").tap()
