@@ -1,7 +1,7 @@
 /*
 ** sensing.c
 ** The libraries for what the phone notices and does: 'sensors', 'sound',
-** 'camera' and 'location'; 'trigger', which responds to what they notice;
+** 'camera', 'vision' and 'location'; 'trigger', which responds to what they notice;
 ** 'haptics' and 'speech'; 'timers'; and 'secrets' and 'app'. Each is a Lua file on top
 ** of sensing.lua, compiled in as *_script.h. This file gives them the app
 ** (through luart_set_host), JSON and files, and registers their event
@@ -24,6 +24,7 @@
 #include "speech_script.h"
 #include "timers_script.h"
 #include "trigger_script.h"
+#include "vision_script.h"
 
 
 /* Returns nil and "<path>: <why>". */
@@ -110,6 +111,12 @@ int luart_open_sound (lua_State *L) {
 int luart_open_camera (lua_State *L) {
   return open_library(L, "camera", "=camera", camera_script,
                       sizeof(camera_script) - 1);
+}
+
+
+int luart_open_vision (lua_State *L) {
+  return open_library(L, "vision", "=vision", vision_script,
+                      sizeof(vision_script) - 1);
 }
 
 

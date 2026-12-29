@@ -801,7 +801,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = LuaEditor/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Lua;
-				INFOPLIST_KEY_NSCameraUsageDescription = "Lua scripts that use the camera library can take photos and videos, and notice movement and barcodes.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Lua scripts that use the camera library can take photos and videos, and notice movement and barcodes. With the vision library they can read text and find objects, faces, animals, bodies and hands.";
 				INFOPLIST_KEY_NSHomeKitUsageDescription = "Lua scripts that use the homekit library can read and control your accessories and run your scenes.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Lua scripts can reach devices on your home network with the http library, and other phones near you with the nearby library.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Lua scripts that use the location library can find out where you are.";
@@ -1038,7 +1038,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = LuaEditor/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Lua;
-				INFOPLIST_KEY_NSCameraUsageDescription = "Lua scripts that use the camera library can take photos and videos, and notice movement and barcodes.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Lua scripts that use the camera library can take photos and videos, and notice movement and barcodes. With the vision library they can read text and find objects, faces, animals, bodies and hands.";
 				INFOPLIST_KEY_NSHomeKitUsageDescription = "Lua scripts that use the homekit library can read and control your accessories and run your scenes.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Lua scripts can reach devices on your home network with the http library, and other phones near you with the nearby library.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Lua scripts that use the location library can find out where you are.";

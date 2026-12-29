@@ -136,6 +136,13 @@ final class SimulatedCamera: LuaCameraSource, @unchecked Sendable {
         }
     }
 
+    func nextPicture(settled: Bool) async throws -> LuaPicture {
+        guard let image = Self.picture(at: ProcessInfo.processInfo.systemUptime, height: 960).cgImage else {
+            throw LuaServiceError("the camera gave no picture")
+        }
+        return .image(image)
+    }
+
     func takePhoto(to url: URL) async throws {
         let picture = Self.picture(at: ProcessInfo.processInfo.systemUptime, height: 1600)
         guard let data = url.pathExtension.lowercased() == "heic" ? picture.heicData()

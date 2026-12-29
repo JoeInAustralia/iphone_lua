@@ -57,6 +57,33 @@ final class CameraUITests: XCTestCase {
         attachScreenshot("camera-example")
     }
 
+    /// What `vision` reads in the made-up scene.
+    func testVision() {
+        let app = launch("""
+            print("read", (vision.text()))
+            print("saw", vision.wait_for("text", 15, {text = "simulated"}) ~= nil)
+            print("faces", #vision.faces())
+            print("done")
+            """)
+        let done = output(app, containing: "done")
+        let finished = done.waitForExistence(timeout: 90)
+        attachScreenshot("vision-console")
+        XCTAssertTrue(finished)
+        for text in ["read\tSimulated camera", "saw\ttrue", "faces\t0"] {
+            XCTAssertTrue(done.label.contains(text), done.label)
+        }
+    }
+
+    func testVisionExample() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Examples/look-around.lua")
+        let app = launch(try String(contentsOf: url, encoding: .utf8))
+        XCTAssertTrue(app.descendants(matching: .any)["cameraPreview"].firstMatch.waitForExistence(timeout: 20))
+        let found = output(app, containing: "Simulated camera").waitForExistence(timeout: 60)
+        attachScreenshot("look-around")
+        XCTAssertTrue(found)
+    }
+
     func testTouchExample() throws {
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("Examples/touch-camera.lua")

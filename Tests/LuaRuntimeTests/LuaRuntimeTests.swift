@@ -431,6 +431,8 @@ final class LimitTests: XCTestCase {
 
     func testMemoryUsedIsTracked() throws {
         let lua = try LuaInterpreter()
+        // What opening the libraries left behind would go at any moment.
+        try lua.execute("collectgarbage()")
         let before = lua.memoryUsed
         try lua.execute("big = string.rep('x', 1024 * 1024)")
         XCTAssertGreaterThan(lua.memoryUsed, before + 1_000_000)

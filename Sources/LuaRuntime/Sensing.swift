@@ -3,7 +3,8 @@ import Foundation
 // The `sensors` and `sound` libraries' view of the phone. The package does
 // not use Core Motion or the microphone itself: the app gives a
 // `LuaMotionSource` and a `LuaMicrophone` that do. Camera.swift is the same
-// for `camera`, Steps.swift for steps and Location.swift for `location`.
+// for `camera`,
+// Vision.swift for `vision`, Steps.swift for steps and Location.swift for `location`.
 
 /// What `sensors` can read.
 public enum LuaSensor: String, Sendable, CaseIterable {
@@ -79,7 +80,7 @@ public enum LuaSignal: String, Sendable, CaseIterable {
     case timer
 }
 
-/// What the `sensors`, `sound`, `camera`, `location` and `trigger` libraries of
+/// What the `sensors`, `sound`, `camera`, `vision`, `location` and `trigger` libraries of
 /// one run need from the phone: passes readings and triggers on to the script. Give a new one to each
 /// interpreter (`LuaConfiguration.sensing`). `onEvent` receives the events
 /// to deliver with `LuaInterpreter.send(_:)`; `LuaInterfaceSession` does so.
@@ -116,6 +117,7 @@ public final class LuaSensing: @unchecked Sendable {
     private let motion: (any LuaMotionSource)?
     private let microphone: (any LuaMicrophone)?
     private(set) var camera: CameraService?
+    private var sight: VisionService?
     private let steps: StepService?
     private let locations: LocationService?
     /// When the times in readings, triggers and touches start.
@@ -150,11 +152,13 @@ public final class LuaSensing: @unchecked Sendable {
     /// script that reads in a loop does not switch them on and off.
     private static let linger: TimeInterval = 2
 
-    /// Times in readings count from `started`.
+    /// Times in readings count from `started`. `vision` looks at pictures: by
+    /// default the system's Vision framework, where there is one.
     public init(motion: (any LuaMotionSource)?, microphone: (any LuaMicrophone)?,
                 camera: (any LuaCameraSource)? = nil,
                 pedometer: (any LuaPedometer)? = nil,
                 location: (any LuaLocationSource)? = nil,
+                vision: (any LuaPictureReader)? = LuaSystemVision.reader,
                 started: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         self.motion = motion
         self.microphone = microphone
@@ -164,6 +168,11 @@ public final class LuaSensing: @unchecked Sendable {
         self.camera = camera.map { source in
             CameraService(source: source, microphone: microphone, started: started) { [weak self] id, value in
                 self?.onEvent?(.sensing("camera", id: id, isReading: false, value: value))
+            }
+        }
+        sight = vision.map { reader in
+            VisionService(reader: reader, camera: self.camera, started: started) { [weak self] id, isReading, value in
+                self?.onEvent?(.sensing("vision", id: id, isReading: isReading, value: value))
             }
         }
     }
@@ -177,7 +186,7 @@ public final class LuaSensing: @unchecked Sendable {
     /// Whether the script waits for readings or triggers, so that it has
     /// not finished when its last line has run.
     public var isListening: Bool {
-        camera?.isListening == true || steps?.isListening == true || locations?.isListening == true
+        camera?.isListening == true || sight?.isListening == true || steps?.isListening == true || locations?.isListening == true
             || lock.withLock {
                 motionListeners.keys.contains { $0 > 0 } || soundListeners.keys.contains { $0 > 0 }
                     || !signalListeners.isEmpty
@@ -230,6 +239,7 @@ public final class LuaSensing: @unchecked Sendable {
 
     /// Stops everything: the script has ended.
     public func stop() {
+        sight?.stop()
         camera?.stop()
         steps?.stop()
         locations?.stop()
@@ -538,6 +548,11 @@ public final class LuaSensing: @unchecked Sendable {
         return try locations.handle(call, request, keepGoing: keepGoing, emit: emit)
     }
 
+    func vision(_ call: String, _ request: [String: Any], payload: Data?, keepGoing: () -> Bool) throws -> Answer {
+        guard let sight else { return .failure("vision is not available here") }
+        return try sight.handle(call, request, payload: payload, isOnScreen: onEvent != nil, keepGoing: keepGoing)
+    }
+
     func trigger(_ call: String, _ request: [String: Any]) throws -> Answer {
         let id = Int(number(request, "id") ?? 0)
         switch call {
@@ -722,15 +737,19 @@ final class Inbox: @unchecked Sendable {
 
 extension LuaInterfaceEvent {
     /// A reading or a trigger for the listener `id` of `sensors`, `sound`,
-    /// `camera`, `location` or `trigger`.
-    static func sensing(_ library: String, id: Int, isReading: Bool, value: [String: Any]) -> Self {
-        let fields: [String: LuaWidgetValue] = value.compactMapValues {
-            if let number = $0 as? Double { return .number(number) }
-            if let text = $0 as? String { return .string(text) }
-            return nil
+    /// `camera`, `vision`, `location` or `trigger`.
+    static func sensing(_ library: String, id: Int, isReading: Bool, value: Any) -> Self {
+        func converted(_ value: Any) -> LuaWidgetValue? {
+            switch value {
+            case let number as Double: return .number(number)
+            case let text as String: return .string(text)
+            case let list as [Any]: return .array(list.compactMap(converted))
+            case let fields as [String: Any]: return .object(fields.compactMapValues(converted))
+            default: return nil
+            }
         }
         var event = Self(["event": .string(isReading ? "reading" : "trigger"), "id": .number(Double(id)),
-                          "value": .object(fields)])
+                          "value": converted(value) ?? .null])
         event.library = library
         return event
     }

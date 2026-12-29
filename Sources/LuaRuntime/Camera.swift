@@ -125,6 +125,10 @@ public protocol LuaCameraSource: Sendable {
     func start(handler: @escaping @Sendable (LuaCameraFrame) -> Void) throws
     /// Switches the camera off, finishing a video that is being recorded.
     func stop()
+    /// The next picture that the camera sees, for looking at; it must be on.
+    /// `settled` waits until focus and exposure have adapted, if the camera
+    /// has only just come on. Throws when no picture comes.
+    func nextPicture(settled: Bool) async throws -> LuaPicture
     /// Takes a photo, once the picture has settled if the camera has only
     /// just come on. The name's extension says which kind.
     func takePhoto(to url: URL) async throws
@@ -268,6 +272,10 @@ final class CameraService: @unchecked Sendable {
     }
 
     func closePreview(_ id: Int) { release(id) }
+
+    /// What the camera sees now, for the `vision` library, which keeps it on
+    /// with `openPreview`.
+    func nextPicture(settled: Bool) async throws -> LuaPicture { try await source.nextPicture(settled: settled) }
 
     // MARK: What the camera sees
 
@@ -441,11 +449,7 @@ final class CameraService: @unchecked Sendable {
 
     private func trigger(_ request: [String: Any], waits: Bool) throws -> Listener.Kind {
         func number(_ name: String, in fields: [String: Any]) -> Double? { HostBridge.number(fields[name]) }
-        var area = LuaCameraArea.all
-        if let given = request["area"] as? [String: Any] {
-            area = LuaCameraArea(x: number("x", in: given) ?? 0, y: number("y", in: given) ?? 0,
-                                 width: number("width", in: given) ?? 1, height: number("height", in: given) ?? 1)
-        }
+        let area = LuaCameraArea(request["area"])
         let gap = number("gap", in: request) ?? BarcodeTracker.standardGap
         switch request["trigger"] as? String {
         case "movement":
