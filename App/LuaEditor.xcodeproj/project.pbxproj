@@ -53,6 +53,8 @@
 		8926FB837C331A4949B6EDAB /* LuaRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = D5554F61B66FE468ABBF509B /* LuaRuntime */; };
 		8A4838FD3B3146E1AB4731E0 /* LuaIndenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D91AA7D0E05993CDFF2DDBD7 /* LuaIndenter.swift */; };
 		8A7976F50AAB04033291FEF5 /* GraphicsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D689FB4C3070AB2A280F633 /* GraphicsUITests.swift */; };
+		7A1C5E20B84D4F3A96E0D103 /* Instruments.sf2 in Resources */ = {isa = PBXBuildFile; fileRef = 7A1C5E20B84D4F3A96E0D101 /* Instruments.sf2 */; };
+		7A1C5E20B84D4F3A96E0D104 /* Instruments-licence.txt in Resources */ = {isa = PBXBuildFile; fileRef = 7A1C5E20B84D4F3A96E0D102 /* Instruments-licence.txt */; };
 		8CE0BC8EE6FCC0DE609A5BFF /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = 459711139F12D9C8128B567B /* AppShortcuts.strings */; };
 		8D0366EF193F732DB028BF91 /* RunControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78C6B5758309C024EB680021 /* RunControllerTests.swift */; };
 		8EEF84CD854E50B1148C6D30 /* DeviceServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F89D6F7B87BAE13535572ADB /* DeviceServer.swift */; };
@@ -163,6 +165,8 @@
 		3F695CCA67B33A2B0EF59BA9 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		B1E7007400000000000000F2 /* BluetoothUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothUITests.swift; sourceTree = "<group>"; };
 		41E55587FC65A2CF02546052 /* SensorsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorsUITests.swift; sourceTree = "<group>"; };
+		7A1C5E20B84D4F3A96E0D101 /* Instruments.sf2 */ = {isa = PBXFileReference; lastKnownFileType = file; path = Instruments.sf2; sourceTree = "<group>"; };
+		7A1C5E20B84D4F3A96E0D102 /* Instruments-licence.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Instruments-licence.txt"; sourceTree = "<group>"; };
 		4E8B21F6A37D40C5921FBE60 /* MusicPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicPlayer.swift; sourceTree = "<group>"; };
 		500F4D91C272C3F4506ADFC1 /* LuaEditorUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = LuaEditorUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5015FC137B63D95CDE369519 /* ScriptLibraryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptLibraryTests.swift; sourceTree = "<group>"; };
@@ -374,6 +378,7 @@
 				AA639825F63DA177C88D0784 /* HomeKitController.swift */,
 				C85AF469597B25B0085576AC /* HomeWidgets.swift */,
 				519628A8177D359B933C2796 /* Info.plist */,
+				7A1C5E20B84D4F3A96E0D105 /* Instruments */,
 				21FEA8AC0960F4D890B8471C /* KeepAwake.swift */,
 				95C4A291D9F92D36D0A49C01 /* KeyboardAccessoryView.swift */,
 				D431B3A29CC8EDAA6BCBC6E9 /* LocationSource.swift */,
@@ -462,6 +467,15 @@
 				C1BC509DBC3A93F7BCFB6A31 /* Frameworks */,
 				EF69CDBF7D230C6EA01A0D37 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		7A1C5E20B84D4F3A96E0D105 /* Instruments */ = {
+			isa = PBXGroup;
+			children = (
+				7A1C5E20B84D4F3A96E0D102 /* Instruments-licence.txt */,
+				7A1C5E20B84D4F3A96E0D101 /* Instruments.sf2 */,
+			);
+			path = Instruments;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -620,6 +634,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				8CE0BC8EE6FCC0DE609A5BFF /* AppShortcuts.strings in Resources */,
+				7A1C5E20B84D4F3A96E0D104 /* Instruments-licence.txt in Resources */,
+				7A1C5E20B84D4F3A96E0D103 /* Instruments.sf2 in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

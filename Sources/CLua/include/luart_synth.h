@@ -1,6 +1,6 @@
 /*
 ** luart_synth.h
-** The instruments of the 'music' library: makes the samples of single notes
+** Computed instruments for the 'music' library: makes the samples of single notes
 ** and drum strokes, mixes them and writes them as a WAV file. It is in C, not
 ** Swift, as a song takes millions of samples: that is quick even in a debug
 ** build. Nothing here needs a Lua state, and all of it may be called from any
@@ -48,11 +48,11 @@ void luart_synth_add (float *mix, const float *note, size_t count, float gain);
 float luart_synth_peak (const float *samples, size_t count);
 
 /*
-** Writes a WAV file (16 bits, mono) of the samples times 'gain' to 'out',
+** Writes a stereo WAV file (16 bits) of the samples times 'gain' to 'out',
 ** which has room for luart_synth_wav_size(count) bytes.
 */
 size_t luart_synth_wav_size (size_t count);
-void luart_synth_wav (const float *samples, size_t count, unsigned rate,
-                      float gain, uint8_t *out);
+void luart_synth_wav (const float *left, const float *right, size_t count,
+                      unsigned rate, float gain, uint8_t *out);
 
 #endif

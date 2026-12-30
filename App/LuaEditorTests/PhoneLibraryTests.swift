@@ -175,8 +175,41 @@ final class PhoneLibraryTests: XCTestCase {
         XCTAssertTrue(output.contains("tune\ttrue\tfalse\n") || output.contains("tune\tfalse"), output)
         XCTAssertTrue(output.contains("loop\ttrue\ttrue\n"), output)
         // What has reached its end may still ring out, but a loop never would.
-        for _ in 0..<20 where AppMusicPlayer.shared.isPlaying { try await Task.sleep(for: .milliseconds(100)) }
+        for _ in 0..<50 where AppMusicPlayer.shared.isPlaying { try await Task.sleep(for: .milliseconds(100)) }
         XCTAssertFalse(AppMusicPlayer.shared.isPlaying, "the end of the script ends the music")
+    }
+
+    /// The recorded instruments are in the app, and scripts get them.
+    func testRecordedInstruments() throws {
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "Instruments", withExtension: "sf2"))
+        XCTAssertNotNil(Bundle.main.url(forResource: "Instruments-licence", withExtension: "txt"))
+        XCTAssertEqual(LuaConfiguration().instruments, url)
+    }
+
+    /// Sounds of the kinds that `sound.record` makes.
+    func testInstrumentsFromRecordings() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        for (name, format) in [("a.m4a", kAudioFormatMPEG4AAC), ("a.caf", kAudioFormatLinearPCM)] {
+            var settings: [String: Any] = [AVFormatIDKey: format, AVSampleRateKey: 44_100, AVNumberOfChannelsKey: 1]
+            if format == kAudioFormatLinearPCM { settings[AVLinearPCMBitDepthKey] = 16 }
+            let file = try AVAudioFile(forWriting: folder.appendingPathComponent(name), settings: settings)
+            let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 22_050))
+            buffer.frameLength = 22_050
+            for i in 0..<22_050 { buffer.floatChannelData![0][i] = Float(0.5 * sin(Double(i) * 440 * 2 * .pi / 44_100)) }
+            try file.write(from: buffer)
+        }
+        let lua = try LuaInterpreter(configuration: LuaConfiguration(fileAccess: [LuaFileAccess(folder)]))
+        try lua.execute("""
+            for _, name in ipairs{"a.m4a", "a.caf"} do
+              music.save("A4 E5", name .. ".wav", {instrument = music.instrument(name, {note = "A4", loop = true})})
+            end
+            """)
+        for name in ["a.m4a.wav", "a.caf.wav"] {
+            let size = try Data(contentsOf: folder.appendingPathComponent(name)).count
+            XCTAssertGreaterThan(size, 176_400, name)
+        }
     }
 
     func testStoppingAScriptThatSpeaks() async throws {
