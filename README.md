@@ -201,7 +201,7 @@ Opened by default alongside the standard libraries; choose with `LuaConfiguratio
 | `graphics` | Shapes, text, images, transformations, clipping, blending and pixels, on a full-screen canvas with frames, touches and keys, or into images (PNG, JPEG) and PDF documents | `graphics`: makes a `LuaGraphicsRenderer`, by default Core Graphics; none on Linux. `canvas`: a `LuaCanvasHost`, none by default. In a SwiftUI app use `LuaInterfaceSession.canvasHost` |
 | `homekit` | `find`, `accessories`, `homes`, `scenes`, `run_scene`, `authorize`; accessories with `get`, `set`, `has`, `turn_on`, `turn_off`, `toggle`, `characteristics`, `on_change` and their `services` | `homes`: a `LuaHomeController`; none by default. `on_change` also needs `sensing`. The app's uses HomeKit (`HomeKitController.swift`) |
 | `widgets` | What Home Screen widgets show: `show`, `timeline` and `action` | `widgets`: a `LuaHomeWidgetHost`, none by default. `HomeWidgetHost` in the `LuaHomeWidget` module keeps the contents in a `HomeWidgetStore`; `HomeWidgetRunner` runs due scripts in a widget extension, and `LuaHomeWidgetView` in `LuaInterface` draws them |
-| `sensors` | Motion, tilt and magnetic field: `read`, `watch`, `record` (with CSV), `graph`; triggers (`picked_up`, `shaken`, `dropped`, `steps`...) with `on` and `wait_for`; `steps` taken | `sensing`: a `LuaSensing`, none by default, made with a `LuaMotionSource` and a `LuaPedometer`. The app's use Core Motion (`MotionSource.swift`, `Pedometer.swift`) |
+| `sensors` | Motion, tilt, magnetic field, compass, air pressure, height, battery, proximity, activity and AirPods head movement: `read`, `watch`, `record` (with CSV), `graph`; triggers (`picked_up`, `shaken`, `dropped`, `steps`, `covered`, `activity`, `nod`...) with `on` and `wait_for`; `steps` taken | `sensing`: a `LuaSensing`, none by default, made with a `LuaMotionSource`, a `LuaPedometer` and a `LuaSurroundingsSource`. The app's use Core Motion, Core Location and UIDevice (`MotionSource.swift`, `Pedometer.swift`, `Surroundings.swift`) |
 | `sound` | Loudness (`level`, `watch`, `graph`), claps and loud noises with `on` and `wait_for`, recording, playing files and `beep` | `sensing`, made with a `LuaMicrophone`. The app's uses AVAudioEngine (`Microphone.swift`) |
 | `camera` | Photos (`take_photo`), videos (`record`, `start_recording`), movement and barcodes in view with `on` and `wait_for`, a live view (`show`, `ui.camera`), settings (`set`) and `save_to_photos` | `sensing`, made with a `LuaCameraSource`. The app's uses AVFoundation (`Camera.swift`) |
 | `nearby` | Messages between scripts on phones near each other: `host`, `join`, `me`; phones with `send`, `ask` and `disconnect` | `nearby`: a `LuaNearby`, none by default, made with a `LuaNearbyNetwork` (`LuaSystemNearbyNetwork.shared` uses the Network framework) and a `LuaNearbyMemory`. The app's keeps the phone's key and the allowed phones in the keychain (`NearbyPhones.swift`) |
@@ -292,12 +292,20 @@ sensors.on("picked_up", function() print("Put me down!") end)
 sound.on("clap", function() print("Heard you!") end)
 sensors.record{"acceleration", seconds = 10, save = "swing.csv"}
 sensors.graph("magnetic_field")
+print(sensors.read("compass").heading, sensors.read("battery").level)
+sensors.on("activity", function(event) print("You are " .. event.activity) end)
+sensors.on("nod", function() print("Yes!") end) -- with AirPods
 ```
 
 - The app gives the package raw samples; the package recognises the triggers (`MotionDetector.swift`, `SoundDetector.swift`), so they are tested without a phone.
 - A script that listens keeps running after its last line. `LuaInterfaceSession` delivers its events: give the session the `LuaSensing`, and the interpreter `session.sensing`.
-- iOS stops the sensors and the microphone when the app leaves the screen, so neither library works in scripts that a shortcut runs in the background. In the Simulator the motion readings are made up.
-- `Examples/dont-wake-the-dragon.lua` is a game made with both.
+- iOS stops the sensors and the microphone when the app leaves the screen, so scripts that a shortcut runs in the background can use neither the motion sensors nor `sound`'s microphone. In the Simulator the motion readings are made up.
+- The compass gives the heading from the true north once the app may know the location, and otherwise from the magnetic north; `north` says which. It asks for the location the first time.
+- `height` is worked out from the air pressure, from where the script first measured it. iOS measures the pressure once a second.
+- Air pressure, activity and head movement need the Motion & Fitness permission. While a script uses the proximity sensor, iOS turns the screen off when something is close.
+- Scripts that a shortcut runs in the background can read the battery, the air pressure and the activity, but not listen to them.
+- `HeadGestureDetector` recognises nodding and shaking the head. Its limits are estimates, tested with made-up movements.
+- `Examples/dont-wake-the-dragon.lua` is a game made with both, and `Examples/explorer.lua` shows the compass and the rest at once.
 
 ### Beeps, taps, speech, steps and location
 

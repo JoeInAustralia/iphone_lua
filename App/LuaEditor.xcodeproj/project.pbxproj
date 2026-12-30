@@ -74,6 +74,7 @@
 		AD80AF56DBAD66F3D244B537 /* ScriptLibraryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5015FC137B63D95CDE369519 /* ScriptLibraryTests.swift */; };
 		B1709A39F1C20356DFACB0FA /* LuaInterface in Frameworks */ = {isa = PBXBuildFile; productRef = A5DEA619D5678FCF8A95E553 /* LuaInterface */; };
 		B65134F1C486A5601E91167F /* Speaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5344869049A429EE50AA2A9 /* Speaker.swift */; };
+		5C0E7A9B31D24F6880B1C2D3 /* Surroundings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D1F8BAC42E3507991C2D3E4 /* Surroundings.swift */; };
 		B6CB443D29FC5D2B4D6D2759 /* ScriptLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B848F223AC00D2EFA29F6F4 /* ScriptLibrary.swift */; };
 		B8EB78746B6DE306CF04FDE1 /* ShortcutLauncher.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5A320AB3ED281A8B0F2BA40 /* ShortcutLauncher.swift */; };
 		BBAA9F26153CFD7A6DE1C641 /* TimerUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0690FED3C15A72261A17B17 /* TimerUITests.swift */; };
@@ -217,6 +218,7 @@
 		D2E2EF54445183C899FF641C /* ScriptImportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptImportTests.swift; sourceTree = "<group>"; };
 		D431B3A29CC8EDAA6BCBC6E9 /* LocationSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationSource.swift; sourceTree = "<group>"; };
 		D5344869049A429EE50AA2A9 /* Speaker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Speaker.swift; sourceTree = "<group>"; };
+		7D1F8BAC42E3507991C2D3E4 /* Surroundings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Surroundings.swift; sourceTree = "<group>"; };
 		D91AA7D0E05993CDFF2DDBD7 /* LuaIndenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LuaIndenter.swift; sourceTree = "<group>"; };
 		D9CD9F965306A7491F5A603D /* ShortcutsActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutsActions.swift; sourceTree = "<group>"; };
 		E0AED7F81D50D91B924F1389 /* BlockMarkers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlockMarkers.swift; sourceTree = "<group>"; };
@@ -400,6 +402,7 @@
 				A5A320AB3ED281A8B0F2BA40 /* ShortcutLauncher.swift */,
 				D9CD9F965306A7491F5A603D /* ShortcutsActions.swift */,
 				D5344869049A429EE50AA2A9 /* Speaker.swift */,
+				7D1F8BAC42E3507991C2D3E4 /* Surroundings.swift */,
 				14145CA173C4CD0726908082 /* TappedScripts.swift */,
 			);
 			path = LuaEditor;
@@ -741,6 +744,7 @@
 				B8EB78746B6DE306CF04FDE1 /* ShortcutLauncher.swift in Sources */,
 				0AFFF967510C602336391760 /* ShortcutsActions.swift in Sources */,
 				B65134F1C486A5601E91167F /* Speaker.swift in Sources */,
+				5C0E7A9B31D24F6880B1C2D3 /* Surroundings.swift in Sources */,
 				5B6DC9FAD96AF59AECC1C92B /* TappedScripts.swift in Sources */,
 				6ADCEEA0B9E83251C451292E /* WidgetActionIntent.swift in Sources */,
 			);
@@ -836,9 +840,9 @@
 				INFOPLIST_KEY_NSCameraUsageDescription = "Lua scripts that use the camera library can take photos and videos, and notice movement and barcodes. With the vision library they can read text and find objects, faces, animals, bodies and hands.";
 				INFOPLIST_KEY_NSHomeKitUsageDescription = "Lua scripts that use the homekit library can read and control your accessories and run your scenes.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Lua scripts can reach devices on your home network, find other phones near you, and show web pages to browsers on the same network.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Lua scripts that use the location library can find out where you are.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Lua scripts that use the location library can find out where you are, and those that use the compass where true north is.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Lua scripts can measure loudness, listen for claps and make recordings, and videos with sound.";
-				INFOPLIST_KEY_NSMotionUsageDescription = "Lua scripts that use the sensors library can read how the phone moves and count your steps.";
+				INFOPLIST_KEY_NSMotionUsageDescription = "Lua scripts that use the sensors library can read how the phone and your AirPods move, measure the air pressure, count your steps and tell whether you walk, run, cycle or drive.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Lua scripts that use the camera library can add photos and videos they have made.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -1073,9 +1077,9 @@
 				INFOPLIST_KEY_NSCameraUsageDescription = "Lua scripts that use the camera library can take photos and videos, and notice movement and barcodes. With the vision library they can read text and find objects, faces, animals, bodies and hands.";
 				INFOPLIST_KEY_NSHomeKitUsageDescription = "Lua scripts that use the homekit library can read and control your accessories and run your scenes.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Lua scripts can reach devices on your home network, find other phones near you, and show web pages to browsers on the same network.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Lua scripts that use the location library can find out where you are.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Lua scripts that use the location library can find out where you are, and those that use the compass where true north is.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Lua scripts can measure loudness, listen for claps and make recordings, and videos with sound.";
-				INFOPLIST_KEY_NSMotionUsageDescription = "Lua scripts that use the sensors library can read how the phone moves and count your steps.";
+				INFOPLIST_KEY_NSMotionUsageDescription = "Lua scripts that use the sensors library can read how the phone and your AirPods move, measure the air pressure, count your steps and tell whether you walk, run, cycle or drive.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Lua scripts that use the camera library can add photos and videos they have made.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;

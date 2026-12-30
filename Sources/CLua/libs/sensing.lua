@@ -170,7 +170,9 @@ end
 -- Fills the screen with a graph of the last seconds.
 --   series      names of the fields of a reading to draw
 --   smallest    the least range of values the graph shows
---   low, high   a fixed range instead
+--   low, high   a fixed range instead, with lines every 'step' if given
+--   around      the range is around the readings, far from zero
+--   digits      of the current values, after the point (by default 1)
 --   subscribe   starts the readings, given the function to call with each
 function core.graph(level, options)
   if graphics == nil then
@@ -197,13 +199,14 @@ function core.graph(level, options)
       graphics.set_font(14)
       graphics.text(name, x + (#series > 1 and 20 or 0), 14, faint_ink)
       graphics.set_font(26, "system", "bold")
-      graphics.text(newest and rounded(newest[name], 0.1) or "-", x, 34, ink)
+      graphics.text(newest and rounded(newest[name], options.digits == 2 and 0.01 or 0.1) or "-", x, 34, ink)
     end
 
     -- The range: fixed, or what the readings need.
     local bottom_value, top_value = low, high
     if bottom_value == nil then
-      bottom_value, top_value = 0, 0
+      local middle = options.around and newest and newest[series[1]] or 0
+      bottom_value, top_value = middle, middle
       for i = first, last do
         for _, name in ipairs(series) do
           local value = readings[i][name]
@@ -221,7 +224,7 @@ function core.graph(level, options)
         end
       end
     end
-    local step = nice_step(top_value - bottom_value, 6)
+    local step = options.step or nice_step(top_value - bottom_value, 6)
     if low == nil then
       bottom_value = bottom_value // step * step
       top_value = -(-top_value // step) * step

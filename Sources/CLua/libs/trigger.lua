@@ -28,6 +28,8 @@ local sources = {
   {"hand", "vision"},
   {"moved", "sensors"}, {"picked_up", "sensors"}, {"put_down", "sensors"}, {"shaken", "sensors"},
   {"dropped", "sensors"}, {"face_down", "sensors"}, {"face_up", "sensors"}, {"magnet", "sensors"}, {"steps", "sensors"},
+  {"covered", "sensors"}, {"uncovered", "sensors"}, {"plugged_in", "sensors"}, {"unplugged", "sensors"},
+  {"activity", "sensors"}, {"nod", "sensors"}, {"head_shake", "sensors"},
   {"homekit", "homekit"},
   {"bluetooth", "bluetooth"},
 }
@@ -171,7 +173,8 @@ function trigger.use(source, options)
   local library = library_of[source]
   local function respond(event) fire(source, event) end
   if library == "trigger" or library == "sensors" then
-    core.check_options(2, options or {}, source == "steps" and {every = "number"} or {},
+    core.check_options(2, options or {}, source == "steps" and {every = "number"} or
+                       source == "activity" and {activity = "string"} or {},
                        "use(\"" .. source .. "\")")
   end
   if library == "touch" then

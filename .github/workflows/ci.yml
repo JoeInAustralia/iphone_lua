@@ -67,6 +67,14 @@ jobs:
           xcodebuild test -project App/LuaEditor.xcodeproj -scheme LuaEditor -destination "id=$udid" \
             -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" 2>&1 | tee "$RUNNER_TEMP/build.log" \
             | { grep -E "App/LuaEditor.*warning:|error:|Executed [0-9]+ test|Test Case .* (passed|failed)|\*\* TEST" || true; }
+      # The Simulator gets made-up sensors, so the tests do not compile the code
+      # that reads the real ones.
+      - name: Build for a phone
+        run: |
+          set -euo pipefail
+          xcodebuild build -project App/LuaEditor.xcodeproj -scheme LuaEditor -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO 2>&1 \
+            | { grep -E "App/LuaEditor.*warning:|error:|\*\* BUILD" || true; }
       # On a phone with Siri in Australian English, phrases with a script's name
       # did not work while the app had only general English.
       - name: Siri phrases in each language

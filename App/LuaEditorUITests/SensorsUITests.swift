@@ -69,6 +69,16 @@ final class SensorsUITests: XCTestCase {
         attachScreenshot("sensors-game")
     }
 
+    /// Shows the compass, the battery and the rest.
+    func testExplorerExample() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Examples/explorer.lua")
+        let app = launch(try String(contentsOf: url, encoding: .utf8))
+        XCTAssertTrue(app.descendants(matching: .any)["canvas"].firstMatch.waitForExistence(timeout: 20))
+        sleep(9)
+        attachScreenshot("sensors-explorer")
+    }
+
     /// Machines that run tests may have no microphone; the script then gets
     /// an error, and the app must not crash.
     func testMicrophone() {

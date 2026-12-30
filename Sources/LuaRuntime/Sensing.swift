@@ -4,10 +4,11 @@ import Foundation
 // not use Core Motion or the microphone itself: the app gives a
 // `LuaMotionSource` and a `LuaMicrophone` that do. Camera.swift is the same
 // for `camera`, Vision.swift for `vision`, Steps.swift for steps,
+// Surroundings.swift for sensors that do not measure motion,
 // Location.swift for `location` and HomeControl.swift for changes of
 // accessories.
 
-/// What `sensors` can read.
+/// The motion that `sensors` can read. `LuaSurroundingsSensor` has the rest.
 public enum LuaSensor: String, Sendable, CaseIterable {
     case acceleration, accelerometer, gravity, rotation, tilt
     case magneticField = "magnetic_field"
@@ -121,6 +122,7 @@ public final class LuaSensing: @unchecked Sendable {
     private(set) var camera: CameraService?
     private var sight: VisionService?
     private let steps: StepService?
+    private let surroundings: SurroundingsService?
     private let locations: LocationService?
     /// Changes of accessories. `LuaConfiguration.homes` reaches them.
     let homes = HomeWatchService()
@@ -162,6 +164,7 @@ public final class LuaSensing: @unchecked Sendable {
     public init(motion: (any LuaMotionSource)?, microphone: (any LuaMicrophone)?,
                 camera: (any LuaCameraSource)? = nil,
                 pedometer: (any LuaPedometer)? = nil,
+                surroundings: (any LuaSurroundingsSource)? = nil,
                 location: (any LuaLocationSource)? = nil,
                 bluetooth: (any LuaBluetoothRadio)? = nil,
                 vision: (any LuaPictureReader)? = LuaSystemVision.reader,
@@ -170,6 +173,7 @@ public final class LuaSensing: @unchecked Sendable {
         self.microphone = microphone
         self.started = started
         steps = pedometer.map { StepService(source: $0, started: started) }
+        self.surroundings = surroundings.map { SurroundingsService(source: $0, started: started) }
         locations = location.map(LocationService.init)
         devices = bluetooth.map { radio in
             BluetoothService(radio: radio, started: started) { [weak self] id, value in
@@ -199,7 +203,7 @@ public final class LuaSensing: @unchecked Sendable {
     public var isListening: Bool {
         camera?.isListening == true || sight?.isListening == true || steps?.isListening == true
             || locations?.isListening == true || homes.isListening
-            || devices?.isListening == true
+            || devices?.isListening == true || surroundings?.isListening == true
             || lock.withLock {
                 motionListeners.keys.contains { $0 > 0 } || soundListeners.keys.contains { $0 > 0 }
                     || !signalListeners.isEmpty
@@ -250,11 +254,15 @@ public final class LuaSensing: @unchecked Sendable {
         for id in ids { send("trigger", id, isReading: false)(event) }
     }
 
+    /// The script can take events now. `LuaInterfaceSession` calls this.
+    public func eventsStarted() { surroundings?.eventsStarted() }
+
     /// Stops everything: the script has ended.
     public func stop() {
         sight?.stop()
         camera?.stop()
         steps?.stop()
+        surroundings?.stop()
         locations?.stop()
         homes.stop()
         devices?.stop()
@@ -486,6 +494,17 @@ public final class LuaSensing: @unchecked Sendable {
             }
             return trigger
         }
+        if call != "stop", SurroundingsService.knows(sensor: request["sensor"] as? String,
+                                                     trigger: request["trigger"] as? String) {
+            guard let surroundings else {
+                if call == "available" { return Answer(value: false) }
+                throw LuaServiceError("the sensors are not available here")
+            }
+            let emit: ((Int, Bool, [String: Any]) -> Void)? = onEvent == nil ? nil : { [weak self] id, isReading, value in
+                self?.send("sensors", id, isReading: isReading)(value)
+            }
+            return try surroundings.handle(call, request, keepGoing: keepGoing, emit: emit)
+        }
         let isSteps = request["trigger"] as? String == "steps"
         let every = Int(number(request, "every") ?? 1)
         switch call {
@@ -539,6 +558,7 @@ public final class LuaSensing: @unchecked Sendable {
         case "stop":
             removeMotionListener(id)
             steps?.remove(id)
+            surroundings?.remove(id)
             return Answer()
         default:
             return .failure("unknown sensors call '\(call)'")
