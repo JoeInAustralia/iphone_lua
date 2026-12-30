@@ -1,7 +1,8 @@
 /*
 ** synth.c
-** The instruments of the 'music' library (see luart_synth.h). There are three
-** ways of making a note:
+** Computed instruments for the 'music' library (see luart_synth.h): "synth",
+** and the others where there are no recordings of them (sampler.c), as in
+** widgets. There are three ways of making a note:
 **   struck    partials that die away, each at its own speed (piano, bells)
 **   plucked   the same with the partials of a string pulled aside and let go
 **             (guitar, bass)
@@ -498,7 +499,7 @@ float luart_synth_peak (const float *samples, size_t count) {
 #define WAV_HEADER 44
 
 size_t luart_synth_wav_size (size_t count) {
-  return WAV_HEADER + 2 * count;
+  return WAV_HEADER + 4 * count;
 }
 
 
@@ -508,31 +509,38 @@ static uint8_t *put (uint8_t *out, uint32_t value, int bytes) {
 }
 
 
-void luart_synth_wav (const float *samples, size_t count, unsigned rate,
-                      float gain, uint8_t *out) {
-  uint32_t size = (uint32_t)(2 * count);
+static uint8_t *put_sample (uint8_t *out, float value) {
+  int whole;
+  value *= 32767;
+  if (value > 32767) value = 32767;
+  if (value < -32767) value = -32767;
+  whole = (int)(value < 0 ? value - 0.5f : value + 0.5f);
+  *out++ = (uint8_t)(whole & 255);
+  *out++ = (uint8_t)((whole >> 8) & 255);
+  return out;
+}
+
+
+void luart_synth_wav (const float *left, const float *right, size_t count,
+                      unsigned rate, float gain, uint8_t *out) {
+  uint32_t size = (uint32_t)(4 * count);
   size_t i;
   memcpy(out, "RIFF", 4);
   put(out + 4, WAV_HEADER - 8 + size, 4);
   memcpy(out + 8, "WAVEfmt ", 8);
   put(out + 16, 16, 4);
   put(out + 20, 1, 2);  /* plain samples */
-  put(out + 22, 1, 2);  /* one channel */
+  put(out + 22, 2, 2);  /* two channels */
   put(out + 24, rate, 4);
-  put(out + 28, rate * 2, 4);
-  put(out + 32, 2, 2);
+  put(out + 28, rate * 4, 4);
+  put(out + 32, 4, 2);
   put(out + 34, 16, 2);
   memcpy(out + 36, "data", 4);
   put(out + 40, size, 4);
   out += WAV_HEADER;
   for (i = 0; i < count; i++) {
-    float value = samples[i] * gain * 32767;
-    int whole;
-    if (value > 32767) value = 32767;
-    if (value < -32767) value = -32767;
-    whole = (int)(value < 0 ? value - 0.5f : value + 0.5f);
-    *out++ = (uint8_t)(whole & 255);
-    *out++ = (uint8_t)((whole >> 8) & 255);
+    out = put_sample(out, left[i] * gain);
+    out = put_sample(out, right[i] * gain);
   }
 }
 

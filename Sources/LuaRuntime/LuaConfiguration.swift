@@ -230,6 +230,11 @@ public struct LuaConfiguration: Sendable {
     /// playing fail with "not available"; music can still be saved.
     public var music: (any LuaMusicPlayer)?
 
+    /// A SoundFont with the instruments of the `music` library, by their
+    /// General MIDI numbers. The default is the app's `Instruments.sf2`;
+    /// without it, they are computed.
+    public var instruments: URL?
+
     /// Reads text aloud for the `speech` library. `nil` (the default) makes
     /// its functions fail with "not available".
     public var speech: (any LuaSpeaker)?
@@ -263,6 +268,7 @@ public struct LuaConfiguration: Sendable {
                 secrets: LuaSecrets? = nil,
                 haptics: (any LuaHapticPlayer)? = nil,
                 music: (any LuaMusicPlayer)? = nil,
+                instruments: URL? = Bundle.main.url(forResource: "Instruments", withExtension: "sf2"),
                 speech: (any LuaSpeaker)? = nil,
                 timers: (any LuaTimerScheduler)? = nil) {
         self.libraries = libraries
@@ -290,6 +296,7 @@ public struct LuaConfiguration: Sendable {
         self.secrets = secrets
         self.haptics = haptics
         self.music = music
+        self.instruments = instruments
         self.speech = speech
         self.timers = timers
     }

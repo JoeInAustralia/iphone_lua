@@ -4,32 +4,40 @@
 local melody = [[
   E E F G | G F E D | C C D E | E:1.5 D:1/2 D:2 |
   E E F G | G F E D | C C D E | D:1.5 C:1/2 C:2 |
-  D D E C | D E:1/2 F:1/2 E C | D E:1/2 F:1/2 E D | C D G3:2 |
+  D D E C | D E:1/2 F:1/2 E C | D E:1/2 F:1/2 E D | C D G4:2 |
   E E F G | G F E D | C C D E | D:1.5 C:1/2 C:2
 ]]
 
+-- Neighbouring chords share notes, so that nobody has to jump.
 local chords = [[
-  (C):4 | (G):4 | (C):4 | (C):2 (G):2 |
-  (C):4 | (G):4 | (C):4 | (G):2 (C):2 |
-  (G):2 (C):2 | (G):2 (C):2 | (G):2 (E):2 | (Am) (D) (G):2 |
-  (C):4 | (G):4 | (C):4 | (G):2 (C):2
+  G3+C4+E4:4 | G3+B3+D4:4 | G3+C4+E4:4 | G3+C4+E4:2 G3+B3+D4:2 |
+  G3+C4+E4:4 | G3+B3+D4:4 | G3+C4+E4:4 | G3+B3+D4:2 G3+C4+E4:2 |
+  G3+B3+D4:2 G3+C4+E4:2 | G3+B3+D4:2 G3+C4+E4:2 | G3+B3+D4:2 G#3+B3+E4:2 | A3+C4+E4 A3+D4+F#4 G3+B3+D4:2 |
+  G3+C4+E4:4 | G3+B3+D4:4 | G3+C4+E4:4 | G3+B3+D4:2 G3+C4+E4:2
 ]]
 
 local bass = [[
-  C G2 C G2 | G2 D G2 D | C G2 C G2 | C C G2 G2 |
-  C G2 C G2 | G2 D G2 D | C G2 C G2 | G2 G2 C C |
-  G2 G2 C C | G2 G2 C C | G2 G2 E E | A2 D G2 G2 |
-  C G2 C G2 | G2 D G2 D | C G2 C G2 | G2 G2 C:2
+  C3:2 G2:2 | G2:2 D3:2 | C3:2 G2:2 | C3:2 G2:2 |
+  C3:2 G2:2 | G2:2 D3:2 | C3:2 G2:2 | G2:2 C3:2 |
+  G2:2 C3:2 | G2:2 C3:2 | G2:2 E2:2 | A2 D3 G2:2 |
+  C3:2 G2:2 | G2:2 D3:2 | C3:2 G2:2 | G2:2 C3:2
 ]]
 
+-- Plays each chord one note at a time: G3+C4+E4:2 becomes G3 C4 E4 C4.
+local function pick(tune)
+  return (tune:gsub("([^%s+]+)%+([^%s+]+)%+([^%s+:]+):?(%d*)", function(low, middle, high, beats)
+    if beats == "" then return low .. " " .. high .. " " end
+    return (low .. " " .. middle .. " " .. high .. " " .. middle .. " "):rep(beats // 2)
+  end))
+end
+
 local song = {
-  tempo = 132,
+  tempo = 125,
   tracks = {
     {tune = melody, instrument = "flute", octave = 5},
-    {tune = chords, instrument = "guitar", volume = 0.6},
-    {tune = bass, instrument = "bass", octave = 3},
-    -- One bar, sixteen times.
-    {tune = "kick hat snare hat kick hat snare open_hat", length = 1/2, repeats = 16, volume = 0.6},
+    {tune = chords, instrument = "strings", volume = 0.5},
+    {tune = pick(chords), instrument = "guitar", length = 1/2, volume = 0.45},
+    {tune = bass, instrument = "bass", volume = 0.8},
   },
 }
 

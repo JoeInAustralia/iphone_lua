@@ -316,13 +316,17 @@ local song = {tempo = 100, tracks = {
 }}
 local playing = music.play(song, {loop = true, wait = false})
 music.save(song, "song.mid")
+music.play("C4 E4 G4", {instrument = music.instrument("me.m4a", {note = "A3"})})       -- your own recording
+music.play("C4 E4 G4", {instrument = music.instrument("big.sf2", {name = "harp"})})    -- a SoundFont
 ```
 
-- The instruments are made by the phone (`synth.c`), so there are no sound files to download, and they only resemble the real ones. They are in C so that a song is ready at once in a debug build too.
+- The instruments are recordings from the Fluid SoundFont by Frank Wen ([MIT licence](App/LuaEditor/Instruments/Instruments-licence.txt)), in `Instruments.sf2` (13 MB), which `Scripts/make-instruments.py` made. Only the app has it: widgets, and "synth", use computed sounds (`synth.c`).
+- Scripts can add their own: recordings of one or more notes or drums, or any SoundFont 2 file (`Recordings.swift`), which goes in the app's folder with the Files app. Filters that change during a note, and the modulators of SoundFonts, are left out.
+- Notes come from the recordings in C (`sampler.c`), so that a song is ready at once in a debug build too. The players sit at different places, are never quite exactly in time or equally loud, and the room has a little echo. MIDI files have none of that.
 - The package reads the notes (`Music.swift`, `MusicTheory.swift`) and makes a whole piece as one WAV file before it plays, so the timing is exact. All of that is tested without a phone; the app only plays the result.
 - Music that loops goes round without a gap, and its last notes ring on into the next round.
 - Playing needs the app on screen. `music.save` and the functions for notes also work in shortcuts.
-- `Examples/ode-to-joy.lua` is a song for four players, and `Examples/music-maker.lua` a board of squares to tap, which play round and round.
+- `Examples/ode-to-joy.lua` is a song for four players, `Examples/my-instrument.lua` records a sound and plays a tune on it, and `Examples/music-maker.lua` is a board of squares to tap, which play round and round.
 
 ### Notifications and timers
 

@@ -1,3 +1,4 @@
+import CLua
 import Foundation
 import XCTest
 @testable import LuaRuntime
@@ -33,6 +34,20 @@ private final class FakeMusicPlayer: LuaMusicPlayer, @unchecked Sendable {
     }
 }
 
+/// Makes a SoundFont small, without most of its sound.
+private enum LuaSoundFontCutter {
+    static func cut(_ data: Data) -> Data {
+        guard let place = data.range(of: Data("smpl".utf8)), let tables = data.range(of: Data("pdta".utf8)) else { return data }
+        func bytes(_ value: Int) -> Data { Data((0..<4).map { UInt8((value >> ($0 * 8)) & 255) }) }
+        let sound = min(500_000, tables.lowerBound - 8 - place.upperBound - 4)
+        let before = data[12..<place.lowerBound - 12]
+        let list = Data("LIST".utf8) + bytes(sound + 12) + Data("sdtasmpl".utf8) + bytes(sound)
+            + data[place.upperBound + 4..<place.upperBound + 4 + sound]
+        let body = Data("sfbk".utf8) + before + list + data[(tables.lowerBound - 8)...]
+        return Data(Data("RIFF".utf8) + bytes(body.count) + body)
+    }
+}
+
 final class MusicTests: XCTestCase {
     private func song(_ tune: String, _ options: [String: Any] = [:], song: [String: Any] = [:]) throws -> LuaSong {
         var track = options
@@ -50,12 +65,38 @@ final class MusicTests: XCTestCase {
         }
     }
 
-    /// The samples of a WAV file.
-    private func samples(_ wav: Data) -> [Float] {
+    private static let repository = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        .deletingLastPathComponent().deletingLastPathComponent()
+    /// The app's instruments.
+    private let recorded = MusicTests.repository.appendingPathComponent("App/LuaEditor/Instruments/Instruments.sf2")
+
+    /// The samples of a WAV file, on the left, in the middle or on the right.
+    private func samples(_ wav: Data, _ place: Int = 0) -> [Float] {
         let bytes = [UInt8](wav.dropFirst(44))
-        return stride(from: 0, to: bytes.count - 1, by: 2).map {
-            Float(Int16(bitPattern: UInt16(bytes[$0]) | UInt16(bytes[$0 + 1]) << 8)) / 32_767
+        func value(_ at: Int) -> Float { Float(Int16(bitPattern: UInt16(bytes[at]) | UInt16(bytes[at + 1]) << 8)) / 32_767 }
+        return stride(from: 0, to: bytes.count - 3, by: 4).map {
+            place < 0 ? value($0) : place > 0 ? value($0 + 2) : (value($0) + value($0 + 2)) / 2
         }
+    }
+
+    /// A WAV file of one channel.
+    private func wav(_ samples: [Float], rate: Int = 22_050, extra: [UInt8] = []) -> Data {
+        func number(_ value: Int, _ bytes: Int) -> [UInt8] { (0..<bytes).map { UInt8((value >> ($0 * 8)) & 255) } }
+        let body = samples.flatMap { number(Int(UInt16(bitPattern: Int16($0 * 32_767))), 2) }
+        var file = Array("WAVEfmt ".utf8) + number(16, 4) + number(1, 2) + number(1, 2) + number(rate, 4)
+        file += number(rate * 2, 4) + number(2, 2) + number(16, 2) + extra + Array("data".utf8) + number(body.count, 4) + body
+        return Data(Array("RIFF".utf8) + number(file.count, 4) + file)
+    }
+
+    private func tone(_ frequency: Double, seconds: Double, rate: Int = 22_050) -> [Float] {
+        (0..<Int(seconds * Double(rate))).map { Float(0.5 * sin(2 * Double.pi * frequency * Double($0) / Double(rate))) }
+    }
+
+    private func folder() throws -> URL {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("music-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        return directory
     }
 
     /// How much there is of a frequency.
@@ -187,9 +228,11 @@ final class MusicTests: XCTestCase {
 
     /// Every instrument plays in tune, over its whole range.
     func testInstrumentsAreInTune() throws {
-        for instrument in LuaInstrument.allCases where instrument != .drums {
+        for (instrument, font) in LuaInstrument.allCases.flatMap({ [($0, nil), ($0, recorded)] }) where instrument != .drums {
             for name in ["E2", "C4", "A5"] {
-                let wav = try song("\(name):2", ["instrument": instrument.rawValue]).render().start
+                // Recorded bells are too high for that.
+                if font != nil, name == "E2", instrument == .bells || instrument == .musicBox { continue }
+                let wav = try song("\(name):2", ["instrument": instrument.rawValue]).render(instruments: font).start
                 let sound = samples(wav)[4410..<26_460]
                 let frequency = LuaTone.frequency(ofNote: name)!
                 let right = strength(sound, at: frequency)
@@ -202,16 +245,17 @@ final class MusicTests: XCTestCase {
         }
     }
 
-    /// The note itself is the loudest part of its sound. When the fifth above
+    /// The note itself is the loudest part of a computed sound. When the fifth above
     /// its octave was, chords clashed.
     func testChordsDoNotClash() throws {
         for instrument in LuaInstrument.allCases where instrument != .drums {
             for name in ["G2", "C3", "E3", "B3", "G4", "E5"] {
-                let sound = samples(try song("\(name):2", ["instrument": instrument.rawValue]).render().start)[4410..<26_460]
+                let sound = samples(try song("\(name):2", ["instrument": instrument.rawValue]).render(instruments: nil).start)[4410..<26_460]
                 let frequency = LuaTone.frequency(ofNote: name)!
                 let note = strength(sound, at: frequency)
                 for partial in [3.0, 5, 6, 7] {
-                    XCTAssertGreaterThan(note, 1.8 * strength(sound, at: frequency * partial),
+                    // The echo of the room changes each a little.
+                    XCTAssertGreaterThan(note, 1.3 * strength(sound, at: frequency * partial),
                                          "\(instrument) \(name), partial \(partial)")
                 }
             }
@@ -219,14 +263,19 @@ final class MusicTests: XCTestCase {
     }
 
     func testEveryDrumAndExtremeNoteSounds() throws {
-        for drum in LuaDrum.allCases {
-            let sound = samples(try song(drum.rawValue).render().start)
-            XCTAssertGreaterThan(sound.map(abs).max()!, 0.2, drum.rawValue)
+        for font in [nil, recorded] {
+            for drum in LuaDrum.allCases {
+                let sound = samples(try song(drum.rawValue).render(instruments: font).start)
+                XCTAssertGreaterThan(sound.map(abs).max()!, 0.1, "\(drum) \(font == nil)")
+            }
         }
-        for instrument in LuaInstrument.allCases where instrument != .drums {
+        for (instrument, font) in LuaInstrument.allCases.flatMap({ [($0, nil), ($0, recorded)] }) where instrument != .drums {
             for tune in ["C0", "G9", "C4:1/100"] {
-                let sound = samples(try song(tune, ["instrument": instrument.rawValue], song: ["tempo": 500.0]).render().start)
-                XCTAssertGreaterThan(sound.map(abs).max()!, 0.05, "\(instrument) \(tune)")
+                // A string takes longer to start.
+                if font != nil, tune == "C4:1/100" { continue }
+                let sound = samples(try song(tune, ["instrument": instrument.rawValue], song: ["tempo": 500.0])
+                    .render(instruments: font).start)
+                XCTAssertGreaterThan(sound.map(abs).max()!, font == nil ? 0.05 : 0.004, "\(instrument) \(tune) \(font == nil)")
                 XCTAssertEqual(sound.last!, 0, accuracy: 0.01)
             }
         }
@@ -235,29 +284,32 @@ final class MusicTests: XCTestCase {
     func testTimingAndLoudness() throws {
         let tempo: [String: Any] = ["tempo": 60.0]
         // A second of silence, then a second of sound.
-        let sound = samples(try song("- C4", ["instrument": "organ"], song: tempo).render().start)
+        let sound = samples(try song("- C4", ["instrument": "organ"], song: tempo).render(instruments: recorded).start)
         XCTAssertEqual(sound[..<44_100].map(abs).max(), 0)
         XCTAssertGreaterThan(sound[46_000..<80_000].map(abs).max()!, 0.2)
-        XCTAssertLessThan(sound.count, Int(2.2 * 44_100))
+        // And the echo of the room.
+        XCTAssertLessThan(sound.count, Int(3.7 * 44_100))
         // Many notes at once are not distorted.
         let many = Array(repeating: "C4+E4+G4+C5", count: 6).joined(separator: "+")
-        XCTAssertEqual(samples(try song(many, song: tempo).render().start).map(abs).max()!, 0.95, accuracy: 0.01)
+        let loud = try song(many, song: tempo).render().start
+        XCTAssertEqual(max(samples(loud, -1).map(abs).max()!, samples(loud, 1).map(abs).max()!), 0.95, accuracy: 0.01)
         let quiet = samples(try song("C4", song: ["volume": 0.1]).render().start).map(abs).max()!
         XCTAssertEqual(quiet, samples(try song("C4").render().start).map(abs).max()! / 10, accuracy: 0.01)
     }
 
     /// Going round sounds the same as playing the tune again and again.
     func testLoops() throws {
-        for (tune, instrument) in [("C4 E4", "bells"), ("C4 E4 G4 -", "organ"), ("kick hat:1/3", "drums")] {
+        for (tune, instrument, font) in [("C4 E4", "bells", nil), ("C4 E4 G4 -", "organ", recorded),
+                                         ("kick hat:1/3", "drums", recorded)] {
             let options = ["instrument": instrument]
-            let music = try song(tune, options, song: ["loop": true, "tempo": 240.0, "volume": 0.2]).render()
+            let music = try song(tune, options, song: ["loop": true, "tempo": 240.0, "volume": 0.2]).render(instruments: font)
             let start = samples(music.start), loop = samples(try XCTUnwrap(music.loop))
             let length = Int(music.seconds * 44_100 + 0.5)
             XCTAssertEqual(loop.count, length)
             XCTAssertEqual(start.count % length, 0)
             let played = start + loop + loop
             let again = samples(try song(tune, options, song: ["repeats": 20.0, "tempo": 240.0, "volume": 0.2])
-                .render().start)
+                .render(instruments: font).start)
             // Both leave the same room for loud places.
             let ratio = again[..<length].map(abs).max()! / played[..<length].map(abs).max()!
             var difference: Float = 0
@@ -277,9 +329,180 @@ final class MusicTests: XCTestCase {
         let start = Date()
         let tune: [String: Any] = ["items": [Array(repeating: "C4 E4 G4 B4 A4 F4 D4 G4", count: 45).joined(separator: " ")]]
         let request: [String: Any] = ["tracks": ["piano", "strings", "guitar"].map { tune.merging(["instrument": $0]) { $1 } }]
-        let music = try LuaSong(request).render()
+        let music = try LuaSong(request).render(instruments: recorded)
         XCTAssertEqual(music.seconds, 180)
         XCTAssertLessThan(Date().timeIntervalSince(start), 20)
+    }
+
+    // MARK: Instruments of a script
+
+    /// The app's own font, read as one of a script.
+    func testSoundFonts() throws {
+        let directory = try folder()
+        try FileManager.default.copyItem(at: recorded, to: directory.appendingPathComponent("band.sf2"))
+        let lua = try LuaInterpreter(configuration: LuaConfiguration(fileAccess: [LuaFileAccess(directory)]))
+        XCTAssertEqual(try lua.execute("""
+            local names = music.instruments("band.sf2")
+            local flute = music.instrument("band.sf2", {name = "flute"})
+            local first = music.instrument("band.sf2")
+            local kit = music.instrument("band.sf2", {bank = 128})
+            music.save({tempo = 120, tracks = {{tune = "A5:2", instrument = flute}}}, "a.wav")
+            music.save("A5:2", "a.mid", {instrument = flute})
+            music.save("kick C2", "b.wav", {instrument = kit})
+            return #names, flute.name, first.name, kit.name
+            """), [.integer(11), .string("Flute"), .string("Piano"), .string("Drums")])
+        // The same as the flute of the app.
+        let own = try song("A5:2", ["instrument": "flute"]).render(instruments: recorded).start
+        XCTAssertEqual(try Data(contentsOf: directory.appendingPathComponent("a.wav")), own)
+        XCTAssertTrue(try Data(contentsOf: directory.appendingPathComponent("a.mid")).contains(73))
+        XCTAssertGreaterThan(samples(try Data(contentsOf: directory.appendingPathComponent("b.wav"))).map(abs).max()!, 0.1)
+        let mistakes = [
+            "music.instrument('band.sf2', {name = 'tuba'})": "band.sf2 has no such instrument (music.instruments(\"band.sf2\")",
+            "music.instrument('no.sf2')": "no.sf2: cannot be read",
+            "music.instruments('a.wav')": "'a.wav' is not a SoundFont (.sf2) file",
+            "music.instrument('band.sf2', {note = 'C4'})": "music.instrument has no option 'note'",
+            "music.instrument('../band.sf2')": "../band.sf2: ",
+        ]
+        for (code, expected) in mistakes {
+            let message = message(lua, code)
+            XCTAssertTrue(message.hasPrefix("main:1: " + expected), "\(code): \(message)")
+        }
+    }
+
+    /// Whatever is in a file, reading it ends well.
+    func testDamagedSoundFonts() throws {
+        let file = try folder().appendingPathComponent("a.sf2")
+        // The end of the file has the tables.
+        let whole = try Data(contentsOf: recorded)
+        let small = LuaSoundFontCutter.cut(whole)
+        var state = UInt32(5)
+        func random(_ below: Int) -> Int {
+            state = state &* 1_664_525 &+ 1_013_904_223
+            return Int(state >> 8) % below
+        }
+        var played = 0
+        for turn in 0..<300 {
+            var data = small
+            if turn % 10 == 9 { data = data.prefix(random(data.count)) } else if turn > 0 {
+                for _ in 0..<(1 + random(30)) { data[data.count - 1 - random(12_000)] = UInt8(random(256)) }
+            }
+            try Data(data).write(to: file)
+            guard let font = try? LuaSoundFont(contentsOf: file) else { continue }
+            for preset in font.presets.prefix(2) {
+                guard let instrument = try? font.instrument(bank: preset.bank, program: preset.program) else { continue }
+                for zone in instrument.zones(for: 28, velocity: 100).prefix(3) {
+                    var sound = zone.sound(for: 28)
+                    let step = zone.step(for: 28, rate: 44_100)
+                    let count = min(luart_sampler_length(&sound, step, 0.1, 44_100), 20_000)
+                    var out = [Float](repeating: 0, count: count)
+                    zone.data.withUnsafeBytes {
+                        luart_sampler_note(&sound, $0.bindMemory(to: UInt8.self).baseAddress! + zone.offset, step, 0.1,
+                                           44_100, &out, count)
+                    }
+                    played += 1
+                }
+            }
+        }
+        XCTAssertGreaterThan(played, 50)
+    }
+
+    func testOwnRecordings() throws {
+        let directory = try folder()
+        // An A, a third of a second long, and a deep one.
+        try wav(tone(440, seconds: 0.35)).write(to: directory.appendingPathComponent("high.wav"))
+        try wav(tone(110, seconds: 1)).write(to: directory.appendingPathComponent("low.wav"))
+        // This one says itself that it is an A4, and what to repeat.
+        var hints = [UInt8](repeating: 0, count: 60)
+        hints[12] = 69
+        hints[28] = 1
+        (hints[44], hints[45], hints[48], hints[49]) = (0x88, 0x13, 0x57, 0x1B)  // 5000 to 6999
+        try wav(tone(441, seconds: 0.4), extra: Array("smpl".utf8) + [60, 0, 0, 0] + hints)
+            .write(to: directory.appendingPathComponent("hints.wav"))
+        let lua = try LuaInterpreter(configuration: LuaConfiguration(fileAccess: [LuaFileAccess(directory)]))
+        try lua.execute("""
+            local high = music.instrument("high.wav", {note = "A4"})
+            music.save("E5:4", "short.wav", {instrument = high})
+            local long = music.instrument("high.wav", {note = 69, loop = true, release = 0.1})
+            music.save("E5:4", "long.wav", {instrument = long})
+            local both = music.instrument({A4 = "high.wav", A2 = "low.wav", kick = "low.wav"}, {loop = {0.1, 0.3}})
+            music.save("E3:2 A4:2", "both.wav", {instrument = both})
+            music.save("kick", "kick.wav", {instrument = both})
+            music.save("A4:4", "hints2.wav", {instrument = music.instrument("hints.wav")})
+            """)
+        func saved(_ name: String) throws -> [Float] {
+            samples(try Data(contentsOf: directory.appendingPathComponent(name)))
+        }
+        func pitch(_ sound: ArraySlice<Float>, _ note: String) -> Double {
+            let right = LuaTone.frequency(ofNote: note)!
+            return strength(sound, at: right) / max(strength(sound, at: right * 1.0595), strength(sound, at: right / 1.0595))
+        }
+        let short = try saved("short.wav"), long = try saved("long.wav")
+        XCTAssertGreaterThan(pitch(short[..<9000], "E5"), 3)
+        XCTAssertLessThan(short[44_100..<66_150].map(abs).max()!, 0.03, "it is over")
+        XCTAssertGreaterThan(pitch(long[44_100..<66_150], "E5"), 3)
+        XCTAssertGreaterThan(long[44_100..<66_150].map(abs).max()!, 0.2)
+        // Whoever records does not start at once.
+        try wav([Float](repeating: 0.001, count: 11_025) + tone(440, seconds: 0.5)).write(to: directory.appendingPathComponent("late.wav"))
+        try lua.execute("music.save('A4', 'late2.wav', {instrument = music.instrument('late.wav', {note = 'A4'})})")
+        XCTAssertGreaterThan(try saved("late2.wav")[..<2000].map(abs).max()!, 0.1)
+        let both = try saved("both.wav")
+        XCTAssertGreaterThan(pitch(both[10_000..<40_000], "E3"), 3)
+        XCTAssertGreaterThan(pitch(both[50_000..<80_000], "A4"), 3)
+        XCTAssertGreaterThan(pitch(try saved("kick.wav")[..<30_000], "A2"), 3)
+        XCTAssertGreaterThan(pitch(try saved("hints2.wav")[44_100..<66_150], "A4"), 3)
+
+        try Data("no sound".utf8).write(to: directory.appendingPathComponent("text.wav"))
+        let mistakes = [
+            "music.instrument()": "bad argument #1 to 'instrument' (a file, or files by note, expected, got no value)",
+            "music.instrument('no.wav')": "no.wav: ",
+            "music.instrument('text.wav')": "text.wav: it is not a",
+            "music.instrument({H4 = 'high.wav'})": "there is no note 'H4'",
+            "music.instrument({'high.wav'})": "the number of a note must be from 12 to 127, not 1",
+            "music.instrument({})": "there are no recordings",
+            "music.instrument('high.wav', {loop = {0.3, 0.1}})": "'loop' must start before it ends",
+            "music.instrument('high.wav', {loop = {0.1, 9}})": "high.wav: the loop must be within the 0.35 seconds",
+            "music.instrument('high.wav', {speed = 1})": "music.instrument has no option 'speed'",
+            "music.length('C4', {instrument = 5})": "'instrument' must be a name or what music.instrument gives, not a number",
+            "music.length('C4', {instrument = {}})": "'instrument' must be a name or what music.instrument gives, not a table",
+            "music.length('C4', {instrument = music.instrument{kick = 'low.wav'}})": "'C4' is not a drum",
+        ]
+        for (code, expected) in mistakes {
+            let message = message(lua, code)
+            XCTAssertTrue(message.hasPrefix("main:1: " + expected), "\(code): \(message)")
+        }
+    }
+
+    /// 8 to 32 bits, whole and decimal, one and two channels.
+    func testKindsOfWAV() throws {
+        let directory = try folder()
+        func bytes(_ value: Int, _ count: Int) -> [UInt8] { (0..<count).map { UInt8((value >> ($0 * 8)) & 255) } }
+        for (kind, bits, channels) in [(1, 8, 1), (1, 16, 2), (1, 24, 2), (1, 32, 1), (3, 32, 2), (3, 64, 1)] {
+            var body: [UInt8] = []
+            for value in tone(440, seconds: 0.5) {
+                let one: [UInt8]
+                if kind == 3 {
+                    one = bits == 32 ? bytes(Int(value.bitPattern), 4) : bytes(Int(bitPattern: UInt(Double(value).bitPattern)), 8)
+                } else if bits == 8 {
+                    one = [UInt8(128 + (value * 127).rounded())]
+                } else {
+                    one = bytes(Int(Double(value) * pow(2, Double(bits - 1))), bits / 8)
+                }
+                for _ in 0..<channels { body += one }
+            }
+            let format = bytes(kind, 2) + bytes(channels, 2) + bytes(22_050, 4) + bytes(0, 4) + bytes(0, 2) + bytes(bits, 2)
+            let file = Array("RIFF".utf8) + bytes(0, 4) + Array("WAVEfmt ".utf8) + bytes(16, 4) + format
+                + Array("data".utf8) + bytes(body.count, 4) + body
+            let url = directory.appendingPathComponent("a.wav")
+            try Data(file).write(to: url)
+            let recording = try LuaRecording(contentsOf: url)
+            XCTAssertEqual(recording.count, 11_025)
+            let values = (0..<recording.count).map {
+                Float(Int16(bitPattern: UInt16(recording.data[2 * $0]) | UInt16(recording.data[2 * $0 + 1]) << 8)) / 32_767
+            }
+            for (value, expected) in zip(values, tone(440, seconds: 0.5)) {
+                guard abs(value - expected * 1.4) < 0.02 else { return XCTFail("\(kind) \(bits) \(channels)") }
+            }
+        }
     }
 
     // MARK: Files
@@ -340,9 +563,7 @@ final class MusicTests: XCTestCase {
     /// Examples/ode-to-joy.lua: all its parts are equally long.
     func testExampleSong() throws {
         let player = FakeMusicPlayer()
-        let source = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Examples/ode-to-joy.lua"),
-            encoding: .utf8)
+        let source = try String(contentsOf: Self.repository.appendingPathComponent("Examples/ode-to-joy.lua"), encoding: .utf8)
         let lua = try LuaInterpreter(configuration: LuaConfiguration(music: player))
         try lua.execute(source.replacingOccurrences(of: "music.play(song)", with: """
             for i, track in ipairs(song.tracks) do
@@ -350,7 +571,7 @@ final class MusicTests: XCTestCase {
             end
             music.play(song, {wait = false})
             """))
-        XCTAssertEqual(player.played.first!.seconds, 64 * 60 / 132, accuracy: 0.001)
+        XCTAssertEqual(player.played.first!.seconds, 64 * 60 / 125, accuracy: 0.001)
     }
 
     func testStoppingAScriptThatPlays() throws {

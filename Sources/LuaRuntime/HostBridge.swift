@@ -22,6 +22,7 @@ struct HostServices: Sendable {
     var secrets: LuaSecrets?
     var haptics: (any LuaHapticPlayer)?
     var music: (any LuaMusicPlayer)?
+    var instruments: URL?
     var speech: (any LuaSpeaker)?
     var graphics: GraphicsService
 
@@ -41,6 +42,7 @@ struct HostServices: Sendable {
         secrets = configuration.secrets
         haptics = configuration.haptics
         music = configuration.music
+        instruments = configuration.instruments
         speech = configuration.speech
         self.graphics = graphics
         graphics.factory = configuration.graphics
@@ -185,7 +187,7 @@ enum HostBridge {
                 guard let player = services.haptics else { return .failure("haptics are not available here") }
                 return try haptics(call, request, player: player, keepGoing: keepGoing)
             case "music":
-                return try music(call, request, player: services.music, keepGoing: keepGoing)
+                return try music(call, request, player: services.music, instruments: services.instruments, keepGoing: keepGoing)
             case "speech":
                 guard let speaker = services.speech else { return .failure("speech is not available here") }
                 return try speech(call, request, speaker: speaker, keepGoing: keepGoing)
