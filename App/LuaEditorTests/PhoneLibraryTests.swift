@@ -180,19 +180,20 @@ final class PhoneLibraryTests: XCTestCase {
     }
 
     /// The recorded instruments are in the app, and scripts get them.
-    func testRecordedInstruments() async throws {
+    func testRecordedInstruments() throws {
         let url = try XCTUnwrap(Bundle.main.url(forResource: "Instruments", withExtension: "sf2"))
         XCTAssertNotNil(Bundle.main.url(forResource: "Instruments-licence", withExtension: "txt"))
         XCTAssertEqual(LuaConfiguration().instruments, url)
     }
 
     /// Sounds of the kinds that `sound.record` makes.
-    func testInstrumentsFromRecordings() async throws {
+    func testInstrumentsFromRecordings() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         for (name, format) in [("a.m4a", kAudioFormatMPEG4AAC), ("a.caf", kAudioFormatLinearPCM)] {
-            let settings: [String: Any] = [AVFormatIDKey: format, AVSampleRateKey: 44_100, AVNumberOfChannelsKey: 1]
+            var settings: [String: Any] = [AVFormatIDKey: format, AVSampleRateKey: 44_100, AVNumberOfChannelsKey: 1]
+            if format == kAudioFormatLinearPCM { settings[AVLinearPCMBitDepthKey] = 16 }
             let file = try AVAudioFile(forWriting: folder.appendingPathComponent(name), settings: settings)
             let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 22_050))
             buffer.frameLength = 22_050
