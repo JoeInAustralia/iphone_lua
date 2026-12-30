@@ -210,6 +210,21 @@ final class SurroundingsTests: XCTestCase {
         XCTAssertFalse(source.isOn(.proximity))
     }
 
+    /// The app delivers nothing until the script's last line has run.
+    func testTheFirstReadingIsNotLost() throws {
+        let source = FakeSurroundings()
+        source.first = [.battery: .battery(level: 80, state: .full, isLowPower: false)]
+        let (lua, sensing) = try make(source, isOnScreen: false)
+        sensing.onEvent = { _ in }
+        try lua.execute("sensors.watch('battery', function(r) level = r.level end)")
+        usleep(100_000)
+        sensing.onEvent = { event in try? lua.send(event) }
+        source.send(.battery(level: 80, state: .full, isLowPower: false))
+        XCTAssertEqual(try lua.execute("return level"), [.nil])
+        sensing.eventsStarted()
+        XCTAssertEqual(try lua.execute("return level"), [.integer(80)])
+    }
+
     func testWatchingSlowerThanTheSensor() throws {
         let source = FakeSurroundings()
         let (lua, _) = try make(source)

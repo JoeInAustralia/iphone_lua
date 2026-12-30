@@ -404,6 +404,24 @@ final class SurroundingsService: @unchecked Sendable {
         }
     }
 
+    /// The script can take events now. What was sent before, while its last
+    /// lines still ran, is lost, and the battery may not change for a long
+    /// time: says again how things are.
+    func eventsStarted() {
+        var deliveries: [() -> Void] = []
+        lock.withLock {
+            let now = ProcessInfo.processInfo.systemUptime - started
+            for (id, var listener) in listeners.sorted(by: { $0.key < $1.key }) where id > 0 && listener.sensor.isChanging {
+                guard case .readings(let name, _) = listener.kind, let reading = last[listener.sensor]?.reading else { continue }
+                listener.lastReading = reading
+                listeners[id] = listener
+                let deliver = listener.deliver, event = fields(reading, as: name, time: now)
+                deliveries.append { deliver(event) }
+            }
+        }
+        deliveries.forEach { $0() }
+    }
+
     func remove(_ id: Int) {
         control.withLock {
             let unused: LuaSurroundingsSensor? = lock.withLock {

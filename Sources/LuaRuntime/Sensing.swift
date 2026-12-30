@@ -254,6 +254,9 @@ public final class LuaSensing: @unchecked Sendable {
         for id in ids { send("trigger", id, isReading: false)(event) }
     }
 
+    /// The script can take events now. `LuaInterfaceSession` calls this.
+    public func eventsStarted() { surroundings?.eventsStarted() }
+
     /// Stops everything: the script has ended.
     public func stop() {
         sight?.stop()

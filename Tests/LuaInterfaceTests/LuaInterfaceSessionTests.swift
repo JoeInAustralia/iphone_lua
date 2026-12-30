@@ -3,6 +3,16 @@
 import LuaRuntime
 import XCTest
 
+/// Says only once how full the battery is.
+private struct TestBattery: LuaSurroundingsSource {
+    func isAvailable(_ sensor: LuaSurroundingsSensor) -> Bool { true }
+    func authorize(_ sensor: LuaSurroundingsSensor) async throws {}
+    func start(_ sensor: LuaSurroundingsSensor, handler: @escaping @Sendable (LuaSurroundingsReading) -> Void) throws {
+        handler(.battery(level: 80, state: .full, isLowPower: false))
+    }
+    func stop(_ sensor: LuaSurroundingsSensor) {}
+}
+
 /// Sends a sample every 20 ms.
 private final class TestMotion: LuaMotionSource, @unchecked Sendable {
     private let lock = NSLock()
@@ -247,6 +257,25 @@ final class LuaInterfaceSessionTests: XCTestCase {
         try await waitUntil { ended != nil }
         XCTAssertNoThrow(try ended?.get())
         XCTAssertFalse(motion.isOn)
+    }
+
+    /// The battery says how full it is before the script can take events.
+    func testTheFirstReadingIsNotLost() async throws {
+        let session = LuaInterfaceSession(sensing: LuaSensing(motion: nil, microphone: nil, surroundings: TestBattery()))
+        let lua = try LuaInterpreter(configuration: LuaConfiguration(interface: session.host, sensing: session.sensing))
+        try await lua.execute("""
+            local listener
+            listener = sensors.watch("battery", function(r)
+              level = r.level
+              listener:stop()
+            end)
+            """)
+        try await Task.sleep(nanoseconds: 100_000_000)
+        var ended: Result<Void, Error>?
+        session.start(lua) { ended = $0 }
+        try await waitUntil { ended != nil }
+        let level = try await lua.execute("return level")
+        XCTAssertEqual(level, [.integer(80)])
     }
 
     func testASignalReachesAScriptThatWaitsForIt() async throws {

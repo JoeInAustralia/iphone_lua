@@ -12,21 +12,21 @@ local function round(value, places)
 end
 
 local function draw_compass(x, y, radius)
+  graphics.set_text_align("center", "middle")
   graphics.circle(x, y, radius, faint, 2)
   graphics.push()
   -- The dial turns the other way, so that N stays in the north.
-  graphics.rotate(compass and -compass.heading or 0, x, y)
+  graphics.rotate(math.rad(compass and -compass.heading or 0), x, y)
   for angle = 0, 345, 15 do
     graphics.push()
-    graphics.rotate(angle, x, y)
+    graphics.rotate(math.rad(angle), x, y)
     graphics.line(x, y - radius, x, y - radius + (angle % 90 == 0 and 14 or 7), ink, 2)
     graphics.pop()
   end
   graphics.set_font(26, "system", "bold")
-  graphics.set_text_align("center", "middle")
   for i, name in ipairs{"N", "E", "S", "W"} do
     graphics.push()
-    graphics.rotate((i - 1) * 90, x, y)
+    graphics.rotate(math.rad((i - 1) * 90), x, y)
     graphics.text(name, x, y - radius + 34, i == 1 and red or ink)
     graphics.pop()
   end

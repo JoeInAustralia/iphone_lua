@@ -136,6 +136,7 @@ public final class LuaInterfaceSession {
             canvas.eventsStarted()
             // Canvas widgets that were on the screen while the script still ran.
             for (id, size) in canvasWidgetSizes { send(.canvasWidgetSized(id, size)) }
+            sensing?.eventsStarted()
             nearby?.eventsStarted()
             networking?.eventsStarted()
         } else {
