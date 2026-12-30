@@ -356,6 +356,7 @@ final class SurroundingsTests: XCTestCase {
             sensing.onEvent = { event in
                 do { try lua.send(event) } catch { XCTFail("\(error)") }
             }
+            try lua.execute("haptics = {available = function() return false end}")
             try lua.execute(code, chunkName: "main")
             XCTAssertTrue(sensing.isListening)
             try lua.send(.frame(time: 0))
