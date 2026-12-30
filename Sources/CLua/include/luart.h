@@ -91,7 +91,8 @@ enum {
 #define LUART_LIB_WEBSERVER (UINT64_C(1) << 40)
 #define LUART_LIB_BONJOUR   (UINT64_C(1) << 41)
 #define LUART_LIB_BLUETOOTH (UINT64_C(1) << 42)
-#define LUART_LIB_ALL       ((UINT64_C(1) << 44) - 1)
+#define LUART_LIB_CALENDAR  (UINT64_C(1) << 44)
+#define LUART_LIB_ALL       ((UINT64_C(1) << 45) - 1)
 #define LUART_LIB_BUNDLED   (LUART_LIB_ALL & ~(uint64_t)LUART_LIB_STANDARD)
 
 /* Receives text written by print, io.write, io.stdout and io.stderr. */

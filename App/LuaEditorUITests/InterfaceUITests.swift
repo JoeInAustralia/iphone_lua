@@ -224,6 +224,22 @@ final class InterfaceUITests: XCTestCase {
             .firstMatch.waitForExistence(timeout: 5))
     }
 
+    /// One day in many calendars.
+    func testCalendarsExample() throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Examples/calendars.lua")
+        let app = XCUIApplication()
+        app.launchEnvironment["LUA_EDITOR_SOURCE"] = try String(contentsOf: file, encoding: .utf8)
+        app.launch()
+        app.buttons["Run"].tap()
+        XCTAssertTrue(app.staticTexts["Hebrew"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Calendars"].exists)
+        attachScreenshot("calendars")
+        app.swipeUp()
+        XCTAssertTrue(app.staticTexts["Rosh Hashanah"].waitForExistence(timeout: 5))
+        attachScreenshot("calendars-coming-up")
+    }
+
     /// The sample app: tabs, a sheet, a menu with a dialog, search.
     func testTasksExample() throws {
         let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()

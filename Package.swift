@@ -25,7 +25,7 @@ let package = Package(
                       "libs/sensing.lua", "libs/sensors.lua", "libs/sound.lua", "libs/camera.lua",
                       "libs/nearby.lua", "libs/bluetooth.lua", "libs/trigger.lua", "libs/app.lua", "libs/secrets.lua",
                       "libs/haptics.lua", "libs/music.lua", "libs/speech.lua", "libs/location.lua",
-                      "libs/timers.lua", "libs/vision.lua",
+                      "libs/timers.lua", "libs/vision.lua", "libs/calendar.lua",
                       "libs/network.lua", "libs/socket.lua", "libs/websocket.lua", "libs/mqtt.lua",
                       "libs/webserver.lua", "libs/bonjour.lua"],
             cSettings: [
