@@ -5,7 +5,7 @@ import Foundation
 /// (luart_set_host): the `http`, `clipboard`, `notifications`, `ui`,
 /// `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors`, `sound`,
 /// `camera`, `nearby`, `bluetooth`, `trigger`, `app`, `secrets`, `haptics`, `music`, `speech`,
-/// `location`, `timers` and `vision` libraries.
+/// `location`, `timers`, `vision` and `calendar` libraries.
 struct HostServices: Sendable {
     var http: (any LuaHTTPClient)?
     var clipboard: (any LuaClipboard)?
@@ -189,6 +189,8 @@ enum HostBridge {
             case "speech":
                 guard let speaker = services.speech else { return .failure("speech is not available here") }
                 return try speech(call, request, speaker: speaker, keepGoing: keepGoing)
+            case "calendar":
+                return try CalendarService.handle(call, request)
             case "location":
                 if let answer = LocationService.calculate(call, request) { return answer }
                 guard let sensing = services.sensing else { return .failure("the location is not available here") }

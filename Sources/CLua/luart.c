@@ -717,6 +717,7 @@ static int rt_open (lua_State *L) {
     {LUART_LIB_MUSIC, "music", luart_open_music},
     {LUART_LIB_SPEECH, "speech", luart_open_speech},
     {LUART_LIB_LOCATION, "location", luart_open_location},
+    {LUART_LIB_CALENDAR, "calendar", luart_open_calendar},
     {LUART_LIB_TIMERS, "timers", luart_open_timers},
     {LUART_LIB_VISION, "vision", luart_open_vision},
     {LUART_LIB_SOCKET, "socket", luart_open_socket},

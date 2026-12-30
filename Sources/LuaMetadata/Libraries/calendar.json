@@ -1,0 +1,1138 @@
+{
+  "format": 1,
+  "name": "calendar",
+  "origin": "bundled",
+  "summary": "Dates in the Hebrew, Islamic, Chinese and other calendars.",
+  "description": "Converts dates between calendars, without the internet. Times are numbers of seconds since 1970-01-01 00:00 UTC, as in the `date` library.\n\n- Days go from midnight to midnight here, in every calendar. A Hebrew or Islamic day begins at sunset before, so after sunset add a day: `calendar.add(\"hebrew\", date.now(), {days = 1})`.\n- The Hebrew months are numbered from Tishri, 1, to Elul, 13. Adar I is 6, which only leap years have, and Adar (or Adar II) is always 7. Names are easier: `month = \"Nisan\"`.\n- Islamic months really begin when the new moon is seen, so calculated dates may be a day off, and the four Islamic calendars differ.\n- Before 15 October 1582 `gregorian` gives Julian dates, as history books do, and the `date` library does not.",
+  "entries": [
+    {
+      "name": "calendar.convert",
+      "kind": "function",
+      "category": "Converting",
+      "summary": "Turns a date of one calendar into that of another.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "from",
+              "type": "string",
+              "description": "The calendar that the date is in, such as `\"hebrew\"`.",
+              "suggestions": [
+                {
+                  "insert": "\"hebrew\"",
+                  "description": "20 Tevet 5787."
+                },
+                {
+                  "insert": "\"islamic_umm_al_qura\"",
+                  "description": "21 Rajab 1448, as in Saudi Arabia."
+                },
+                {
+                  "insert": "\"islamic\"",
+                  "description": "Follows a calculated moon."
+                },
+                {
+                  "insert": "\"islamic_civil\"",
+                  "description": "Counts days by fixed rules."
+                },
+                {
+                  "insert": "\"islamic_tabular\"",
+                  "description": "As islamic_civil, a day ahead of it."
+                },
+                {
+                  "insert": "\"chinese\"",
+                  "description": "Years 1 to 60, in cycles."
+                },
+                {
+                  "insert": "\"persian\"",
+                  "description": "9 Dey 1405."
+                },
+                {
+                  "insert": "\"indian\"",
+                  "description": "The Indian national calendar."
+                },
+                {
+                  "insert": "\"coptic\"",
+                  "description": "21 Kiahk 1743."
+                },
+                {
+                  "insert": "\"ethiopic\"",
+                  "description": "21 Tahsas 2019."
+                },
+                {
+                  "insert": "\"buddhist\"",
+                  "description": "30 December 2569, as in Thailand."
+                },
+                {
+                  "insert": "\"japanese\"",
+                  "description": "30 December, Reiwa 8."
+                },
+                {
+                  "insert": "\"minguo\"",
+                  "description": "30 December 115, as in Taiwan."
+                },
+                {
+                  "insert": "\"gregorian\"",
+                  "description": "30 December 2026."
+                },
+                {
+                  "insert": "\"dangi\"",
+                  "description": "The Korean one; needs iOS 26."
+                },
+                {
+                  "insert": "\"vietnamese\"",
+                  "description": "Needs iOS 26."
+                }
+              ]
+            },
+            {
+              "name": "fields",
+              "type": "table",
+              "description": "The date: `year`, `month` (a number or a name), `day`, and if you like `hour`, `min` and `sec`. Without a month or day, the first.",
+              "suggestions": [
+                {
+                  "insert": "{year = ${1:5787}, month = \"${2:Nisan}\", day = ${3:15}}",
+                  "label": "{year = 5787, month = \"Nisan\", day = 15}",
+                  "description": "By the month's name."
+                },
+                {
+                  "insert": "{year = ${1:1448}, month = ${2:9}, day = ${3:1}}",
+                  "label": "{year = 1448, month = 9, day = 1}",
+                  "description": "By the month's number."
+                }
+              ]
+            },
+            {
+              "name": "to",
+              "type": "string",
+              "description": "The calendar to turn it into, such as `\"gregorian\"`.",
+              "suggestions": [
+                {
+                  "insert": "\"hebrew\"",
+                  "description": "20 Tevet 5787."
+                },
+                {
+                  "insert": "\"islamic_umm_al_qura\"",
+                  "description": "21 Rajab 1448, as in Saudi Arabia."
+                },
+                {
+                  "insert": "\"islamic\"",
+                  "description": "Follows a calculated moon."
+                },
+                {
+                  "insert": "\"islamic_civil\"",
+                  "description": "Counts days by fixed rules."
+                },
+                {
+                  "insert": "\"islamic_tabular\"",
+                  "description": "As islamic_civil, a day ahead of it."
+                },
+                {
+                  "insert": "\"chinese\"",
+                  "description": "Years 1 to 60, in cycles."
+                },
+                {
+                  "insert": "\"persian\"",
+                  "description": "9 Dey 1405."
+                },
+                {
+                  "insert": "\"indian\"",
+                  "description": "The Indian national calendar."
+                },
+                {
+                  "insert": "\"coptic\"",
+                  "description": "21 Kiahk 1743."
+                },
+                {
+                  "insert": "\"ethiopic\"",
+                  "description": "21 Tahsas 2019."
+                },
+                {
+                  "insert": "\"buddhist\"",
+                  "description": "30 December 2569, as in Thailand."
+                },
+                {
+                  "insert": "\"japanese\"",
+                  "description": "30 December, Reiwa 8."
+                },
+                {
+                  "insert": "\"minguo\"",
+                  "description": "30 December 115, as in Taiwan."
+                },
+                {
+                  "insert": "\"gregorian\"",
+                  "description": "30 December 2026."
+                },
+                {
+                  "insert": "\"dangi\"",
+                  "description": "The Korean one; needs iOS 26."
+                },
+                {
+                  "insert": "\"vietnamese\"",
+                  "description": "Needs iOS 26."
+                }
+              ]
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`timezone`: where, such as `\"Asia/Jerusalem\"`; by default the phone's. `language`: of the names, such as `\"he\"`; by default English.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "table?",
+              "description": "The date's fields, as from `calendar.components`, or nil when there is no such date."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when there is no such date."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local d = calendar.convert(\"hebrew\", {year = 5787, month = \"Nisan\", day = 15}, \"gregorian\")\nprint(d.day, d.month_name, d.year)",
+          "output": "22\tApril\t2027\n",
+          "description": "The first day of Passover."
+        },
+        {
+          "code": "print(calendar.convert(\"hebrew\", {year = 5787, month = \"Tevet\", day = 30}, \"gregorian\"))",
+          "output": "nil\tthe hebrew year 5787 has no day 30 in month Tevet\n"
+        }
+      ],
+      "seeAlso": [
+        "calendar.make",
+        "calendar.components"
+      ]
+    },
+    {
+      "name": "calendar.components",
+      "kind": "function",
+      "category": "Converting",
+      "summary": "Splits a time into the year, month, day and so on of a calendar.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "calendar",
+              "type": "string",
+              "description": "Which calendar, such as `\"hebrew\"`. `calendar.names` lists them.",
+              "suggestions": [
+                {
+                  "insert": "\"hebrew\"",
+                  "description": "20 Tevet 5787."
+                },
+                {
+                  "insert": "\"islamic_umm_al_qura\"",
+                  "description": "21 Rajab 1448, as in Saudi Arabia."
+                },
+                {
+                  "insert": "\"islamic\"",
+                  "description": "Follows a calculated moon."
+                },
+                {
+                  "insert": "\"islamic_civil\"",
+                  "description": "Counts days by fixed rules."
+                },
+                {
+                  "insert": "\"islamic_tabular\"",
+                  "description": "As islamic_civil, a day ahead of it."
+                },
+                {
+                  "insert": "\"chinese\"",
+                  "description": "Years 1 to 60, in cycles."
+                },
+                {
+                  "insert": "\"persian\"",
+                  "description": "9 Dey 1405."
+                },
+                {
+                  "insert": "\"indian\"",
+                  "description": "The Indian national calendar."
+                },
+                {
+                  "insert": "\"coptic\"",
+                  "description": "21 Kiahk 1743."
+                },
+                {
+                  "insert": "\"ethiopic\"",
+                  "description": "21 Tahsas 2019."
+                },
+                {
+                  "insert": "\"buddhist\"",
+                  "description": "30 December 2569, as in Thailand."
+                },
+                {
+                  "insert": "\"japanese\"",
+                  "description": "30 December, Reiwa 8."
+                },
+                {
+                  "insert": "\"minguo\"",
+                  "description": "30 December 115, as in Taiwan."
+                },
+                {
+                  "insert": "\"gregorian\"",
+                  "description": "30 December 2026."
+                },
+                {
+                  "insert": "\"dangi\"",
+                  "description": "The Korean one; needs iOS 26."
+                },
+                {
+                  "insert": "\"vietnamese\"",
+                  "description": "Needs iOS 26."
+                }
+              ]
+            },
+            {
+              "name": "time",
+              "type": "number",
+              "description": "Seconds since 1970-01-01 UTC, as from `date.now` or `calendar.make`. Now when omitted.",
+              "optional": true
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`timezone`: where, such as `\"Asia/Jerusalem\"`; by default the phone's. `language`: of the names, such as `\"he\"`; by default English.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "description": "As `date.components` gives: `year`, `month`, `day`, `hour`, `min`, `sec`, `wday` (1 is Sunday), `yday` and `isdst`. Also `month_name`, `weekday` (its name), `leap_month`, `era` (a number) and, where it has one, `era_name`."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local today = calendar.components(\"hebrew\")\nprint(today.day, today.month_name, today.year)"
+        },
+        {
+          "code": "local d = calendar.components(\"japanese\", 1798588800, {timezone = \"UTC\"})\nprint(d.era_name, d.year, d.month, d.day)",
+          "output": "Reiwa\t8\t12\t30\n"
+        },
+        {
+          "code": "local tomorrow = calendar.add(\"hebrew\", date.now(), {days = 1})\nlocal evening = calendar.components(\"hebrew\", tomorrow)",
+          "description": "After sunset the next Hebrew day has begun."
+        }
+      ],
+      "seeAlso": [
+        "calendar.make",
+        "calendar.format",
+        "date.components"
+      ]
+    },
+    {
+      "name": "calendar.make",
+      "kind": "function",
+      "category": "Converting",
+      "summary": "Makes a time from a date in a calendar.",
+      "description": "Names of months are read in English and in the `language` option, in upper or lower case. Common other spellings of Hebrew and Islamic months, such as Tishrei, Cheshvan and Shaaban, work too.\n\nJapanese and Chinese years count within an `era`; without one it is today's. In the Chinese calendar `leap_month = true` means the repeated month that follows the one with the same number.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "calendar",
+              "type": "string",
+              "description": "Which calendar, such as `\"hebrew\"`. `calendar.names` lists them.",
+              "suggestions": [
+                {
+                  "insert": "\"hebrew\"",
+                  "description": "20 Tevet 5787."
+                },
+                {
+                  "insert": "\"islamic_umm_al_qura\"",
+                  "description": "21 Rajab 1448, as in Saudi Arabia."
+                },
+                {
+                  "insert": "\"islamic\"",
+                  "description": "Follows a calculated moon."
+                },
+                {
+                  "insert": "\"islamic_civil\"",
+                  "description": "Counts days by fixed rules."
+                },
+                {
+                  "insert": "\"islamic_tabular\"",
+                  "description": "As islamic_civil, a day ahead of it."
+                },
+                {
+                  "insert": "\"chinese\"",
+                  "description": "Years 1 to 60, in cycles."
+                },
+                {
+                  "insert": "\"persian\"",
+                  "description": "9 Dey 1405."
+                },
+                {
+                  "insert": "\"indian\"",
+                  "description": "The Indian national calendar."
+                },
+                {
+                  "insert": "\"coptic\"",
+                  "description": "21 Kiahk 1743."
+                },
+                {
+                  "insert": "\"ethiopic\"",
+                  "description": "21 Tahsas 2019."
+                },
+                {
+                  "insert": "\"buddhist\"",
+                  "description": "30 December 2569, as in Thailand."
+                },
+                {
+                  "insert": "\"japanese\"",
+                  "description": "30 December, Reiwa 8."
+                },
+                {
+                  "insert": "\"minguo\"",
+                  "description": "30 December 115, as in Taiwan."
+                },
+                {
+                  "insert": "\"gregorian\"",
+                  "description": "30 December 2026."
+                },
+                {
+                  "insert": "\"dangi\"",
+                  "description": "The Korean one; needs iOS 26."
+                },
+                {
+                  "insert": "\"vietnamese\"",
+                  "description": "Needs iOS 26."
+                }
+              ]
+            },
+            {
+              "name": "fields",
+              "type": "table",
+              "description": "`year`, `month` (a number or a name), `day`, and if you like `hour`, `min` and `sec`. Without a month or day, the first. The result of `calendar.components` will do too.",
+              "suggestions": [
+                {
+                  "insert": "{year = ${1:5787}, month = \"${2:Nisan}\", day = ${3:15}}",
+                  "label": "{year = 5787, month = \"Nisan\", day = 15}",
+                  "description": "By the month's name."
+                },
+                {
+                  "insert": "{year = ${1:1448}, month = ${2:9}, day = ${3:1}}",
+                  "label": "{year = 1448, month = 9, day = 1}",
+                  "description": "By the month's number."
+                }
+              ]
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`timezone`: where, such as `\"Asia/Jerusalem\"`; by default the phone's. `language`: of the names, such as `\"he\"`; by default English.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "number?",
+              "description": "Seconds since 1970-01-01 UTC, or nil when there is no such date."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when there is no such date."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local t = calendar.make(\"hebrew\", {year = 5787, month = \"Tishri\", day = 1}, {timezone = \"UTC\"})\nprint(date.iso(t, true))",
+          "output": "2026-09-12T00:00:00Z\n",
+          "description": "Rosh Hashanah."
+        },
+        {
+          "code": "print(calendar.make(\"islamic_civil\", {year = 1448, month = 13}))",
+          "output": "nil\tthe islamic_civil year 1448 has no day 1 in month 13\n"
+        }
+      ],
+      "seeAlso": [
+        "calendar.components",
+        "calendar.convert",
+        "calendar.next",
+        "date.make"
+      ]
+    },
+    {
+      "name": "calendar.next",
+      "kind": "function",
+      "category": "Finding dates",
+      "summary": "Finds when a day of the year comes round next.",
+      "description": "Years without the day are passed over: the next 29 February may be years away. In a Hebrew leap year `\"Adar\"` is Adar II, when Purim is, and only such years have `\"Adar I\"`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "calendar",
+              "type": "string",
+              "description": "Which calendar, such as `\"hebrew\"`. `calendar.names` lists them.",
+              "suggestions": [
+                {
+                  "insert": "\"hebrew\"",
+                  "description": "20 Tevet 5787."
+                },
+                {
+                  "insert": "\"islamic_umm_al_qura\"",
+                  "description": "21 Rajab 1448, as in Saudi Arabia."
+                },
+                {
+                  "insert": "\"islamic\"",
+                  "description": "Follows a calculated moon."
+                },
+                {
+                  "insert": "\"islamic_civil\"",
+                  "description": "Counts days by fixed rules."
+                },
+                {
+                  "insert": "\"islamic_tabular\"",
+                  "description": "As islamic_civil, a day ahead of it."
+                },
+                {
+                  "insert": "\"chinese\"",
+                  "description": "Years 1 to 60, in cycles."
+                },
+                {
+                  "insert": "\"persian\"",
+                  "description": "9 Dey 1405."
+                },
+                {
+                  "insert": "\"indian\"",
+                  "description": "The Indian national calendar."
+                },
+                {
+                  "insert": "\"coptic\"",
+                  "description": "21 Kiahk 1743."
+                },
+                {
+                  "insert": "\"ethiopic\"",
+                  "description": "21 Tahsas 2019."
+                },
+                {
+                  "insert": "\"buddhist\"",
+                  "description": "30 December 2569, as in Thailand."
+                },
+                {
+                  "insert": "\"japanese\"",
+                  "description": "30 December, Reiwa 8."
+                },
+                {
+                  "insert": "\"minguo\"",
+                  "description": "30 December 115, as in Taiwan."
+                },
+                {
+                  "insert": "\"gregorian\"",
+                  "description": "30 December 2026."
+                },
+                {
+                  "insert": "\"dangi\"",
+                  "description": "The Korean one; needs iOS 26."
+                },
+                {
+                  "insert": "\"vietnamese\"",
+                  "description": "Needs iOS 26."
+                }
+              ]
+            },
+            {
+              "name": "fields",
+              "type": "table",
+              "description": "`month` (a number or a name), and `day`, by default 1. `leap_month = true` for a repeated Chinese month.",
+              "suggestions": [
+                {
+                  "insert": "{month = \"${1:Tishri}\", day = ${2:1}}",
+                  "label": "{month = \"Tishri\", day = 1}",
+                  "description": "By the month's name."
+                },
+                {
+                  "insert": "{month = ${1:9}, day = ${2:1}}",
+                  "label": "{month = 9, day = 1}",
+                  "description": "By the month's number."
+                }
+              ]
+            },
+            {
+              "name": "after",
+              "type": "number",
+              "description": "When to start looking, in seconds since 1970-01-01 UTC. That day itself counts. Now when omitted.",
+              "optional": true
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`timezone`: where, such as `\"Asia/Jerusalem\"`; by default the phone's. `language`: of the names, such as `\"he\"`; by default English.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "number?",
+              "description": "The time at which the day begins (midnight), or nil when it does not come within 200 years."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when there is no such date."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local start = date.parse(\"2026-12-30T00:00:00Z\")\nlocal purim = calendar.next(\"hebrew\", {month = \"Adar\", day = 14}, start, {timezone = \"UTC\"})\nprint(date.format(purim, \"%d %B %Y\", true))",
+          "output": "23 March 2027\n"
+        },
+        {
+          "code": "local new_year = calendar.next(\"chinese\", {month = 1, day = 1})\nprint(math.ceil(date.diff(new_year, date.now(), \"days\")), \"days to go\")"
+        }
+      ],
+      "seeAlso": [
+        "calendar.make",
+        "calendar.months"
+      ]
+    },
+    {
+      "name": "calendar.months",
+      "kind": "function",
+      "category": "Finding dates",
+      "summary": "Lists the months of a year.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "calendar",
+              "type": "string",
+              "description": "Which calendar, such as `\"hebrew\"`. `calendar.names` lists them.",
+              "suggestions": [
+                {
+                  "insert": "\"hebrew\"",
+                  "description": "20 Tevet 5787."
+                },
+                {
+                  "insert": "\"islamic_umm_al_qura\"",
+                  "description": "21 Rajab 1448, as in Saudi Arabia."
+                },
+                {
+                  "insert": "\"islamic\"",
+                  "description": "Follows a calculated moon."
+                },
+                {
+                  "insert": "\"islamic_civil\"",
+                  "description": "Counts days by fixed rules."
+                },
+                {
+                  "insert": "\"islamic_tabular\"",
+                  "description": "As islamic_civil, a day ahead of it."
+                },
+                {
+                  "insert": "\"chinese\"",
+                  "description": "Years 1 to 60, in cycles."
+                },
+                {
+                  "insert": "\"persian\"",
+                  "description": "9 Dey 1405."
+                },
+                {
+                  "insert": "\"indian\"",
+                  "description": "The Indian national calendar."
+                },
+                {
+                  "insert": "\"coptic\"",
+                  "description": "21 Kiahk 1743."
+                },
+                {
+                  "insert": "\"ethiopic\"",
+                  "description": "21 Tahsas 2019."
+                },
+                {
+                  "insert": "\"buddhist\"",
+                  "description": "30 December 2569, as in Thailand."
+                },
+                {
+                  "insert": "\"japanese\"",
+                  "description": "30 December, Reiwa 8."
+                },
+                {
+                  "insert": "\"minguo\"",
+                  "description": "30 December 115, as in Taiwan."
+                },
+                {
+                  "insert": "\"gregorian\"",
+                  "description": "30 December 2026."
+                },
+                {
+                  "insert": "\"dangi\"",
+                  "description": "The Korean one; needs iOS 26."
+                },
+                {
+                  "insert": "\"vietnamese\"",
+                  "description": "Needs iOS 26."
+                }
+              ]
+            },
+            {
+              "name": "year",
+              "type": "integer",
+              "description": "The year in that calendar. This year when omitted.",
+              "optional": true
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`timezone`: where, such as `\"Asia/Jerusalem\"`; by default the phone's. `language`: of the names, such as `\"he\"`; by default English.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "table[]?",
+              "description": "For each month its number `month`, `name`, number of `days`, `leap_month` and `start` (a time), or nil when there is no such year."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when there is no such year."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "for _, month in ipairs(calendar.months(\"hebrew\", 5787)) do\n  print(month.month, month.name, month.days)\nend"
+        },
+        {
+          "code": "print(#calendar.months(\"hebrew\", 5787), #calendar.months(\"hebrew\", 5788))",
+          "output": "13\t12\n",
+          "description": "A Hebrew leap year has 13 months."
+        }
+      ],
+      "seeAlso": [
+        "calendar.next",
+        "calendar.components"
+      ]
+    },
+    {
+      "name": "calendar.add",
+      "kind": "function",
+      "category": "Arithmetic",
+      "summary": "Adds years, months, days and so on, as a calendar counts them.",
+      "description": "Years, months, weeks and days keep the clock time. Where the new month is shorter, it is the month's last day.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "calendar",
+              "type": "string",
+              "description": "Which calendar, such as `\"hebrew\"`. `calendar.names` lists them.",
+              "suggestions": [
+                {
+                  "insert": "\"hebrew\"",
+                  "description": "20 Tevet 5787."
+                },
+                {
+                  "insert": "\"islamic_umm_al_qura\"",
+                  "description": "21 Rajab 1448, as in Saudi Arabia."
+                },
+                {
+                  "insert": "\"islamic\"",
+                  "description": "Follows a calculated moon."
+                },
+                {
+                  "insert": "\"islamic_civil\"",
+                  "description": "Counts days by fixed rules."
+                },
+                {
+                  "insert": "\"islamic_tabular\"",
+                  "description": "As islamic_civil, a day ahead of it."
+                },
+                {
+                  "insert": "\"chinese\"",
+                  "description": "Years 1 to 60, in cycles."
+                },
+                {
+                  "insert": "\"persian\"",
+                  "description": "9 Dey 1405."
+                },
+                {
+                  "insert": "\"indian\"",
+                  "description": "The Indian national calendar."
+                },
+                {
+                  "insert": "\"coptic\"",
+                  "description": "21 Kiahk 1743."
+                },
+                {
+                  "insert": "\"ethiopic\"",
+                  "description": "21 Tahsas 2019."
+                },
+                {
+                  "insert": "\"buddhist\"",
+                  "description": "30 December 2569, as in Thailand."
+                },
+                {
+                  "insert": "\"japanese\"",
+                  "description": "30 December, Reiwa 8."
+                },
+                {
+                  "insert": "\"minguo\"",
+                  "description": "30 December 115, as in Taiwan."
+                },
+                {
+                  "insert": "\"gregorian\"",
+                  "description": "30 December 2026."
+                },
+                {
+                  "insert": "\"dangi\"",
+                  "description": "The Korean one; needs iOS 26."
+                },
+                {
+                  "insert": "\"vietnamese\"",
+                  "description": "Needs iOS 26."
+                }
+              ]
+            },
+            {
+              "name": "time",
+              "type": "number",
+              "description": "Seconds since 1970-01-01 UTC, as from `date.now` or `calendar.make`."
+            },
+            {
+              "name": "amounts",
+              "type": "table",
+              "description": "How much to add: any of `years`, `months`, `weeks`, `days`, `hours`, `minutes` and `seconds`. Negative numbers go back.",
+              "suggestions": [
+                {
+                  "insert": "{years = ${1:1}}",
+                  "description": "The same day, years later."
+                },
+                {
+                  "insert": "{months = ${1:1}}",
+                  "description": "The same day of another month."
+                },
+                {
+                  "insert": "{days = ${1:1}}",
+                  "description": "The same time, days later."
+                }
+              ]
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`timezone`: where, such as `\"Asia/Jerusalem\"`; by default the phone's.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "number",
+              "description": "The new time."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local utc = {timezone = \"UTC\"}\nlocal born = date.parse(\"2014-05-04T00:00:00Z\")\nlocal bar_mitzvah = calendar.add(\"hebrew\", born, {years = 13}, utc)\nprint(calendar.format(\"hebrew\", bar_mitzvah, \"long\", utc), date.iso(bar_mitzvah, true))",
+          "output": "4 Iyar 5787\t2027-05-11T00:00:00Z\n"
+        }
+      ],
+      "seeAlso": [
+        "calendar.difference",
+        "calendar.next",
+        "date.add"
+      ]
+    },
+    {
+      "name": "calendar.difference",
+      "kind": "function",
+      "category": "Arithmetic",
+      "summary": "Counts the years, months and days between two times, as a calendar counts them.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "calendar",
+              "type": "string",
+              "description": "Which calendar, such as `\"hebrew\"`. `calendar.names` lists them.",
+              "suggestions": [
+                {
+                  "insert": "\"hebrew\"",
+                  "description": "20 Tevet 5787."
+                },
+                {
+                  "insert": "\"islamic_umm_al_qura\"",
+                  "description": "21 Rajab 1448, as in Saudi Arabia."
+                },
+                {
+                  "insert": "\"islamic\"",
+                  "description": "Follows a calculated moon."
+                },
+                {
+                  "insert": "\"islamic_civil\"",
+                  "description": "Counts days by fixed rules."
+                },
+                {
+                  "insert": "\"islamic_tabular\"",
+                  "description": "As islamic_civil, a day ahead of it."
+                },
+                {
+                  "insert": "\"chinese\"",
+                  "description": "Years 1 to 60, in cycles."
+                },
+                {
+                  "insert": "\"persian\"",
+                  "description": "9 Dey 1405."
+                },
+                {
+                  "insert": "\"indian\"",
+                  "description": "The Indian national calendar."
+                },
+                {
+                  "insert": "\"coptic\"",
+                  "description": "21 Kiahk 1743."
+                },
+                {
+                  "insert": "\"ethiopic\"",
+                  "description": "21 Tahsas 2019."
+                },
+                {
+                  "insert": "\"buddhist\"",
+                  "description": "30 December 2569, as in Thailand."
+                },
+                {
+                  "insert": "\"japanese\"",
+                  "description": "30 December, Reiwa 8."
+                },
+                {
+                  "insert": "\"minguo\"",
+                  "description": "30 December 115, as in Taiwan."
+                },
+                {
+                  "insert": "\"gregorian\"",
+                  "description": "30 December 2026."
+                },
+                {
+                  "insert": "\"dangi\"",
+                  "description": "The Korean one; needs iOS 26."
+                },
+                {
+                  "insert": "\"vietnamese\"",
+                  "description": "Needs iOS 26."
+                }
+              ]
+            },
+            {
+              "name": "from",
+              "type": "number",
+              "description": "The first time, in seconds since 1970-01-01 UTC."
+            },
+            {
+              "name": "to",
+              "type": "number",
+              "description": "The second time. When it is earlier than the first, the numbers are negative."
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`timezone`: where, such as `\"Asia/Jerusalem\"`; by default the phone's.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "description": "`years`, `months` and `days`, which together make up the difference. Whole ones only."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local utc = {timezone = \"UTC\"}\nlocal born = date.parse(\"1990-06-16\")\nlocal age = calendar.difference(\"hebrew\", born, date.now())\nprint(age.years, \"Hebrew years old\")"
+        }
+      ],
+      "seeAlso": [
+        "calendar.add",
+        "date.diff"
+      ]
+    },
+    {
+      "name": "calendar.format",
+      "kind": "function",
+      "category": "Formatting",
+      "summary": "Writes a time as a date of a calendar.",
+      "description": "Patterns are those of [Unicode](https://unicode.org/reports/tr35/tr35-dates.html#Date_Field_Symbol_Table), which differ from the `%` ones of `date.format`. Put other words in single quotes: `\"d 'of' MMMM\"`.",
+      "signatures": [
+        {
+          "parameters": [
+            {
+              "name": "calendar",
+              "type": "string",
+              "description": "Which calendar, such as `\"hebrew\"`. `calendar.names` lists them.",
+              "suggestions": [
+                {
+                  "insert": "\"hebrew\"",
+                  "description": "20 Tevet 5787."
+                },
+                {
+                  "insert": "\"islamic_umm_al_qura\"",
+                  "description": "21 Rajab 1448, as in Saudi Arabia."
+                },
+                {
+                  "insert": "\"islamic\"",
+                  "description": "Follows a calculated moon."
+                },
+                {
+                  "insert": "\"islamic_civil\"",
+                  "description": "Counts days by fixed rules."
+                },
+                {
+                  "insert": "\"islamic_tabular\"",
+                  "description": "As islamic_civil, a day ahead of it."
+                },
+                {
+                  "insert": "\"chinese\"",
+                  "description": "Years 1 to 60, in cycles."
+                },
+                {
+                  "insert": "\"persian\"",
+                  "description": "9 Dey 1405."
+                },
+                {
+                  "insert": "\"indian\"",
+                  "description": "The Indian national calendar."
+                },
+                {
+                  "insert": "\"coptic\"",
+                  "description": "21 Kiahk 1743."
+                },
+                {
+                  "insert": "\"ethiopic\"",
+                  "description": "21 Tahsas 2019."
+                },
+                {
+                  "insert": "\"buddhist\"",
+                  "description": "30 December 2569, as in Thailand."
+                },
+                {
+                  "insert": "\"japanese\"",
+                  "description": "30 December, Reiwa 8."
+                },
+                {
+                  "insert": "\"minguo\"",
+                  "description": "30 December 115, as in Taiwan."
+                },
+                {
+                  "insert": "\"gregorian\"",
+                  "description": "30 December 2026."
+                },
+                {
+                  "insert": "\"dangi\"",
+                  "description": "The Korean one; needs iOS 26."
+                },
+                {
+                  "insert": "\"vietnamese\"",
+                  "description": "Needs iOS 26."
+                }
+              ]
+            },
+            {
+              "name": "time",
+              "type": "number",
+              "description": "Seconds since 1970-01-01 UTC, as from `date.now` or `calendar.make`. Now when omitted.",
+              "optional": true
+            },
+            {
+              "name": "style",
+              "type": "string",
+              "description": "How: `\"short\"`, `\"medium\"`, `\"long\"`, `\"full\"` (with the weekday), or a pattern of letters: `d` day, `MMMM` month, `y` year, `EEEE` weekday, `G` era, `HH:mm` time.",
+              "suggestions": [
+                {
+                  "insert": "\"long\"",
+                  "description": "20 Tevet 5787"
+                },
+                {
+                  "insert": "\"full\"",
+                  "description": "Wednesday, 20 Tevet 5787"
+                },
+                {
+                  "insert": "\"short\"",
+                  "description": "As short as the language has it."
+                },
+                {
+                  "insert": "\"medium\"",
+                  "description": "With a short month's name, if there is one."
+                },
+                {
+                  "insert": "\"d MMMM\"",
+                  "description": "20 Tevet"
+                },
+                {
+                  "insert": "\"EEEE d MMMM y\"",
+                  "description": "Wednesday 20 Tevet 5787"
+                }
+              ],
+              "optional": true,
+              "default": "\"long\""
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`timezone`: where, such as `\"Asia/Jerusalem\"`; by default the phone's. `language`: of the names, such as `\"he\"`; by default English.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local t = 1798588800\nprint(calendar.format(\"hebrew\", t, \"long\", {timezone = \"UTC\"}))\nprint(calendar.format(\"persian\", t, \"d MMMM y\", {timezone = \"UTC\"}))",
+          "output": "20 Tevet 5787\n9 Dey 1405\n"
+        },
+        {
+          "code": "print(calendar.format(\"hebrew\", nil, \"long\", {language = \"he\"}))",
+          "description": "Today in Hebrew letters."
+        }
+      ],
+      "seeAlso": [
+        "calendar.components",
+        "date.format"
+      ]
+    },
+    {
+      "name": "calendar.names",
+      "kind": "function",
+      "category": "Calendars",
+      "summary": "Lists the calendars that this phone has.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "string[]",
+              "description": "The names that the other functions take."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "for _, name in ipairs(calendar.names()) do\n  print(name, calendar.format(name))\nend",
+          "description": "Today in every calendar."
+        }
+      ],
+      "seeAlso": [
+        "calendar.format"
+      ]
+    }
+  ]
+}

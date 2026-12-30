@@ -97,13 +97,16 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     /// Bluetooth Low Energy devices, through `LuaConfiguration.sensing`.
     public static let bluetooth = LuaLibraries(rawValue: 1 << 42)
 
+    /// Dates in the Hebrew, Islamic, Chinese and other calendars.
+    public static let calendar = LuaLibraries(rawValue: 1 << 44)
+
     /// Every Lua standard library.
     public static let standard: LuaLibraries = [
         .package, .coroutine, .table, .io, .os, .string, .math, .utf8, .debug,
     ]
     /// Every library bundled with the app.
     public static let bundled: LuaLibraries = [
-        .json, .crypto, .date, .regex, .files, .storage, .http, .sqlite, .clipboard, .notifications, .ui,
+        .json, .crypto, .date, .calendar, .regex, .files, .storage, .http, .sqlite, .clipboard, .notifications, .ui,
         .shortcuts, .graphics, .homekit, .widgets, .sensors, .sound, .camera, .nearby, .trigger,
         .app, .secrets, .haptics, .music, .speech, .location, .timers, .vision,
         .socket, .websocket, .mqtt, .webserver, .bonjour, .bluetooth,
@@ -111,7 +114,9 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     /// Every library.
     public static let all: LuaLibraries = [.standard, .bundled]
     /// Libraries with no access to files or the system.
-    public static let pure: LuaLibraries = [.coroutine, .table, .string, .math, .utf8, .json, .crypto, .date, .regex]
+    public static let pure: LuaLibraries = [
+        .coroutine, .table, .string, .math, .utf8, .json, .crypto, .date, .calendar, .regex,
+    ]
 }
 
 /// Settings for a `LuaInterpreter`.

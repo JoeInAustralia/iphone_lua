@@ -177,7 +177,7 @@ lua.cancel()                                   // from any thread
 | Limits | Memory (custom allocator), instructions and wall-clock time per execution. All three can be changed between executions |
 | Modules | `require` searches `moduleDirectories` (`name.lua`, `name/init.lua`) and an optional `moduleProvider` closure, for example for unsaved editor buffers |
 | Isolation | Each `LuaInterpreter` is a separate Lua state |
-| Bundled libraries | `json`, `files`, `storage`, `date`, `regex`, `crypto`, `http`, `sqlite`, `clipboard`, `notifications`, `ui`, `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors`, `sound`, `camera`, `nearby`, `trigger`, `app`, `secrets`, `haptics`, `music`, `speech`, `location`, `timers`, `vision`, `socket`, `websocket`, `mqtt`, `webserver`, `bonjour` and `bluetooth` (below) |
+| Bundled libraries | `json`, `files`, `storage`, `date`, `calendar`, `regex`, `crypto`, `http`, `sqlite`, `clipboard`, `notifications`, `ui`, `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors`, `sound`, `camera`, `nearby`, `trigger`, `app`, `secrets`, `haptics`, `music`, `speech`, `location`, `timers`, `vision`, `socket`, `websocket`, `mqtt`, `webserver`, `bonjour` and `bluetooth` (below) |
 
 ### Bundled libraries
 
@@ -189,6 +189,7 @@ Opened by default alongside the standard libraries; choose with `LuaConfiguratio
 | `files` | read, write, append, lines, list, info, mkdir, remove, move, copy, path helpers | `fileAccess`: the permitted directories, each writable or read-only. Relative paths start in the first. Paths are resolved, symbolic links included, and refused outside them. Relative paths given to `io`, `os`, `loadfile` and `dofile` also start in the first, though those are not confined |
 | `storage` | Persistent key-value store: `get`, `set`, `remove`, `keys`, `clear` | `storageURL`: a JSON file, shared by interpreters and processes that name it (file lock, atomic replace). In memory when `nil` |
 | `date` | ISO 8601 and strftime formatting and parsing, components, calendar arithmetic, local time or UTC | |
+| `calendar` | Dates in the Hebrew, Islamic, Chinese, Persian and other calendars: `convert`, `components`, `make`, `next`, `months`, `add`, `difference`, `format`, `names` | |
 | `regex` | ICU regular expressions with `string.find` conventions: `find`, `match`, `test`, `gmatch`, `gsub`, `split`, `escape` | |
 | `crypto` | MD5, SHA-1, SHA-256, SHA-512, HMAC, CRC-32, Base64, hex, random bytes, UUIDs | |
 | `http` | `get`, `post`, `request` (any method, headers, query, JSON or form bodies, timeout, `trust`), `fingerprint`, `urlencode`; responses with `status`, `ok`, `body`, `headers`, `url` and `:json()` | `http`: a `LuaHTTPClient`. By default `LuaURLSessionClient.shared` (an ephemeral `URLSession`) |
@@ -220,7 +221,23 @@ Opened by default alongside the standard libraries; choose with `LuaConfiguratio
 | `webserver` | Web pages that the script makes, for browsers on the same network: `start` | `networking` |
 | `bonjour` | Finding services on the network (`find`, `watch`) and announcing one (`advertise`) | `networking` |
 
-They are written in C (`Sources/CLua/libs`) so that Lua errors never unwind through Swift frames. The one exception is matching in `regex`, which calls NSRegularExpression through a C callback that does not touch the Lua state, so patterns behave the same on Apple platforms and Linux. `http`, `clipboard`, `notifications`, `ui`, `graphics`, `homekit`, `sensors`, `sound`, `camera`, `vision`, `nearby`, `bluetooth` and `shortcuts.run` reach Swift through one host callback that exchanges JSON (and raw bytes for HTTP bodies); while the host waits, stopping the script or its time limit ends the wait. Long SQLite queries are stopped the same way.
+They are written in C (`Sources/CLua/libs`) so that Lua errors never unwind through Swift frames. The one exception is matching in `regex`, which calls NSRegularExpression through a C callback that does not touch the Lua state, so patterns behave the same on Apple platforms and Linux. `calendar`, `http`, `clipboard`, `notifications`, `ui`, `graphics`, `homekit`, `sensors`, `sound`, `camera`, `vision`, `nearby`, `bluetooth` and `shortcuts.run` reach Swift through one host callback that exchanges JSON (and raw bytes for HTTP bodies); while the host waits, stopping the script or its time limit ends the wait. Long SQLite queries are stopped the same way.
+
+### Calendars
+
+```lua
+print(calendar.format("hebrew"))                               -- 20 Tevet 5787
+local d = calendar.convert("hebrew", {year = 5787, month = "Nisan", day = 15}, "gregorian")
+print(d.day, d.month_name, d.year)                             -- 22 April 2027
+local purim = calendar.next("hebrew", {month = "Adar", day = 14})
+print(calendar.format("gregorian", purim, "full"))
+```
+
+- All arithmetic is Foundation's `Calendar` (`CalendarConversions.swift`), so it needs no internet or permission and works in shortcuts and widgets. Times are the same numbers as in `date`.
+- Foundation moves dates that do not exist, such as 30 February, on to another day. The library returns nil and a message instead.
+- Days change at midnight in every calendar, not at sunset.
+- The calendars `dangi` and `vietnamese` need iOS 26. Left out are the Ethiopic calendar with Amete Alem years, which Foundation does not have everywhere, and the Indian regional calendars of iOS 26, in which a day can come twice.
+- `Examples/calendars.lua` shows a day in several calendars, and the holidays to come.
 
 ### Devices on the home network
 
