@@ -84,9 +84,11 @@ final class RunController {
     #else
     var camera: (any LuaCameraSource)? = AppCamera.shared
     #endif
-    /// Count steps and find the phone, for `sensors` and `location`. Scripts
+    /// Count steps, know the compass, the battery and more, and find the
+    /// phone, for `sensors` and `location`. Scripts
     /// that shortcuts run have these too.
     var pedometer: (any LuaPedometer)? = AppPedometer.shared
+    var surroundings: (any LuaSurroundingsSource)? = AppSurroundings.shared
     var location: (any LuaLocationSource)? = AppLocationSource.shared
     /// Bluetooth devices, for `bluetooth`. Scripts that shortcuts run do
     /// without: iOS neither finds devices nor passes on their values in the
@@ -244,6 +246,7 @@ final class RunController {
         let session = LuaInterfaceSession(fileDirectory: configuration.fileAccess.first?.directory,
                                           sensing: LuaSensing(motion: motion, microphone: microphone,
                                                               camera: camera, pedometer: pedometer,
+                                                              surroundings: surroundings,
                                                               location: location, bluetooth: bluetooth),
                                           nearby: LuaNearby(script: chunkName, network: nearbyNetwork,
                                                             memory: nearbyPhones),

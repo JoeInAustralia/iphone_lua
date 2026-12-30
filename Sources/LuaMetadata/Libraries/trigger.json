@@ -165,6 +165,34 @@
                   "description": "Steps are taken: each one, or every so many."
                 },
                 {
+                  "insert": "\"covered\"",
+                  "description": "Something comes close to the top of the screen."
+                },
+                {
+                  "insert": "\"uncovered\"",
+                  "description": "Nothing is close to the top of the screen any more."
+                },
+                {
+                  "insert": "\"plugged_in\"",
+                  "description": "Connected to power."
+                },
+                {
+                  "insert": "\"unplugged\"",
+                  "description": "Disconnected from power."
+                },
+                {
+                  "insert": "\"activity\"",
+                  "description": "You start to walk, run, cycle, drive or keep still."
+                },
+                {
+                  "insert": "\"nod\"",
+                  "description": "You nod, wearing AirPods: down and up twice."
+                },
+                {
+                  "insert": "\"head_shake\"",
+                  "description": "You shake your head, wearing AirPods."
+                },
+                {
                   "insert": "\"homekit\"",
                   "description": "An accessory in your home changes: a door, a sensor, a button."
                 },
@@ -178,7 +206,7 @@
               "name": "options",
               "type": "table",
               "optional": true,
-              "description": "For \"clap\" and \"loud\" those of `sound.on`, such as `level`; for \"movement\" and \"barcode\" those of `camera.on`, such as `sensitivity`; for \"text\", \"object\", \"face\", \"animal\", \"body\" and \"hand\" those of `vision.on`, such as `text`. For \"tap\", \"double_tap\" and \"long_press\" `fingers`, from 1 to 5. For \"steps\" `every`, how many steps it takes. For \"homekit\" `accessory` (its name, or what `homekit.find` returned) and `name` (such as \"motion\"), and if you like `room` and `value`, to count only changes to that value. For \"bluetooth\" `device` (its name, or a connected device) and `name` (such as \"heart_rate\" or a UUID), and if you like `format` and `value`, as with `device:on_value`. The others have none."
+              "description": "For \"clap\" and \"loud\" those of `sound.on`, such as `level`; for \"movement\" and \"barcode\" those of `camera.on`, such as `sensitivity`; for \"text\", \"object\", \"face\", \"animal\", \"body\" and \"hand\" those of `vision.on`, such as `text`. For \"tap\", \"double_tap\" and \"long_press\" `fingers`, from 1 to 5. For \"steps\" `every`, how many steps it takes. For \"activity\" `activity`, such as \"driving\", to count only that. For \"homekit\" `accessory` (its name, or what `homekit.find` returned) and `name` (such as \"motion\"), and if you like `room` and `value`, to count only changes to that value. For \"bluetooth\" `device` (its name, or a connected device) and `name` (such as \"heart_rate\" or a UUID), and if you like `format` and `value`, as with `device:on_value`. The others have none."
             }
           ],
           "returns": [

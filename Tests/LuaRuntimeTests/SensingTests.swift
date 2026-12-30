@@ -442,10 +442,10 @@ final class SensingLibraryTests: XCTestCase {
         let microphone = FakeMicrophone()
         let (lua, _) = try make(motion, microphone)
         let cases = [
-            "sensors.read('heat')": "there is no sensor 'heat' (use acceleration, accelerometer, gravity, rotation, tilt, magnetic_field)",
+            "sensors.read('heat')": "there is no sensor 'heat' (use acceleration, accelerometer, gravity, rotation, tilt, magnetic_field, compass, pressure, height, battery, proximity, activity, head)",
             "x = sensors.read('magnetic_field')": "this device cannot measure 'magnetic_field'",
             "x = sensors.on('magnet', print)": "this device cannot feel 'magnet'",
-            "sensors.on('jumped', print)": "there is no trigger 'jumped' (use moved, picked_up, put_down, shaken, dropped, face_down, face_up, magnet, steps)",
+            "sensors.on('jumped', print)": "there is no trigger 'jumped' (use moved, picked_up, put_down, shaken, dropped, face_down, face_up, magnet, steps, covered, uncovered, plugged_in, unplugged, activity, nod, head_shake)",
             "sensors.watch('tilt')": "bad argument #2 to 'watch' (function expected, got no value)",
             "sensors.watch('tilt', print, 1000)": "the rate must be from 0.1 to 100, not 1000",
             "sensors.record{'tilt', second = 1}": "sensors.record has no option 'second'",

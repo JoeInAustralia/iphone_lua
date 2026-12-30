@@ -1,6 +1,6 @@
 -- sensors.lua
--- The 'sensors' library: the phone's motion and magnetic field, and
--- triggers such as being picked up.
+-- The 'sensors' library: the phone's motion, the compass, the air pressure
+-- and more, and triggers such as being picked up.
 --
 -- This file is compiled into the runtime (sensors_script.h, made by
 -- Scripts/embed-lua.py) and runs once per Lua state, with:
@@ -18,8 +18,11 @@ local type, ipairs, error = type, ipairs, error
 -- calls: errors count the levels to the line of the script.
 local sensors = {}
 
-local names = {"acceleration", "accelerometer", "gravity", "rotation", "tilt", "magnetic_field"}
-local triggers = {"moved", "picked_up", "put_down", "shaken", "dropped", "face_down", "face_up", "magnet", "steps"}
+local names = {"acceleration", "accelerometer", "gravity", "rotation", "tilt", "magnetic_field", "compass", "pressure", "height",
+               "battery", "proximity", "activity", "head"}
+local triggers = {"moved", "picked_up", "put_down", "shaken", "dropped", "face_down", "face_up", "magnet", "steps",
+                  "covered", "uncovered", "plugged_in", "unplugged", "activity", "nod", "head_shake"}
+local activities = {"still", "walking", "running", "cycling", "driving"}
 
 -- What each sensor is measured in, and the least range its graph shows.
 local units = {
@@ -29,11 +32,24 @@ local units = {
   rotation = {"degrees per second", 40},
   tilt = {"degrees", 90},
   magnetic_field = {"microtesla", 100},
+  compass = {"degrees from north"},
+  pressure = {"hectopascals", 1},
+  height = {"metres from the start", 2},
+  head = {"degrees", 90},
 }
 
+-- Those that say something only when it changes: the readings are not
+-- numbers to draw or to put in a table.
+local changing = {battery = true, proximity = true, activity = true}
+
+local fields = {
+  tilt = {"pitch", "roll", "yaw"}, head = {"pitch", "roll", "yaw"},
+  compass = {"heading"}, pressure = {"pressure"}, height = {"height"},
+}
+local vector = {"x", "y", "z"}
+
 local function fields_of(name)
-  if name == "tilt" then return {"pitch", "roll", "yaw"} end
-  return {"x", "y", "z"}
+  return fields[name] or vector
 end
 
 local function check_sensor(name, fn, index)
@@ -41,15 +57,24 @@ local function check_sensor(name, fn, index)
   core.check_name(3, name, names, "sensor")
 end
 
--- Returns how many steps set off the trigger "steps".
+local function check_measures(name, fn)
+  if changing[name] then
+    error("sensors." .. fn .. " cannot be used with '" .. name .. "', which only changes now and then; use sensors.watch", 3)
+  end
+end
+
+local allowed = {steps = {every = "number"}, activity = {activity = "string"}}
+
+-- Returns what to ask of the app.
 local function check_trigger(name, options, fn)
   core.check(3, name, "string", 1, fn)
   core.check_name(3, name, triggers, "trigger")
   core.check(3, options, "table", 3, fn, true)
   options = options or {}
-  core.check_options(3, options, name == "steps" and {every = "number"} or {}, fn .. "(\"" .. name .. "\")")
+  core.check_options(3, options, allowed[name] or {}, fn .. "(\"" .. name .. "\")")
   core.check_range(3, options.every, 1, 1000000, "option 'every'")
-  return name == "steps" and (options.every or 1) or nil
+  if options.activity then core.check_name(3, options.activity, activities, "activity") end
+  return {trigger = name, every = name == "steps" and (options.every or 1) or nil, activity = options.activity}
 end
 
 -- sensors.available(name)
@@ -75,16 +100,17 @@ end
 
 -- sensors.on(trigger, fn [, options])
 function sensors.on(trigger, fn, options)
-  local every = check_trigger(trigger, options, "on")
+  local request = check_trigger(trigger, options, "on")
   core.check(2, fn, "function", 2, "on")
-  return (core.listen(2, "on", {trigger = trigger, every = every}, fn))
+  return (core.listen(2, "on", request, fn))
 end
 
 -- sensors.wait_for(trigger [, seconds [, options]])
 function sensors.wait_for(trigger, seconds, options)
-  local every = check_trigger(trigger, options, "wait_for")
+  local request = check_trigger(trigger, options, "wait_for")
   core.check(2, seconds, "number", 2, "wait_for", true)
-  return (core.app(2, "wait", {trigger = trigger, every = every, timeout = seconds}))
+  request.timeout = seconds
+  return (core.app(2, "wait", request))
 end
 
 -- sensors.steps([from [, to]])
@@ -104,6 +130,7 @@ function sensors.record(options)
     error("sensors.record needs a sensor, as in sensors.record{\"acceleration\", seconds = 10}", 2)
   end
   check_sensor(name, "record")
+  check_measures(name, "record")
   core.check_range(2, options.seconds, 0.1, 3600, "seconds")
   core.check_range(2, options.rate, 0.1, 100, "the rate")
   local path = options.save
@@ -118,7 +145,8 @@ function sensors.record(options)
   if path then
     local columns = {"time"}
     for _, field in ipairs(fields_of(name)) do columns[#columns + 1] = field end
-    if name ~= "tilt" then columns[#columns + 1] = "total" end
+    if not fields[name] then columns[#columns + 1] = "total" end
+    if name == "compass" then columns[#columns + 1] = "accuracy" end
     local lines = {}
     local header = ""
     for i, column in ipairs(columns) do header = header .. (i > 1 and "," or "") .. column end
@@ -137,11 +165,15 @@ end
 -- sensors.graph(name [, seconds])
 function sensors.graph(name, seconds)
   check_sensor(name, "graph")
+  check_measures(name, "graph")
   core.check(2, seconds, "number", 2, "graph", true)
   core.check_range(2, seconds, 1, 60, "seconds")
   core.graph(2, {
     title = name, unit = units[name][1], smallest = units[name][2],
     series = fields_of(name), seconds = seconds or 10,
+    low = name == "compass" and 0 or nil, high = name == "compass" and 360 or nil,
+    step = name == "compass" and 90 or nil,
+    around = name == "pressure", digits = name == "pressure" and 2 or 1,
     subscribe = function(fn)
       return (core.listen(4, "watch", {sensor = name, rate = 30}, fn))
     end,

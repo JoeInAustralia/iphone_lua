@@ -375,6 +375,7 @@ enum ShortcutScriptRun {
         configuration.timers = AppTimers.shared
         configuration.secrets = LuaSecrets(script: script ?? LuaSecrets.shortcutCode, store: SharedFolder.secrets)
         let sensing = LuaSensing(motion: nil, microphone: nil, pedometer: AppPedometer.shared,
+                                 surroundings: AppSurroundings.shared,
                                  location: AppLocationSource.shared)
         configuration.sensing = sensing
         let networking = LuaNetworking()

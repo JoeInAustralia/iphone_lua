@@ -2,8 +2,8 @@
   "format": 1,
   "name": "sensors",
   "origin": "bundled",
-  "summary": "The phone's motion and magnetic field, and triggers such as being picked up.",
-  "description": "Measures how the phone moves and the magnetic field around it, and calls functions when something happens to the phone.\n\nA script that watches a sensor or waits for a trigger goes on after its last line. It ends when every listener is stopped, or when you tap Stop. The screen stays on meanwhile. iOS stops the sensors when the app leaves the screen, and scripts that a shortcut runs in the background cannot use them, apart from `sensors.steps`.\n\nWith the phone upright in front of you, x points to the right, y up and z out of the screen towards you. `time` in readings and events is in seconds since the script started, on the same clock as in `sound`.\n\nThe Simulator has no sensors. There, readings are made up.",
+  "summary": "The phone's motion, compass, air pressure, battery and more, and triggers such as being picked up.",
+  "description": "Measures how the phone moves and what is around it, and calls functions when something happens to the phone.\n\nA script that watches a sensor or waits for a trigger goes on after its last line. It ends when every listener is stopped, or when you tap Stop. The screen stays on meanwhile. iOS stops the sensors when the app leaves the screen. Scripts that a shortcut runs in the background can only use `sensors.steps`, and `sensors.read` for \"battery\", \"pressure\", \"height\" and \"activity\".\n\nWith the phone upright in front of you, x points to the right, y up and z out of the screen towards you. `time` in readings and events is in seconds since the script started, on the same clock as in `sound`.\n\n\"battery\", \"proximity\" and \"activity\" change only now and then: `sensors.watch` calls its function at once and at every change, and they cannot be recorded or drawn. Air pressure, height, activity and AirPods need access to Motion & Fitness; the first use asks for it. The compass asks for the location, as it needs that to know the true north.\n\nThe Simulator has no sensors. There, readings are made up.",
   "types": [
     {
       "name": "listener",
@@ -60,13 +60,41 @@
                 {
                   "insert": "\"steps\"",
                   "description": "Steps are taken: each one, or every so many."
+                },
+                {
+                  "insert": "\"covered\"",
+                  "description": "Something comes close to the top of the screen."
+                },
+                {
+                  "insert": "\"uncovered\"",
+                  "description": "Nothing is close to the top of the screen any more."
+                },
+                {
+                  "insert": "\"plugged_in\"",
+                  "description": "Connected to power."
+                },
+                {
+                  "insert": "\"unplugged\"",
+                  "description": "Disconnected from power."
+                },
+                {
+                  "insert": "\"activity\"",
+                  "description": "You start to walk, run, cycle, drive or keep still."
+                },
+                {
+                  "insert": "\"nod\"",
+                  "description": "You nod, wearing AirPods: down and up twice."
+                },
+                {
+                  "insert": "\"head_shake\"",
+                  "description": "You shake your head, wearing AirPods."
                 }
               ]
             },
             {
               "name": "fn",
               "type": "function",
-              "description": "Called each time, with a table that has the `time`, and for \"steps\" the `steps` since you began to listen.",
+              "description": "Called each time, with a table that has the `time`, for \"steps\" the `steps` since you began to listen, and for \"activity\" the `activity`.",
               "suggestions": [
                 {
                   "insert": "function(event)\n  ${1:print(event.time)}\nend",
@@ -78,7 +106,7 @@
             {
               "name": "options",
               "type": "table",
-              "description": "Only for \"steps\". `every`: how many steps it takes each time, by default 1.",
+              "description": "For \"steps\" `every`: how many steps it takes each time, by default 1. For \"activity\" `activity`: only \"still\", \"walking\", \"running\", \"cycling\" or \"driving\". The others have none.",
               "optional": true
             }
           ],
@@ -101,6 +129,14 @@
         {
           "code": "sensors.on(\"steps\", function(event)\n  speech.say(event.steps .. \" steps\")\nend, {every = 100})",
           "description": "Counts aloud as you walk. The phone notices steps a few seconds late, several at a time."
+        },
+        {
+          "code": "sensors.on(\"nod\", function() speech.say(\"Yes!\") end)\nsensors.on(\"head_shake\", function() speech.say(\"No!\") end)",
+          "description": "Wear AirPods 3 or later, AirPods Pro or AirPods Max."
+        },
+        {
+          "code": "sensors.on(\"activity\", function()\n  speech.say(\"Drive safely\")\nend, {activity = \"driving\"})",
+          "description": "iOS takes some seconds, or minutes, to notice what you do."
         }
       ],
       "seeAlso": [
@@ -158,6 +194,34 @@
                 {
                   "insert": "\"steps\"",
                   "description": "Steps are taken: each one, or every so many."
+                },
+                {
+                  "insert": "\"covered\"",
+                  "description": "Something comes close to the top of the screen."
+                },
+                {
+                  "insert": "\"uncovered\"",
+                  "description": "Nothing is close to the top of the screen any more."
+                },
+                {
+                  "insert": "\"plugged_in\"",
+                  "description": "Connected to power."
+                },
+                {
+                  "insert": "\"unplugged\"",
+                  "description": "Disconnected from power."
+                },
+                {
+                  "insert": "\"activity\"",
+                  "description": "You start to walk, run, cycle, drive or keep still."
+                },
+                {
+                  "insert": "\"nod\"",
+                  "description": "You nod, wearing AirPods: down and up twice."
+                },
+                {
+                  "insert": "\"head_shake\"",
+                  "description": "You shake your head, wearing AirPods."
                 }
               ]
             },
@@ -170,7 +234,7 @@
             {
               "name": "options",
               "type": "table",
-              "description": "Only for \"steps\". `every`: how many steps it takes each time, by default 1.",
+              "description": "For \"steps\" `every`: how many steps it takes each time, by default 1. For \"activity\" `activity`: only \"still\", \"walking\", \"running\", \"cycling\" or \"driving\". The others have none.",
               "optional": true
             }
           ],
@@ -246,7 +310,7 @@
             {
               "name": "sensor",
               "type": "string",
-              "description": "What to measure, such as \"acceleration\" or \"tilt\".",
+              "description": "What to measure, such as \"acceleration\" or \"compass\".",
               "suggestions": [
                 {
                   "insert": "\"acceleration\"",
@@ -271,6 +335,34 @@
                 {
                   "insert": "\"magnetic_field\"",
                   "description": "Magnetic field in microtesla. The Earth's is 25 to 65."
+                },
+                {
+                  "insert": "\"compass\"",
+                  "description": "Which way the top of the phone points, in degrees from north."
+                },
+                {
+                  "insert": "\"pressure\"",
+                  "description": "Air pressure in hectopascals, once a second."
+                },
+                {
+                  "insert": "\"height\"",
+                  "description": "Metres up or down since the script first measured it."
+                },
+                {
+                  "insert": "\"head\"",
+                  "description": "How you move your head, by your AirPods: pitch, roll and yaw."
+                },
+                {
+                  "insert": "\"battery\"",
+                  "description": "How full it is, and whether it charges."
+                },
+                {
+                  "insert": "\"proximity\"",
+                  "description": "Whether something is close to the top of the screen."
+                },
+                {
+                  "insert": "\"activity\"",
+                  "description": "Whether you walk, run, cycle, drive or keep still."
                 }
               ]
             }
@@ -278,7 +370,7 @@
           "returns": [
             {
               "type": "table",
-              "description": "The reading: `x`, `y`, `z`, `total` (the size of the three together) and `time`. For \"tilt\": `pitch`, `roll`, `yaw` and `time`. For \"magnetic_field\" also `accuracy`: high, medium, low or uncalibrated."
+              "description": "The reading, with its `time`. For most: `x`, `y`, `z` and `total`, the size of the three together; for \"magnetic_field\" also `accuracy`: high, medium, low or uncalibrated. For \"tilt\" and \"head\": `pitch`, `roll` and `yaw`. For \"compass\": `heading` (0 is north, 90 east), `accuracy` (how many degrees it may be wrong), `north` (\"true\", or \"magnetic\" when the location is not known) and `magnetic`, the heading from the magnetic north. For \"pressure\": `pressure`. For \"height\": `height`. For \"battery\": `level` from 0 to 100, `state` (unplugged, charging, full or unknown) and `low_power`. For \"proximity\": `near`. For \"activity\": `activity` (still, walking, running, cycling, driving or unknown) and `confidence` (low, medium or high)."
             }
           ]
         }
@@ -290,6 +382,18 @@
         {
           "code": "local field = sensors.read(\"magnetic_field\")\nprint(field.total, field.accuracy)",
           "description": "If it says uncalibrated, the phone's own magnetism is included; move the phone in a figure of eight."
+        },
+        {
+          "code": "local compass = sensors.read(\"compass\")\nprint(compass.heading // 1, \"degrees from \" .. compass.north .. \" north\")",
+          "description": "`location.bearing` also counts from the true north, so take away the one from the other to know which way to turn."
+        },
+        {
+          "code": "local start = sensors.read(\"height\").height\nprint(\"Climb the stairs, then shake me\")\nsensors.wait_for(\"shaken\")\nprint(sensors.read(\"height\").height - start, \"metres\")",
+          "description": "From the air pressure, good to about a metre. The weather changes it too, over hours."
+        },
+        {
+          "code": "local battery = sensors.read(\"battery\")\nprint(battery.level, battery.state)",
+          "description": "iOS may round the level to 5."
         }
       ],
       "seeAlso": [
@@ -308,7 +412,7 @@
             {
               "name": "sensor",
               "type": "string",
-              "description": "What to measure, such as \"acceleration\" or \"tilt\".",
+              "description": "What to measure, such as \"acceleration\" or \"compass\".",
               "suggestions": [
                 {
                   "insert": "\"acceleration\"",
@@ -333,6 +437,34 @@
                 {
                   "insert": "\"magnetic_field\"",
                   "description": "Magnetic field in microtesla. The Earth's is 25 to 65."
+                },
+                {
+                  "insert": "\"compass\"",
+                  "description": "Which way the top of the phone points, in degrees from north."
+                },
+                {
+                  "insert": "\"pressure\"",
+                  "description": "Air pressure in hectopascals, once a second."
+                },
+                {
+                  "insert": "\"height\"",
+                  "description": "Metres up or down since the script first measured it."
+                },
+                {
+                  "insert": "\"head\"",
+                  "description": "How you move your head, by your AirPods: pitch, roll and yaw."
+                },
+                {
+                  "insert": "\"battery\"",
+                  "description": "How full it is, and whether it charges."
+                },
+                {
+                  "insert": "\"proximity\"",
+                  "description": "Whether something is close to the top of the screen."
+                },
+                {
+                  "insert": "\"activity\"",
+                  "description": "Whether you walk, run, cycle, drive or keep still."
                 }
               ]
             },
@@ -351,7 +483,7 @@
             {
               "name": "rate",
               "type": "number",
-              "description": "Readings per second, from 0.1 to 100. A function that takes too long misses some.",
+              "description": "Readings per second, from 0.1 to 100. A function that takes too long misses some. The air pressure and the height come once a second at most.",
               "optional": true,
               "default": "10"
             }
@@ -367,6 +499,10 @@
       "examples": [
         {
           "code": "sensors.watch(\"tilt\", function(tilt)\n  print(tilt.pitch // 1, tilt.roll // 1)\nend, 2)"
+        },
+        {
+          "code": "sensors.watch(\"proximity\", function(reading)\n  print(reading.near and \"covered\" or \"free\")\nend)",
+          "description": "While a script uses this sensor, the screen goes dark when something is close to it."
         }
       ],
       "seeAlso": [
@@ -380,6 +516,7 @@
       "kind": "function",
       "category": "Measuring",
       "summary": "Collects readings for some time, and can save them as a table for a spreadsheet.",
+      "description": "Not for \"battery\", \"proximity\" and \"activity\", which change only now and then.",
       "signatures": [
         {
           "parameters": [
@@ -423,7 +560,7 @@
             {
               "name": "sensor",
               "type": "string",
-              "description": "What to measure, such as \"acceleration\" or \"tilt\".",
+              "description": "What to measure, such as \"acceleration\" or \"compass\".",
               "suggestions": [
                 {
                   "insert": "\"acceleration\"",
@@ -448,6 +585,22 @@
                 {
                   "insert": "\"magnetic_field\"",
                   "description": "Magnetic field in microtesla. The Earth's is 25 to 65."
+                },
+                {
+                  "insert": "\"compass\"",
+                  "description": "Which way the top of the phone points, in degrees from north."
+                },
+                {
+                  "insert": "\"pressure\"",
+                  "description": "Air pressure in hectopascals, once a second."
+                },
+                {
+                  "insert": "\"height\"",
+                  "description": "Metres up or down since the script first measured it."
+                },
+                {
+                  "insert": "\"head\"",
+                  "description": "How you move your head, by your AirPods: pitch, roll and yaw."
                 }
               ]
             },
@@ -469,6 +622,10 @@
         {
           "code": "sensors.graph(\"magnetic_field\", 20)",
           "description": "Move the phone along a wall to look for metal."
+        },
+        {
+          "code": "sensors.graph(\"height\", 60)",
+          "description": "Take the lift, or the stairs."
         }
       ],
       "seeAlso": [
@@ -481,13 +638,14 @@
       "kind": "function",
       "category": "Measuring",
       "summary": "Whether this device has a sensor.",
+      "description": "For \"head\" this says whether the phone can do it, not whether you wear AirPods that can.",
       "signatures": [
         {
           "parameters": [
             {
               "name": "sensor",
               "type": "string",
-              "description": "What to measure, such as \"acceleration\" or \"tilt\".",
+              "description": "What to measure, such as \"acceleration\" or \"compass\".",
               "suggestions": [
                 {
                   "insert": "\"acceleration\"",
@@ -512,6 +670,34 @@
                 {
                   "insert": "\"magnetic_field\"",
                   "description": "Magnetic field in microtesla. The Earth's is 25 to 65."
+                },
+                {
+                  "insert": "\"compass\"",
+                  "description": "Which way the top of the phone points, in degrees from north."
+                },
+                {
+                  "insert": "\"pressure\"",
+                  "description": "Air pressure in hectopascals, once a second."
+                },
+                {
+                  "insert": "\"height\"",
+                  "description": "Metres up or down since the script first measured it."
+                },
+                {
+                  "insert": "\"head\"",
+                  "description": "How you move your head, by your AirPods: pitch, roll and yaw."
+                },
+                {
+                  "insert": "\"battery\"",
+                  "description": "How full it is, and whether it charges."
+                },
+                {
+                  "insert": "\"proximity\"",
+                  "description": "Whether something is close to the top of the screen."
+                },
+                {
+                  "insert": "\"activity\"",
+                  "description": "Whether you walk, run, cycle, drive or keep still."
                 }
               ]
             }
