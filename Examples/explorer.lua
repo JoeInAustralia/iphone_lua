@@ -85,6 +85,10 @@ watch("activity", function(reading) activity = reading.activity end)
 watch("battery", function(reading)
   battery = (reading.level and round(reading.level, 0) .. "%, " or "") .. reading.state
 end)
-on("proximity", "covered", function() covered = covered + 1 haptics.play("light") end)
+on("proximity", "covered", function()
+  covered = covered + 1
+  -- The screen is dark now, so this says that it counted.
+  if haptics.available() then haptics.play("light") end
+end)
 on("head", "nod", function() nods = nods + 1 end)
 on("head", "head_shake", function() shakes = shakes + 1 end)

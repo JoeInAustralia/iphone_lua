@@ -350,7 +350,9 @@ final class SurroundingsTests: XCTestCase {
                      try String(contentsOf: example, encoding: .utf8)] {
             let source = FakeSurroundings()
             let sensing = LuaSensing(motion: nil, microphone: nil, surroundings: source, started: 0)
-            let lua = try LuaInterpreter(configuration: LuaConfiguration(timeLimit: 20, canvas: UnseenCanvas(), sensing: sensing))
+            let box = RendererBox()
+            let lua = try LuaInterpreter(configuration: LuaConfiguration(
+                timeLimit: 20, graphics: { box.renderer }, canvas: UnseenCanvas(), sensing: sensing))
             sensing.onEvent = { event in
                 do { try lua.send(event) } catch { XCTFail("\(error)") }
             }
@@ -367,6 +369,7 @@ final class SurroundingsTests: XCTestCase {
                 usleep(40_000)
                 try lua.send(.frame(time: Double(i + 1) / 10))
             }
+            XCTAssertGreaterThan(box.renderer.batches, 3)
             sensing.stop()
         }
     }
