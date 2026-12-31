@@ -49,7 +49,12 @@ final class NotificationUITests: XCTestCase {
                 springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0))
                     .press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.8)))
             }
-            if banner.waitForExistence(timeout: 5) { banner.press(forDuration: 1.5) }
+            // The banner may go just as it is found, and pressing an element
+            // that has gone fails the test. A place on the screen stays.
+            if banner.waitForExistence(timeout: 5), let frame = try? banner.snapshot().frame {
+                springboard.coordinate(withNormalizedOffset: .zero)
+                    .withOffset(CGVector(dx: frame.midX, dy: frame.midY)).press(forDuration: 1.5)
+            }
             _ = button.waitForExistence(timeout: 10)
         }
         if !button.exists { attachScreenshot("notification-not-shown") }

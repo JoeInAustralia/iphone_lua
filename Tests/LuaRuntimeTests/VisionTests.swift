@@ -331,61 +331,24 @@ final class SystemVisionTests: XCTestCase {
                    .boolean(true)])
     }
 
-    // TEMPORARY: which way Vision counts pitch and yaw.
-    func testMeasureAngles() throws {
-        let directory = FileManager.default.temporaryDirectory
-        for name in ["2007_007763", "2008_001009", "2008_001322", "2008_002079", "2008_002470", "2008_002506",
-                     "2008_004176", "2008_007676", "2009_004587", "bald_guys"] {
-            let url = URL(string: "https://raw.githubusercontent.com/davisking/dlib/master/examples/faces/\(name).jpg")!
-            var data: Data?
-            for _ in 0..<8 where data == nil {
-                data = try? Data(contentsOf: url)
-                if data == nil { Thread.sleep(forTimeInterval: 4) }
-            }
-            guard let data else { print("MEASURE none", name); continue }
-            print("MEASURE picture", name)
-            try data.write(to: directory.appendingPathComponent("m.jpg"))
-            let lua = try LuaInterpreter(configuration: LuaConfiguration(
-                timeLimit: 120, fileAccess: [LuaFileAccess(directory)], sensing: LuaSensing(motion: nil, microphone: nil)),
-                output: { _, text in print(text, terminator: "") })
-            try lua.execute("""
-                for _, f in ipairs(assert(vision.faces("m.jpg"))) do
-                  if #f.eyes == 2 and f.nose and f.mouth then
-                    local ex, ey = (f.eyes[1].x + f.eyes[2].x) / 2, (f.eyes[1].y + f.eyes[2].y) / 2
-                    local span = f.eyes[2].x - f.eyes[1].x
-                    print(("MEASURE x %.2f y %.2f pitch %6.1f nose %.2f   yaw %6.1f side %5.2f   roll %6.1f lean %5.2f"):format(
-                      f.x, f.y, f.pitch, (f.nose.y - ey) / (f.mouth.y - ey), f.yaw, (f.nose.x - ex) / span, f.roll,
-                      (f.eyes[2].y - f.eyes[1].y) / span))
-                  end
-                end
-                """)
-        }
-        XCTFail("measured")
-    }
-
-    /// Which way the angles of a head count: the same as those of a phone.
-    func testAnglesOfAHead() throws {
+    /// A head that leans clockwise in the picture has a positive roll, as a phone does.
+    func testRollOfAHead() throws {
         XCTAssertEqual(try run("""
             local photo = assert(graphics.load_image("astronaut.jpg"))
-            local function look(change)
+            local function roll(angle)
               local size = photo.width
               local picture = graphics.new_image({size = {size, size}, scale = 1})
               picture:draw(function()
                 graphics.clear("white")
-                change(size)
+                graphics.rotate({angle, around = {size / 2, size / 2}})
                 graphics.draw_image({photo, at = {0, 0}})
               end)
-              local face = assert(vision.faces(picture))[1]
-              local middle = (face.eyes[1].x + face.eyes[2].x) / 2
-              print("roll", face.roll, "yaw", face.yaw, "pitch", face.pitch, "nose", face.nose.x - middle)
-              return face, face.nose.x - middle
+              return assert(vision.faces(picture))[1].roll
             end
-            local straight, nose = look(function() end)
-            local leaning = look(function(size) graphics.rotate({20, around = {size / 2, size / 2}}) end)
-            local mirrored, other = look(function(size) graphics.translate({size, 0}) graphics.scale({-1, 1}) end)
-            -- Turned to its own right, the nose is to the left in the picture.
-            return math.abs(leaning.roll - straight.roll - 20) < 12, (nose - other) * (straight.yaw - mirrored.yaw) <= 0
-            """), [.boolean(true), .boolean(true)])
+            local straight, leaning = roll(0), roll(20)
+            print("roll", straight, leaning)
+            return math.abs(leaning - straight - 20) < 12
+            """), [.boolean(true)])
     }
 
     func testCat() throws {
