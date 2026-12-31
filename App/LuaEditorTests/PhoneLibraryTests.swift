@@ -30,14 +30,14 @@ final class PhoneLibraryTests: XCTestCase {
     func testScriptsShareSecretsWithShortcuts() async throws {
         let name = "test-\(UUID().uuidString)"
         let runner = await RunController()
-        await runner.run("secrets.set({'\(name)', value = 'abc'}) print(app.context(), app.is_on_screen())")
+        await runner.run("secrets.set({'\(name)', value = 'abc'}) print(app.event().source, app.is_on_screen())")
         await runner.waitUntilFinished()
         let output = await runner.entries.map(\.text).joined()
         XCTAssertTrue(output.contains("editor\ttrue\n"), output)
         let text = try await ShortcutScriptRun.run("""
             local secret = secrets.get('\(name)')
             secrets.remove('\(name)')
-            return secret .. " " .. app.context() .. " " .. tostring(app.is_on_screen())
+            return secret .. " " .. app.event().source .. " " .. tostring(app.is_on_screen())
             """, chunkName: "test", input: nil, script: "main.lua")
         XCTAssertEqual(text, "abc shortcut false")
     }

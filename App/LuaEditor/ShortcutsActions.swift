@@ -203,6 +203,8 @@ struct ScriptRequest: Equatable {
     /// What was tapped in a notification or a timer. A running script that
     /// waits for it gets it as a trigger.
     var action: LuaAction?
+    /// When it was asked for: the app may still have to come to the front.
+    var date = Date()
 }
 
 /// Hands requests to the app's screen (`ContentView`), which may not be there
@@ -392,19 +394,19 @@ enum ShortcutScriptRun {
     static let timeLimit: TimeInterval = 25
 
     /// `script` names the script, for its Home Screen widgets, its secrets
-    /// and its stored values; `action` is that of the widget's button that was tapped, and
-    /// `tapped` what was in a notification or a timer.
+    /// and its stored values; `execution` says what started it, when that was
+    /// not a shortcut.
     static func run(_ code: String, chunkName: String, input: String?,
-                    script: String? = nil, action: String? = nil, tapped: LuaAction? = nil,
+                    script: String? = nil, execution: LuaExecution? = nil,
                     timeLimit: TimeInterval = timeLimit) async throws -> String {
         var configuration = RunController.standardConfiguration
         configuration.timeLimit = timeLimit
         configuration.memoryLimit = 128 * 1024 * 1024
         configuration.shortcutInput = input
         if let script { configuration.startInFolder(ofScript: script, in: ScriptLibrary.directory) }
-        configuration.widgets = HomeWidgets.host(for: script, action: action)
-        configuration.execution = tapped.map { LuaExecution($0, isOnScreen: false, script: script) }
-            ?? LuaExecution(action == nil ? .shortcut : .widget, isOnScreen: false, script: script)
+        configuration.widgets = HomeWidgets.host(for: script)
+        configuration.execution = execution ?? LuaExecution(.shortcut, isOnScreen: false, date: Date())
+        configuration.execution.script = script
         configuration.timers = AppTimers.shared
         configuration.storageURL = script.map { SharedFolder.storage.url(for: $0, in: ScriptLibrary.directory) }
             ?? SharedFolder.storage.code

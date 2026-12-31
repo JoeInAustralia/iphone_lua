@@ -346,7 +346,6 @@ final class InterfaceElementsTests: XCTestCase {
 }
 
 private struct NoWidgets: LuaHomeWidgetHost {
-    var action: String? { nil }
     func update(_ update: LuaHomeWidgetUpdate) throws {}
 }
 

@@ -713,7 +713,7 @@ static const char ui_script[] =
   "        .. \"label, row, button, image, progress, spacer and divider)\"\n"
   "  end\n"
   "  if r.type == \"button\" and r.props.action == nil then\n"
-  "    return \"a button in a Home Screen widget needs an 'action', the text that widgets.action() \"\n"
+  "    return \"a button in a Home Screen widget needs an 'action', the text that app.event().button \"\n"
   "        .. \"gives the script when it is tapped\"\n"
   "  end\n"
   "  for _, c in ipairs(r.children) do\n"

@@ -19,6 +19,8 @@ struct HostServices: Sendable {
     var nearby: LuaNearby?
     var networking: LuaNetworking?
     var execution: LuaExecution
+    /// For `app.event`; `shortcuts.input` has it from the C runtime.
+    var shortcutInput: String?
     var secrets: LuaSecrets?
     var haptics: (any LuaHapticPlayer)?
     var music: (any LuaMusicPlayer)?
@@ -39,6 +41,7 @@ struct HostServices: Sendable {
         nearby = configuration.nearby
         networking = configuration.networking
         execution = configuration.execution
+        shortcutInput = configuration.shortcutInput
         secrets = configuration.secrets
         haptics = configuration.haptics
         music = configuration.music
@@ -115,15 +118,12 @@ enum HostBridge {
                 guard let clipboard = services.clipboard else { return .failure("the clipboard is not available", .unavailable) }
                 return try self.clipboard(call, payload: payload, clipboard: clipboard, keepGoing: keepGoing)
             case "notifications":
-                // What started the script is known even without notifications.
-                if call == "action" { return services.execution.answer(.notification) }
                 guard let scheduler = services.notifications else {
                     return .failure("notifications are not available", .unavailable)
                 }
                 return try notifications(call, request, scheduler: scheduler, script: services.execution.script,
                                          keepGoing: keepGoing)
             case "timers":
-                if call == "action" { return services.execution.answer(.timer) }
                 guard let scheduler = services.timers else { return .failure("timers are not available here", .unavailable) }
                 return try timers(call, request, scheduler: scheduler, script: services.execution.script,
                                   keepGoing: keepGoing)
@@ -150,8 +150,6 @@ enum HostBridge {
                 return try homekit(call, request, controller: controller, sensing: services.sensing,
                                    keepGoing: keepGoing)
             case "widgets":
-                // Outside a widget, no button was tapped.
-                if call == "action" { return Answer(value: services.widgets?.action) }
                 guard let host = services.widgets else {
                     return .failure("Home Screen widgets are not available here", .unavailable)
                 }
@@ -185,7 +183,7 @@ enum HostBridge {
                 guard let networking = services.networking else { return .failure("\(service) is not available here", .unavailable) }
                 return try networking.handle(service, call, request, payload: payload, keepGoing: keepGoing)
             case "app":
-                return services.execution.handle(call)
+                return services.execution.handle(call, input: services.shortcutInput)
             case "secrets":
                 guard let secrets = services.secrets else { return .failure("secrets are not available here", .unavailable) }
                 return try secrets.handle(call, request, interface: services.interface, keepGoing: keepGoing)

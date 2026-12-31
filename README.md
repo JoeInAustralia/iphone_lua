@@ -88,7 +88,7 @@ To set one up: run the script once in the app, add the **Lua** widget to the Hom
 | Change what shows at set times, without running the script | `widgets.timeline({entries = {{at = time, contents}, ...}})` |
 | Give a size its own contents | `small`, `medium`, `large` |
 | Run a script in the app when the widget is tapped | `tap = "tasks.lua"` (or a web address). Without it, tapping opens the script in the editor |
-| Run the script from a button, without opening the app | `ui.button({title = "Done", action = "done"})`; the script gets `"done"` from `widgets.action()` |
+| Run the script from a button, without opening the app | `ui.button({title = "Done", action = "done"})`; the script gets `"done"` as `app.event().button` |
 
 The widget changes whenever the script shows something new: when you run it, when a shortcut runs it (the way to keep it right for your current location), when one of its buttons is tapped, and when iOS runs it after `refresh` seconds. iOS picks the exact time.
 
@@ -252,7 +252,7 @@ The sensor "rotation" gives turning speeds around the phone's axes as physics ha
 | `nearby` | Messages between scripts on phones near each other: `host`, `join`, `me`; phones with `send`, `ask` and `disconnect` | `nearby`: a `LuaNearby`, none by default, made with a `LuaNearbyNetwork` (`LuaSystemNearbyNetwork.shared` uses the Network framework) and a `LuaNearbyMemory`. The app's keeps the phone's key and the allowed phones in the keychain (`NearbyPhones.swift`) |
 | `bluetooth` | Bluetooth Low Energy devices: `devices`, `find`, `connect`, `watch`, `state`, `authorize`; devices with `read`, `write`, `ask`, `on_value`, `on_connection`, `characteristics` and more | `sensing`, made with a `LuaBluetoothRadio`. The app's uses Core Bluetooth (`BluetoothController.swift`) |
 | `trigger` | Functions that respond to triggers (`on`), apart from the choice of what counts as one (`use`); `fire` for the script's own | `sensing`. `LuaSensing.signal(_:)` passes signals on from outside, such as Siri's |
-| `app` | How the script was started (`context`: "editor", "shortcut", "widget", "notification" or "timer") and whether the app `is_on_screen`; how long it has run (`elapsed`) | `execution`: a `LuaExecution` |
+| `app` | What started the script (`event`) and whether the app `is_on_screen`; how long it has run (`elapsed`) | `execution`: a `LuaExecution` |
 | `secrets` | Passwords and keys: `ask` (once, hidden as you type), `get`, `set`, `remove`, `names` | `secrets`: `LuaSecrets`, for one script, with a `LuaSecretStore`; none by default. The app's store is `LuaKeychainSecrets`, in a keychain group that it shares with its widgets |
 | `haptics` | Taps and vibrations: `play`, `vibrate`, `pattern`, `stop`, `is_available` | `haptics`: a `LuaHapticPlayer`, none by default. The app's uses Core Haptics (`Haptics.swift`) |
 | `music` | Tunes and songs from text or lists of notes, on several instruments and drums: `play`, `stop`, `length`, `save` (WAV and MIDI); `chord`, `scale`, `number`, `name`, `pitch`, `instruments`, `drums` | `music`: a `LuaMusicPlayer`, for playing only; none by default. The app's uses AVAudioPlayer (`MusicPlayer.swift`) |
@@ -412,12 +412,34 @@ music.play({"C4 E4 G4", instrument = music.instrument({"big.sf2", name = "harp"}
 - Playing needs the app on screen. `music.save` and the functions for notes also work in shortcuts.
 - `Examples/ode-to-joy.lua` is a song for four players, `Examples/my-instrument.lua` records a sound and plays a tune on it, and `Examples/music-maker.lua` is a board of squares to tap, which play round and round.
 
+### What started the script
+
+```lua
+local event = app.event()
+if event.source == "shortcut" then
+  return "Hello, " .. (event.input or "you")
+elseif event.source == "widget" and event.action == "refresh" then
+  widgets.show({ui.label({text = os.date("%H:%M")})})
+end
+```
+
+| `source` | `action` | Other fields |
+|---|---|---|
+| `"editor"` | | |
+| `"shortcut"` | | `input` |
+| `"widget"` | `"refresh"`, `"tap"`, `"button"` | `button` (the `action` of the button) |
+| `"notification"` | `"tap"`, `"button"` | `id`, `button`, `text` |
+| `"timer"` | `"button"` | `id`, `button` |
+
+- `timestamp` is when the app was told to start the script. What does not apply is nil.
+- It is the same for the whole run. The app fills it in with `LuaConfiguration.execution` (`LuaExecution`).
+
 ### Notifications and timers
 
 ```lua
-local action = notifications.action() or timers.action()
-if action then
-  print("You tapped", action.button, action.text)
+local event = app.event()
+if event.action == "button" then
+  print("You tapped", event.button, event.text)
 else
   notifications.schedule({title = "Tea", body = "Pour it?", delay = 240, image = "tea.jpg", run = true,
                          buttons = {"Done", {title = "Show", open = true}, {title = "Note", reply = true}}})
@@ -427,7 +449,7 @@ end
 ```
 
 - A button runs the script that made the notification or timer, even when the app is closed (`TappedScripts.swift`): on screen, or out of sight with the same 25 seconds as in a shortcut. An error there comes as a notification.
-- When the script is running and uses the trigger "notification" or "timer", it gets the tap as an event instead.
+- When the script is running and uses the trigger "notification" or "timer", it gets the tap as an event instead, with the fields of `app.event`.
 - iOS starts no script when a notification appears or a timer rings, only when something is tapped.
 - Pictures may be JPEG, PNG or GIF; others, such as HEIC, and those above 10 MB are converted.
 - While a timer rings and the app is open, the app asks what to do (`RingingTimers.swift`): iOS goes on ringing when its alert is tapped rather than stopped.
@@ -509,7 +531,10 @@ trigger.use("siri")                             -- "Trigger LuaScript"
 trigger.use({"clap", level = -40})
 trigger.use({"movement", sensitivity = 0.7})
 ui.show(ui.screen({ui.button({title = "Photo", on_tap = function() trigger.fire("button") end})}))
+trigger.fire({"visitor", data = {name = "Alice"}})  -- event.data.name
 ```
+
+- `trigger.fire` calls the functions at once and returns when they have finished. An event fired by one of them waits until all have had the current one, so everyone sees the events in the same order. An error in one of them reaches the caller of `trigger.fire`, and drops the events that wait.
 
 - `trigger.use` takes every trigger of `sound.on`, `camera.on`, `vision.on` and `sensors.on`, with the same options and event fields, "siri", "homekit", "bluetooth", and "notification" and "timer" (taps on what the script's own show). Those functions work as before, for scripts that respond to one thing only.
 - "tap", "double_tap" and "long_press" (with `fingers`) are touches on the canvas or the script's screens. The app only watches for them (`LuaTouchController.swift`), so buttons and scrolling work as ever. Touches on controls, bars and the Close button never count, and the Close button stays while touches are triggers.

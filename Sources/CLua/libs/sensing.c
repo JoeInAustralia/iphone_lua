@@ -108,6 +108,27 @@ static int s_unhex (lua_State *L) {
 }
 
 
+/* call(f, arg): f(arg), which cannot yield; a coroutine that never went on
+   would leave the caller unfinished */
+static int s_call (lua_State *L) {
+  lua_settop(L, 2);
+  lua_call(L, 1, 0);
+  return 0;
+}
+
+
+/* running(): the thread that calls it
+   running(thread): whether that has not ended with an error, for one that
+   was running and has not yielded */
+static int s_running (lua_State *L) {
+  if (lua_isthread(L, 1))
+    lua_pushboolean(L, lua_status(lua_tothread(L, 1)) == LUA_OK);
+  else
+    lua_pushthread(L);
+  return 1;
+}
+
+
 static int open_library (lua_State *L, const char *name, const char *chunk,
                          const char *script, size_t length) {
   /* the library's own part */
@@ -136,7 +157,9 @@ static int open_library (lua_State *L, const char *name, const char *chunk,
   lua_insert(L, -2);  /* the table of open libraries */
   lua_pushcfunction(L, s_hex);
   lua_pushcfunction(L, s_unhex);
-  lua_call(L, 7, 3);  /* library, dispatch, idle */
+  lua_pushcfunction(L, s_call);
+  lua_pushcfunction(L, s_running);
+  lua_call(L, 9, 3);  /* library, dispatch, idle */
   luart_set_events(L, name);
   return 1;
 }

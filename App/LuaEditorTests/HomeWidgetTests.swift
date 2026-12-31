@@ -17,8 +17,8 @@ final class HomeWidgetTests: XCTestCase {
 
     private let counter = """
         local count = storage.get({"widget test", default = 0})
-        if widgets.action() == "add" then count = count + 1 end
-        if widgets.action() == "fail" then error("boom") end
+        if app.event().button == "add" then count = count + 1 end
+        if app.event().button == "fail" then error("boom") end
         storage.set({"widget test", value = count})
         widgets.show({ui.vstack({
           ui.label({text = "Count " .. count}),
@@ -97,7 +97,6 @@ final class HomeWidgetTests: XCTestCase {
 }
 
 private final class Collector: LuaHomeWidgetHost, @unchecked Sendable {
-    let action: String? = nil
     var updates: [LuaHomeWidgetUpdate] = []
     func update(_ update: LuaHomeWidgetUpdate) { updates.append(update) }
 }

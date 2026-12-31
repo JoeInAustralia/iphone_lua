@@ -82,6 +82,79 @@ final class TriggerLibraryTests: XCTestCase {
             """), [.string("acc")])
     }
 
+    func testData() throws {
+        let (lua, _) = try make()
+        XCTAssertEqual(try lua.execute("""
+            local got = {}
+            trigger.on(function(event) got[#got + 1] = event end)
+            local data = {name = "Alice", source = "me"}
+            trigger.fire({"visitor", data = data})
+            trigger.fire({data = false})
+            trigger.fire("visitor")
+            return got[1].source, got[1].data == data, got[1].timestamp > 1e9, got[1].elapsed >= 0,
+                   got[2].source, got[2].data, got[3].data
+            """), ["visitor", true, true, true, "script", false, nil])
+    }
+
+    /// Everyone has the current event before the next one.
+    func testEventsFiredMeanwhileWait() throws {
+        let (lua, sensing) = try make()
+        try lua.execute("""
+            seen = {}
+            trigger.on(function(event)
+              seen[#seen + 1] = "a:" .. event.source
+              if event.source == "one" or event.source == "siri" then
+                trigger.fire("two")
+                trigger.fire("three")
+                seen[#seen + 1] = "fired"
+              elseif event.source == "two" then
+                trigger.fire("four")
+              end
+            end)
+            trigger.on(function(event) seen[#seen + 1] = "b:" .. event.source end)
+            function take() local text = table.concat(seen, " ") seen = {} return text end
+            trigger.use("siri")
+            """)
+        let rest = "a:two b:two a:three b:three a:four b:four"
+        XCTAssertEqual(try lua.execute("trigger.fire('one') return take()"), [.string("a:one fired b:one " + rest)])
+        sensing.signal(.siri)
+        XCTAssertEqual(try lua.execute("return take()"), [.string("a:siri fired b:siri " + rest)])
+        // One that keeps firing does not fill the stack.
+        XCTAssertEqual(try lua.execute("""
+            local n = 0
+            trigger.on(function(event)
+              if event.source == "again" and n < 100000 then n = n + 1 seen = {} trigger.fire("again") end
+            end)
+            trigger.fire("again")
+            return n
+            """), [100000])
+    }
+
+    /// Neither an error nor a yield keeps later events from getting through.
+    func testAfterAnErrorEventsStartAfresh() throws {
+        let (lua, _) = try make()
+        XCTAssertEqual(try lua.execute("""
+            local seen = {}
+            trigger.on(function(event)
+              seen[#seen + 1] = event.source
+              if event.source == "bad" then trigger.fire("dropped") error("boom", 0) end
+              if event.source == "yields" then coroutine.yield() end
+            end)
+            local _, first = pcall(trigger.fire, "bad")
+            trigger.fire("good")
+            local _, second = coroutine.resume(coroutine.create(function() trigger.fire("yields") end))
+            trigger.fire("next")
+            local thread = coroutine.create(function() trigger.fire("bad") end)
+            coroutine.resume(thread)
+            trigger.on(function(event)
+              -- Ending the old one for good does not end the current one.
+              if event.source == "last" then coroutine.close(thread) trigger.fire("waits") seen[#seen + 1] = "end" end
+            end)
+            trigger.fire("last")
+            return first, second, table.concat(seen, " ")
+            """), ["boom", "attempt to yield across a C-call boundary", "bad good yields next bad last end waits"])
+    }
+
     /// Whatever the other libraries notice can be a trigger.
     func testKnowsEveryTrigger() throws {
         let known = LuaSignal.allCases.map(\.rawValue) + LuaTouchTrigger.allCases.map(\.rawValue) + LuaMotionTrigger.allCases.map(\.rawValue)

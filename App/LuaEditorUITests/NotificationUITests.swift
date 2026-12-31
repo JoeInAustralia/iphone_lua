@@ -67,10 +67,10 @@ final class NotificationUITests: XCTestCase {
     /// A button runs the script out of sight, and one with `open` on screen.
     func testButtonsRunTheScript() {
         let app = launch("""
-            local action = notifications.action()
-            if action then
-              storage.set({"ui test tap", value = action.id .. " " .. action.button .. " " .. app.context()})
-              print("tapped", action.button, app.context(), app.is_on_screen())
+            local event = app.event()
+            if event.source == "notification" then
+              storage.set({"ui test tap", value = event.id .. " " .. event.button .. " " .. event.source})
+              print("tapped", event.button, event.source, app.is_on_screen())
             else
               print("before", storage.get("ui test tap"))
               storage.remove("ui test tap")

@@ -26,14 +26,14 @@ for day = today.day, today.day + 7 do
   end
 end
 
-local action = notifications.action()
-if action and action.button == "Taken" then
+local event = app.event()
+if event.button == "Taken" then
   storage.update({"tablets taken", change = function(taken)
     taken = taken or {}
     taken[#taken + 1] = os.date("%Y-%m-%d %H:%M")
     return taken
   end})
-elseif action then
+elseif event.source == "notification" then
   ask("tablets again", {delay = again})
 else
   local taken = storage.get({"tablets taken", default = {}})

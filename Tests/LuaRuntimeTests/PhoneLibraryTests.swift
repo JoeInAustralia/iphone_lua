@@ -114,13 +114,40 @@ private func scripts(_ store: LuaMemorySecrets) -> [String: [String]] { store.se
 
 final class PhoneLibraryTests: XCTestCase {
     func testContext() throws {
-        let code = "return app.context(), app.is_on_screen()"
+        let code = "return app.event().source, app.is_on_screen()"
         XCTAssertEqual(try LuaInterpreter().execute(code), [.string("editor"), .boolean(true)])
-        for context in LuaExecution.Context.allCases {
+        for source in LuaExecution.Source.allCases {
             let lua = try LuaInterpreter(configuration: LuaConfiguration(
-                execution: LuaExecution(context, isOnScreen: false)))
-            XCTAssertEqual(try lua.execute(code), [.string(context.rawValue), .boolean(false)])
+                execution: LuaExecution(source, isOnScreen: false)))
+            XCTAssertEqual(try lua.execute(code), [.string(source.rawValue), .boolean(false)])
         }
+    }
+
+    func testEvent() throws {
+        // The fields in order, as in "action=tap source=widget".
+        func event(_ execution: LuaExecution, input: String? = nil, before: String = "") throws -> LuaValue? {
+            let lua = try LuaInterpreter(configuration: LuaConfiguration(shortcutInput: input, execution: execution))
+            return try lua.execute("""
+                \(before)
+                local list = {}
+                for name, value in pairs(app.event()) do list[#list + 1] = name .. "=" .. value end
+                table.sort(list)
+                return table.concat(list, " ")
+                """).first
+        }
+        let date = Date(timeIntervalSince1970: 1000.5)
+        XCTAssertEqual(try event(LuaExecution()), "source=editor")
+        XCTAssertEqual(try event(LuaExecution(.shortcut, date: date), input: "7 \"ü\""),
+                       "input=7 \"ü\" source=shortcut timestamp=1000.5")
+        XCTAssertEqual(try event(LuaExecution(.refresh, isOnScreen: false)), "action=refresh source=widget")
+        XCTAssertEqual(try event(LuaExecution(.tap, isOnScreen: true)), "action=tap source=widget")
+        XCTAssertEqual(try event(LuaExecution(.button("add"), isOnScreen: false)), "action=button button=add source=widget")
+        XCTAssertEqual(try event(LuaExecution(LuaAction(.timer, id: "eggs", button: "Show"), isOnScreen: true)),
+                       "action=button button=Show id=eggs source=timer")
+        // Asking does not use it up, and changing the table changes nothing.
+        XCTAssertEqual(try event(LuaExecution(LuaAction(.notification, id: "tea"), isOnScreen: true),
+                                 before: "app.event().source = 'me' app.event().id = nil"),
+                       "action=tap id=tea source=notification")
     }
 
     /// Libraries whose flags do not fit in 32 bits.

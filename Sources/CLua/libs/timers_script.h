@@ -114,8 +114,4 @@ static const char timers_script[] =
   "  return core.test(1, \"authorize\")\n"
   "end\n"
   "\n"
-  "function timers.action()\n"
-  "  return core.app(1, \"action\")\n"
-  "end\n"
-  "\n"
   "return timers, core.dispatch, core.idle\n";

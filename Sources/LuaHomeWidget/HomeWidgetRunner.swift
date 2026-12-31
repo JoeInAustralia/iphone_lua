@@ -60,7 +60,7 @@ public actor HomeWidgetRunner {
             clipboard: nil,
             notifications: nil,
             widgets: host,
-            execution: LuaExecution(.widget, isOnScreen: false),
+            execution: LuaExecution(.refresh, isOnScreen: false, date: Date()),
             secrets: secrets.map { LuaSecrets(script: script, store: $0) })
         configuration.startInFolder(ofScript: script, in: scriptsDirectory)
         let networking = LuaNetworking()

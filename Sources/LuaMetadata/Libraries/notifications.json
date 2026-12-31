@@ -3,7 +3,7 @@
   "name": "notifications",
   "origin": "bundled",
   "summary": "Local notifications.",
-  "description": "Shows notifications now or at a later time, even after the script has ended or the app is closed. The first notification asks the user for permission; if they refuse, scheduling returns nil and the reason.\n\nButtons below a notification run the script that made it, which finds out from `notifications.action` what was tapped.",
+  "description": "Shows notifications now or at a later time, even after the script has ended or the app is closed. The first notification asks the user for permission; if they refuse, scheduling returns nil and the reason.\n\nButtons below a notification run the script that made it, which finds out from `app.event` what was tapped.",
   "types": [
     {
       "name": "notifications.waiting",
@@ -39,30 +39,6 @@
           "name": "at",
           "type": "number",
           "description": "When it will show, a time as from `os.time`.",
-          "optional": true
-        }
-      ]
-    },
-    {
-      "name": "notifications.tap",
-      "luaType": "table",
-      "summary": "What was tapped in a notification.",
-      "fields": [
-        {
-          "name": "id",
-          "type": "string",
-          "description": "The id of the notification."
-        },
-        {
-          "name": "button",
-          "type": "string",
-          "description": "The button's id, or its title. Nil for the notification itself.",
-          "optional": true
-        },
-        {
-          "name": "text",
-          "type": "string",
-          "description": "What was typed, for a button with `reply`.",
           "optional": true
         }
       ]
@@ -214,7 +190,7 @@
           "description": "At a given time, with an id to cancel it by."
         },
         {
-          "code": "local action = notifications.action()\nif action then\n  storage.set({\"tablets taken\", value = action.button == \"Taken\"})\nelse\n  notifications.schedule({title = \"Tablets\", body = \"Have you taken them?\", delay = 3600,\n                         buttons = {\"Taken\", \"Not yet\"}})\nend",
+          "code": "local event = app.event()\nif event.source == \"notification\" then\n  storage.set({\"tablets taken\", value = event.button == \"Taken\"})\nelse\n  notifications.schedule({title = \"Tablets\", body = \"Have you taken them?\", delay = 3600,\n                         buttons = {\"Taken\", \"Not yet\"}})\nend",
           "description": "The buttons run this script again, which then has an action."
         },
         {
@@ -225,7 +201,7 @@
       "seeAlso": [
         "notifications.cancel",
         "notifications.pending",
-        "notifications.action",
+        "app.event",
         "timers.start",
         "trigger.use"
       ]
@@ -361,33 +337,6 @@
       ],
       "seeAlso": [
         "notifications.schedule"
-      ]
-    },
-    {
-      "name": "notifications.action",
-      "kind": "function",
-      "category": "Notifications",
-      "summary": "Says what was tapped in a notification to start the script.",
-      "signatures": [
-        {
-          "parameters": [],
-          "returns": [
-            {
-              "type": "notifications.tap?",
-              "description": "The `id` of the notification, the `button` that was tapped (its id, or its title when it has none; nil for the notification itself) and the `text` typed for a button with `reply`. Nil when something else started the script."
-            }
-          ]
-        }
-      ],
-      "examples": [
-        {
-          "code": "local action = notifications.action()\nif action and action.button == \"Answer\" then\n  print(\"The answer is\", action.text)\nend"
-        }
-      ],
-      "seeAlso": [
-        "notifications.schedule",
-        "app.context",
-        "timers.action"
       ]
     }
   ]
