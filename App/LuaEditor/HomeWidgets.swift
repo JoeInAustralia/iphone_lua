@@ -1,5 +1,6 @@
 import Foundation
 import LuaHomeWidget
+import LuaRuntime
 import WidgetKit
 
 /// The app's side of its Home Screen widgets, which the LuaWidgets extension
@@ -9,8 +10,8 @@ enum HomeWidgets {
 
     /// Takes what `script` shows with the `widgets` library. `nil` is for
     /// code that is not one of the scripts.
-    static func host(for script: String?, action: String? = nil) -> HomeWidgetHost {
-        HomeWidgetHost(script: script, action: action, store: SharedFolder.widgets,
+    static func host(for script: String?) -> HomeWidgetHost {
+        HomeWidgetHost(script: script, store: SharedFolder.widgets,
                        scriptsDirectory: ScriptLibrary.directory) { _ in
             // The extension needs the script to refresh the widget later.
             queue.sync { copyScripts() }
@@ -43,12 +44,14 @@ enum HomeWidgets {
 
     /// Runs `script` for a button in its widget.
     static func runAction(_ action: String, of script: String) async {
+        let tapped = Date()
         // The widget may have been drawn before the script was renamed.
         let script = ScriptLibrary.current(script)
         do {
             let code = try ScriptLibrary.source(of: script)
             _ = try await ShortcutScriptRun.run(code, chunkName: (script as NSString).lastPathComponent,
-                                                input: nil, script: script, action: action)
+                                                input: nil, script: script,
+                                                execution: LuaExecution(.button(action), isOnScreen: false, date: tapped))
         } catch {
             SharedFolder.widgets.recordProblem(error.localizedDescription, for: script, shown: true)
         }

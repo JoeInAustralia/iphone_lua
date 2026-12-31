@@ -269,6 +269,7 @@ final class RunController {
         configuration.speech = speech
         configuration.timers = timers
         configuration.execution.script = chunkName
+        if configuration.execution.date == nil { configuration.execution.date = Date() }
         let interpreter = try LuaInterpreter(configuration: configuration, output: { buffer.write($0, $1) })
         return Environment(interpreter: interpreter, session: session, widgets: widgets, buffer: buffer,
                            chunkName: chunkName)

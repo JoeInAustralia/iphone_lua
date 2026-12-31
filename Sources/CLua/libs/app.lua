@@ -11,9 +11,10 @@ local core = ...
 -- for the levels of errors.
 local app = {}
 
--- app.context()
-function app.context()
-  return core.app(1, "context")
+-- app.event(): a new table each time, so what the script does to one does not
+-- change what the next call returns.
+function app.event()
+  return core.app(1, "event")
 end
 
 -- app.is_on_screen()

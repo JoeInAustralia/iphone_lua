@@ -58,9 +58,6 @@ public struct LuaHomeWidgetUpdate: Sendable, Equatable, Codable {
 /// The app's side of the `widgets` library. Called on the interpreter's
 /// thread, during an execution.
 public protocol LuaHomeWidgetHost: Sendable {
-    /// The `action` of the widget's button that was tapped to run the
-    /// script, for `widgets.action`.
-    var action: String? { get }
     /// Keeps what the script's widgets show. Errors are raised in the script.
     func update(_ update: LuaHomeWidgetUpdate) throws
 }

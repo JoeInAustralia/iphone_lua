@@ -10,7 +10,7 @@
       "kind": "function",
       "category": "Contents",
       "summary": "Sets what the script's Home Screen widgets show.",
-      "description": "iOS decides the exact time to run the script again and allows some 40 to 70 updates a day, so 15 minutes is the shortest `refresh`.",
+      "description": "iOS decides the exact time to run the script again and allows some 40 to 70 updates a day, so 15 minutes is the shortest `refresh`.\n\nButtons in a widget have an `action`, any text, instead of `on_tap`. Tapping one runs the script again without opening the app, as a shortcut would, with that text as the `button` of `app.event`. Then show the new contents.",
       "signatures": [
         {
           "arguments": "named",
@@ -86,11 +86,15 @@
       "examples": [
         {
           "code": "widgets.show({\n  ui.vstack({\n    ui.label({text = \"Shabbat\", style = \"headline\"}),\n    ui.label({text = \"Candles 7:49 PM\"}),\n    ui.label({text = \"Havdalah 8:51 PM\", color = \"secondary\"}),\n  }),\n  refresh = 12 * 3600,\n})"
+        },
+        {
+          "code": "local count = storage.get({\"count\", default = 0})\nif app.event().button == \"add\" then\n  count = count + 1\n  storage.set({\"count\", value = count})\nend\nwidgets.show({\n  ui.vstack({\n    ui.label({text = count, style = \"large_title\"}),\n    ui.button({title = \"Add one\", action = \"add\"}),\n  }),\n})",
+          "description": "A button in the widget runs the script again."
         }
       ],
       "seeAlso": [
         "widgets.timeline",
-        "widgets.action"
+        "app.event"
       ]
     },
     {
@@ -144,33 +148,6 @@
       ],
       "seeAlso": [
         "widgets.show"
-      ]
-    },
-    {
-      "name": "widgets.action",
-      "kind": "function",
-      "category": "Buttons",
-      "summary": "Returns the action of the widget's button that was tapped to run the script.",
-      "description": "Buttons in a widget have an `action`, any text, instead of `on_tap`. Tapping one runs the script again without opening the app, as a shortcut would, and this returns the button's text. Then show the new contents.",
-      "signatures": [
-        {
-          "parameters": [],
-          "returns": [
-            {
-              "type": "string?",
-              "description": "The button's `action`, or nil when the script was run any other way."
-            }
-          ]
-        }
-      ],
-      "examples": [
-        {
-          "code": "local count = storage.get({\"count\", default = 0})\nif widgets.action() == \"add\" then\n  count = storage.update({\"count\", change = function(n) return (n or 0) + 1 end})\nend\nwidgets.show({\n  ui.vstack({\n    ui.label({text = count, style = \"large_title\"}),\n    ui.button({title = \"Add one\", action = \"add\"}),\n  }),\n})"
-        }
-      ],
-      "seeAlso": [
-        "widgets.show",
-        "storage.get"
       ]
     }
   ]

@@ -96,14 +96,14 @@ final class HomeWidgetTests: XCTestCase {
 
     func testScriptsKnowTheyRunForAWidgetAndCanReadSecrets() async throws {
         try write("a.lua", """
-            widgets.show(ui.label({text = app.context() .. " " .. tostring(app.is_on_screen()) .. " " .. secrets.get("key")}))
+            widgets.show(ui.label({text = app.event().source .. " " .. app.event().action .. " " .. tostring(app.is_on_screen()) .. " " .. secrets.get("key")}))
             """)
         try ScriptMirror.sync(from: documents, to: mirror)
         let secrets = LuaMemorySecrets()
         secrets.setSecret("abc", named: "key", info: LuaSecretInfo(scripts: ["a.lua"]))
         let record = await runner(secrets: secrets).record(for: "a.lua")
         XCTAssertNil(record?.problem)
-        XCTAssertEqual(record?.entries.first?.view?.string("text"), "widget false abc")
+        XCTAssertEqual(record?.entries.first?.view?.string("text"), "widget refresh false abc")
     }
 
     // MARK: Store

@@ -139,7 +139,7 @@ final class ShortcutsTests: XCTestCase {
     func testOpenActionRunsTheScriptOnScreen() async throws {
         let id = UUID().uuidString
         let name = "ShortcutsTests-\(id).lua"
-        try ScriptLibrary.create(name, text: "storage.set({'\(id)', scope = 'shared', value = shortcuts.input() .. ' ' .. app.context() .. ' ' .. tostring(app.is_on_screen())})")
+        try ScriptLibrary.create(name, text: "storage.set({'\(id)', scope = 'shared', value = app.event().input .. ' ' .. app.event().source .. ' ' .. tostring(app.is_on_screen())})")
         defer { try? ScriptLibrary.delete(name) }
         let open = OpenLuaScriptIntent()
         open.script = LuaScriptEntity(id: name)

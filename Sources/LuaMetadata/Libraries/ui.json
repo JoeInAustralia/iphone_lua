@@ -1001,7 +1001,7 @@
             {
               "name": "action",
               "type": "string",
-              "description": "In a Home Screen widget, instead of `on_tap`: the text that `widgets.action` returns when the button is tapped.",
+              "description": "In a Home Screen widget, instead of `on_tap`: the `button` of `app.event` when the button is tapped.",
               "optional": true
             }
           ],

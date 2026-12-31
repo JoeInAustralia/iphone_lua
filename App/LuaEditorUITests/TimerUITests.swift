@@ -50,11 +50,11 @@ final class TimerUITests: XCTestCase {
     func testTimerRuns() throws {
         let app = XCUIApplication()
         app.launchEnvironment["LUA_EDITOR_SOURCE"] = """
-            local action = timers.action()
-            if action then
+            local event = app.event()
+            if event.source == "timer" then
               local start = os.time()
               while #timers.pending() > 0 and os.time() - start < 5 do end
-              print("tapped", action.id, action.button, app.context(), #timers.pending())
+              print("tapped", event.id, event.button, event.source, #timers.pending())
             else
               timers.cancel_all()
               print("started", timers.start({seconds = 15, id = "tea", title = "Tea is ready", button = "Pour it"}))
@@ -86,7 +86,7 @@ final class TimerUITests: XCTestCase {
     func testStoppingInTheApp() throws {
         let app = XCUIApplication()
         app.launchEnvironment["LUA_EDITOR_SOURCE"] = """
-            if timers.action() then
+            if app.event().source == "timer" then
               local start = os.time()
               while #timers.pending() > 0 and os.time() - start < 5 do end
               print("tapped", #timers.pending())

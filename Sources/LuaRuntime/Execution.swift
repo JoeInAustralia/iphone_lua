@@ -3,7 +3,7 @@ import Foundation
 /// How a script was started and where it runs, for the `app` library.
 public struct LuaExecution: Sendable, Equatable {
     /// What started the script.
-    public enum Context: String, Sendable, CaseIterable {
+    public enum Source: String, Sendable, CaseIterable {
         /// The Run button, or the console.
         case editor
         /// A shortcut, an automation or Siri.
@@ -17,7 +17,17 @@ public struct LuaExecution: Sendable, Equatable {
         case timer
     }
 
-    public var context: Context
+    /// What about a widget started the script.
+    public enum WidgetAction: Sendable, Equatable {
+        /// iOS wants to know what to show.
+        case refresh
+        /// The widget itself was tapped.
+        case tap
+        /// The button with this `action` was tapped.
+        case button(String)
+    }
+
+    public let source: Source
     /// Whether the script runs in the open app, where it can show things,
     /// and not out of sight.
     public var isOnScreen: Bool
@@ -25,31 +35,54 @@ public struct LuaExecution: Sendable, Equatable {
     /// taps in them runs it. `nil` for code that is not a script.
     public var script: String?
     /// What the user tapped in a notification or a timer to start the script.
-    public var action: LuaAction?
+    public private(set) var action: LuaAction?
+    /// For a script started by a widget.
+    public private(set) var widgetAction: WidgetAction?
+    /// When it was started, if that is known.
+    public var date: Date?
 
-    public init(_ context: Context = .editor, isOnScreen: Bool = true, script: String? = nil,
-                action: LuaAction? = nil) {
-        self.context = context
+    public init(_ source: Source = .editor, isOnScreen: Bool = true, script: String? = nil,
+                date: Date? = nil) {
+        self.source = source
         self.isOnScreen = isOnScreen
         self.script = script
-        self.action = action
+        self.date = date
     }
 
     /// For a script started by `action`.
-    public init(_ action: LuaAction, isOnScreen: Bool, script: String? = nil) {
+    public init(_ action: LuaAction, isOnScreen: Bool, script: String? = nil, date: Date? = nil) {
         self.init(action.kind == .notification ? .notification : .timer, isOnScreen: isOnScreen,
-                  script: script, action: action)
+                  script: script, date: date)
+        self.action = action
     }
 
-    /// The answer to `notifications.action` and `timers.action`.
-    func answer(_ kind: LuaAction.Kind) -> Answer {
-        guard let action, action.kind == kind else { return Answer() }
-        return Answer(value: action.fields)
+    /// For a script started by a widget.
+    public init(_ widgetAction: WidgetAction, isOnScreen: Bool, script: String? = nil, date: Date? = nil) {
+        self.init(.widget, isOnScreen: isOnScreen, script: script, date: date)
+        self.widgetAction = widgetAction
     }
 
-    func handle(_ call: String) -> Answer {
+    /// What `app.event` returns. What is not known is left out.
+    func event(input: String?) -> [String: Any] {
+        var event: [String: Any] = action?.fields ?? [:]
+        switch widgetAction {
+        case .refresh?: event["action"] = "refresh"
+        case .tap?: event["action"] = "tap"
+        case .button(let button)?:
+            event["action"] = "button"
+            event["button"] = button
+        case nil: break
+        }
+        event["source"] = source.rawValue
+        event["timestamp"] = date?.timeIntervalSince1970
+        event["input"] = input
+        return event
+    }
+
+    /// `input` is that of the shortcut.
+    func handle(_ call: String, input: String?) -> Answer {
         switch call {
-        case "context": return Answer(value: context.rawValue)
+        case "event": return Answer(value: event(input: input))
         case "on_screen": return Answer(value: isOnScreen)
         default: return .failure("unknown app call '\(call)'")
         }
@@ -80,9 +113,9 @@ public struct LuaAction: Sendable, Equatable {
     /// The trigger it is for a running script.
     public var signal: LuaSignal { kind == .notification ? .notification : .timer }
 
-    /// What the script gets to know.
+    /// What the script gets to know, from `app.event` or as a trigger.
     public var fields: [String: String] {
-        var fields = ["id": id]
+        var fields = ["action": button == nil ? "tap" : "button", "id": id]
         fields["button"] = button
         fields["text"] = text
         return fields

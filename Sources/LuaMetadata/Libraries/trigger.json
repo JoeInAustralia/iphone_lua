@@ -13,12 +13,24 @@
         {
           "name": "source",
           "type": "string",
-          "description": "What the trigger was, such as \"clap\"."
+          "description": "What the trigger was, such as \"clap\", or the name given to `trigger.fire`."
+        },
+        {
+          "name": "data",
+          "type": "any",
+          "description": "What the script gave to `trigger.fire`.",
+          "optional": true
         },
         {
           "name": "fingers",
           "type": "integer",
           "description": "For a tap: how many fingers.",
+          "optional": true
+        },
+        {
+          "name": "action",
+          "type": "string",
+          "description": "For a notification or a timer: \"button\" when a button was tapped, \"tap\" for the notification itself.",
           "optional": true
         },
         {
@@ -58,7 +70,7 @@
       "kind": "function",
       "category": "Responding",
       "summary": "Calls a function at every trigger.",
-      "description": "The function responds to all triggers that the script uses. There can be several such functions; they are called in order.",
+      "description": "The function responds to all triggers that the script uses, and to `trigger.fire`. There can be several such functions; they are called in order, each with the same table. An event that happens meanwhile waits until all of them have finished.\n\nThe function cannot yield.",
       "signatures": [
         {
           "arguments": "named",
@@ -470,7 +482,7 @@
       "kind": "function",
       "category": "Choosing triggers",
       "summary": "Sets off the trigger from the script itself.",
-      "description": "Calls the functions given to `trigger.on` at once, and returns when they have finished.",
+      "description": "The parts of a program can tell each other what happens this way, without knowing about one another: one fires events, others listen with `trigger.on` and look at the `source`.\n\nCalls the functions given to `trigger.on` at once, in order, and returns when they have finished. But when one of those functions fires an event, that waits until every function has had the current event, and `trigger.fire` returns before it is passed on. Waiting events are passed on in the order they were fired. So a function that fires an event each time it gets one goes on forever.\n\nAn error in one of the functions reaches whoever called `trigger.fire` first. The functions after it are not called, and events that wait are dropped.",
       "signatures": [
         {
           "arguments": "named",
@@ -482,6 +494,12 @@
               "subject": true,
               "optional": true,
               "default": "\"script\""
+            },
+            {
+              "name": "data",
+              "type": "any",
+              "description": "Anything to go with it, such as a table, for the `data` of the event. The functions get it itself, not a copy.",
+              "optional": true
             }
           ],
           "returns": []
@@ -490,6 +508,16 @@
       "examples": [
         {
           "code": "trigger.on(function(event) print(event.source) end)\nui.show(ui.screen({\n  ui.button({title = \"Go\", on_tap = function() trigger.fire(\"button\") end}),\n}))"
+        },
+        {
+          "code": "trigger.on(function(event)\n  if event.source == \"visitor\" then\n    print(event.data.name .. \" is at the door\")\n  end\nend)\ntrigger.fire({\"visitor\", data = {name = \"Alice\"}})",
+          "output": "Alice is at the door\n",
+          "description": "Sends data with the event."
+        },
+        {
+          "code": "trigger.on(function(event)\n  print(\"first\", event.source)\n  if event.source == \"one\" then trigger.fire(\"two\") end\nend)\ntrigger.on(function(event) print(\"second\", event.source) end)\ntrigger.fire(\"one\")",
+          "output": "first\tone\nsecond\tone\nfirst\ttwo\nsecond\ttwo\n",
+          "description": "An event fired by one of the functions waits its turn."
         },
         {
           "code": "trigger.on(function() camera.take_photo() end)\nnearby.host({\"group camera\", on_message = function()\n  trigger.fire(\"phone\")\n  return \"done\"\nend})",

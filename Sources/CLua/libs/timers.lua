@@ -111,8 +111,4 @@ function timers.authorize()
   return core.test(1, "authorize")
 end
 
-function timers.action()
-  return core.app(1, "action")
-end
-
 return timers, core.dispatch, core.idle

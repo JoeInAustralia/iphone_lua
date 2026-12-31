@@ -1305,6 +1305,7 @@ static const luart_argument args213[] = {
 
 static const luart_argument args214[] = {
   {"source", "", ARG_STRING, ARG_OPTIONAL | ARG_SUBJECT, -1, 0},
+  {"data", "", ARG_ANY, ARG_OPTIONAL, -1, 1},
 };
 
 static const luart_argument args215[] = {
@@ -1718,7 +1719,7 @@ static const luart_function functions[] = {
   {"timers.cancel", args211, 1, ARGS_NAMED, 0, 0, 1, -1},
   {"trigger.on", args212, 1, ARGS_NAMED, 0, 0, 1, -1},
   {"trigger.use", args213, 20, ARGS_NAMED, 0, 0, 2, 1},
-  {"trigger.fire", args214, 1, ARGS_NAMED, 0, 0, 1, -1},
+  {"trigger.fire", args214, 2, ARGS_NAMED, 0, 0, 2, -1},
   {"ui.show", args215, 1, ARGS_NAMED, 0, 0, 1, -1},
   {"ui.push", args216, 1, ARGS_NAMED, 0, 0, 1, -1},
   {"ui.sheet", args217, 4, ARGS_NAMED, 0, 0, 2, 1},
