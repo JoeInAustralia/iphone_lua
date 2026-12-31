@@ -163,7 +163,7 @@ final class PhoneLibraryTests: XCTestCase {
             local loops, drums = pcall(music.play, {"kick hat", tempo = 480, loop = true, wait = false})
             if loops then
               -- Longer than once through.
-              music.play({tune = {"-:6", tempo = 480}})
+              music.play({"-:6", tempo = 480})
               print("loop", drums:playing(), drums:beat() < 2)
             else
               print("loop", true, true)
@@ -203,7 +203,7 @@ final class PhoneLibraryTests: XCTestCase {
         let lua = try LuaInterpreter(configuration: LuaConfiguration(fileAccess: [LuaFileAccess(folder)]))
         try lua.execute("""
             for _, name in ipairs{"a.m4a", "a.caf"} do
-              music.save({"A4 E5", path = name .. ".wav", instrument = music.instrument({recordings = {name, note = "A4", loop = true}})})
+              music.save({"A4 E5", path = name .. ".wav", instrument = music.instrument({name, note = "A4", loop = true})})
             end
             """)
         for name in ["a.m4a.wav", "a.caf.wav"] {

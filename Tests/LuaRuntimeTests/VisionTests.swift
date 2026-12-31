@@ -316,7 +316,7 @@ final class SystemVisionTests: XCTestCase {
             local text, lines = vision.text(picture)
             print(text)
             local quick = vision.text({picture, fast = true, languages = {"en"}})
-            return text, #lines, lines[1].y < 0.4, lines[2].y > 0.6, lines[1].left < 0.15, quick:find("42") ~= nil
+            return text, #lines, lines[1].y < 0.4, lines[2].y > 0.6, lines[1].box.x < 0.15, quick:find("42") ~= nil
             """), [.string("Hello from Lua\nPlatform 42"), .integer(2), .boolean(true), .boolean(true),
                    .boolean(true), .boolean(true)])
     }
@@ -325,7 +325,7 @@ final class SystemVisionTests: XCTestCase {
         XCTAssertEqual(try run("""
             local faces = vision.faces("astronaut.jpg")
             local f = faces[1]
-            print(f.x, f.y, f.width, f.yaw, f.pitch, f.roll, f.nose.x, f.mouth.y)
+            print(f.x, f.y, f.box.width, f.yaw, f.pitch, f.roll, f.nose.x, f.mouth.y)
             return #faces, math.abs(f.x - 0.44) < 0.05, math.abs(f.y - 0.24) < 0.08, #f.eyes,
               f.eyes[1].x < f.eyes[2].x, f.eyes[1].y < f.nose.y, f.nose.y < f.mouth.y
             """), [.integer(1), .boolean(true), .boolean(true), .integer(2), .boolean(true), .boolean(true),

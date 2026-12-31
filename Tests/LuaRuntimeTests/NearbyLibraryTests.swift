@@ -397,13 +397,13 @@ final class NearbyLibraryTests: XCTestCase {
         try alex.run(echo)
         try sam.run("p = assert(nearby.join('game'))")
         for (code, message) in [
-            ("nearby.host(1)", "bad argument #1 to 'host' (string expected, got number)"),
-            ("nearby.host('')", "the name must have 1 to 60 bytes"),
-            ("nearby.host({'a', on_mesage = print})", "nearby.host has no option 'on_mesage'"),
-            ("nearby.join({'a', timeout = 'x'})", "option 'timeout' must be a number, not string"),
-            ("p.send('a')", "bad self to 'send' (a phone expected; call it with a colon, as in phone:send())"),
-            ("p:send()", "bad argument #1 to 'send' (value expected, got no value)"),
-            ("p:send(print)", "this value cannot be sent: "),
+            ("nearby.host(true)", "nearby.host: 'name' must be a string, not true"),
+            ("nearby.host('')", "'name' must have 1 to 60 bytes"),
+            ("nearby.host({'a', on_mesage = print})", "nearby.host: unknown argument 'on_mesage'"),
+            ("nearby.join({'a', timeout = 'x'})", "nearby.join: 'timeout' must be a number, not a string"),
+            ("p.send('a')", "with a colon, as in phone:send("),
+            ("p:send()", "phone:send: 'value' is missing"),
+            ("p:send(print)", "phone:send: 'value' must be a string"),
             ("p:send(('x'):rep(17000000))", "the message is too large: at most 16 MB"),
         ] {
             XCTAssertThrowsError(try sam.then("\n" + code), code) { error in

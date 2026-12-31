@@ -13,7 +13,7 @@ final class GraphicsUITests: XCTestCase {
           graphics.text({"Lua", at = {32, 32}, colour = "white"})
         end)
 
-        local function draw(dt)
+        local function draw()
           local w, h = graphics.width(), graphics.height()
           graphics.clear()
           for i = 0, 11 do

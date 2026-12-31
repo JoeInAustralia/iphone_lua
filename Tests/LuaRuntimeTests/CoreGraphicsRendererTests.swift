@@ -20,8 +20,8 @@ final class CoreGraphicsRendererTests: XCTestCase {
               local image = graphics.new_image({size = {w, h}, scale = scale})
               image:draw(fn)
               return function(x, y)
-                local r, g, b, a = image:pixel({x, y})
-                return ("%d %d %d %.1f"):format(r, g, b, a)
+                local c = image:pixel({x, y})
+                return ("%d %d %d %.1f"):format(c.red, c.green, c.blue, c.alpha)
               end, image
             end
             function same(got, wanted, what)
@@ -67,7 +67,7 @@ final class CoreGraphicsRendererTests: XCTestCase {
             same(at(1, 1), NONE) same(at(20, 1), RED)
             at = picture(40, 40, function() graphics.rounded_rect({x = 0, y = 0, width = 10, height = 40, corner_radius = 500, colour = "#F00"}) end)
             same(at(5, 20), RED)
-            at = picture(40, 40, function() graphics.polygon({points = {points = {{0, 0}, {40, 0}, {0, 40}}, colour = "#0F0"}}) end)
+            at = picture(40, 40, function() graphics.polygon({points = {{0, 0}, {40, 0}, {0, 40}}, colour = "#0F0"}) end)
             same(at(5, 5), GREEN) same(at(35, 35), NONE)
             at = picture(40, 40, function() graphics.line({from = {0, 20}, to = {40, 20}, colour = "#0F0", line_width = 4}) end)
             same(at(20, 19), GREEN) same(at(20, 21), GREEN) same(at(20, 25), NONE)
@@ -161,14 +161,15 @@ final class CoreGraphicsRendererTests: XCTestCase {
             local function ink(image, x0, y0, x1, y1)
               local n = 0
               for y = y0, y1 - 1 do
-                for x = x0, x1 - 1 do n = n + select(4, image:pixel({x, y})) end
+                for x = x0, x1 - 1 do n = n + image:pixel({x, y}).alpha end
               end
               return n
             end
             local width, height
             local _, image = picture(100, 100, function()
               graphics.set_font({"Helvetica", size = 80})
-              width, height = graphics.text_size("L")
+              local size = graphics.text_size("L")
+              width, height = size.width, size.height
               graphics.text({"L", at = {20, 0}})
             end)
             assert(width > 30 and width < 60, width)
@@ -187,11 +188,11 @@ final class CoreGraphicsRendererTests: XCTestCase {
             assert(ink(image, 52, 0, 100, 100) == 0 and ink(image, 0, 51, 100, 100) == 0)
 
             picture(10, 10, function()
-              local w1, h1 = graphics.text_size("ab")
-              local w2, h2 = graphics.text_size("ab\\nabcd")
-              assert(w2 > w1 and math.abs(h2 - 2 * h1) < 0.01)
+              local one = graphics.text_size("ab")
+              local two = graphics.text_size("ab\\nabcd")
+              assert(two.width > one.width and math.abs(two.height - 2 * one.height) < 0.01)
               graphics.set_font({"monospaced", size = 20, style = "bold"})
-              assert(graphics.text_size("ii") == graphics.text_size("WW"))
+              assert(graphics.text_size("ii").width == graphics.text_size("WW").width)
               graphics.set_font({"system", size = 20, style = "bold italic"})
               graphics.text({"x", at = {0, 0}})
               assert(not pcall(graphics.set_font, {"No Such Font", size = 20}))
@@ -242,8 +243,8 @@ final class CoreGraphicsRendererTests: XCTestCase {
               graphics.clear("#F00")
             end)
             same(at(1, 2), RED)
-            local r, g, b = copy:pixel({1, 2})
-            assert(r == 0 and g == 255 and b == 0, "the snapshot keeps the older picture")
+            local c = copy:pixel({1, 2})
+            assert(c.red == 0 and c.green == 255 and c.blue == 0, "the snapshot keeps the older picture")
             """)
     }
 
@@ -255,12 +256,12 @@ final class CoreGraphicsRendererTests: XCTestCase {
             assert(image:save("a.png")) assert(image:save({"a.jpg", quality = 1}))
             local png = assert(graphics.load_image("a.png"))
             assert(png.width == 20 and png.height == 10)
-            assert(png:pixel({5, 5}) == 255 and select(4, png:pixel({15, 5})) == 0)
+            assert(png:pixel({5, 5}).red == 255 and png:pixel({15, 5}).alpha == 0)
             local jpg = assert(graphics.load_image("a.jpg"))
-            local r, g, b, a = jpg:pixel({15, 5})
-            assert(r > 245 and g > 245 and b > 245 and a == 1, "transparent parts are white")
-            r, g, b = jpg:pixel({3, 5})
-            assert(r > 230 and g < 30 and b < 30)
+            local c = jpg:pixel({15, 5})
+            assert(c.red > 245 and c.green > 245 and c.blue > 245 and c.alpha == 1, "transparent parts are white")
+            c = jpg:pixel({3, 5})
+            assert(c.red > 230 and c.green < 30 and c.blue < 30)
             assert(graphics.decode_image(png:encode()).width == 20)
             assert(graphics.decode_image("nonsense") == nil)
             """)
