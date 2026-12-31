@@ -332,7 +332,9 @@ final class ScriptsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Jerusalem"].exists)
         sleep(1)
         attachScreenshot("stored-values")
-        city.swipeLeft()
+        // The text itself is too narrow for a swipe that shows the button.
+        app.cells.containing(.staticText, identifier: "city").firstMatch.swipeLeft()
+        XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5), app.debugDescription)
         app.buttons["Delete"].tap()
         XCTAssertTrue(city.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["scores"].exists)
