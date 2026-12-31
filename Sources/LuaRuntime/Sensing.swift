@@ -56,8 +56,10 @@ public protocol LuaMicrophone: Sendable {
     /// whether it is allowed.
     func authorize() async -> Bool
     /// Starts sending what the microphone hears to `handler`, on any
-    /// thread, until `stop`.
-    func start(handler: @escaping @Sendable (LuaSoundChunk) -> Void) throws
+    /// thread, until `stop`. If it `measures`, loudness must be comparable
+    /// from one time to the next; otherwise it is only for a recording, which
+    /// should be as easy to hear as in other apps.
+    func start(measures: Bool, handler: @escaping @Sendable (LuaSoundChunk) -> Void) throws
     func stop()
     /// Writes what the microphone hears to a new file, once started. The
     /// name's extension (`m4a`, `wav` or `caf`) says which kind; its folder is
@@ -157,6 +159,8 @@ public final class LuaSensing: @unchecked Sendable {
     // Guarded by `control`.
     private var motionRate: Double?
     private var microphoneRuns = false
+    /// How the microphone was started.
+    private var microphoneMeasures = false
     /// Counts the uses, to know whether there was one in the meantime.
     private var motionUses = 0
     private var microphoneUses = 0
@@ -431,12 +435,30 @@ public final class LuaSensing: @unchecked Sendable {
         deliveries.forEach { $0() }
     }
 
-    private func startMicrophone(_ microphone: any LuaMicrophone) throws {
+    /// Needs `control`. A microphone in use goes on as it is; `isIdle` says
+    /// that it is only still on.
+    private func startMicrophone(_ microphone: any LuaMicrophone, measures: Bool, isIdle: Bool) throws {
         microphoneUses += 1
-        guard !microphoneRuns else { return }
+        if microphoneRuns {
+            guard isIdle, microphoneMeasures != measures else { return }
+            microphoneRuns = false
+            microphone.stop()
+        }
         lock.withLock { blocks = SoundBlocks() }
-        try microphone.start { [weak self] in self?.receive($0) }
+        try microphone.start(measures: measures) { [weak self] in self?.receive($0) }
         microphoneRuns = true
+        microphoneMeasures = measures
+    }
+
+    /// Switches the microphone off at once if it is only still on, before
+    /// something plays: iOS plays much more quietly while it is on.
+    func freeLoudspeaker() {
+        control.lock()
+        defer { control.unlock() }
+        guard microphoneRuns, !recorder.isRecording, lock.withLock({ soundListeners.isEmpty }) else { return }
+        microphoneUses += 1
+        microphoneRuns = false
+        microphone?.stop()
     }
 
     /// Switches the microphone off soon, unless something uses it again.
@@ -467,7 +489,8 @@ public final class LuaSensing: @unchecked Sendable {
                                   deliver: @escaping ([String: Any]) -> Void) throws {
         control.lock()
         defer { control.unlock() }
-        try startMicrophone(microphone)
+        try startMicrophone(microphone, measures: true,
+                            isIdle: !recorder.isRecording && lock.withLock { soundListeners.isEmpty })
         lock.withLock { soundListeners[id] = SoundListener(kind: kind, deliver: deliver) }
     }
 
@@ -684,7 +707,7 @@ public final class LuaSensing: @unchecked Sendable {
             defer { control.unlock() }
             let draft = try recorder.begin(url, name: name, overwrites: request["overwrite"] as? Bool ?? false)
             do {
-                try startMicrophone(microphone)
+                try startMicrophone(microphone, measures: false, isIdle: lock.withLock { soundListeners.isEmpty })
                 // The file is finished even if this object is gone.
                 try microphone.startRecording(to: draft.file) { [recorder, weak self] error in
                     guard recorder.end(draft, error: error, byItself: true) != nil, let self else { return }
@@ -755,6 +778,7 @@ public final class LuaSensing: @unchecked Sendable {
         case "play":
             guard FileManager.default.fileExists(atPath: url.path) else { return .failure("\(name): no such file", .notFound) }
             let waits = request["wait"] as? Bool ?? true
+            freeLoudspeaker()
             do {
                 try HostBridge.wait(keepGoing: keepGoing) { try await microphone.play(url, waits: waits) }
             } catch let error as Stopped {
@@ -766,6 +790,7 @@ public final class LuaSensing: @unchecked Sendable {
         case "beep":
             let sound = try LuaTone(request).wav()
             let waits = request["wait"] as? Bool ?? true
+            freeLoudspeaker()
             try HostBridge.wait(keepGoing: keepGoing) { try await microphone.play(sound, waits: waits) }
             return Answer()
         case "stop_playing":

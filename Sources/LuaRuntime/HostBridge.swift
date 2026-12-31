@@ -191,9 +191,11 @@ enum HostBridge {
                 guard let player = services.haptics else { return .failure("haptics are not available here", .unavailable) }
                 return try haptics(call, request, player: player, keepGoing: keepGoing)
             case "music":
+                if call == "play" { services.sensing?.freeLoudspeaker() }
                 return try music(call, request, player: services.music, instruments: services.instruments, keepGoing: keepGoing)
             case "speech":
                 guard let speaker = services.speech else { return .failure("speech is not available here", .unavailable) }
+                if call == "say" { services.sensing?.freeLoudspeaker() }
                 return try speech(call, request, speaker: speaker, keepGoing: keepGoing)
             case "calendar":
                 return try CalendarService.handle(call, request)

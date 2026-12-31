@@ -501,6 +501,7 @@ camera.record({"door.mov", seconds = 10, overwrite = true})
 - `sound` and `camera` record alike. Without a name a recording gets one of its own. A file that is there already is never replaced without `overwrite = true` (`already_exists`), and a second recording at the same time is `busy`.
 - A recording ends by itself when the script does, however that comes, when another app or a call takes the microphone, when the app leaves the screen and when there is no room left. `stop_recording` still returns its path then, and `nil` if there was none.
 - What has been recorded is on the disk all the time (`RecordingFiles.swift`): sound as a WAV file next to the M4A file, which is worth nothing without its end, and videos in pieces of two seconds. If iOS or a crash ends the app, the next start saves what there is under the name it was to have, or with a number after it.
+- iOS plays much more quietly while the microphone measures loudness. So playing a sound, music or speech first switches off a microphone that is only still on after a reading or a recording; one that a listener or a recording uses stays on. A recording alone uses the ordinary mode, in which speech is louder than in the one for measuring.
 - Until it is complete a recording is in the app's own folder, so half of one never replaces a file.
 
 ### Vision
