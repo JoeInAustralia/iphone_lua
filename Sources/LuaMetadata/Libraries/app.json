@@ -3,40 +3,97 @@
   "name": "app",
   "origin": "bundled",
   "summary": "How the script was started, and whether it is on screen.",
-  "description": "The same script can run from the editor, from a shortcut and for a Home Screen widget. These functions tell it which, so that it can show an interface in one and return a result in another.",
+  "description": "The same script can run from the editor, from a shortcut, for a Home Screen widget and by a tap on a notification. These functions tell it which, so that it can show an interface in one and return a result in another.",
+  "types": [
+    {
+      "name": "app.activation",
+      "luaType": "table",
+      "summary": "What started the script.",
+      "fields": [
+        {
+          "name": "source",
+          "type": "string",
+          "description": "\"editor\": the Run button or the console. \"shortcut\": a shortcut, an automation or Siri. \"widget\": a Home Screen widget. \"notification\" or \"timer\": a tap on one that the script made."
+        },
+        {
+          "name": "action",
+          "type": "string",
+          "description": "For a widget, a notification or a timer: \"button\" when one of its buttons was tapped, \"tap\" when it was tapped itself, or \"refresh\" when iOS runs the script to bring a widget up to date.",
+          "optional": true
+        },
+        {
+          "name": "button",
+          "type": "string",
+          "description": "Which button: the `action` of a widget's button, or the id of one in a notification or a timer, which is its title when it has none.",
+          "optional": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "description": "The id of the notification or the timer.",
+          "optional": true
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "description": "What was typed, for a notification's button with `reply`.",
+          "optional": true
+        },
+        {
+          "name": "input",
+          "type": "string",
+          "description": "The input from the shortcut. `shortcuts.input_json` decodes dictionaries and lists.",
+          "optional": true
+        },
+        {
+          "name": "timestamp",
+          "type": "number",
+          "description": "When the app was told to start the script: seconds since 1970, as from `date.now`.",
+          "optional": true
+        }
+      ]
+    }
+  ],
   "entries": [
     {
-      "name": "app.context",
+      "name": "app.event",
       "kind": "function",
       "category": "Running",
-      "summary": "Says what started the script.",
+      "summary": "Says what started the script, and how.",
       "signatures": [
         {
           "parameters": [],
           "returns": [
             {
-              "type": "string",
-              "description": "\"editor\": the Run button or the console. \"shortcut\": a shortcut, an automation or Siri. \"widget\": a Home Screen widget, because it was tapped, because one of its buttons was, or because iOS is refreshing it. \"notification\": a tap on one of its notifications, or on a button there. \"timer\": a tap on the button of one of its timers."
+              "type": "app.activation",
+              "description": "What started the script. Its `source` is always there."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "if app.context() == \"widget\" then\n  widgets.show({ui.label({text = os.date(\"%H:%M\")})})\nelse\n  print(\"Started from: \" .. app.context())\nend"
+          "code": "local event = app.event()\nlocal count = storage.get({\"glasses\", default = 0})\nif event.source == \"shortcut\" then\n  -- The shortcut gives a number, and gets the total back.\n  count = count + (tonumber(event.input) or 1)\nelseif event.button == \"Drank one\" then\n  -- The button in the widget or in the notification.\n  count = count + 1\nelseif event.source == \"editor\" then\n  notifications.schedule({title = \"Time for a glass of water\", delay = 3600, buttons = {\"Drank one\", \"Skip\"}})\nend\nstorage.set({\"glasses\", value = count})\nwidgets.show({\n  ui.vstack({\n    ui.label({text = count .. \" glasses\", style = \"headline\"}),\n    ui.button({title = \"Drank one\", action = \"Drank one\"}),\n  }),\n})\nreturn count",
+          "description": "One script for a shortcut, a widget and a notification."
         },
         {
-          "code": "print(app.context())",
+          "code": "local event = app.event()\nif event.source == \"widget\" and event.action == \"refresh\" then\n  widgets.show({ui.label({text = os.date(\"%H:%M\")})})\nend",
+          "description": "Does something only when iOS refreshes the widget."
+        },
+        {
+          "code": "print(app.event().source)",
           "output": "editor\n"
         }
       ],
       "seeAlso": [
         "app.is_on_screen",
-        "shortcuts.input",
-        "widgets.action",
-        "notifications.action",
-        "timers.action"
-      ]
+        "shortcuts.input_json",
+        "widgets.show",
+        "notifications.schedule",
+        "timers.start",
+        "trigger.on"
+      ],
+      "description": "What does not apply is nil: only notifications and timers have an `id`, for example. Every call returns the same for as long as the script runs, and code typed at the console afterwards sees it too.\n\nThe app cannot tell Siri and automations from other shortcuts, or which widget was tapped when several show the same script.\n\nA script that is already running and uses the trigger \"notification\" or \"timer\" is not started again: `trigger.on` gets the `source`, `action`, `button`, `id` and `text` instead."
     },
     {
       "name": "app.is_on_screen",
@@ -62,7 +119,7 @@
         }
       ],
       "seeAlso": [
-        "app.context"
+        "app.event"
       ]
     },
     {

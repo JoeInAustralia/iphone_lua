@@ -7,7 +7,6 @@ import ImageIO
 /// Takes what a running script shows with the `widgets` library into a
 /// store, with the images it needs.
 public final class HomeWidgetHost: LuaHomeWidgetHost, @unchecked Sendable {
-    public let action: String?
     private let script: String?
     private let store: HomeWidgetStore
     private let scriptsDirectory: URL
@@ -19,10 +18,9 @@ public final class HomeWidgetHost: LuaHomeWidgetHost, @unchecked Sendable {
     ///   - script: The running script's name in `scriptsDirectory`, or `nil`
     ///     for code that is not one of the scripts.
     ///   - onUpdate: Called with the script's name after each update.
-    public init(script: String?, action: String? = nil, store: HomeWidgetStore, scriptsDirectory: URL,
+    public init(script: String?, store: HomeWidgetStore, scriptsDirectory: URL,
                 onUpdate: @escaping @Sendable (String) -> Void = { _ in }) {
         self.script = script
-        self.action = action
         self.store = store
         self.scriptsDirectory = scriptsDirectory
         self.onUpdate = onUpdate

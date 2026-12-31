@@ -1,7 +1,7 @@
 import AppIntents
 
 /// What a button in a widget does: runs the widget's script, which gets the
-/// button's action from `widgets.action`.
+/// button's action as the `button` of `app.event`.
 ///
 /// It conforms to `LiveActivityIntent` because iOS performs those in the
 /// app's process, in the background, and other widget intents in the

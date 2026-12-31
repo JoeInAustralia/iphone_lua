@@ -3,7 +3,6 @@ import XCTest
 import LuaRuntime
 
 private final class FakeHomeScreen: LuaHomeWidgetHost, @unchecked Sendable {
-    var action: String?
     var updates: [LuaHomeWidgetUpdate] = []
     var problem: String?
 
@@ -59,13 +58,6 @@ final class WidgetsLibraryTests: XCTestCase {
         XCTAssertEqual(update.entries[1].tap, "https://example.com")
         XCTAssertEqual(update.script, "other.lua")
         XCTAssertEqual(update.refresh, 7200)
-    }
-
-    func testAction() throws {
-        XCTAssertEqual(try lua.execute("return widgets.action()"), [nil])
-        host.action = "done 1"
-        XCTAssertEqual(try lua.execute("return widgets.action()"), ["done 1"])
-        XCTAssertEqual(try LuaInterpreter().execute("return widgets.action()"), [nil])
     }
 
     func testImageDataArrivesAsBase64() throws {

@@ -5,8 +5,8 @@
 -- with the time it starts to show. The app keeps them, and iOS draws them
 -- when their time comes, long after the script has ended. So nothing in
 -- them can call back into the script: a button names an 'action' instead,
--- and tapping it runs the script again, with widgets.action() giving that
--- text.
+-- and tapping it runs the script again, with that text as the 'button' of
+-- app.event().
 --
 -- This file is compiled into the runtime (widgets_script.h, made by
 -- Scripts/embed-lua.py) and runs once per Lua state, with:
@@ -117,14 +117,6 @@ function widgets.timeline(entries, options)
   end
   if list[1] == nil then error("widgets.timeline: there are no entries", 2) end
   return send(list, options)
-end
-
--- widgets.action(): the 'action' of the widget's button that was tapped to
--- run the script, or nil.
-function widgets.action()
-  local ok, value = request("action")
-  if ok and type(value) == "string" then return value end
-  return nil
 end
 
 return widgets

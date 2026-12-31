@@ -11,11 +11,12 @@ enum TappedScripts {
     /// and otherwise runs the script: on screen if `opensApp`, or else out of
     /// sight. Returns when iOS may suspend the app again.
     static func respond(to action: LuaAction, script: String, opensApp: Bool) async {
+        let tapped = Date()
         // It may have been renamed since.
         let script = ScriptLibrary.current(script)
         guard !opensApp else {
             // The app's screen does the rest once it is in front.
-            ScriptRequests.shared.pending = ScriptRequest(script: script, action: action)
+            ScriptRequests.shared.pending = ScriptRequest(script: script, action: action, date: tapped)
             return
         }
         let task = UIApplication.shared.beginBackgroundTask(withName: "Tapped in \(script)")
@@ -31,7 +32,8 @@ enum TappedScripts {
         do {
             let code = try ScriptLibrary.source(of: script)
             _ = try await ShortcutScriptRun.run(code, chunkName: (script as NSString).lastPathComponent,
-                                                input: nil, script: script, tapped: action)
+                                                input: nil, script: script,
+                                                execution: LuaExecution(action, isOnScreen: false, date: tapped))
         } catch {
             // Nobody sees a console, so this is the only way to tell.
             let problem = LuaNotification(id: "problem in \(script)", title: "\(script) stopped",

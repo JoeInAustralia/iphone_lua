@@ -293,16 +293,6 @@ static int notifications_pending (lua_State *L) {
 }
 
 
-/* notifications.action() */
-static int notifications_action (lua_State *L) {
-  int failed;
-  start(L, "action");
-  failed = send(L);
-  if (failed) return failed;
-  return 1;
-}
-
-
 int luart_open_notifications (lua_State *L) {
   static const luaL_Reg funcs[] = {
     {"schedule", notifications_schedule},
@@ -311,7 +301,6 @@ int luart_open_notifications (lua_State *L) {
     {"cancel", notifications_cancel},
     {"cancel_all", notifications_cancel_all},
     {"pending", notifications_pending},
-    {"action", notifications_action},
     {NULL, NULL}
   };
   luaL_newlib(L, funcs);
