@@ -217,7 +217,7 @@ final class PhoneLibraryTests: XCTestCase {
     func testPlaysAsLoudlyAfterMeasuring() async throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).wav")
         defer { try? FileManager.default.removeItem(at: url) }
-        try LuaInterpreter(configuration: LuaConfiguration(fileAccess: [LuaFileAccess(url.deletingLastPathComponent())]))
+        try await LuaInterpreter(configuration: LuaConfiguration(fileAccess: [LuaFileAccess(url.deletingLastPathComponent())]))
             .execute("music.save({'C4', path = '\(url.lastPathComponent)'})")
         let sound = try Data(contentsOf: url), session = AVAudioSession.sharedInstance()
         let ways: [() async throws -> Void] = [
