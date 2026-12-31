@@ -20,7 +20,7 @@ jobs:
       - run: swift test
 
   apple:
-    name: Tests (macOS and iOS Simulator)
+    name: Tests (iOS Simulator)
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -30,8 +30,10 @@ jobs:
         run: python3 Scripts/embed-lua.py --check
       - name: Embedded argument descriptions up to date
         run: python3 Scripts/embed-arguments.py --check
-      - name: macOS tests
-        run: swift test
+      # The iOS Simulator below runs all the others. Vision finds no hands or
+      # bodies there, and names things wrongly.
+      - name: Vision tests on the Mac
+        run: swift test --filter SystemVisionTests
       - name: iOS device build
         run: xcodebuild build -scheme LuaRuntime-Package -destination 'generic/platform=iOS' -quiet
       - name: iOS Simulator tests
