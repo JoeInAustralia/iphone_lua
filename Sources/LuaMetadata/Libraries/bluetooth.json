@@ -8,7 +8,159 @@
     {
       "name": "device",
       "luaType": "table",
-      "summary": "A Bluetooth device: `name` (may be nil), `id`, `signal` (dBm, nearer to 0 is stronger), `services`, `connectable`, and the bytes it tells everyone, `manufacturer` and `service_data` (by service)."
+      "summary": "A Bluetooth device: `name` (may be nil), `id`, `signal` (dBm, nearer to 0 is stronger), `services`, `connectable`, and the bytes it tells everyone, `manufacturer` and `service_data` (by service).",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "description": "What it calls itself. Many do not say.",
+          "optional": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "description": "Tells it from others, on this phone."
+        },
+        {
+          "name": "signal",
+          "type": "integer",
+          "description": "Strength in dBm: nearer to 0 is stronger.",
+          "optional": true
+        },
+        {
+          "name": "services",
+          "type": "string[]",
+          "description": "The names of the services it tells of."
+        },
+        {
+          "name": "connectable",
+          "type": "boolean",
+          "description": "Whether it can be connected.",
+          "optional": true
+        },
+        {
+          "name": "manufacturer",
+          "type": "string",
+          "description": "The bytes that its maker chose to send.",
+          "optional": true
+        },
+        {
+          "name": "service_data",
+          "type": "table",
+          "description": "More bytes, by service."
+        }
+      ]
+    },
+    {
+      "name": "bluetooth.sighting",
+      "luaType": "table",
+      "summary": "What `bluetooth.watch` adds to a device.",
+      "fields": [
+        {
+          "name": "time",
+          "type": "number",
+          "description": "Seconds since the script started."
+        }
+      ]
+    },
+    {
+      "name": "bluetooth.value",
+      "luaType": "table",
+      "summary": "A value that a device sent.",
+      "fields": [
+        {
+          "name": "value",
+          "type": "any",
+          "description": "What it is now. Nil when the bytes do not fit the format."
+        },
+        {
+          "name": "data",
+          "type": "string",
+          "description": "The bytes."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "description": "Which value it is, as you gave it."
+        },
+        {
+          "name": "device",
+          "type": "string",
+          "description": "The name of the device.",
+          "optional": true
+        },
+        {
+          "name": "time",
+          "type": "number",
+          "description": "Seconds since the script started."
+        }
+      ]
+    },
+    {
+      "name": "bluetooth.connection",
+      "luaType": "table",
+      "summary": "A connection that was made or lost.",
+      "fields": [
+        {
+          "name": "connected",
+          "type": "boolean",
+          "description": "Whether it is connected now."
+        },
+        {
+          "name": "device",
+          "type": "string",
+          "description": "The name of the device.",
+          "optional": true
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "description": "Why the connection was lost.",
+          "optional": true
+        },
+        {
+          "name": "time",
+          "type": "number",
+          "description": "Seconds since the script started."
+        }
+      ]
+    },
+    {
+      "name": "bluetooth.characteristic",
+      "luaType": "table",
+      "summary": "One of the values that a device has.",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "description": "Its name, or the UUID when it is not a standard one."
+        },
+        {
+          "name": "uuid",
+          "type": "string",
+          "description": "Its UUID."
+        },
+        {
+          "name": "service",
+          "type": "string",
+          "description": "The service it belongs to."
+        },
+        {
+          "name": "readable",
+          "type": "boolean",
+          "description": "Whether `device:read` can read it."
+        },
+        {
+          "name": "writable",
+          "type": "boolean",
+          "description": "Whether `device:write` can change it."
+        },
+        {
+          "name": "watchable",
+          "type": "boolean",
+          "description": "Whether the device sends new values by itself."
+        }
+      ]
     }
   ],
   "entries": [
@@ -189,6 +341,14 @@
             {
               "name": "on_event",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "device"
+                },
+                {
+                  "type": "bluetooth.sighting"
+                }
+              ],
               "description": "Called with a device: its `name`, `signal`, `id` and so on, and the `time` in seconds since the script started.",
               "subject": true,
               "suggestions": [
@@ -395,7 +555,7 @@
           "parameters": [],
           "returns": [
             {
-              "type": "table[]",
+              "type": "bluetooth.characteristic[]",
               "description": "One table each, with `name` (or the UUID, when it is not a standard one), `uuid`, `service`, `readable`, `writable` and `watchable` (the device sends new values by itself)."
             }
           ]
@@ -785,6 +945,11 @@
             {
               "name": "on_event",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "bluetooth.value"
+                }
+              ],
               "description": "Called with a table: the `value`, its bytes as `data`, the `name`, the name of the `device` and the `time` in seconds since the script started. `value` is nil when the bytes do not fit the format.",
               "suggestions": [
                 {
@@ -848,6 +1013,11 @@
             {
               "name": "on_event",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "bluetooth.connection"
+                }
+              ],
               "description": "Called with a table: `connected` (true or false), the name of the `device`, the `time`, and perhaps the `reason` for the loss.",
               "subject": true,
               "suggestions": [

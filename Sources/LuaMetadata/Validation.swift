@@ -14,8 +14,8 @@ public struct ValidationIssue: Hashable, Sendable, CustomStringConvertible {
 extension Catalog {
     /// Checks every library for mistakes that loading does not catch:
     /// duplicate names, bad type expressions, unknown types, misplaced
-    /// optional or variadic parameters, snippets that do not parse and
-    /// references to entries that do not exist.
+    /// optional or variadic parameters, bad fields, snippets that do not parse
+    /// and references to entries that do not exist.
     public func validate() -> [ValidationIssue] {
         var issues: [ValidationIssue] = []
         var seenEntries = Set<String>()
@@ -36,6 +36,19 @@ extension Catalog {
                 if TypeExpression.builtinNames.contains(type.name) { issue(nil, "type \(type.name) is a built-in type") }
                 if type.luaType != "table" && type.luaType != "userdata" {
                     issue(nil, "type \(type.name): luaType must be table or userdata")
+                }
+                for (f, field) in type.fields.enumerated() {
+                    let what = "type \(type.name), field \(field.name)"
+                    if !Self.isIdentifier(field.name) { issue(nil, "\(what): not a valid name") }
+                    if (try? TypeExpression(parsing: field.type))?.names.isSubset(of: knownTypes) != true {
+                        issue(nil, "\(what): bad type \(field.type)")
+                    }
+                    // Two can have one name when they are never there together.
+                    for other in type.fields[..<f] where other.name == field.name {
+                        if other.when.isEmpty || field.when.isEmpty || !Set(other.when).isDisjoint(with: field.when) {
+                            issue(nil, "\(what): defined twice")
+                        }
+                    }
                 }
             }
 
@@ -121,6 +134,11 @@ extension Catalog {
                         if parameter.name.isEmpty { problem("\(label): parameter \(p + 1) has no name") }
                         if !parameterNames.insert(parameter.name).inserted { problem("\(what): name used twice") }
                         checkType(parameter.type, what)
+                        for value in parameter.calledWith { checkType(value.type, "\(what), called with") }
+                        if !parameter.calledWith.isEmpty,
+                           (try? TypeExpression(parsing: parameter.type))?.names.contains("function") != true {
+                            problem("\(what): only a function is called")
+                        }
                         if parameter.subject && (style != .named || p != 0) {
                             problem("\(what): only the first of named arguments can be the subject")
                         }

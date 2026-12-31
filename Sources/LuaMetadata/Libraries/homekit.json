@@ -8,7 +8,214 @@
     {
       "name": "accessory",
       "luaType": "table",
-      "summary": "An accessory, or one of its `services`: `name`, `type`, `room`, `home`, `reachable` and `id`."
+      "summary": "An accessory, or one of its `services`: `name`, `type`, `room`, `home`, `reachable` and `id`.",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "description": "Its name in the Home app."
+        },
+        {
+          "name": "type",
+          "type": "string",
+          "description": "What it is, such as \"light\" or \"outlet\"."
+        },
+        {
+          "name": "room",
+          "type": "string",
+          "description": "The room it is in.",
+          "optional": true
+        },
+        {
+          "name": "home",
+          "type": "string",
+          "description": "The home it belongs to."
+        },
+        {
+          "name": "reachable",
+          "type": "boolean",
+          "description": "Whether it answers now."
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "description": "Tells it from others."
+        },
+        {
+          "name": "manufacturer",
+          "type": "string",
+          "description": "Who made it. Not for one of its `services`.",
+          "optional": true
+        },
+        {
+          "name": "model",
+          "type": "string",
+          "description": "Which model it is. Not for one of its `services`.",
+          "optional": true
+        },
+        {
+          "name": "services",
+          "type": "accessory[]",
+          "description": "Its parts, such as the sockets of a power strip.",
+          "optional": true
+        },
+        {
+          "name": "accessory",
+          "type": "string",
+          "description": "For one of its `services`: the name of the accessory.",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "name": "homekit.change",
+      "luaType": "table",
+      "summary": "A change of an accessory.",
+      "fields": [
+        {
+          "name": "value",
+          "type": "any",
+          "description": "What it is now."
+        },
+        {
+          "name": "previous",
+          "type": "any",
+          "description": "What it was before, when known.",
+          "optional": true
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "description": "What changed, such as \"on\"."
+        },
+        {
+          "name": "accessory",
+          "type": "string",
+          "description": "The name of the accessory."
+        },
+        {
+          "name": "room",
+          "type": "string",
+          "description": "The room it is in.",
+          "optional": true
+        },
+        {
+          "name": "time",
+          "type": "number",
+          "description": "Seconds since the script started."
+        }
+      ]
+    },
+    {
+      "name": "homekit.home",
+      "luaType": "table",
+      "summary": "A home of the Home app.",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "description": "Its name."
+        },
+        {
+          "name": "primary",
+          "type": "boolean",
+          "description": "Whether it is the main home."
+        },
+        {
+          "name": "rooms",
+          "type": "string[]",
+          "description": "The names of its rooms."
+        },
+        {
+          "name": "scenes",
+          "type": "string[]",
+          "description": "The names of its scenes."
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "description": "Tells it from others."
+        }
+      ]
+    },
+    {
+      "name": "homekit.scene",
+      "luaType": "table",
+      "summary": "A scene of the Home app.",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "description": "Its name, for `homekit.run_scene`."
+        },
+        {
+          "name": "home",
+          "type": "string",
+          "description": "The home it belongs to."
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "description": "Tells it from others."
+        }
+      ]
+    },
+    {
+      "name": "homekit.characteristic",
+      "luaType": "table",
+      "summary": "One of the values that an accessory has.",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "description": "Its name, for `accessory:get` and `accessory:set`."
+        },
+        {
+          "name": "readable",
+          "type": "boolean",
+          "description": "Whether it can be read."
+        },
+        {
+          "name": "writable",
+          "type": "boolean",
+          "description": "Whether it can be changed."
+        },
+        {
+          "name": "watchable",
+          "type": "boolean",
+          "description": "Whether it reports its changes."
+        },
+        {
+          "name": "min",
+          "type": "number",
+          "description": "The lowest it can be.",
+          "optional": true
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "description": "The highest it can be.",
+          "optional": true
+        },
+        {
+          "name": "step",
+          "type": "number",
+          "description": "Between one value and the next.",
+          "optional": true
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "description": "What it is measured in.",
+          "optional": true
+        },
+        {
+          "name": "values",
+          "type": "string[]",
+          "description": "The states it can have.",
+          "optional": true
+        }
+      ]
     }
   ],
   "entries": [
@@ -122,7 +329,7 @@
           "parameters": [],
           "returns": [
             {
-              "type": "table[]",
+              "type": "homekit.home[]",
               "description": "One table each, with `name`, `primary` (true for the main home), `rooms` and `scenes` (lists of names) and `id`."
             }
           ]
@@ -156,7 +363,7 @@
           ],
           "returns": [
             {
-              "type": "table[]",
+              "type": "homekit.scene[]",
               "description": "One table each, with `name`, `home` and `id`."
             }
           ]
@@ -608,6 +815,11 @@
             {
               "name": "on_event",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "homekit.change"
+                }
+              ],
               "description": "Called at each change, with a table: the new `value`, the `previous` one (nil when not known), the `name` of what changed, the names of the `accessory` and its `room`, and the `time` in seconds since the script started.",
               "suggestions": [
                 {
@@ -662,7 +874,7 @@
           "parameters": [],
           "returns": [
             {
-              "type": "table[]",
+              "type": "homekit.characteristic[]",
               "description": "One table each, with `name`, `readable`, `writable` and `watchable` (it reports changes); for numbers, `min`, `max`, `step` and `unit` when known; for states, `values`."
             }
           ]

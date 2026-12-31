@@ -13,7 +13,14 @@
     {
       "name": "instrument",
       "luaType": "table",
-      "summary": "An instrument made from recordings or a SoundFont."
+      "summary": "An instrument made from recordings or a SoundFont.",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "description": "What it is called."
+        }
+      ]
     }
   ],
   "entries": [

@@ -285,6 +285,7 @@ struct EntryDetailView: View {
                             Text(markdown(description)).font(.callout)
                         }
                     }
+                    fields(of: [value.type])
                 }
             }
         }
@@ -308,6 +309,7 @@ struct EntryDetailView: View {
                     if let description = parameter.description {
                         Text(markdown(description)).font(.callout)
                     }
+                    fields(of: parameter.calledWith.map(\.type))
                     if !parameter.suggestions.isEmpty {
                         Text(parameter.suggestions.map { $0.label ?? CompletionEngine.outline(of: $0.insert) }
                                 .joined(separator: "  "))
@@ -316,6 +318,42 @@ struct EntryDetailView: View {
                     }
                 }
             }
+        }
+    }
+
+    /// The fields of the tables that a function returns or gives to a
+    /// callback, folded away.
+    @ViewBuilder
+    private func fields(of expressions: [String]) -> some View {
+        let types = catalog.tables(in: expressions)
+        ForEach(types, id: \.name) { type in
+            DisclosureGroup {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(type.fields.indices, id: \.self) { i in
+                        let field = type.fields[i]
+                        VStack(alignment: .leading, spacing: 1) {
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(field.name).font(.caption.monospaced().weight(.semibold))
+                                Text(field.type).font(.caption2.monospaced()).foregroundStyle(.secondary)
+                                if field.optional {
+                                    Text("can be missing").font(.caption2).foregroundStyle(.secondary)
+                                }
+                            }
+                            if let description = field.description {
+                                Text(markdown(description)).font(.caption)
+                            }
+                            if !field.when.isEmpty {
+                                Text("For " + field.when.joined(separator: ", ")).font(.caption2).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 4)
+            } label: {
+                Text("Fields of \(type.name)").font(.caption)
+            }
+            .accessibilityIdentifier("fields.\(type.name)")
         }
     }
 

@@ -80,17 +80,116 @@ public struct LibraryDescription: Codable, Hashable, Sendable {
     }
 }
 
-/// A named type that a library defines, such as the `file` handles of `io`.
+/// A named type that a library defines, such as the `file` handles of `io`,
+/// or the table that a function returns or gives to a callback.
 public struct TypeDescription: Codable, Hashable, Sendable {
     public var name: String
     /// The Lua type its values have: `table` or `userdata`.
     public var luaType: String
     public var summary: String
+    /// What can be read from its values with a `.`.
+    public var fields: [Field]
+    /// Whether the arguments of the function that made a value are fields of
+    /// it too, as those of `ui.label` are of the label.
+    public var fieldsFromArguments: Bool
 
-    public init(name: String, luaType: String, summary: String) {
+    public init(name: String, luaType: String, summary: String, fields: [Field] = [],
+                fieldsFromArguments: Bool = false) {
         self.name = name
         self.luaType = luaType
         self.summary = summary
+        self.fields = fields
+        self.fieldsFromArguments = fieldsFromArguments
+    }
+
+    private enum CodingKeys: String, CodingKey { case name, luaType, summary, fields, fieldsFromArguments }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decode(String.self, forKey: .name)
+        luaType = try c.decode(String.self, forKey: .luaType)
+        summary = try c.decode(String.self, forKey: .summary)
+        fields = try c.decodeIfPresent([Field].self, forKey: .fields) ?? []
+        fieldsFromArguments = try c.decodeIfPresent(Bool.self, forKey: .fieldsFromArguments) ?? false
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(name, forKey: .name)
+        try c.encode(luaType, forKey: .luaType)
+        try c.encode(summary, forKey: .summary)
+        if !fields.isEmpty { try c.encode(fields, forKey: .fields) }
+        if fieldsFromArguments { try c.encode(true, forKey: .fieldsFromArguments) }
+    }
+}
+
+/// A field of the values of a type.
+public struct Field: Codable, Hashable, Sendable {
+    public var name: String
+    /// A type expression.
+    public var type: String
+    public var description: String?
+    /// It can be missing.
+    public var optional: Bool
+    /// The field is only there when the call that gave the value had one of
+    /// these as its first argument: `pitch` is for `sensors.read("tilt")`.
+    /// Always there when empty.
+    public var when: [String]
+
+    public init(name: String, type: String, description: String? = nil, optional: Bool = false, when: [String] = []) {
+        self.name = name
+        self.type = type
+        self.description = description
+        self.optional = optional
+        self.when = when
+    }
+
+    private enum CodingKeys: String, CodingKey { case name, type, description, optional, when }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decode(String.self, forKey: .name)
+        type = try c.decode(String.self, forKey: .type)
+        description = try c.decodeIfPresent(String.self, forKey: .description)
+        optional = try c.decodeIfPresent(Bool.self, forKey: .optional) ?? false
+        when = try c.decodeIfPresent([String].self, forKey: .when) ?? []
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(name, forKey: .name)
+        try c.encode(type, forKey: .type)
+        try c.encodeIfPresent(description, forKey: .description)
+        if optional { try c.encode(true, forKey: .optional) }
+        if !when.isEmpty { try c.encode(when, forKey: .when) }
+    }
+}
+
+/// What a callback is called with.
+public struct CallbackValue: Codable, Hashable, Sendable {
+    /// A type expression.
+    public var type: String
+    /// Only when the call that takes the callback had one of these as its
+    /// first argument. Always when empty.
+    public var when: [String]
+
+    public init(type: String, when: [String] = []) {
+        self.type = type
+        self.when = when
+    }
+
+    private enum CodingKeys: String, CodingKey { case type, when }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        type = try c.decode(String.self, forKey: .type)
+        when = try c.decodeIfPresent([String].self, forKey: .when) ?? []
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(type, forKey: .type)
+        if !when.isEmpty { try c.encode(when, forKey: .when) }
     }
 }
 
@@ -289,6 +388,9 @@ public struct Parameter: Codable, Hashable, Sendable {
     public var name: String
     /// A type expression, such as `integer` or `string|number`.
     public var type: String
+    /// For a function: what it is called with, always one value. When there
+    /// are several types that value has the fields of all of them.
+    public var calledWith: [CallbackValue]
     public var description: String?
     /// The thing the function works on, which is the one argument that can go
     /// without its name. Only the first parameter can be the subject.
@@ -308,7 +410,8 @@ public struct Parameter: Codable, Hashable, Sendable {
 
     public init(name: String, type: String, description: String? = nil, subject: Bool = false,
                 partOf: String? = nil, optional: Bool = false,
-                default: String? = nil, variadic: Bool = false, suggestions: [Suggestion] = []) {
+                default: String? = nil, variadic: Bool = false, suggestions: [Suggestion] = [],
+                calledWith: [CallbackValue] = []) {
         self.name = name
         self.type = type
         self.description = description
@@ -318,10 +421,11 @@ public struct Parameter: Codable, Hashable, Sendable {
         self.default = `default`
         self.variadic = variadic
         self.suggestions = suggestions
+        self.calledWith = calledWith
     }
 
     private enum CodingKeys: String, CodingKey {
-        case name, type, description, subject, partOf, optional, `default`, variadic, suggestions
+        case name, type, calledWith, description, subject, partOf, optional, `default`, variadic, suggestions
     }
 
     public init(from decoder: Decoder) throws {
@@ -335,6 +439,7 @@ public struct Parameter: Codable, Hashable, Sendable {
         `default` = try c.decodeIfPresent(String.self, forKey: .default)
         variadic = try c.decodeIfPresent(Bool.self, forKey: .variadic) ?? false
         suggestions = try c.decodeIfPresent([Suggestion].self, forKey: .suggestions) ?? []
+        calledWith = try c.decodeIfPresent([CallbackValue].self, forKey: .calledWith) ?? []
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -342,6 +447,7 @@ public struct Parameter: Codable, Hashable, Sendable {
         try c.encode(name, forKey: .name)
         try c.encode(type, forKey: .type)
         try c.encodeIfPresent(description, forKey: .description)
+        if !calledWith.isEmpty { try c.encode(calledWith, forKey: .calledWith) }
         if subject { try c.encode(true, forKey: .subject) }
         try c.encodeIfPresent(partOf, forKey: .partOf)
         if optional { try c.encode(true, forKey: .optional) }

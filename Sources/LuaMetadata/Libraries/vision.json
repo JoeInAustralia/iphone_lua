@@ -4,6 +4,499 @@
   "origin": "bundled",
   "summary": "Reads text and finds objects, faces, animals, bodies and hands in pictures and in the camera's view.",
   "description": "Looks at a picture file, at an image made with `graphics`, or at what the camera sees now. `vision.on` calls a function when something comes into view, and `trigger.use` takes the same triggers.\n\nEverything happens on the phone, without the internet. Places are fractions of the picture from the top left, so 0.5, 0.5 is the middle; multiply them by the width and height of the picture. The front camera's live picture is a mirror image, but places are those in the photo.\n\nIt makes mistakes: check the `confidence`, from 0 to 1, where it matters.\n\nPictures from files can be looked at in any script. The camera needs the app on screen, and `vision.on` and `vision.watch` use more battery than other triggers.",
+  "types": [
+    {
+      "name": "vision.line",
+      "luaType": "table",
+      "summary": "Text in a picture.",
+      "fields": [
+        {
+          "name": "text",
+          "type": "string",
+          "description": "What it says."
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "description": "Its middle, as a fraction from the left."
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "description": "Its middle, as a fraction from the top."
+        },
+        {
+          "name": "box",
+          "type": "rectangle",
+          "description": "The rectangle around it, in fractions of the picture."
+        },
+        {
+          "name": "confidence",
+          "type": "number",
+          "description": "How sure it is, from 0 to 1."
+        }
+      ]
+    },
+    {
+      "name": "vision.label",
+      "luaType": "table",
+      "summary": "What a picture shows.",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "description": "What it is, such as \"cup\"."
+        },
+        {
+          "name": "confidence",
+          "type": "number",
+          "description": "How sure it is, from 0 to 1."
+        }
+      ]
+    },
+    {
+      "name": "vision.face",
+      "luaType": "table",
+      "summary": "A face in a picture.",
+      "fields": [
+        {
+          "name": "x",
+          "type": "number",
+          "description": "Its middle, as a fraction from the left."
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "description": "Its middle, as a fraction from the top."
+        },
+        {
+          "name": "box",
+          "type": "rectangle",
+          "description": "The rectangle around it, in fractions of the picture."
+        },
+        {
+          "name": "confidence",
+          "type": "number",
+          "description": "How sure it is, from 0 to 1."
+        },
+        {
+          "name": "eyes",
+          "type": "point[]",
+          "description": "From left to right in the picture."
+        },
+        {
+          "name": "nose",
+          "type": "point",
+          "description": "Where the nose is.",
+          "optional": true
+        },
+        {
+          "name": "mouth",
+          "type": "point",
+          "description": "Where the mouth is.",
+          "optional": true
+        },
+        {
+          "name": "yaw",
+          "type": "number",
+          "description": "Degrees that it is turned to the side.",
+          "optional": true
+        },
+        {
+          "name": "pitch",
+          "type": "number",
+          "description": "Degrees that it looks up or down.",
+          "optional": true
+        },
+        {
+          "name": "roll",
+          "type": "number",
+          "description": "Degrees that it leans.",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "name": "vision.animal",
+      "luaType": "table",
+      "summary": "An animal in a picture.",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "description": "\"cat\" or \"dog\"."
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "description": "Its middle, as a fraction from the left."
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "description": "Its middle, as a fraction from the top."
+        },
+        {
+          "name": "box",
+          "type": "rectangle",
+          "description": "The rectangle around it, in fractions of the picture."
+        },
+        {
+          "name": "confidence",
+          "type": "number",
+          "description": "How sure it is, from 0 to 1."
+        }
+      ]
+    },
+    {
+      "name": "vision.body",
+      "luaType": "table",
+      "summary": "A person in a picture.",
+      "fields": [
+        {
+          "name": "x",
+          "type": "number",
+          "description": "Its middle, as a fraction from the left."
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "description": "Its middle, as a fraction from the top."
+        },
+        {
+          "name": "box",
+          "type": "rectangle",
+          "description": "The rectangle around it, in fractions of the picture."
+        },
+        {
+          "name": "confidence",
+          "type": "number",
+          "description": "How sure it is, from 0 to 1."
+        },
+        {
+          "name": "joints",
+          "type": "vision.body_joints",
+          "description": "Places by name, those that can be seen."
+        }
+      ]
+    },
+    {
+      "name": "vision.hand",
+      "luaType": "table",
+      "summary": "A hand in a picture.",
+      "fields": [
+        {
+          "name": "fingers",
+          "type": "integer",
+          "description": "How many are stretched out, from 0 to 5.",
+          "optional": true
+        },
+        {
+          "name": "side",
+          "type": "string",
+          "description": "\"left\" or \"right\", when that is clear.",
+          "optional": true
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "description": "Its middle, as a fraction from the left."
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "description": "Its middle, as a fraction from the top."
+        },
+        {
+          "name": "box",
+          "type": "rectangle",
+          "description": "The rectangle around it, in fractions of the picture."
+        },
+        {
+          "name": "confidence",
+          "type": "number",
+          "description": "How sure it is, from 0 to 1."
+        },
+        {
+          "name": "joints",
+          "type": "vision.hand_joints",
+          "description": "Places by name, those that can be seen."
+        }
+      ]
+    },
+    {
+      "name": "vision.body_joints",
+      "luaType": "table",
+      "summary": "The joints of a person that can be seen.",
+      "fields": [
+        {
+          "name": "nose",
+          "type": "point",
+          "description": "Where the nose is.",
+          "optional": true
+        },
+        {
+          "name": "neck",
+          "type": "point",
+          "description": "Where the neck begins.",
+          "optional": true
+        },
+        {
+          "name": "hips",
+          "type": "point",
+          "description": "Their middle.",
+          "optional": true
+        },
+        {
+          "name": "left_eye",
+          "type": "point",
+          "description": "The person's own left.",
+          "optional": true
+        },
+        {
+          "name": "right_eye",
+          "type": "point",
+          "description": "The person's own right.",
+          "optional": true
+        },
+        {
+          "name": "left_ear",
+          "type": "point",
+          "description": "The person's own left.",
+          "optional": true
+        },
+        {
+          "name": "right_ear",
+          "type": "point",
+          "description": "The person's own right.",
+          "optional": true
+        },
+        {
+          "name": "left_shoulder",
+          "type": "point",
+          "description": "The person's own left.",
+          "optional": true
+        },
+        {
+          "name": "right_shoulder",
+          "type": "point",
+          "description": "The person's own right.",
+          "optional": true
+        },
+        {
+          "name": "left_elbow",
+          "type": "point",
+          "description": "The person's own left.",
+          "optional": true
+        },
+        {
+          "name": "right_elbow",
+          "type": "point",
+          "description": "The person's own right.",
+          "optional": true
+        },
+        {
+          "name": "left_wrist",
+          "type": "point",
+          "description": "The person's own left.",
+          "optional": true
+        },
+        {
+          "name": "right_wrist",
+          "type": "point",
+          "description": "The person's own right.",
+          "optional": true
+        },
+        {
+          "name": "left_hip",
+          "type": "point",
+          "description": "The person's own left.",
+          "optional": true
+        },
+        {
+          "name": "right_hip",
+          "type": "point",
+          "description": "The person's own right.",
+          "optional": true
+        },
+        {
+          "name": "left_knee",
+          "type": "point",
+          "description": "The person's own left.",
+          "optional": true
+        },
+        {
+          "name": "right_knee",
+          "type": "point",
+          "description": "The person's own right.",
+          "optional": true
+        },
+        {
+          "name": "left_ankle",
+          "type": "point",
+          "description": "The person's own left.",
+          "optional": true
+        },
+        {
+          "name": "right_ankle",
+          "type": "point",
+          "description": "The person's own right.",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "name": "vision.hand_joints",
+      "luaType": "table",
+      "summary": "The joints of a hand that can be seen.",
+      "fields": [
+        {
+          "name": "wrist",
+          "type": "point",
+          "description": "Where the hand begins.",
+          "optional": true
+        },
+        {
+          "name": "thumb_base",
+          "type": "point",
+          "description": "Where it begins.",
+          "optional": true
+        },
+        {
+          "name": "thumb_lower",
+          "type": "point",
+          "description": "The first joint after the base.",
+          "optional": true
+        },
+        {
+          "name": "thumb_upper",
+          "type": "point",
+          "description": "The last joint before the tip.",
+          "optional": true
+        },
+        {
+          "name": "thumb_tip",
+          "type": "point",
+          "description": "The end.",
+          "optional": true
+        },
+        {
+          "name": "index_base",
+          "type": "point",
+          "description": "Where it begins.",
+          "optional": true
+        },
+        {
+          "name": "index_lower",
+          "type": "point",
+          "description": "The first joint after the base.",
+          "optional": true
+        },
+        {
+          "name": "index_upper",
+          "type": "point",
+          "description": "The last joint before the tip.",
+          "optional": true
+        },
+        {
+          "name": "index_tip",
+          "type": "point",
+          "description": "The end.",
+          "optional": true
+        },
+        {
+          "name": "middle_base",
+          "type": "point",
+          "description": "Where it begins.",
+          "optional": true
+        },
+        {
+          "name": "middle_lower",
+          "type": "point",
+          "description": "The first joint after the base.",
+          "optional": true
+        },
+        {
+          "name": "middle_upper",
+          "type": "point",
+          "description": "The last joint before the tip.",
+          "optional": true
+        },
+        {
+          "name": "middle_tip",
+          "type": "point",
+          "description": "The end.",
+          "optional": true
+        },
+        {
+          "name": "ring_base",
+          "type": "point",
+          "description": "Where it begins.",
+          "optional": true
+        },
+        {
+          "name": "ring_lower",
+          "type": "point",
+          "description": "The first joint after the base.",
+          "optional": true
+        },
+        {
+          "name": "ring_upper",
+          "type": "point",
+          "description": "The last joint before the tip.",
+          "optional": true
+        },
+        {
+          "name": "ring_tip",
+          "type": "point",
+          "description": "The end.",
+          "optional": true
+        },
+        {
+          "name": "little_base",
+          "type": "point",
+          "description": "Where it begins.",
+          "optional": true
+        },
+        {
+          "name": "little_lower",
+          "type": "point",
+          "description": "The first joint after the base.",
+          "optional": true
+        },
+        {
+          "name": "little_upper",
+          "type": "point",
+          "description": "The last joint before the tip.",
+          "optional": true
+        },
+        {
+          "name": "little_tip",
+          "type": "point",
+          "description": "The end.",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "name": "vision.event",
+      "luaType": "table",
+      "summary": "What `vision.on` adds to what it saw.",
+      "fields": [
+        {
+          "name": "time",
+          "type": "number",
+          "description": "Seconds since the script started."
+        },
+        {
+          "name": "count",
+          "type": "integer",
+          "description": "How many there are; the rest is about the largest.",
+          "optional": true
+        }
+      ]
+    }
+  ],
   "entries": [
     {
       "name": "vision.text",
@@ -42,7 +535,7 @@
               "description": "All the text, with a line break after each line but the last. Empty when there is none."
             },
             {
-              "type": "table[]",
+              "type": "vision.line[]",
               "description": "The lines, each with its `text`, its place and the `confidence`."
             }
           ]
@@ -99,7 +592,7 @@
           ],
           "returns": [
             {
-              "type": "table[]",
+              "type": "vision.label[]",
               "description": "The likeliest first, each with its `name` and `confidence`. Empty when nothing is likely enough."
             }
           ]
@@ -147,7 +640,7 @@
           ],
           "returns": [
             {
-              "type": "table[]",
+              "type": "vision.face[]",
               "description": "The faces, empty when there are none."
             }
           ]
@@ -158,7 +651,7 @@
           "code": "local picture = graphics.load_image(\"party.jpg\")\npicture:draw(function()\n  local size = {picture.width, picture.height}\n  for _, face in ipairs(vision.faces(\"party.jpg\")) do\n    graphics.rect({box = graphics.from_fractions({face.box, size = size}), colour = \"yellow\", line_width = 4})\n  end\nend)\npicture:save(\"faces.jpg\")"
         },
         {
-          "code": "local picture = graphics.load_image(\"party.jpg\")\npicture:draw(function()\n  local w, h = picture.width, picture.height\n  for _, face in ipairs(vision.faces(\"party.jpg\")) do\n    graphics.rect({x = face.left * w, y = face.top * h, width = face.width * w, height = face.height * h, colour = \"yellow\", line_width = 4})\n  end\nend)\npicture:save(\"faces.jpg\")",
+          "code": "local picture = graphics.load_image(\"party.jpg\")\npicture:draw(function()\n  local w, h = picture.width, picture.height\n  for _, face in ipairs(vision.faces(\"party.jpg\")) do\n    local box = face.box\n    graphics.rect({x = box.x * w, y = box.y * h, width = box.width * w, height = box.height * h, colour = \"yellow\", line_width = 4})\n  end\nend)\npicture:save(\"faces.jpg\")",
           "description": "Draws a frame around each face."
         }
       ],
@@ -194,7 +687,7 @@
           ],
           "returns": [
             {
-              "type": "table[]",
+              "type": "vision.animal[]",
               "description": "The animals, each with its `name`, \"cat\" or \"dog\", its place and the `confidence`."
             }
           ]
@@ -237,7 +730,7 @@
           ],
           "returns": [
             {
-              "type": "table[]",
+              "type": "vision.body[]",
               "description": "The people, empty when there are none."
             }
           ]
@@ -282,7 +775,7 @@
           ],
           "returns": [
             {
-              "type": "table[]",
+              "type": "vision.hand[]",
               "description": "The hands, empty when there are none."
             }
           ]
@@ -348,6 +841,47 @@
             {
               "name": "on_event",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "vision.event"
+                },
+                {
+                  "type": "vision.line",
+                  "when": [
+                    "text"
+                  ]
+                },
+                {
+                  "type": "vision.label",
+                  "when": [
+                    "object"
+                  ]
+                },
+                {
+                  "type": "vision.face",
+                  "when": [
+                    "face"
+                  ]
+                },
+                {
+                  "type": "vision.animal",
+                  "when": [
+                    "animal"
+                  ]
+                },
+                {
+                  "type": "vision.body",
+                  "when": [
+                    "body"
+                  ]
+                },
+                {
+                  "type": "vision.hand",
+                  "when": [
+                    "hand"
+                  ]
+                }
+              ],
               "description": "Called each time, with a table about what came into view.",
               "suggestions": [
                 {
@@ -563,7 +1097,7 @@
           ],
           "returns": [
             {
-              "type": "table?",
+              "type": "vision.event|vision.line|vision.label|vision.face|vision.animal|vision.body|vision.hand|nil",
               "description": "What came into view, as for `vision.on`, or nil when nothing did in the time given."
             }
           ]
@@ -624,6 +1158,44 @@
             {
               "name": "on_event",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "vision.line[]",
+                  "when": [
+                    "text"
+                  ]
+                },
+                {
+                  "type": "vision.label[]",
+                  "when": [
+                    "classify"
+                  ]
+                },
+                {
+                  "type": "vision.face[]",
+                  "when": [
+                    "faces"
+                  ]
+                },
+                {
+                  "type": "vision.animal[]",
+                  "when": [
+                    "animals"
+                  ]
+                },
+                {
+                  "type": "vision.body[]",
+                  "when": [
+                    "bodies"
+                  ]
+                },
+                {
+                  "type": "vision.hand[]",
+                  "when": [
+                    "hands"
+                  ]
+                }
+              ],
               "description": "Called with the list, after each look.",
               "suggestions": [
                 {

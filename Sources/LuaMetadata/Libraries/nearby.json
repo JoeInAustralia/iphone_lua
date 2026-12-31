@@ -8,12 +8,65 @@
     {
       "name": "host",
       "luaType": "table",
-      "summary": "What `nearby.host` returns, for the phones that join: it has the `name` it hosts under."
+      "summary": "What `nearby.host` returns, for the phones that join: it has the `name` it hosts under.",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "description": "The name it hosts under."
+        }
+      ]
     },
     {
       "name": "phone",
       "luaType": "table",
-      "summary": "Another phone that is connected: its `id` and `name`."
+      "summary": "Another phone that is connected: its `id` and `name`.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "Tells it from others, and stays the same."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "description": "What its owner calls it."
+        }
+      ]
+    },
+    {
+      "name": "nearby.person",
+      "luaType": "table",
+      "summary": "A phone as others see it.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "Tells the phone from others, and stays the same."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "description": "What its owner calls it."
+        }
+      ]
+    },
+    {
+      "name": "nearby.message",
+      "luaType": "table",
+      "summary": "A message from another phone.",
+      "fields": [
+        {
+          "name": "message",
+          "type": "any",
+          "description": "What the other script sent."
+        },
+        {
+          "name": "phone",
+          "type": "phone",
+          "description": "The phone it came from."
+        }
+      ]
     }
   ],
   "entries": [
@@ -35,24 +88,44 @@
             {
               "name": "on_message",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "nearby.message"
+                }
+              ],
               "description": "Called with each message, with a table: the `message` and the `phone` it came from. What it returns is the answer when the other phone uses `phone:ask`.",
               "optional": true
             },
             {
               "name": "on_join",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "phone"
+                }
+              ],
               "description": "Called with a phone that has come.",
               "optional": true
             },
             {
               "name": "on_leave",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "phone"
+                }
+              ],
               "description": "Called with a phone that has gone.",
               "optional": true
             },
             {
               "name": "allow",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "nearby.person"
+                }
+              ],
               "description": "A function that decides who may connect. It gets a table with the phone's `id` and `name` and returns true, false, or \"ask\" to have the library ask the user. With it, the library remembers nobody: keep your own list of IDs.",
               "optional": true
             }
@@ -99,12 +172,22 @@
             {
               "name": "on_message",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "nearby.message"
+                }
+              ],
               "description": "Called with each message, with a table: the `message` and the `phone` it came from. What it returns is the answer when the host uses `phone:ask`.",
               "optional": true
             },
             {
               "name": "on_leave",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "phone"
+                }
+              ],
               "description": "Called with the phone when the connection has ended.",
               "optional": true
             },
@@ -118,6 +201,11 @@
             {
               "name": "allow",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "nearby.person"
+                }
+              ],
               "description": "A function that decides who may connect. It gets a table with the phone's `id` and `name` and returns true, false, or \"ask\" to have the library ask the user. With it, the library remembers nobody: keep your own list of IDs.",
               "optional": true
             }
@@ -160,7 +248,7 @@
           "parameters": [],
           "returns": [
             {
-              "type": "table",
+              "type": "nearby.person",
               "description": "The `id` and `name` that other phones see."
             }
           ]

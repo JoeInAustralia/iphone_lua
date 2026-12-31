@@ -24,7 +24,7 @@ Version 1. Each library is described by one JSON file. The IDE generates its doc
 | `summary` | yes | One sentence. |
 | `description` | no | Markdown. |
 | `shared` | no | Lists of parameters that several functions take besides their own: `{"widget": [...]}` for every `ui` widget. All are optional. |
-| `types` | no | Named types the library defines: `{"name": "file", "luaType": "userdata", "summary": "..."}`. `luaType` is `table` or `userdata`. |
+| `types` | no | Named types the library defines: `{"name": "file", "luaType": "userdata", "summary": "..."}`. `luaType` is `table` or `userdata`. With `fields`, see [Tables](#tables). |
 | `entries` | yes | The functions, methods, values, keywords and templates. |
 
 ## Entries
@@ -69,6 +69,34 @@ Every parameter of the libraries in the package needs a `description`; the tests
 `suggestions` are values offered when the placeholder is selected: `{"insert": "\"set\"", "description": "From the start."}`. `insert` is a snippet, so a suggestion can be a nested template such as a callback: `{"insert": "function(a, b) return ${1:a < b} end", "label": "function(a, b) ... end"}`.
 
 Return values: `type`, `name`, `description`, `variadic`.
+
+### Tables
+
+A `type` describes a table that a function returns or gives to a callback, so that the editor can offer its fields after a `.`:
+
+```json
+{
+  "name": "sound.event",
+  "luaType": "table",
+  "summary": "A sound that was heard.",
+  "fields": [
+    {"name": "time", "type": "number", "description": "Seconds since the script started."},
+    {"name": "level", "type": "number", "description": "How loud it was, in decibels."}
+  ]
+}
+```
+
+- `optional` marks a field that can be missing.
+- `when` lists first arguments: the field is only there when the call had one of them, as `pitch` is for `sensors.read("tilt")`. Two fields may share a name when their lists have nothing in common.
+- `fieldsFromArguments` on a type says that its values also have the arguments of the function that made them, as `ui` widgets do.
+
+A result names the type: `"returns": [{"type": "sound.event?"}]`. A parameter that is a function says with `calledWith` what it gets, which is always one value:
+
+```json
+{"name": "on_event", "type": "function", "calledWith": [{"type": "sound.event"}]}
+```
+
+With several types there, the value has the fields of all of them. A `when` beside a `type` works as it does for a field. Tables that have no methods get dotted names with the library's name first.
 
 ### Named arguments
 
@@ -143,7 +171,7 @@ graphics.circle({center = {${1:x}, ${2:y}}, radius = ${3:radius}})
 
 ## Validation
 
-`Catalog.validate()` reports duplicate names, bad or unknown types, misplaced optional and variadic parameters, defaults on required parameters, bundled functions without `arguments`, misplaced `subject` and `partOf`, unknown `shared` lists, snippets that do not parse, missing signatures or value types, and `seeAlso` references to missing entries. The tests also check that the standard library descriptions match the functions the interpreter actually has, and run every example that states its output.
+`Catalog.validate()` reports duplicate names, bad or unknown types, bad fields, misplaced optional and variadic parameters, defaults on required parameters, bundled functions without `arguments`, misplaced `subject` and `partOf`, unknown `shared` lists, snippets that do not parse, missing signatures or value types, and `seeAlso` references to missing entries. The tests also check that the standard library descriptions match the functions the interpreter actually has, and run every example that states its output.
 
 ## Adding a library
 

@@ -4,6 +4,44 @@
   "origin": "bundled",
   "summary": "Functions that respond to triggers, whatever sets them off.",
   "description": "Keeps apart what a script does and what sets it off. `trigger.on` gives the function that responds, and `trigger.use` chooses what counts as a trigger: Siri, a double tap, a clap, movement in front of the camera and more. For anything else, such as a button, a timer or a message from another phone, call `trigger.fire`.\n\nA script that uses a trigger goes on after its last line. It ends when every listener is stopped, or when you tap Stop. Triggers are noticed only while the app is on screen, except for the buttons of notifications and timers.\n\n`sound.on`, `camera.on`, `vision.on` and `sensors.on` are for functions that respond to one thing only.",
+  "types": [
+    {
+      "name": "trigger.event",
+      "luaType": "table",
+      "summary": "What `trigger.on` adds to an event.",
+      "fields": [
+        {
+          "name": "source",
+          "type": "string",
+          "description": "What the trigger was, such as \"clap\"."
+        },
+        {
+          "name": "fingers",
+          "type": "integer",
+          "description": "For a tap: how many fingers.",
+          "optional": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "description": "For a notification or a timer: its id.",
+          "optional": true
+        },
+        {
+          "name": "button",
+          "type": "string",
+          "description": "For a notification or a timer: the button that was tapped.",
+          "optional": true
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "description": "For a notification: what was typed.",
+          "optional": true
+        }
+      ]
+    }
+  ],
   "entries": [
     {
       "name": "trigger.on",
@@ -18,6 +56,47 @@
             {
               "name": "on_event",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "trigger.event"
+                },
+                {
+                  "type": "sound.event"
+                },
+                {
+                  "type": "camera.event"
+                },
+                {
+                  "type": "vision.event"
+                },
+                {
+                  "type": "sensors.event"
+                },
+                {
+                  "type": "homekit.change"
+                },
+                {
+                  "type": "bluetooth.value"
+                },
+                {
+                  "type": "vision.line"
+                },
+                {
+                  "type": "vision.label"
+                },
+                {
+                  "type": "vision.face"
+                },
+                {
+                  "type": "vision.animal"
+                },
+                {
+                  "type": "vision.body"
+                },
+                {
+                  "type": "vision.hand"
+                }
+              ],
               "description": "Called each time, with a table. Its `source` says what the trigger was, such as \"clap\"; the rest is what `sound.on`, `camera.on`, `vision.on` or `sensors.on` would give, such as the `text` of a barcode.",
               "subject": true,
               "suggestions": [
