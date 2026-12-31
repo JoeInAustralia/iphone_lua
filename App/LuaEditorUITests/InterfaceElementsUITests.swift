@@ -151,7 +151,7 @@ final class InterfaceElementsUITests: XCTestCase {
         )).firstMatch
         wait(for: close, in: app, "share-sheet-close")
         close.tap()
-        wait(for: app.staticTexts["Result: false"], in: app, "share-closed")
+        wait(for: app.staticTexts["Result: nil"], in: app, "share-closed")
     }
 
     /// A video that is not there says so, beside a color well.

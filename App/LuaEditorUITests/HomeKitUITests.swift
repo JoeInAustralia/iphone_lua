@@ -24,7 +24,7 @@ final class HomeKitUITests: XCTestCase {
         // "Don't Allow" and "Allow" (or "OK"), in that order.
         alert.buttons.element(boundBy: alert.buttons.count - 1).tap()
 
-        let output = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'no accessory named'")).firstMatch
+        let output = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'homes:'")).firstMatch
         let finished = output.waitForExistence(timeout: 30)
         let result = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         result.name = "homekit-homes"
@@ -32,5 +32,6 @@ final class HomeKitUITests: XCTestCase {
         add(result)
         XCTAssertTrue(finished)
         XCTAssertTrue(output.label.contains("access:\ttrue"), output.label)
+        XCTAssertTrue(output.label.contains("homes:\ttable\tfound:\tnil"), output.label)
     }
 }
