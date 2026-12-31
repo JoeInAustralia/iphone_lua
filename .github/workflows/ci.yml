@@ -52,7 +52,7 @@ jobs:
           xcodebuild test -scheme LuaRuntime-Package -destination "id=$udid" \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 120 \
             -maximum-test-execution-time-allowance 300 2>&1 \
-            | { grep --line-buffered -E "error:|Executed [0-9]+ test|Test Case .* failed|\*\* TEST" || true; }
+            | { grep --line-buffered -E "error:|Executed [0-9]+ test|Test Case .* failed|exceeded|Failing tests|^\s+[A-Za-z.]+\.test|\*\* TEST" || true; }
 
   app:
     name: Editor app (iOS Simulator)

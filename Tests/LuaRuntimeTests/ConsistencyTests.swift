@@ -39,7 +39,8 @@ final class ConsistencyTests: XCTestCase {
     /// A script that does not look at a failure hears of it, and goes on.
     func testFailuresThatNobodyLooksAt() throws {
         let console = Console()
-        let lua = try LuaInterpreter(output: { _, text in console.add(text) })
+        // iOS asks the user before it gives a script the real clipboard.
+        let lua = try LuaInterpreter(configuration: LuaConfiguration(clipboard: nil), output: { _, text in console.add(text) })
         try lua.execute("""
             local _ = clipboard.get()
             clipboard.get()
