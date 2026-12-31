@@ -51,10 +51,10 @@ final class NotificationButtonsTests: XCTestCase {
 
     override func tearDownWithError() throws { try FileManager.default.removeItem(at: folder) }
 
-    private func make(script: String? = "main.lua", action: LuaAction? = nil) throws -> LuaInterpreter {
+    private func make(script: String? = "main.lua") throws -> LuaInterpreter {
         try LuaInterpreter(configuration: LuaConfiguration(
             fileAccess: [LuaFileAccess(folder)], notifications: scheduler,
-            execution: LuaExecution(script: script, action: action)))
+            execution: LuaExecution(script: script)))
     }
 
     func testButtons() throws {
@@ -127,7 +127,8 @@ final class NotificationButtonsTests: XCTestCase {
             let action = button.map { LuaAction(.notification, id: "tablets", button: $0) }
             let lua = try LuaInterpreter(configuration: LuaConfiguration(
                 storageURL: folder.appendingPathComponent("storage.json"), notifications: scheduler,
-                execution: LuaExecution(script: "tablets.lua", action: action)))
+                execution: action.map { LuaExecution($0, isOnScreen: false, script: "tablets.lua") }
+                    ?? LuaExecution(script: "tablets.lua")))
             try lua.execute(code)
             guard case .integer(let taken)? = try lua.execute("return #storage.get({'tablets taken', default = {}})").first else { return -1 }
             return Int(taken)
@@ -143,14 +144,14 @@ final class NotificationButtonsTests: XCTestCase {
     }
 
     func testAction() throws {
-        XCTAssertEqual(try make().execute("return notifications.action(), timers.action(), app.context()"),
-                       [nil, nil, "editor"])
+        XCTAssertEqual(try make().execute("return app.event().source, app.event().action, app.event().id"),
+                       ["editor", nil, nil])
         let lua = try LuaInterpreter(configuration: LuaConfiguration(notifications: nil, execution: LuaExecution(
             LuaAction(.notification, id: "tea", button: "Answer", text: "Yes"), isOnScreen: false)))
         XCTAssertEqual(try lua.execute("""
-            local action = notifications.action()
-            return action.id, action.button, action.text, timers.action(), app.context(), app.is_on_screen()
-            """), ["tea", "Answer", "Yes", nil, "notification", false])
+            local event = app.event()
+            return event.source, event.action, event.id, event.button, event.text, app.is_on_screen()
+            """), ["notification", "button", "tea", "Answer", "Yes", false])
     }
 
     func testTrigger() throws {
@@ -160,7 +161,7 @@ final class NotificationButtonsTests: XCTestCase {
         try lua.execute("""
             seen = {}
             trigger.on(function(event)
-              seen[#seen + 1] = event.source .. " " .. event.id .. " " .. tostring(event.button)
+              seen[#seen + 1] = event.source .. " " .. event.action .. " " .. event.id .. " " .. tostring(event.button)
             end)
             trigger.use("notification")
             """)
@@ -171,7 +172,7 @@ final class NotificationButtonsTests: XCTestCase {
             sensing.signal(action.signal, fields: action.fields)
         }
         XCTAssertEqual(try lua.execute("return table.concat(seen, ', ')"),
-                       ["notification tea Done, notification tea nil"])
+                       ["notification button tea Done, notification tap tea nil"])
     }
 
     #if canImport(UserNotifications) && !os(watchOS) && !os(tvOS)

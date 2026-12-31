@@ -7,8 +7,12 @@
 -- arguments and results as sensors.lua, and then:
 --   ui        (not used)
 --   loaded    the open libraries by name
+--   hex, unhex   (not used)
+--   call(f, arg)   calls f(arg), which cannot yield
+--   running(thread)   whether that thread has not ended with an error;
+--                  without one, returns the thread that calls it
 
-local core, _, _, _, loaded = ...
+local core, _, _, _, loaded, _, _, call, running = ...
 
 local type, ipairs, error, pcall, setmetatable = type, ipairs, error, pcall, setmetatable
 
@@ -130,11 +134,34 @@ local function is_listening(listener)
   return false
 end
 
+-- The events being passed on: a list with the 'first' and 'last' that wait,
+-- and the 'thread' that does it. Nil when there are none.
+local queue
+
+-- An event fired by one of the functions waits until all of them have had
+-- the current one, so all of them see the events in the same order.
 local function fire(source, event)
   event.source = source
-  for _, listener in ipairs(responders) do
-    -- One that ran before it may have stopped it.
-    if is_listening(listener) then functions[listener](event) end
+  -- A coroutine that ended with an error leaves its queue behind.
+  if queue and running(queue.thread) then
+    queue.last = queue.last + 1
+    queue[queue.last] = event
+    return
+  end
+  local mine = {event, first = 1, last = 1, thread = running()}
+  -- After any other error the next event starts afresh, too.
+  local _ <close> = setmetatable({}, {__close = function()
+    if queue == mine then queue = nil end
+  end})
+  queue = mine
+  while mine.first <= mine.last do
+    event = mine[mine.first]
+    mine[mine.first] = nil
+    mine.first = mine.first + 1
+    for _, listener in ipairs(responders) do
+      -- One that ran before it may have stopped it.
+      if is_listening(listener) then call(functions[listener], event) end
+    end
   end
 end
 
@@ -182,9 +209,11 @@ function trigger.use(source, options)
   return listener
 end
 
-function trigger.fire(source)
+-- What the script says about its event goes in a field of its own, so that it
+-- cannot take the place of the others.
+function trigger.fire(source, data)
   local timestamp, elapsed = core.clock()
-  fire(source or "script", {timestamp = timestamp, elapsed = elapsed})
+  fire(source or "script", {timestamp = timestamp, elapsed = elapsed, data = data})
 end
 
 return trigger, core.dispatch, core.idle

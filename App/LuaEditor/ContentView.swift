@@ -235,7 +235,8 @@ struct ContentView: View {
         case .open(let name):
             show(name)
         case .run(let name):
-            Task { await run(name, execution: LuaExecution(.widget)) }
+            let tapped = Date()
+            Task { await run(name, execution: LuaExecution(.tap, isOnScreen: true, date: tapped)) }
         }
     }
 
@@ -249,10 +250,10 @@ struct ContentView: View {
             if let script = path.first, script.name == request.script, script.runner.isListening(for: action.signal) {
                 script.runner.signal(action.signal, fields: action.fields)
             } else {
-                Task { await run(request.script, execution: LuaExecution(action, isOnScreen: true)) }
+                Task { await run(request.script, execution: LuaExecution(action, isOnScreen: true, date: request.date)) }
             }
         } else if request.runs {
-            Task { await run(request.script, input: request.input, execution: LuaExecution(.shortcut)) }
+            Task { await run(request.script, input: request.input, execution: LuaExecution(.shortcut, date: request.date)) }
         } else {
             show(request.script)
         }

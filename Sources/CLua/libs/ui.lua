@@ -710,7 +710,7 @@ local function check_home(w)
         .. "label, row, button, image, progress, spacer and divider)"
   end
   if r.type == "button" and r.props.action == nil then
-    return "a button in a Home Screen widget needs an 'action', the text that widgets.action() "
+    return "a button in a Home Screen widget needs an 'action', the text that app.event().button "
         .. "gives the script when it is tapped"
   end
   for _, c in ipairs(r.children) do

@@ -62,7 +62,10 @@ final class ConsistencyTests: XCTestCase {
         let lua = try LuaInterpreter()
         for (old, new) in ["date.diff": "date.difference", "crypto.base64encode": "crypto.base64_encode",
                            "bonjour.find": "bonjour.services", "haptics.available": "haptics.is_available",
-                           "graphics.set_colour": "graphics.set_color", "ui.textfield": "ui.text_field"] {
+                           "graphics.set_colour": "graphics.set_color", "ui.textfield": "ui.text_field",
+                           "app.context": "app.event().source", "widgets.action": "app.event().button",
+                           "notifications.action": "app.event(), whose source is \"notification\"",
+                           "timers.action": "app.event(), whose source is \"timer\""] {
             XCTAssertEqual(try outcomeOrError(lua, "\(old)()"), "main:1: \(old) is now \(new)")
         }
         XCTAssertEqual(try lua.execute("return date.nonsense"), [.nil])

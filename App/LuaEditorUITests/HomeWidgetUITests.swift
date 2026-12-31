@@ -60,7 +60,9 @@ final class HomeWidgetUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment["LUA_EDITOR_SOURCE"] = """
             local count = storage.get({"ui test count", default = 0})
-            if widgets.action() == "add" then count = count + 1 end
+            local event = app.event()
+            if event.button == "add" then count = count + 1 end
+            print("started by", event.source, event.action)
             storage.set({"ui test count", value = count})
             widgets.show({
               ui.vstack({
@@ -96,6 +98,8 @@ final class HomeWidgetUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["main.lua"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Finished'")).firstMatch
             .waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'started by\twidget\ttap'"))
+            .firstMatch.exists, app.debugDescription)
         attachScreenshot("widget-tapped")
     }
 }

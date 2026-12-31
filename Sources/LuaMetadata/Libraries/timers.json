@@ -6,24 +6,6 @@
   "description": "Rings at a set time even when the phone is silent, a Focus is on or the app is closed. iOS does not let a timer start a script by itself, but its alert can have a button that does. The first timer asks for permission; if you refuse, setting one returns nil and the reason.\n\nTimers need iOS 26 or later. For a quiet reminder use `notifications.schedule`, and for something to do while the script runs `ui.after`.",
   "types": [
     {
-      "name": "timers.tap",
-      "luaType": "table",
-      "summary": "What was tapped in a timer.",
-      "fields": [
-        {
-          "name": "id",
-          "type": "string",
-          "description": "The id of the timer."
-        },
-        {
-          "name": "button",
-          "type": "string",
-          "description": "The button's id, or its title.",
-          "optional": true
-        }
-      ]
-    },
-    {
       "name": "timers.waiting",
       "luaType": "table",
       "summary": "A timer that has not ended.",
@@ -58,7 +40,7 @@
       "kind": "function",
       "category": "Setting",
       "summary": "Rings after some time.",
-      "description": "Counts down on the Lock Screen and in the Dynamic Island, with a button to cancel it. Starting a timer with the id of another replaces it.\n\n`button` is a title, or a table with a `title`, an `id` (the title unless given) and `open`. It opens the app and runs the script on screen, or with `open = false` runs it out of sight, for at most 25 seconds. `timers.action` tells the script which timer it was.",
+      "description": "Counts down on the Lock Screen and in the Dynamic Island, with a button to cancel it. Starting a timer with the id of another replaces it.\n\n`button` is a title, or a table with a `title`, an `id` (the title unless given) and `open`. It opens the app and runs the script on screen, or with `open = false` runs it out of sight, for at most 25 seconds. The `id` of `app.event` tells the script which timer it was.",
       "signatures": [
         {
           "arguments": "named",
@@ -116,13 +98,13 @@
           "description": "The countdown is on the Lock Screen."
         },
         {
-          "code": "local steps = {\"Knead the dough\", \"Let it rise\", \"Bake it\"}\nlocal step = timers.action() and storage.get(\"step\") + 1 or 1\nstorage.set({\"step\", value = step})\nprint(steps[step])\nif steps[step + 1] then\n  timers.start({seconds = 20 * 60, id = \"bread\", title = steps[step] .. \": done\", button = \"Next step\"})\nend",
+          "code": "local steps = {\"Knead the dough\", \"Let it rise\", \"Bake it\"}\nlocal step = app.event().source == \"timer\" and storage.get(\"step\") + 1 or 1\nstorage.set({\"step\", value = step})\nprint(steps[step])\nif steps[step + 1] then\n  timers.start({seconds = 20 * 60, id = \"bread\", title = steps[step] .. \": done\", button = \"Next step\"})\nend",
           "description": "The button runs the script again, for the next step."
         }
       ],
       "seeAlso": [
         "timers.at",
-        "timers.action",
+        "app.event",
         "timers.cancel",
         "notifications.schedule",
         "ui.after"
@@ -133,7 +115,7 @@
       "kind": "function",
       "category": "Setting",
       "summary": "Rings at a time, once or every week.",
-      "description": "Setting an alarm with the id of another replaces it.\n\nThe `button` is a title, or a table with a `title`, an `id` (the title unless given) and `open`. It opens the app and runs the script on screen, or with `open = false` runs it out of sight, for at most 25 seconds. `timers.action` tells the script which timer it was.",
+      "description": "Setting an alarm with the id of another replaces it.\n\nThe `button` is a title, or a table with a `title`, an `id` (the title unless given) and `open`. It opens the app and runs the script on screen, or with `open = false` runs it out of sight, for at most 25 seconds. The `id` of `app.event` tells the script which timer it was.",
       "signatures": [
         {
           "arguments": "named",
@@ -205,34 +187,6 @@
         "timers.start",
         "timers.cancel",
         "timers.pending"
-      ]
-    },
-    {
-      "name": "timers.action",
-      "kind": "function",
-      "category": "Responding",
-      "summary": "Says which timer's button started the script.",
-      "description": "If the script is already running and uses the trigger \"timer\", it gets that instead of being started again.",
-      "signatures": [
-        {
-          "parameters": [],
-          "returns": [
-            {
-              "type": "timers.tap?",
-              "description": "The `id` of the timer and the `button` that was tapped (its id, or its title when it has none). Nil when something else started the script."
-            }
-          ]
-        }
-      ],
-      "examples": [
-        {
-          "code": "local action = timers.action()\nif action then\n  print(\"Time is up:\", action.id)\nelse\n  timers.start({seconds = 60, id = \"eggs\", title = \"Eggs\", button = \"Show\"})\nend"
-        }
-      ],
-      "seeAlso": [
-        "timers.start",
-        "notifications.action",
-        "app.context"
       ]
     },
     {
