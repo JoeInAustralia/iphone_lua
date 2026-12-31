@@ -57,7 +57,7 @@
           "code": "local text = vision.text(\"receipt.jpg\")\nfor price in text:gmatch(\"%d+%.%d%d\") do print(price) end"
         },
         {
-          "code": "local text, lines = vision.text(\"sign.jpg\", {languages = {\"de\"}})\nfor _, line in ipairs(lines) do\n  print(line.text, line.x, line.y)\nend",
+          "code": "local text, lines = vision.text({\"sign.jpg\", languages = {\"de\"}})\nfor _, line in ipairs(lines) do\n  print(line.text, line.x, line.y)\nend",
           "description": "Where each line is."
         },
         {
@@ -125,7 +125,7 @@
       "kind": "function",
       "category": "Looking",
       "summary": "Finds the faces in a picture.",
-      "description": "Finds faces, but does not know whose they are. Each thing has `x` and `y`, its middle, and the `left`, `top`, `width` and `height` of the box around it. A face also has its `eyes` (a list, from left to right in the picture), `nose` and `mouth`, each with `x` and `y`, and how the head is held, in degrees: `yaw` (turned to the side), `pitch` (looking up or down) and `roll` (leaning). All three are near 0 when it looks straight at the camera.",
+      "description": "Finds faces, but does not know whose they are. Each thing has `x` and `y`, its middle, and `box`, the rectangle around it: `x` and `y` of its top left corner, `width` and `height`. `graphics.from_fractions` turns it into points for drawing. A face also has its `eyes` (a list, from left to right in the picture), `nose` and `mouth`, each with `x` and `y`, and how the head is held, in degrees: `yaw` (turned to the side), `pitch` (looking up or down) and `roll` (leaning). All three are near 0 when it looks straight at the camera.",
       "signatures": [
         {
           "arguments": "named",
@@ -155,10 +155,10 @@
       ],
       "examples": [
         {
-          "code": "print(#vision.faces(\"party.jpg\"), \"people\")"
+          "code": "local picture = graphics.load_image(\"party.jpg\")\npicture:draw(function()\n  local size = {picture.width, picture.height}\n  for _, face in ipairs(vision.faces(\"party.jpg\")) do\n    graphics.rect({box = graphics.from_fractions({face.box, size = size}), colour = \"yellow\", line_width = 4})\n  end\nend)\npicture:save(\"faces.jpg\")"
         },
         {
-          "code": "local picture = graphics.load_image(\"party.jpg\")\npicture:draw(function()\n  local w, h = picture.width, picture.height\n  for _, face in ipairs(vision.faces(\"party.jpg\")) do\n    graphics.rect(face.left * w, face.top * h, face.width * w, face.height * h, \"yellow\", 4)\n  end\nend)\npicture:save(\"faces.jpg\")",
+          "code": "local picture = graphics.load_image(\"party.jpg\")\npicture:draw(function()\n  local w, h = picture.width, picture.height\n  for _, face in ipairs(vision.faces(\"party.jpg\")) do\n    graphics.rect({x = face.left * w, y = face.top * h, width = face.width * w, height = face.height * h, colour = \"yellow\", line_width = 4})\n  end\nend)\npicture:save(\"faces.jpg\")",
           "description": "Draws a frame around each face."
         }
       ],
@@ -172,7 +172,7 @@
       "kind": "function",
       "category": "Looking",
       "summary": "Finds the cats and dogs in a picture.",
-      "description": "Each thing has `x` and `y`, its middle, and the `left`, `top`, `width` and `height` of the box around it. Other animals are not found this way, but `vision.classify` knows many.",
+      "description": "Each thing has `x` and `y`, its middle, and `box`, the rectangle around it: `x` and `y` of its top left corner, `width` and `height`. `graphics.from_fractions` turns it into points for drawing. Other animals are not found this way, but `vision.classify` knows many.",
       "signatures": [
         {
           "arguments": "named",
@@ -215,7 +215,7 @@
       "kind": "function",
       "category": "Looking",
       "summary": "Finds people and how they stand.",
-      "description": "Each person has `joints`, a table of places with `x` and `y`: `nose`, `neck`, `hips` (their middle), and with `left_` or `right_` in front `eye`, `ear`, `shoulder`, `elbow`, `wrist`, `hip`, `knee` and `ankle`. Left is the person's own left. Joints that cannot be seen are missing, so check before you use one.\n\nEach thing has `x` and `y`, its middle, and the `left`, `top`, `width` and `height` of the box around it.",
+      "description": "Each person has `joints`, a table of places with `x` and `y`: `nose`, `neck`, `hips` (their middle), and with `left_` or `right_` in front `eye`, `ear`, `shoulder`, `elbow`, `wrist`, `hip`, `knee` and `ankle`. Left is the person's own left. Joints that cannot be seen are missing, so check before you use one.\n\nEach thing has `x` and `y`, its middle, and `box`, the rectangle around it: `x` and `y` of its top left corner, `width` and `height`. `graphics.from_fractions` turns it into points for drawing.",
       "signatures": [
         {
           "arguments": "named",
@@ -260,7 +260,7 @@
       "kind": "function",
       "category": "Looking",
       "summary": "Finds hands and how their fingers are held.",
-      "description": "Each hand has `fingers`, how many are stretched out (0 to 5, the thumb included; nil when too little can be seen), and `side`, \"left\" or \"right\", when that is clear. Its `joints` is a table of places with `x` and `y`: `wrist`, and for `thumb`, `index`, `middle`, `ring` and `little` four each, such as `index_base`, `index_lower`, `index_upper` and `index_tip`. Joints that cannot be seen are missing.\n\nCounting works best with the palm or the back of the hand towards the camera. At most six hands are found.\n\nEach thing has `x` and `y`, its middle, and the `left`, `top`, `width` and `height` of the box around it.",
+      "description": "Each hand has `fingers`, how many are stretched out (0 to 5, the thumb included; nil when too little can be seen), and `side`, \"left\" or \"right\", when that is clear. Its `joints` is a table of places with `x` and `y`: `wrist`, and for `thumb`, `index`, `middle`, `ring` and `little` four each, such as `index_base`, `index_lower`, `index_upper` and `index_tip`. Joints that cannot be seen are missing.\n\nCounting works best with the palm or the back of the hand towards the camera. At most six hands are found.\n\nEach thing has `x` and `y`, its middle, and `box`, the rectangle around it: `x` and `y` of its top left corner, `width` and `height`. `graphics.from_fractions` turns it into points for drawing.",
       "signatures": [
         {
           "arguments": "named",
@@ -429,19 +429,19 @@
       ],
       "examples": [
         {
-          "code": "vision.on(\"text\", function(event)\n  print(\"Bus coming:\", event.text)\nend, {text = \"333\"})",
+          "code": "vision.on({\"text\", on_event = function(event)\n  print(\"Bus coming:\", event.text)\nend, text = \"333\"})",
           "description": "Waits for a number."
         },
         {
-          "code": "vision.on(\"face\", function()\n  camera.take_photo()\nend, {count = 3})",
+          "code": "vision.on({\"face\", on_event = function()\n  camera.take_photo()\nend, count = 3})",
           "description": "Takes a photo when three people are in the picture."
         },
         {
-          "code": "vision.on(\"animal\", function() sound.beep() end, {name = \"cat\", area = {y = 0.5}})",
+          "code": "vision.on({\"animal\", on_event = function() sound.beep() end, name = \"cat\", area = {y = 0.5}})",
           "description": "Beeps at a cat in the lower half of the picture."
         },
         {
-          "code": "vision.on(\"object\", function(event) speech.say(event.name) end, {name = \"cup\"})"
+          "code": "vision.on({\"object\", on_event = function(event) speech.say(event.name) end, name = \"cup\"})"
         }
       ],
       "seeAlso": [
@@ -571,7 +571,7 @@
       ],
       "examples": [
         {
-          "code": "print(\"Show two fingers\")\nif vision.wait_for(\"hand\", 20, {fingers = 2}) then\n  camera.take_photo()\nend",
+          "code": "print(\"Show two fingers\")\nif vision.wait_for({\"hand\", timeout = 20, fingers = 2}) then\n  camera.take_photo()\nend",
           "description": "A photo without touching the phone."
         }
       ],
@@ -669,7 +669,7 @@
       ],
       "examples": [
         {
-          "code": "local x, y\nvision.watch(\"hands\", function(hands)\n  local tip = hands[1] and hands[1].joints.index_tip\n  if tip then x, y = 1 - tip.x, tip.y end\nend, {rate = 20})\ncamera.set{camera = \"front\"}\ngraphics.show{on_draw = function()\n  if x then graphics.circle(x * graphics.width(), y * graphics.height(), 8, \"red\") end\nend}",
+          "code": "local x, y\nvision.watch({\"hands\", on_event = function(hands)\n  local tip = hands[1] and hands[1].joints.index_tip\n  if tip then x, y = 1 - tip.x, tip.y end\nend, rate = 20})\ncamera.set({camera = \"front\"})\ngraphics.show({on_draw = function()\n  if x then graphics.circle({center = {x * graphics.width(), y * graphics.height()}, radius = 8, colour = \"red\"}) end\nend})",
           "description": "Draws with a finger in the air. `1 - tip.x` makes it a mirror."
         }
       ],

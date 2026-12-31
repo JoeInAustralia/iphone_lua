@@ -82,7 +82,7 @@
           "code": "local ws = assert(websocket.connect(\"wss://echo.websocket.org\"))\nws:send(\"hello\")\nprint(ws:receive())\nws:close()"
         },
         {
-          "code": "local token = secrets.ask(\"home token\")\nassert(websocket.connect(\"ws://homeassistant.local:8123/api/websocket\", function(message, ws)\n  local event = json.decode(message)\n  if event.type == \"auth_required\" then\n    ws:send{type = \"auth\", access_token = token}\n  elseif event.type == \"auth_ok\" then\n    ws:send{id = 1, type = \"subscribe_events\", event_type = \"state_changed\"}\n  else\n    print(message)\n  end\nend))",
+          "code": "local token = secrets.ask(\"home token\")\nassert(websocket.connect({\"ws://homeassistant.local:8123/api/websocket\", on_message = function(event)\n  local event = json.decode(event.message)\n  if event.type == \"auth_required\" then\n    event.websocket:send({type = \"auth\", access_token = token})\n  elseif event.type == \"auth_ok\" then\n    event.websocket:send({id = 1, type = \"subscribe_events\", event_type = \"state_changed\"})\n  else\n    print(event.message)\n  end\nend}))",
           "description": "Follows what happens in Home Assistant."
         }
       ],
@@ -138,7 +138,7 @@
       ],
       "examples": [
         {
-          "code": "local ws = assert(websocket.connect(\"wss://echo.websocket.org\"))\nws:send{command = \"start\", speed = 3}"
+          "code": "local ws = assert(websocket.connect(\"wss://echo.websocket.org\"))\nws:send({command = \"start\", speed = 3})"
         }
       ],
       "seeAlso": [
@@ -176,7 +176,7 @@
       ],
       "examples": [
         {
-          "code": "local ws = assert(websocket.connect(\"wss://echo.websocket.org\"))\nprint(ws:receive(5))"
+          "code": "local ws = assert(websocket.connect(\"wss://echo.websocket.org\"))\nprint(ws:receive({timeout = 5}))"
         }
       ],
       "seeAlso": [

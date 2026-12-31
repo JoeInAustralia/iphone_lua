@@ -41,7 +41,7 @@
       ],
       "examples": [
         {
-          "code": "notifications.notify(\"Backup finished\", \"128 files copied\")"
+          "code": "notifications.notify({\"Backup finished\", body = \"128 files copied\"})"
         }
       ],
       "seeAlso": [
@@ -135,18 +135,18 @@
       ],
       "examples": [
         {
-          "code": "notifications.schedule{title = \"Tea\", body = \"Your tea is ready\", after = 4 * 60}"
+          "code": "notifications.schedule({title = \"Tea\", body = \"Your tea is ready\", delay = 4 * 60})"
         },
         {
-          "code": "notifications.schedule{\n  id = \"standup\",\n  title = \"Stand-up meeting\",\n  at = os.time{year = 2027, month = 1, day = 4, hour = 9, min = 30},\n}",
+          "code": "notifications.schedule({\n  id = \"standup\",\n  title = \"Stand-up meeting\",\n  at = os.time{year = 2027, month = 1, day = 4, hour = 9, min = 30},\n})",
           "description": "At a given time, with an id to cancel it by."
         },
         {
-          "code": "local action = notifications.action()\nif action then\n  storage.set(\"tablets taken\", action.button == \"Taken\")\nelse\n  notifications.schedule{title = \"Tablets\", body = \"Have you taken them?\", after = 3600,\n                         buttons = {\"Taken\", \"Not yet\"}}\nend",
+          "code": "local action = notifications.action()\nif action then\n  storage.set({\"tablets taken\", value = action.button == \"Taken\"})\nelse\n  notifications.schedule({title = \"Tablets\", body = \"Have you taken them?\", delay = 3600,\n                         buttons = {\"Taken\", \"Not yet\"}})\nend",
           "description": "The buttons run this script again, which then has an action."
         },
         {
-          "code": "local photo = camera.take_photo()\nnotifications.schedule{title = \"Somebody is at the door\", image = photo,\n                       buttons = {{title = \"Answer\", reply = true, placeholder = \"I am coming\"}}}",
+          "code": "local photo = camera.take_photo()\nnotifications.schedule({title = \"Somebody is at the door\", image = photo,\n                       buttons = {{title = \"Answer\", reply = true, placeholder = \"I am coming\"}}})",
           "description": "With a picture, and a button that asks for text."
         }
       ],
@@ -179,7 +179,7 @@
       ],
       "examples": [
         {
-          "code": "local id = notifications.schedule{title = \"Reminder\", after = 3600}\nnotifications.cancel(id)"
+          "code": "local id = notifications.schedule({title = \"Reminder\", delay = 3600})\nnotifications.cancel(id)"
         }
       ],
       "seeAlso": [

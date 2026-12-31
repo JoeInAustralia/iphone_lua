@@ -49,10 +49,10 @@
       ],
       "examples": [
         {
-          "code": "local lamp = homekit.find(\"Desk Lamp\")\nif lamp then\n  lamp:turn_on()\n  lamp:set(\"brightness\", 40)\nend"
+          "code": "local lamp = homekit.find(\"Desk Lamp\")\nif lamp then lamp:set({on = true, brightness = 40}) end"
         },
         {
-          "code": "local lamp = assert(homekit.find(\"Lamp\", \"Bedroom\"))\nlamp:turn_off()",
+          "code": "local lamp = assert(homekit.find({\"Lamp\", room = \"Bedroom\"}))\nlamp:turn_off()",
           "description": "Stops with a message when there is no such accessory."
         }
       ],
@@ -103,7 +103,7 @@
           "code": "for _, a in ipairs(homekit.accessories()) do\n  print(a.room, a.name, a.type)\nend"
         },
         {
-          "code": "for _, light in ipairs(homekit.accessories{room = \"Kitchen\", type = \"lightbulb\"}) do\n  light:turn_off()\nend",
+          "code": "for _, light in ipairs(homekit.accessories({room = \"Kitchen\", type = \"lightbulb\"})) do\n  light:turn_off()\nend",
           "description": "Turns off the kitchen lights."
         }
       ],
@@ -312,7 +312,7 @@
           "code": "local sensor = assert(homekit.find(\"Hall Sensor\"))\nprint(sensor:get(\"temperature\"))"
         },
         {
-          "code": "for _, a in ipairs(homekit.accessories{type = \"lightbulb\"}) do\n  if a:get(\"on\") then print(a.name .. \" is on\") end\nend",
+          "code": "for _, a in ipairs(homekit.accessories({type = \"lightbulb\"})) do\n  if a:get(\"on\") then print(a.name .. \" is on\") end\nend",
           "description": "Lists the lights left on."
         }
       ],
@@ -346,10 +346,10 @@
       ],
       "examples": [
         {
-          "code": "local lamp = assert(homekit.find(\"Desk Lamp\"))\nlamp:set(\"on\", true)\nlamp:set(\"brightness\", 25)"
+          "code": "local lamp = assert(homekit.find(\"Desk Lamp\"))\nlamp:set({on = true, brightness = 25})"
         },
         {
-          "code": "local heating = assert(homekit.find(\"Thermostat\"))\nheating:set(\"target_heating_cooling\", \"heat\")\nheating:set(\"target_temperature\", 20.5)"
+          "code": "local heating = assert(homekit.find(\"Thermostat\"))\nheating:set({target_heating_cooling = \"heat\", target_temperature = 20.5})"
         }
       ],
       "seeAlso": [
@@ -531,7 +531,7 @@
       ],
       "examples": [
         {
-          "code": "for _, light in ipairs(homekit.accessories{type = \"lightbulb\"}) do\n  if light:has(\"brightness\") then light:set(\"brightness\", 30) end\nend",
+          "code": "for _, light in ipairs(homekit.accessories({type = \"lightbulb\"})) do\n  if light:has(\"brightness\") then light:set({brightness = 30}) end\nend",
           "description": "Dims the lights that can be dimmed."
         }
       ],
@@ -634,14 +634,14 @@
       ],
       "examples": [
         {
-          "code": "local door = assert(homekit.find(\"Front Door\"))\ndoor:on_change(\"contact\", function(event)\n  print(event.value and \"closed\" or \"open\")\nend)"
+          "code": "local door = assert(homekit.find(\"Front Door\"))\ndoor:on_change({\"contact\", on_event = function(event)\n  print(event.value and \"closed\" or \"open\")\nend})"
         },
         {
-          "code": "local sensor = assert(homekit.find(\"Hall Sensor\"))\nsensor:on_change(\"motion\", function()\n  speech.say(\"Someone is in the hall\")\nend, {value = true})",
+          "code": "local sensor = assert(homekit.find(\"Hall Sensor\"))\nsensor:on_change({\"motion\", on_event = function()\n  speech.say(\"Someone is in the hall\")\nend, value = true})",
           "description": "Only when movement starts, not when it ends."
         },
         {
-          "code": "local remote = assert(homekit.find(\"Remote\"))\nfor i, button in ipairs(remote.services) do\n  if button:has(\"button_press\") then\n    button:on_change(\"button_press\", function(event) print(i, event.value) end)\n  end\nend",
+          "code": "local remote = assert(homekit.find(\"Remote\"))\nfor i, button in ipairs(remote.services) do\n  if button:has(\"button_press\") then\n    button:on_change({\"button_press\", on_event = function(event) print(i, event.value) end})\n  end\nend",
           "description": "Tells the buttons of a remote control apart."
         }
       ],

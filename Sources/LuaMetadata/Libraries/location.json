@@ -82,7 +82,7 @@
       ],
       "examples": [
         {
-          "code": "local home = location.current()\nlocation.watch(function(here)\n  print(math.floor(location.distance(home, here)) .. \" m from home\")\nend, 10)"
+          "code": "local home = location.current()\nlocation.watch({function(here)\n  print(math.floor(location.distance({from = home, to = here})) .. \" m from home\")\nend, metres = 10})"
         }
       ],
       "seeAlso": [
@@ -147,7 +147,7 @@
       ],
       "examples": [
         {
-          "code": "local sydney = {latitude = -33.8688, longitude = 151.2093}\nlocal melbourne = {latitude = -37.8136, longitude = 144.9631}\nprint(math.floor(location.distance(sydney, melbourne) / 1000) .. \" km\")",
+          "code": "local sydney = {latitude = -33.8688, longitude = 151.2093}\nlocal melbourne = {latitude = -37.8136, longitude = 144.9631}\nprint(math.floor(location.distance({from = sydney, to = melbourne}) / 1000) .. \" km\")",
           "output": "713 km\n"
         }
       ],
@@ -187,7 +187,7 @@
       ],
       "examples": [
         {
-          "code": "local sydney = {latitude = -33.8688, longitude = 151.2093}\nlocal jerusalem = {latitude = 31.7780, longitude = 35.2354}\nlocal names = {\"N\", \"NE\", \"E\", \"SE\", \"S\", \"SW\", \"W\", \"NW\"}\nlocal bearing = location.bearing(sydney, jerusalem)\nprint(names[math.floor(bearing / 45 + 0.5) % 8 + 1])",
+          "code": "local sydney = {latitude = -33.8688, longitude = 151.2093}\nlocal jerusalem = {latitude = 31.7780, longitude = 35.2354}\nlocal names = {\"N\", \"NE\", \"E\", \"SE\", \"S\", \"SW\", \"W\", \"NW\"}\nlocal bearing = location.bearing({from = sydney, to = jerusalem})\nprint(names[math.floor(bearing / 45 + 0.5) % 8 + 1])",
           "output": "W\n",
           "description": "The direction in words."
         }
@@ -232,7 +232,7 @@
       ],
       "examples": [
         {
-          "code": "local start = {latitude = -33.8688, longitude = 151.2093}\nlocal place = location.destination(start, 90, 1000)\nprint(string.format(\"%.4f, %.4f\", place.latitude, place.longitude))",
+          "code": "local start = {latitude = -33.8688, longitude = 151.2093}\nlocal place = location.destination({from = start, bearing = 90, metres = 1000})\nprint(string.format(\"%.4f, %.4f\", place.latitude, place.longitude))",
           "output": "-33.8688, 151.2201\n"
         }
       ],

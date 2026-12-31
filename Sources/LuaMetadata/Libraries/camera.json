@@ -42,11 +42,11 @@
           "code": "camera.take_photo()"
         },
         {
-          "code": "local photo = camera.take_photo(\"group.jpg\", {delay = 10})\ncamera.save_to_photos(photo)",
+          "code": "local photo = camera.take_photo({\"group.jpg\", delay = 10})\ncamera.save_to_photos(photo)",
           "description": "Time to get into the picture."
         },
         {
-          "code": "for i = 1, 10 do\n  camera.take_photo(\"plant\" .. i .. \".jpg\", {delay = 60})\nend",
+          "code": "for i = 1, 10 do\n  camera.take_photo({\"plant\" .. i .. \".jpg\", delay = 60})\nend",
           "description": "A photo a minute."
         }
       ],
@@ -160,19 +160,19 @@
       ],
       "examples": [
         {
-          "code": "camera.on(\"movement\", function()\n  print(\"Saved\", camera.take_photo())\nend)",
+          "code": "camera.on({\"movement\", on_event = function()\n  print(\"Saved\", camera.take_photo())\nend})",
           "description": "A wildlife camera."
         },
         {
-          "code": "camera.on(\"movement\", function(event)\n  print(\"At the door:\", event.amount)\nend, {area = {x = 0.3, width = 0.4}, sensitivity = 0.8})",
+          "code": "camera.on({\"movement\", on_event = function(event)\n  print(\"At the door:\", event.amount)\nend, area = {x = 0.3, width = 0.4}, sensitivity = 0.8})",
           "description": "Watches only the middle of the picture."
         },
         {
-          "code": "camera.on(\"barcode\", function(code)\n  print(code.kind, code.text)\nend)",
+          "code": "camera.on({\"barcode\", on_event = function(code)\n  print(code.kind, code.text)\nend})",
           "description": "Reads codes as they are held up."
         },
         {
-          "code": "sound.on(\"clap\", function()\n  camera.take_photo()\nend)",
+          "code": "sound.on({\"clap\", on_event = function()\n  camera.take_photo()\nend})",
           "description": "To take a photo on a clap, listen with `sound`."
         }
       ],
@@ -252,7 +252,7 @@
       ],
       "examples": [
         {
-          "code": "local code = camera.wait_for(\"barcode\", 30)\nprint(code and code.text or \"No code\")"
+          "code": "local code = camera.wait_for({\"barcode\", timeout = 30})\nprint(code and code.text or \"No code\")"
         },
         {
           "code": "while true do\n  camera.wait_for(\"movement\")\n  camera.take_photo()\nend",
@@ -305,10 +305,10 @@
       ],
       "examples": [
         {
-          "code": "camera.save_to_photos(camera.record(\"cat.mov\", 5))"
+          "code": "camera.save_to_photos(camera.record({\"cat.mov\", seconds = 5}))"
         },
         {
-          "code": "camera.on(\"movement\", function()\n  camera.record(nil, 20)\nend)",
+          "code": "camera.on({\"movement\", on_event = function()\n  camera.record({seconds = 20})\nend})",
           "description": "A video of each visitor."
         }
       ],
@@ -352,7 +352,7 @@
       ],
       "examples": [
         {
-          "code": "ui.show(ui.screen{\n  title = \"Video\",\n  ui.camera{},\n  ui.button{title = \"Record\", on_tap = function() camera.start_recording() end},\n  ui.button{title = \"Stop\", on_tap = function() print(camera.stop_recording()) end},\n})"
+          "code": "ui.show(ui.screen({\n  title = \"Video\",\n  ui.camera(),\n  ui.button({title = \"Record\", on_tap = function() camera.start_recording() end}),\n  ui.button({title = \"Stop\", on_tap = function() print(camera.stop_recording()) end}),\n}))"
         }
       ],
       "seeAlso": [
@@ -378,7 +378,7 @@
       ],
       "examples": [
         {
-          "code": "camera.start_recording(\"door.mov\")\nsound.wait_for(\"clap\", 60)\nprint(camera.stop_recording(), \"seconds\")"
+          "code": "camera.start_recording(\"door.mov\")\nsound.wait_for({\"clap\", timeout = 60})\nprint(camera.stop_recording(), \"seconds\")"
         }
       ],
       "seeAlso": [
@@ -414,10 +414,10 @@
       ],
       "examples": [
         {
-          "code": "camera.show()\ncamera.on(\"movement\", function() camera.take_photo() end)"
+          "code": "camera.show()\ncamera.on({\"movement\", on_event = function() camera.take_photo() end})"
         },
         {
-          "code": "local screen = camera.show(\"Selfie\")\ncamera.set{camera = \"front\"}\nscreen:add(ui.button{title = \"Take photo\", on_tap = function() camera.take_photo() end})"
+          "code": "local screen = camera.show(\"Selfie\")\ncamera.set({camera = \"front\"})\nscreen:add(ui.button({title = \"Take photo\", on_tap = function() camera.take_photo() end}))"
         }
       ],
       "seeAlso": [
@@ -430,7 +430,7 @@
       "kind": "function",
       "category": "Settings",
       "summary": "Changes the camera's settings.",
-      "description": "They last until the script ends, and apply to photos, videos and triggers.\n\n- `camera`: \"back\" or \"front\". Changing it puts the other settings back, except for the flash.\n- `zoom`: 1 is the main lens, 0.5 the wide one where there is one.\n- `flash`: \"auto\", \"on\" or \"off\", for photos.\n- `torch`: true, false or a brightness from 0 to 1. It shines while the camera is on.\n- `exposure`: lighter (up to 8) or darker (down to -8) than the phone would choose. 1 is twice as light.\n\nThe rest are for taking over from the phone. Each can also be \"auto\", and not every camera has them:\n\n- `focus`: from 0 (as near as possible) to 1 (far), or a place in the picture to focus on and expose for, such as `{x = 0.5, y = 0.2}`, as fractions from the top left.\n- `shutter`: the exposure time in seconds, such as 1/500.\n- `iso`: the sensitivity to light, such as 100.\n- `white_balance`: the colour of the light in kelvin, from 2000 (candles) to 10000 (blue sky).",
+      "description": "They last until the script ends, and apply to photos, videos and triggers. Changing `camera` puts the other settings back, except for the flash.\n\n`shutter`, `iso`, `focus` and `white_balance` are for taking over from the phone. Each can also be \"auto\", and not every camera has them.",
       "signatures": [
         {
           "arguments": "named",
@@ -495,21 +495,21 @@
       ],
       "examples": [
         {
-          "code": "camera.set{camera = \"front\"}"
+          "code": "camera.set({camera = \"front\"})"
         },
         {
-          "code": "camera.set{zoom = 2, flash = \"off\"}"
+          "code": "camera.set({zoom = 2, flash = \"off\"})"
         },
         {
-          "code": "camera.set{shutter = 1, iso = 50, focus = 1}\ncamera.take_photo(\"night.jpg\", {delay = 5})",
+          "code": "camera.set({shutter = 1, iso = 50, focus = 1})\ncamera.take_photo({\"night.jpg\", delay = 5})",
           "description": "A long exposure. Phones allow different longest times; the error says which."
         },
         {
-          "code": "camera.set{focus = {x = 0.5, y = 0.2}}",
+          "code": "camera.set({focus = {x = 0.5, y = 0.2}})",
           "description": "Focuses on what is in the middle near the top."
         },
         {
-          "code": "camera.set{shutter = \"auto\", iso = \"auto\", focus = \"auto\"}",
+          "code": "camera.set({shutter = \"auto\", iso = \"auto\", focus = \"auto\"})",
           "description": "Back to automatic."
         }
       ],

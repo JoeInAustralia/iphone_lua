@@ -76,11 +76,11 @@
       ],
       "examples": [
         {
-          "code": "print(regex.find(\"order 66\", [[\\d+]]))",
+          "code": "print(regex.find({\"order 66\", pattern = [[\\d+]]}))",
           "output": "7\t8\n"
         },
         {
-          "code": "print(regex.find(\"Ada Lovelace\", [[(\\w+) (\\w+)]]))",
+          "code": "print(regex.find({\"Ada Lovelace\", pattern = [[(\\w+) (\\w+)]]}))",
           "output": "1\t12\tAda\tLovelace\n"
         }
       ],
@@ -152,11 +152,11 @@
       ],
       "examples": [
         {
-          "code": "print(regex.match(\"2026-06-16\", [[(\\d+)-(\\d+)-(\\d+)]]))",
+          "code": "print(regex.match({\"2026-06-16\", pattern = [[(\\d+)-(\\d+)-(\\d+)]]}))",
           "output": "2026\t06\t16\n"
         },
         {
-          "code": "print(regex.match(\"Hello World\", [[w\\w+]], 1, \"i\"))",
+          "code": "print(regex.match({\"Hello World\", pattern = [[w\\w+]], ignore_case = true}))",
           "output": "World\n"
         }
       ],
@@ -219,7 +219,7 @@
       ],
       "examples": [
         {
-          "code": "print(regex.test(\"user@example.com\", [[^[^@\\s]+@[^@\\s]+\\.\\w+$]]))",
+          "code": "print(regex.test({\"user@example.com\", pattern = [[^[^@\\s]+@[^@\\s]+\\.\\w+$]]}))",
           "output": "true\n"
         }
       ]
@@ -279,7 +279,7 @@
       ],
       "examples": [
         {
-          "code": "for key, value in regex.gmatch(\"a=1, b=22\", [[(\\w+)=(\\d+)]]) do\n  print(key, value)\nend",
+          "code": "for key, value in regex.gmatch({\"a=1, b=22\", pattern = [[(\\w+)=(\\d+)]]}) do\n  print(key, value)\nend",
           "output": "a\t1\nb\t22\n"
         }
       ],
@@ -318,7 +318,7 @@
                   "description": "The first capture."
                 },
                 {
-                  "insert": "function(${1:match}) return ${2:match} end",
+                  "insert": "function(match) return ${1:match.text} end",
                   "description": "A function."
                 }
               ]
@@ -368,11 +368,11 @@
       ],
       "examples": [
         {
-          "code": "print(regex.gsub(\"2026-06-16\", [[(\\d+)-(\\d+)-(\\d+)]], \"$3/$2/$1\"))",
+          "code": "print(regex.gsub({\"2026-06-16\", pattern = [[(\\d+)-(\\d+)-(\\d+)]], replacement = \"$3/$2/$1\"}))",
           "output": "16/06/2026\t1\n"
         },
         {
-          "code": "print((regex.gsub(\"hello world\", [[\\b\\w]], string.upper)))",
+          "code": "print((regex.gsub({\"hello world\", pattern = [[\\b\\w]], replacement = string.upper})))",
           "output": "Hello World\n"
         }
       ],
@@ -441,7 +441,7 @@
       ],
       "examples": [
         {
-          "code": "local parts = regex.split(\"a, b ,c\", [[\\s*,\\s*]])\nprint(#parts, parts[2])",
+          "code": "local parts = regex.split({\"a, b ,c\", separator = [[\\s*,\\s*]]})\nprint(#parts, parts[2])",
           "output": "3\tb\n"
         }
       ]

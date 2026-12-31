@@ -37,7 +37,7 @@
       ],
       "examples": [
         {
-          "code": "storage.set(\"runs\", (storage.get(\"runs\", 0)) + 1)\nprint(storage.get(\"runs\"))",
+          "code": "storage.set({\"runs\", value = storage.get({\"runs\", default = 0}) + 1})\nprint(storage.get(\"runs\"))",
           "output": "1\n"
         }
       ],
@@ -64,7 +64,7 @@
             {
               "name": "value",
               "type": "any",
-              "description": "The value: text, a number, a boolean or a table of these. Tables are copied, so set them again after changing them. `nil` removes the value."
+              "description": "The value: text, a number, a boolean or a table of these. Tables are copied, so set them again after changing them. To remove a value, use `storage.remove`."
             }
           ],
           "returns": []
@@ -72,7 +72,7 @@
       ],
       "examples": [
         {
-          "code": "storage.set(\"settings\", {theme = \"dark\", size = 14})\nprint(storage.get(\"settings\").theme)",
+          "code": "storage.set({\"settings\", value = {theme = \"dark\", size = 14}})\nprint(storage.get(\"settings\").theme)",
           "output": "dark\n"
         }
       ],
@@ -102,7 +102,7 @@
       ],
       "examples": [
         {
-          "code": "storage.set(\"temp\", 1)\nstorage.remove(\"temp\")\nprint(storage.get(\"temp\"))",
+          "code": "storage.set({\"temp\", value = 1})\nstorage.remove(\"temp\")\nprint(storage.get(\"temp\"))",
           "output": "nil\n"
         }
       ]
@@ -124,7 +124,7 @@
       ],
       "examples": [
         {
-          "code": "storage.set(\"b\", 2)\nstorage.set(\"a\", 1)\nprint(table.concat(storage.keys(), \", \"))",
+          "code": "storage.set({\"b\", value = 2})\nstorage.set({\"a\", value = 1})\nprint(table.concat(storage.keys(), \", \"))",
           "output": "a, b\n"
         }
       ]
@@ -142,7 +142,7 @@
       ],
       "examples": [
         {
-          "code": "storage.set(\"x\", 1)\nstorage.clear()\nprint(#storage.keys())",
+          "code": "storage.set({\"x\", value = 1})\nstorage.clear()\nprint(#storage.keys())",
           "output": "0\n"
         }
       ]

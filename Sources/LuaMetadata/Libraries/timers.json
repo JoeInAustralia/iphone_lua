@@ -10,7 +10,7 @@
       "kind": "function",
       "category": "Setting",
       "summary": "Rings after some time.",
-      "description": "Counts down on the Lock Screen and in the Dynamic Island, with a button to cancel it. Starting a timer with the id of another replaces it.\n\nThe `button` is a title, or a table with a `title`, an `id` (the title unless given) and `open`. It opens the app and runs the script on screen, or with `open = false` runs it out of sight, for at most 25 seconds. `timers.action` tells the script which timer it was.",
+      "description": "Counts down on the Lock Screen and in the Dynamic Island, with a button to cancel it. Starting a timer with the id of another replaces it.\n\n`button` is a title, or a table with a `title`, an `id` (the title unless given) and `open`. It opens the app and runs the script on screen, or with `open = false` runs it out of sight, for at most 25 seconds. `timers.action` tells the script which timer it was.",
       "signatures": [
         {
           "arguments": "named",
@@ -60,11 +60,11 @@
       ],
       "examples": [
         {
-          "code": "timers.start(4 * 60, {title = \"Tea\"})",
+          "code": "timers.start({seconds = 4 * 60, title = \"Tea\"})",
           "description": "The countdown is on the Lock Screen."
         },
         {
-          "code": "local steps = {\"Knead the dough\", \"Let it rise\", \"Bake it\"}\nlocal step = timers.action() and storage.get(\"step\") + 1 or 1\nstorage.set(\"step\", step)\nprint(steps[step])\nif steps[step + 1] then\n  timers.start(20 * 60, {id = \"bread\", title = steps[step] .. \": done\", button = \"Next step\"})\nend",
+          "code": "local steps = {\"Knead the dough\", \"Let it rise\", \"Bake it\"}\nlocal step = timers.action() and storage.get(\"step\") + 1 or 1\nstorage.set({\"step\", value = step})\nprint(steps[step])\nif steps[step + 1] then\n  timers.start({seconds = 20 * 60, id = \"bread\", title = steps[step] .. \": done\", button = \"Next step\"})\nend",
           "description": "The button runs the script again, for the next step."
         }
       ],
@@ -138,10 +138,10 @@
       ],
       "examples": [
         {
-          "code": "timers.at(\"06:45\", {title = \"Wake up\", snooze = 9 * 60, repeats = {\"monday\", \"wednesday\", \"friday\"}})"
+          "code": "timers.at({\"06:45\", title = \"Wake up\", snooze = 9 * 60, repeats = {\"monday\", \"wednesday\", \"friday\"}})"
         },
         {
-          "code": "local candles = os.time{year = 2027, month = 1, day = 8, hour = 19, min = 50}\ntimers.at(candles - 30 * 60, {id = \"candles\", title = \"Candles in half an hour\"})",
+          "code": "local candles = os.time{year = 2027, month = 1, day = 8, hour = 19, min = 50}\ntimers.at({candles - 30 * 60, id = \"candles\", title = \"Candles in half an hour\"})",
           "description": "At a time that the script works out."
         }
       ],
@@ -170,7 +170,7 @@
       ],
       "examples": [
         {
-          "code": "local action = timers.action()\nif action then\n  print(\"Time is up:\", action.id)\nelse\n  timers.start(60, {id = \"eggs\", title = \"Eggs\", button = \"Show\"})\nend"
+          "code": "local action = timers.action()\nif action then\n  print(\"Time is up:\", action.id)\nelse\n  timers.start({seconds = 60, id = \"eggs\", title = \"Eggs\", button = \"Show\"})\nend"
         }
       ],
       "seeAlso": [
@@ -226,7 +226,7 @@
       ],
       "examples": [
         {
-          "code": "timers.start(600, {id = \"eggs\", title = \"Eggs\"})\ntimers.cancel(\"eggs\")"
+          "code": "timers.start({seconds = 600, id = \"eggs\", title = \"Eggs\"})\ntimers.cancel(\"eggs\")"
         }
       ],
       "seeAlso": [

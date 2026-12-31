@@ -3,7 +3,7 @@
   "name": "http",
   "origin": "bundled",
   "summary": "Web requests.",
-  "description": "Sends requests to web servers and returns their responses. A request waits for the response, but stopping the script, or its time limit, ends the wait.\n\nEvery request returns a response table, whatever its status: check `response.ok` (true for statuses 200 to 299) or `response.status`. When no response arrives at all, for example with no internet connection, a request returns nil and the reason, as `io.open` does.\n\nOn iPhone, plain `http` addresses can only be reached on your home network. Others need `https`.\n\nDevices on your home network, such as smart home hubs, often have a certificate that they made themselves, which requests refuse. Get its fingerprint once with `http.fingerprint`, keep it, and give it as the option `trust`. That request then accepts that certificate and no other. Requests without `trust` are checked as usual.\n\nThe first time a script reaches a device on your home network, iOS asks whether the app may. It cannot ask when a widget button or a shortcut runs the script in the background, so run the script in the app once first.",
+  "description": "Sends requests to web servers and returns their responses. A request waits for the response, but stopping the script, or its time limit, ends the wait.\n\nEvery request returns a response table, whatever its status: check `response.ok` (true for statuses 200 to 299) or `response.status`. When no response arrives at all, for example with no internet connection, a request returns nil and the reason, as `io.open` does.\n\nOn iPhone, plain `http` addresses can only be reached on your home network. Others need `https`.\n\nDevices on your home network, such as smart home hubs, often have a certificate that they made themselves, which requests refuse. Get its fingerprint once with `http.fingerprint`, keep it, and give it as `trust`. That request then accepts that certificate and no other. Requests without `trust` are checked as usual.\n\nThe first time a script reaches a device on your home network, iOS asks whether the app may. It cannot ask when a widget button or a shortcut runs the script in the background, so run the script in the app once first.",
   "types": [
     {
       "name": "response",
@@ -70,7 +70,7 @@
           "code": "local response, err = http.get(\"https://api.github.com/zen\")\nif response then print(response.status, response.body) else print(err) end"
         },
         {
-          "code": "local r = http.get(\"https://httpbin.org/get\", {query = {q = \"lua\"}, headers = {Accept = \"application/json\"}})\nprint(r:json().args.q)",
+          "code": "local r = http.get({\"https://httpbin.org/get\", query = {q = \"lua\"}, headers = {Accept = \"application/json\"}})\nprint(r:json().args.q)",
           "description": "Adds a query and a header."
         }
       ],
@@ -140,7 +140,7 @@
       ],
       "examples": [
         {
-          "code": "local r = http.post(\"https://httpbin.org/post\", {name = \"Ada\", score = 42})\nprint(r.status, r:json().json.name)"
+          "code": "local r = http.post({\"https://httpbin.org/post\", body = {name = \"Ada\", score = 42}})\nprint(r.status, r:json().json.name)"
         }
       ],
       "seeAlso": [
@@ -222,10 +222,10 @@
       ],
       "examples": [
         {
-          "code": "local r = http.request{\n  url = \"https://httpbin.org/anything\",\n  method = \"PUT\",\n  headers = {Authorization = \"Bearer \" .. token},\n  body = {done = true},\n}\nprint(r.ok, r.status)"
+          "code": "local r = http.request({\n  url = \"https://httpbin.org/anything\",\n  method = \"PUT\",\n  headers = {Authorization = \"Bearer \" .. token},\n  body = {done = true},\n})\nprint(r.ok, r.status)"
         },
         {
-          "code": "local r = http.request{url = \"https://httpbin.org/post\", form = {user = \"ada\", note = \"hello there\"}}\nprint(r:json().form.note)",
+          "code": "local r = http.request({url = \"https://httpbin.org/post\", form = {user = \"ada\", note = \"hello there\"}})\nprint(r:json().form.note)",
           "description": "Sends a web form."
         }
       ],
@@ -274,7 +274,7 @@
       ],
       "examples": [
         {
-          "code": "local hub = \"https://192.168.1.20:8443\"\nlocal trust = storage.get(\"hub certificate\")\nif not trust then\n  trust = assert(http.fingerprint(hub))\n  storage.set(\"hub certificate\", trust)\nend\nlocal r, err = http.get(hub .. \"/status\", {trust = trust})\nprint(r and r.status or err)",
+          "code": "local hub = \"https://192.168.1.20:8443\"\nlocal trust = storage.get(\"hub certificate\")\nif not trust then\n  trust = assert(http.fingerprint(hub))\n  storage.set({\"hub certificate\", value = trust})\nend\nlocal r, err = http.get({hub .. \"/status\", trust = trust})\nprint(r and r.status or err)",
           "description": "Trusts the device's certificate the first time, and only that one from then on."
         }
       ],

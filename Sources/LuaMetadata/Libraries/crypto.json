@@ -231,7 +231,7 @@
       ],
       "examples": [
         {
-          "code": "print(crypto.hmac(\"sha256\", \"key\", \"message\"))",
+          "code": "print(crypto.hmac({algorithm = \"sha256\", key = \"key\", \"message\"}))",
           "output": "6e9ef29b75fffc5b7abae527d58fdadb2fe42e7219011976917343065f58ed4a\n"
         }
       ],
@@ -440,7 +440,7 @@
           "returns": [
             {
               "type": "string",
-              "description": "n random bytes."
+              "description": "That many random bytes."
             }
           ]
         }

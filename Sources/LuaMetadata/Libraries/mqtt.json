@@ -92,7 +92,7 @@
       ],
       "examples": [
         {
-          "code": "local client = assert(mqtt.connect(\"192.168.1.5\"))\nclient:publish(\"home/lamp/set\", \"ON\")\nclient:close()"
+          "code": "local client = assert(mqtt.connect(\"192.168.1.5\"))\nclient:publish({\"home/lamp/set\", message = \"ON\"})\nclient:close()"
         }
       ],
       "seeAlso": [
@@ -149,7 +149,7 @@
       ],
       "examples": [
         {
-          "code": "local client = assert(mqtt.connect(\"192.168.1.5\"))\nassert(client:publish(\"phone/position\", location.current(), {retain = true, qos = 1}))"
+          "code": "local client = assert(mqtt.connect(\"192.168.1.5\"))\nassert(client:publish({\"phone/position\", message = location.current(), retain = true, qos = 1}))"
         }
       ],
       "seeAlso": [
@@ -174,12 +174,12 @@
             {
               "name": "on_message",
               "type": "function",
-              "description": "Called with each message, its topic, and whether the broker had kept it from before. Without it, use `client:receive`.",
+              "description": "Called with each message, with a table: the `message`, its `topic`, and `retained`, whether the broker had kept it from before. Without it, use `client:receive`.",
               "optional": true,
               "suggestions": [
                 {
-                  "insert": "function(message, topic)\n  ${1:print(topic, message)}\nend",
-                  "label": "function(message, topic) ... end",
+                  "insert": "function(event)\n  ${1:print(event.topic, event.message)}\nend",
+                  "label": "function(event) ... end",
                   "description": "Called with each message."
                 }
               ]
@@ -206,7 +206,7 @@
       ],
       "examples": [
         {
-          "code": "local client = assert(mqtt.connect(\"192.168.1.5\"))\nassert(client:subscribe(\"home/+/temperature\", function(message, topic)\n  print(topic, tonumber(message))\nend))"
+          "code": "local client = assert(mqtt.connect(\"192.168.1.5\"))\nassert(client:subscribe({\"home/+/temperature\", on_message = function(event)\n  print(event.topic, tonumber(event.message))\nend}))"
         }
       ],
       "seeAlso": [
@@ -244,7 +244,7 @@
       ],
       "examples": [
         {
-          "code": "local client = assert(mqtt.connect(\"192.168.1.5\"))\nclient:subscribe(\"home/#\", print)\nui.after(60, function() client:unsubscribe(\"home/#\") end)"
+          "code": "local client = assert(mqtt.connect(\"192.168.1.5\"))\nclient:subscribe({\"home/#\", on_message = function(event) print(event.topic, event.message) end})\nui.after({delay = 60, call = function() client:unsubscribe(\"home/#\") end})"
         }
       ],
       "seeAlso": [
@@ -286,7 +286,7 @@
       ],
       "examples": [
         {
-          "code": "local client = assert(mqtt.connect(\"192.168.1.5\"))\nassert(client:subscribe(\"home/hall/temperature\"))\nlocal message = client:receive(5)\nclient:close()\nreturn message",
+          "code": "local client = assert(mqtt.connect(\"192.168.1.5\"))\nassert(client:subscribe(\"home/hall/temperature\"))\nlocal message = client:receive({timeout = 5})\nclient:close()\nreturn message",
           "description": "Works in a shortcut, when the device publishes with `retain`."
         }
       ],
@@ -308,7 +308,7 @@
       ],
       "examples": [
         {
-          "code": "local client = assert(mqtt.connect(\"192.168.1.5\"))\nclient:publish(\"home/lamp/set\", \"OFF\")\nclient:close()"
+          "code": "local client = assert(mqtt.connect(\"192.168.1.5\"))\nclient:publish({\"home/lamp/set\", message = \"OFF\"})\nclient:close()"
         }
       ],
       "seeAlso": [

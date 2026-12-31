@@ -57,7 +57,7 @@
       "kind": "function",
       "category": "Choosing triggers",
       "summary": "Makes something count as a trigger.",
-      "description": "Call it once for each thing. \"siri\" is the phrase \"Trigger LuaScript\", and also the Trigger Lua Script action in the Shortcuts app. Siri needs the microphone while it listens, so claps may be missed then.\n\n\"tap\", \"double_tap\" and \"long_press\" are touches anywhere on the canvas or on the script's screens. Touches on buttons and other controls, on the bars at the top and bottom and on the app's Close button are never triggers. The Close button is always there while touches are triggers, even with `close_button = false`.\n\nThey go together with `on_touch`, which says where a touch was. `on_touch` hears of every touch at once, so also of the first tap of a double tap; the touch that completes a double tap or a long press ends for it as `\"cancelled\"`. If \"tap\" and \"double_tap\" are both used, a tap counts after 0.3 seconds, when no second one has come.\n\n\"notification\" and \"timer\" are taps on what the script's own notifications and timers show. The event has the `id` of the notification or timer, the `button` and any `text` typed. The running script gets them, and is not started again. A button that does not open the app is noticed even in the background, but only for some seconds, and only if iOS has kept the app in memory; otherwise it starts the script anew.\n\n\"homekit\" is a change of an accessory in the Home app, as with `accessory:on_change`. It needs the options `accessory` and `name`.\n\n\"bluetooth\" is a value that a Bluetooth device sends, as with `device:on_value`. It needs the options `device` and `name`.",
+      "description": "Call it once for each thing. \"siri\" is the phrase \"Trigger LuaScript\", and also the Trigger Lua Script action in the Shortcuts app. Siri needs the microphone while it listens, so claps may be missed then.\n\n\"tap\", \"double_tap\" and \"long_press\" are touches anywhere on the canvas or on the script's screens. Touches on buttons and other controls, on the bars at the top and bottom and on the app's Close button are never triggers. The Close button is always there while touches are triggers, even with `close_button = false`.\n\nThey go together with `on_touch`, which says where a touch was. `on_touch` hears of every touch at once, so also of the first tap of a double tap; the touch that completes a double tap or a long press ends for it as `\"cancelled\"`. If \"tap\" and \"double_tap\" are both used, a tap counts after 0.3 seconds, when no second one has come.\n\n\"notification\" and \"timer\" are taps on what the script's own notifications and timers show. The event has the `id` of the notification or timer, the `button` and any `text` typed. The running script gets them, and is not started again. A button that does not open the app is noticed even in the background, but only for some seconds, and only if iOS has kept the app in memory; otherwise it starts the script anew.\n\n\"homekit\" is a change of an accessory in the Home app, as with `accessory:on_change`. It needs an `accessory` and a `name`.\n\n\"bluetooth\" is a value that a Bluetooth device sends, as with `device:on_value`. It needs a `device` and a `name`.",
       "signatures": [
         {
           "arguments": "named",
@@ -331,26 +331,26 @@
       ],
       "examples": [
         {
-          "code": "trigger.on(function(event) print(event.source) end)\ntrigger.use(\"clap\", {level = -40})\ntrigger.use(\"movement\", {sensitivity = 0.7})"
+          "code": "trigger.on(function(event) print(event.source) end)\ntrigger.use({\"clap\", level = -40})\ntrigger.use({\"movement\", sensitivity = 0.7})"
         },
         {
-          "code": "trigger.on(function(event) print(event.source, event.text) end)\ntrigger.use(\"text\", {text = \"open sesame\"})\ntrigger.use(\"hand\", {fingers = 5})",
+          "code": "trigger.on(function(event) print(event.source, event.text) end)\ntrigger.use({\"text\", text = \"open sesame\"})\ntrigger.use({\"hand\", fingers = 5})",
           "description": "A written password, or an open hand."
         },
         {
-          "code": "trigger.on(function() print(\"Triggered\") end)\nlocal clap\nui.show(ui.screen{\n  ui.switch{title = \"Clap\", on_change = function(on)\n    if on then clap = trigger.use(\"clap\") else clap:stop() end\n  end},\n})",
+          "code": "trigger.on(function() print(\"Triggered\") end)\nlocal clap\nui.show(ui.screen({\n  ui.switch({title = \"Clap\", on_change = function(w)\n    if w.value then clap = trigger.use(\"clap\") else clap:stop() end\n  end}),\n}))",
           "description": "A switch decides whether claps count."
         },
         {
-          "code": "trigger.on(function() ui.pop() end)\ntrigger.use(\"double_tap\")\nui.show(ui.screen{title = \"Menu\"})\nui.push(ui.screen{title = \"Camera\", ui.camera{on_touch = function(touch)\n  print(touch.phase, touch.picture_x, touch.picture_y)\nend}})",
+          "code": "trigger.on(function() ui.pop() end)\ntrigger.use(\"double_tap\")\nui.show(ui.screen({title = \"Menu\"}))\nui.push(ui.screen({title = \"Camera\", ui.camera({on_touch = function(touch)\n  print(touch.phase, touch.picture_x, touch.picture_y)\nend})}))",
           "description": "Touches go to the picture, but a double tap returns to the menu."
         },
         {
-          "code": "trigger.on(function(event) print(event.button) end)\ntrigger.use(\"notification\")\nnotifications.schedule{title = \"Ready?\", after = 5, buttons = {\"Yes\", \"No\"}}",
+          "code": "trigger.on(function(event) print(event.button) end)\ntrigger.use(\"notification\")\nnotifications.schedule({title = \"Ready?\", delay = 5, buttons = {\"Yes\", \"No\"}})",
           "description": "Goes on when a button of the notification is tapped."
         },
         {
-          "code": "trigger.on(function(event)\n  camera.take_photo()\nend)\ntrigger.use(\"homekit\", {accessory = \"Front Door\", name = \"contact\", value = false})",
+          "code": "trigger.on(function(event)\n  camera.take_photo()\nend)\ntrigger.use({\"homekit\", accessory = \"Front Door\", name = \"contact\", value = false})",
           "description": "Takes a photo when the front door is opened."
         }
       ],
@@ -392,10 +392,10 @@
       ],
       "examples": [
         {
-          "code": "trigger.on(function(event) print(event.source) end)\nui.show(ui.screen{\n  ui.button{title = \"Go\", on_tap = function() trigger.fire(\"button\") end},\n})"
+          "code": "trigger.on(function(event) print(event.source) end)\nui.show(ui.screen({\n  ui.button({title = \"Go\", on_tap = function() trigger.fire(\"button\") end}),\n}))"
         },
         {
-          "code": "trigger.on(function() camera.take_photo() end)\nnearby.host(\"group camera\", function()\n  trigger.fire(\"phone\")\n  return \"done\"\nend)",
+          "code": "trigger.on(function() camera.take_photo() end)\nnearby.host({\"group camera\", on_message = function()\n  trigger.fire(\"phone\")\n  return \"done\"\nend})",
           "description": "A message from another phone sets it off."
         }
       ],

@@ -129,22 +129,22 @@
       ],
       "examples": [
         {
-          "code": "sensors.on(\"picked_up\", function()\n  print(\"Put me down!\")\nend)"
+          "code": "sensors.on({\"picked_up\", on_event = function()\n  print(\"Put me down!\")\nend})"
         },
         {
-          "code": "local shakes = 0\nlocal listener\nlistener = sensors.on(\"shaken\", function()\n  shakes = shakes + 1\n  print(\"shake\", shakes)\n  if shakes == 3 then listener:stop() end\nend)",
+          "code": "local shakes = 0\nlocal listener\nlistener = sensors.on({\"shaken\", on_event = function()\n  shakes = shakes + 1\n  print(\"shake\", shakes)\n  if shakes == 3 then listener:stop() end\nend})",
           "description": "Stops after three shakes, which ends the script."
         },
         {
-          "code": "sensors.on(\"steps\", function(event)\n  speech.say(event.steps .. \" steps\")\nend, {every = 100})",
+          "code": "sensors.on({\"steps\", on_event = function(event)\n  speech.say(event.steps .. \" steps\")\nend, every = 100})",
           "description": "Counts aloud as you walk. The phone notices steps a few seconds late, several at a time."
         },
         {
-          "code": "sensors.on(\"nod\", function() speech.say(\"Yes!\") end)\nsensors.on(\"head_shake\", function() speech.say(\"No!\") end)",
+          "code": "sensors.on({\"nod\", on_event = function() speech.say(\"Yes!\") end})\nsensors.on({\"head_shake\", on_event = function() speech.say(\"No!\") end})",
           "description": "Wear AirPods 3 or later, AirPods Pro or AirPods Max."
         },
         {
-          "code": "sensors.on(\"activity\", function()\n  speech.say(\"Drive safely\")\nend, {activity = \"driving\"})",
+          "code": "sensors.on({\"activity\", on_event = function()\n  speech.say(\"Drive safely\")\nend, activity = \"driving\"})",
           "description": "iOS takes some seconds, or minutes, to notice what you do."
         }
       ],
@@ -266,7 +266,7 @@
       ],
       "examples": [
         {
-          "code": "print(\"Pick me up\")\nif sensors.wait_for(\"picked_up\", 10) then\n  print(\"Thank you\")\nelse\n  print(\"Nobody came\")\nend"
+          "code": "print(\"Pick me up\")\nif sensors.wait_for({\"picked_up\", timeout = 10}) then\n  print(\"Thank you\")\nelse\n  print(\"Nobody came\")\nend"
         }
       ],
       "seeAlso": [
@@ -310,7 +310,7 @@
           "code": "print(sensors.steps().steps .. \" steps today\")"
         },
         {
-          "code": "local now = os.time()\nfor day = 6, 0, -1 do\n  local from = os.time{year = os.date(\"%Y\"), month = os.date(\"%m\"), day = os.date(\"%d\") - day, hour = 0}\n  local to = math.min(from + 24 * 3600, now)\n  print(os.date(\"%A\", from), sensors.steps(from, to).steps)\nend",
+          "code": "local now = os.time()\nfor day = 6, 0, -1 do\n  local from = os.time{year = os.date(\"%Y\"), month = os.date(\"%m\"), day = os.date(\"%d\") - day, hour = 0}\n  local to = math.min(from + 24 * 3600, now)\n  print(os.date(\"%A\", from), sensors.steps({from = from, to = to}).steps)\nend",
           "description": "The last seven days."
         }
       ],
@@ -521,10 +521,10 @@
       ],
       "examples": [
         {
-          "code": "sensors.watch(\"tilt\", function(tilt)\n  print(tilt.pitch // 1, tilt.roll // 1)\nend, 2)"
+          "code": "sensors.watch({\"tilt\", on_event = function(tilt)\n  print(tilt.pitch // 1, tilt.roll // 1)\nend, rate = 2})"
         },
         {
-          "code": "sensors.watch(\"proximity\", function(reading)\n  print(reading.near and \"covered\" or \"free\")\nend)",
+          "code": "sensors.watch({\"proximity\", on_event = function(reading)\n  print(reading.near and \"covered\" or \"free\")\nend})",
           "description": "While a script uses this sensor, the screen goes dark when something is close to it."
         }
       ],
@@ -581,10 +581,10 @@
       ],
       "examples": [
         {
-          "code": "sensors.record{\"acceleration\", seconds = 10, save = \"swing.csv\"}"
+          "code": "sensors.record({\"acceleration\", seconds = 10, save = \"swing.csv\"})"
         },
         {
-          "code": "local fall = 0\nfor _, r in ipairs(sensors.record{\"accelerometer\", seconds = 3, rate = 100}) do\n  if r.total < 3 then fall = fall + 1 / 100 end\nend\nprint(\"fell for\", fall, \"seconds\")\nprint(\"from\", 9.81 * fall ^ 2 / 2, \"metres\")",
+          "code": "local fall = 0\nfor _, r in ipairs(sensors.record({\"accelerometer\", seconds = 3, rate = 100})) do\n  if r.total < 3 then fall = fall + 1 / 100 end\nend\nprint(\"fell for\", fall, \"seconds\")\nprint(\"from\", 9.81 * fall ^ 2 / 2, \"metres\")",
           "description": "Drop the phone onto a pillow. While it falls it feels no weight."
         }
       ],
@@ -667,11 +667,11 @@
           "code": "sensors.graph(\"acceleration\")"
         },
         {
-          "code": "sensors.graph(\"magnetic_field\", 20)",
+          "code": "sensors.graph({\"magnetic_field\", seconds = 20})",
           "description": "Move the phone along a wall to look for metal."
         },
         {
-          "code": "sensors.graph(\"height\", 60)",
+          "code": "sensors.graph({\"height\", seconds = 60})",
           "description": "Take the lift, or the stairs."
         }
       ],
@@ -782,7 +782,7 @@
       ],
       "examples": [
         {
-          "code": "local listener = sensors.watch(\"rotation\", function(r) print(r.total) end)\nif sensors.wait_for(\"put_down\", 60) then print(\"done\") end\nlistener:stop()"
+          "code": "local listener = sensors.watch({\"rotation\", on_event = function(r) print(r.total) end})\nif sensors.wait_for({\"put_down\", timeout = 60}) then print(\"done\") end\nlistener:stop()"
         }
       ],
       "seeAlso": [

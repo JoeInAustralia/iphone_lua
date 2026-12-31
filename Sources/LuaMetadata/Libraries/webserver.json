@@ -59,10 +59,10 @@
       ],
       "examples": [
         {
-          "code": "local visits = 0\nlocal server = assert(webserver.start(8080, function(request)\n  if request.path == \"/\" then\n    visits = visits + 1\n    return \"<h1>Visit \" .. visits .. \"</h1>\"\n  end\nend))\nprint(server.url)"
+          "code": "local visits = 0\nlocal server = assert(webserver.start({port = 8080, on_request = function(request)\n  if request.path == \"/\" then\n    visits = visits + 1\n    return \"<h1>Visit \" .. visits .. \"</h1>\"\n  end\nend}))\nprint(server.url)"
         },
         {
-          "code": "assert(webserver.start(8080, function(request)\n  if request.path == \"/steps\" then return {body = {steps = sensors.steps().steps}} end\n  if request.path == \"/photo.jpg\" then return {file = \"photo.jpg\"} end\n  if request.path == \"/say\" and request.method == \"POST\" then\n    speech.say(request.form.text)\n    return {redirect = \"/\"}\n  end\n  if request.path == \"/\" then\n    return '<form method=\"post\" action=\"/say\"><input name=\"text\"><button>Say</button></form>'\n  end\nend))",
+          "code": "assert(webserver.start({port = 8080, on_request = function(request)\n  if request.path == \"/steps\" then return {body = {steps = sensors.steps().steps}} end\n  if request.path == \"/photo.jpg\" then return {file = \"photo.jpg\"} end\n  if request.path == \"/say\" and request.method == \"POST\" then\n    speech.say(request.form.text)\n    return {redirect = \"/\"}\n  end\n  if request.path == \"/\" then\n    return '<form method=\"post\" action=\"/say\"><input name=\"text\"><button>Say</button></form>'\n  end\nend}))",
           "description": "JSON, a file and a form."
         }
       ],
@@ -94,7 +94,7 @@
       ],
       "examples": [
         {
-          "code": "assert(webserver.start(8080, function(request)\n  local reading = request:json()\n  if reading then print(reading.temperature) end\n  return \"thanks\"\nend))"
+          "code": "assert(webserver.start({port = 8080, on_request = function(request)\n  local reading = request:json()\n  if reading then print(reading.temperature) end\n  return \"thanks\"\nend}))"
         }
       ],
       "seeAlso": [
@@ -116,7 +116,7 @@
       ],
       "examples": [
         {
-          "code": "local server\nserver = assert(webserver.start(8080, function(request)\n  if request.path == \"/stop\" then ui.after(1, function() server:close() end) end\n  return \"ok\"\nend))"
+          "code": "local server\nserver = assert(webserver.start({port = 8080, on_request = function(request)\n  if request.path == \"/stop\" then ui.after({delay = 1, call = function() server:close() end}) end\n  return \"ok\"\nend}))"
         }
       ],
       "seeAlso": [

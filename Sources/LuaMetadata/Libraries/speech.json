@@ -70,11 +70,11 @@
           "code": "speech.say(\"Good morning!\")"
         },
         {
-          "code": "speech.say(\"שבת שלום\", {language = \"he\"})",
+          "code": "speech.say({\"שבת שלום\", language = \"he\"})",
           "description": "Text needs a voice of its own language."
         },
         {
-          "code": "speech.say(\"Once upon a time\", {speed = 0.8, pitch = 0.7, wait = false})\nspeech.say(\"there was a dragon.\", {pitch = 1.8})",
+          "code": "speech.say({\"Once upon a time\", speed = 0.8, pitch = 0.7, wait = false})\nspeech.say({\"there was a dragon.\", pitch = 1.8})",
           "description": "The second waits for the first."
         }
       ],
@@ -97,7 +97,7 @@
       ],
       "examples": [
         {
-          "code": "speech.say(\"This is a very long story about a very long day.\", {wait = false})\nsensors.wait_for(\"shaken\", 5)\nspeech.stop()"
+          "code": "speech.say({\"This is a very long story about a very long day.\", wait = false})\nsensors.wait_for({\"shaken\", timeout = 5})\nspeech.stop()"
         }
       ],
       "seeAlso": [
@@ -123,7 +123,7 @@
       ],
       "examples": [
         {
-          "code": "ui.show(ui.screen{\n  ui.button{title = \"Read\", on_tap = function()\n    if speech.speaking() then speech.stop() else speech.say(\"Hello there\", {wait = false}) end\n  end},\n})"
+          "code": "ui.show(ui.screen({\n  ui.button({title = \"Read\", on_tap = function()\n    if speech.speaking() then speech.stop() else speech.say({\"Hello there\", wait = false}) end\n  end}),\n}))"
         }
       ],
       "seeAlso": [
@@ -156,7 +156,7 @@
       ],
       "examples": [
         {
-          "code": "for _, voice in ipairs(speech.voices(\"en\")) do\n  print(voice.name, voice.language, voice.quality)\nend"
+          "code": "for _, voice in ipairs(speech.voices({language = \"en\"})) do\n  print(voice.name, voice.language, voice.quality)\nend"
         }
       ],
       "seeAlso": [

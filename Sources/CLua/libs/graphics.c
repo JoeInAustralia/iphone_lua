@@ -419,38 +419,35 @@ static int g_line (lua_State *L) {
 
 
 /*
-** Reads a list of points: {x1, y1, x2, y2, ...} or {{x1, y1}, {x2, y2}, ...}.
+** Reads a list of points: {{x, y}, {x = 1, y = 2}, ...}.
 ** Leaves a buffer with the coordinates on the stack.
 */
 static double *points_arg (lua_State *L, int arg, int least, size_t *count) {
   lua_Integer n, i;
   double *v;
-  int pairs;
   luaL_checktype(L, arg, LUA_TTABLE);
   n = luaL_len(L, arg);
-  pairs = lua_geti(L, arg, 1) == LUA_TTABLE;
-  lua_pop(L, 1);
-  if (!pairs && n % 2 != 0)
-    luaL_argerror(L, arg, "the list of points has an x without a y");
-  if (!pairs) n /= 2;
   if (n < least)
     luaL_argerror(L, arg, lua_pushfstring(L, "at least %d points expected", least));
   if (n > 10000000) luaL_argerror(L, arg, "too many points");
   v = (double *)lua_newuserdatauv(L, (size_t)n * 2 * sizeof(double), 0);
-  for (i = 0; i < n * 2; i++) {
-    int ok;
-    if (pairs) {
-      if (lua_geti(L, arg, i / 2 + 1) != LUA_TTABLE)
-        luaL_argerror(L, arg, lua_pushfstring(L, "point %I is not a table {x, y}",
-                                              (LUAI_UACINT)(i / 2 + 1)));
-      lua_geti(L, -1, i % 2 + 1);
-      lua_remove(L, -2);
+  for (i = 0; i < n; i++) {
+    int k;
+    if (lua_geti(L, arg, i + 1) != LUA_TTABLE)
+      luaL_argerror(L, arg, lua_pushfstring(L, "point %I must be a table such as {10, 20}",
+                                            (LUAI_UACINT)(i + 1)));
+    for (k = 0; k < 2; k++) {
+      int ok;
+      if (lua_geti(L, -1, k + 1) == LUA_TNIL) {
+        lua_pop(L, 1);
+        lua_getfield(L, -1, k ? "y" : "x");
+      }
+      v[i * 2 + k] = lua_tonumberx(L, -1, &ok);
+      if (!ok || !isfinite(v[i * 2 + k]))
+        luaL_argerror(L, arg, lua_pushfstring(L, "point %I has %s that is not a number",
+                                              (LUAI_UACINT)(i + 1), k ? "a y" : "an x"));
+      lua_pop(L, 1);
     }
-    else lua_geti(L, arg, i + 1);
-    v[i] = lua_tonumberx(L, -1, &ok);
-    if (!ok || !isfinite(v[i]))
-      luaL_argerror(L, arg, lua_pushfstring(L, "point %I has %s that is not a number",
-                                            (LUAI_UACINT)(i / 2 + 1), i % 2 ? "a y" : "an x"));
     lua_pop(L, 1);
   }
   *count = (size_t)n;

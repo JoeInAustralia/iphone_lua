@@ -66,7 +66,7 @@
       ],
       "examples": [
         {
-          "code": "ui.show(ui.screen{\n  ui.button{title = \"Save\", on_tap = function() haptics.play() end},\n  ui.button{title = \"Delete\", on_tap = function() haptics.play(\"warning\") end},\n})"
+          "code": "ui.show(ui.screen({\n  ui.button({title = \"Save\", on_tap = function() haptics.play() end}),\n  ui.button({title = \"Delete\", on_tap = function() haptics.play(\"warning\") end}),\n}))"
         }
       ],
       "seeAlso": [
@@ -113,7 +113,7 @@
           "code": "haptics.vibrate()"
         },
         {
-          "code": "sound.on(\"loud\", function()\n  haptics.vibrate(1, {strength = 0.6, sharpness = 0.1})\nend)",
+          "code": "sound.on({\"loud\", on_event = function()\n  haptics.vibrate({seconds = 1, strength = 0.6, sharpness = 0.1})\nend})",
           "description": "A soft rumble when it gets loud."
         }
       ],
@@ -150,11 +150,11 @@
       ],
       "examples": [
         {
-          "code": "haptics.pattern{\n  {at = 0, strength = 1},\n  {at = 0.15, strength = 0.6},\n  {at = 0.8, strength = 1},\n  {at = 0.95, strength = 0.6},\n}",
+          "code": "haptics.pattern({events = {\n  {at = 0, strength = 1},\n  {at = 0.15, strength = 0.6},\n  {at = 0.8, strength = 1},\n  {at = 0.95, strength = 0.6},\n}})",
           "description": "A heartbeat."
         },
         {
-          "code": "local sos, at = {}, 0\nfor letter in (\"... --- ...\"):gmatch(\"%S+\") do\n  for sign in letter:gmatch(\".\") do\n    local length = sign == \".\" and 0.1 or 0.3\n    sos[#sos + 1] = {at = at, seconds = length}\n    at = at + length + 0.1\n  end\n  at = at + 0.2\nend\nhaptics.pattern(sos)",
+          "code": "local sos, at = {}, 0\nfor letter in (\"... --- ...\"):gmatch(\"%S+\") do\n  for sign in letter:gmatch(\".\") do\n    local length = sign == \".\" and 0.1 or 0.3\n    sos[#sos + 1] = {at = at, seconds = length}\n    at = at + length + 0.1\n  end\n  at = at + 0.2\nend\nhaptics.pattern({events = sos})",
           "description": "SOS in Morse code."
         }
       ],
@@ -176,7 +176,7 @@
       ],
       "examples": [
         {
-          "code": "haptics.vibrate(20)\nsensors.wait_for(\"picked_up\", 20)\nhaptics.stop()"
+          "code": "haptics.vibrate({seconds = 20})\nsensors.wait_for({\"picked_up\", timeout = 20})\nhaptics.stop()"
         }
       ],
       "seeAlso": [

@@ -67,10 +67,10 @@
       ],
       "examples": [
         {
-          "code": "nearby.host(\"echo\", function(message, phone)\n  print(phone.name .. \" says \" .. tostring(message))\n  return \"You said \" .. tostring(message)\nend)"
+          "code": "nearby.host({\"echo\", on_message = function(event)\n  print(event.phone.name .. \" says \" .. tostring(event.message))\n  return \"You said \" .. tostring(event.message)\nend})"
         },
         {
-          "code": "local players = storage.get(\"players\") or {}\nnearby.host(\"dragon cave\", {\n  allow = function(phone)\n    -- Known players rejoin as themselves; the user is asked about others.\n    return players[phone.id] ~= nil or \"ask\"\n  end,\n  on_join = function(phone)\n    if not players[phone.id] then\n      players[phone.id] = ui.prompt(\"Who does \" .. phone.name .. \" play?\") or phone.name\n      storage.set(\"players\", players)\n    end\n    print(players[phone.id] .. \" enters\")\n  end,\n})",
+          "code": "local players = storage.get(\"players\") or {}\nnearby.host({\"dragon cave\",\n  allow = function(phone)\n    -- Known players rejoin as themselves; the user is asked about others.\n    return players[phone.id] ~= nil or \"ask\"\n  end,\n  on_join = function(phone)\n    if not players[phone.id] then\n      players[phone.id] = ui.prompt(\"Who does \" .. phone.name .. \" play?\") or phone.name\n      storage.set({\"players\", value = players})\n    end\n    print(players[phone.id] .. \" enters\")\n  end,\n})",
           "description": "The script keeps its own list of players."
         }
       ],
@@ -139,7 +139,7 @@
           "code": "local camera = assert(nearby.join(\"group camera\"))\nprint(camera:ask(\"take photo\"))"
         },
         {
-          "code": "local cave = assert(nearby.join(\"dragon cave\", {\n  on_message = function(message) print(message) end,\n  on_leave = function() print(\"The cave is closed\") end,\n}))\ncave:send{roll = math.random(20)}",
+          "code": "local cave = assert(nearby.join({\"dragon cave\",\n  on_message = function(event) print(event.message) end,\n  on_leave = function() print(\"The cave is closed\") end,\n}))\ncave:send({roll = math.random(20)})",
           "description": "Goes on after the last line, to hear from the host."
         }
       ],
@@ -205,7 +205,7 @@
       ],
       "examples": [
         {
-          "code": "nearby.host(\"dice\", function(message, phone)\n  if message == \"roll\" then phone:send(math.random(6)) end\nend)"
+          "code": "nearby.host({\"dice\", on_message = function(event)\n  if event.message == \"roll\" then event.phone:send(math.random(6)) end\nend})"
         },
         {
           "code": "local screen = assert(nearby.join(\"slideshow\"))\nscreen:send(files.read(\"holiday.jpg\"))",
@@ -254,7 +254,7 @@
       ],
       "examples": [
         {
-          "code": "local quizmaster = assert(nearby.join(\"quiz\"))\nlocal answer, problem = quizmaster:ask({answer = \"Canberra\"}, 30)\nprint(answer or problem)"
+          "code": "local quizmaster = assert(nearby.join(\"quiz\"))\nlocal answer, problem = quizmaster:ask({answer = \"Canberra\"}, {timeout = 30})\nprint(answer or problem)"
         }
       ],
       "seeAlso": [
@@ -308,7 +308,7 @@
       ],
       "examples": [
         {
-          "code": "local game = nearby.host(\"countdown\")\nui.after(10, function() game:send(\"Go!\") end)"
+          "code": "local game = nearby.host(\"countdown\")\nui.after({delay = 10, call = function() game:send(\"Go!\") end})"
         }
       ],
       "seeAlso": [
@@ -334,7 +334,7 @@
       ],
       "examples": [
         {
-          "code": "local game = nearby.host(\"dragon cave\")\nui.every(5, function()\n  for _, phone in ipairs(game:phones()) do print(phone.name) end\nend)"
+          "code": "local game = nearby.host(\"dragon cave\")\nui.every({interval = 5, call = function()\n  for _, phone in ipairs(game:phones()) do print(phone.name) end\nend})"
         }
       ],
       "seeAlso": [
@@ -354,7 +354,7 @@
       ],
       "examples": [
         {
-          "code": "local game\ngame = nearby.host(\"one question\", function(message)\n  print(message)\n  game:close()\nend)"
+          "code": "local game\ngame = nearby.host({\"one question\", on_message = function(event)\n  print(event.message)\n  game:close()\nend})"
         }
       ],
       "seeAlso": [

@@ -49,7 +49,7 @@
           "code": "for _, device in ipairs(bluetooth.devices()) do\n  print(device.name or device.id, device.signal)\nend"
         },
         {
-          "code": "for _, device in ipairs(bluetooth.devices{seconds = 10, services = {\"heart_rate\"}}) do\n  print(device.name)\nend",
+          "code": "for _, device in ipairs(bluetooth.devices({seconds = 10, services = {\"heart_rate\"}})) do\n  print(device.name)\nend",
           "description": "Only heart rate monitors."
         }
       ],
@@ -70,7 +70,7 @@
             {
               "name": "name",
               "type": "string",
-              "description": "The device's name, or its `id` from an earlier time. Capital letters do not matter. Leave it nil to take the first with one of the `services`.",
+              "description": "The device's name, or its `id` from an earlier time. Capital letters do not matter. Leave it out to take the first with one of the `services`.",
               "subject": true,
               "optional": true
             },
@@ -105,7 +105,7 @@
           "code": "local device = assert(bluetooth.find(\"Thermometer\"))\nprint(device.name, device.signal)"
         },
         {
-          "code": "local strap = assert(bluetooth.find(nil, {services = {\"heart_rate\"}}))\nprint(strap.name)",
+          "code": "local strap = assert(bluetooth.find({services = {\"heart_rate\"}}))\nprint(strap.name)",
           "description": "Any heart rate monitor."
         }
       ],
@@ -161,11 +161,11 @@
           "code": "local sensor = assert(bluetooth.connect(\"Thermometer\"))\nprint(sensor:read(\"temperature\"))"
         },
         {
-          "code": "local strap = assert(bluetooth.connect(nil, {services = {\"heart_rate\"}}))\nstrap:on_value(\"heart_rate\", function(event) print(event.value) end)",
+          "code": "local strap = assert(bluetooth.connect({services = {\"heart_rate\"}}))\nstrap:on_value({\"heart_rate\", on_event = function(event) print(event.value) end})",
           "description": "Any heart rate monitor."
         },
         {
-          "code": "local id = storage.get(\"board\")\nlocal board = id and bluetooth.connect(id) or assert(bluetooth.connect(\"My Board\"))\nstorage.set(\"board\", board.id)",
+          "code": "local id = storage.get(\"board\")\nlocal board = id and bluetooth.connect(id) or assert(bluetooth.connect(\"My Board\"))\nstorage.set({\"board\", value = board.id})",
           "description": "Connecting by the `id` is faster, as it needs no search. It is different on every phone."
         }
       ],
@@ -237,11 +237,11 @@
           "code": "bluetooth.watch(function(device)\n  print(device.name or \"no name\", device.signal)\nend)"
         },
         {
-          "code": "bluetooth.watch(function(device)\n  print(device.signal > -60 and \"close\" or \"far\")\nend, {name = \"Keys\", repeats = true})",
+          "code": "bluetooth.watch({function(device)\n  print(device.signal > -60 and \"close\" or \"far\")\nend, name = \"Keys\", repeats = true})",
           "description": "How near a tag is."
         },
         {
-          "code": "bluetooth.watch(function(device)\n  local data = device.service_data.environmental_sensing\n  if data then print(string.unpack(\"<i2\", data) / 100) end\nend, {repeats = true})",
+          "code": "bluetooth.watch({function(device)\n  local data = device.service_data.environmental_sensing\n  if data then print(string.unpack(\"<i2\", data) / 100) end\nend, repeats = true})",
           "description": "Some sensors tell everyone their values, without a connection."
         }
       ],
@@ -331,7 +331,7 @@
       ],
       "examples": [
         {
-          "code": "for _, device in ipairs(bluetooth.devices{services = {\"battery\"}}) do\n  if device:connect() then\n    print(device.name, device:read(\"battery_level\"))\n    device:disconnect()\n  end\nend"
+          "code": "for _, device in ipairs(bluetooth.devices({services = {\"battery\"}})) do\n  if device:connect() then\n    print(device.name, device:read(\"battery_level\"))\n    device:disconnect()\n  end\nend"
         }
       ],
       "seeAlso": [
@@ -378,7 +378,7 @@
       ],
       "examples": [
         {
-          "code": "local board = assert(bluetooth.connect(\"My Board\"))\nui.every(5, function()\n  print(board:connected() and \"connected\" or \"out of reach\")\nend)"
+          "code": "local board = assert(bluetooth.connect(\"My Board\"))\nui.every({interval = 5, call = function()\n  print(board:connected() and \"connected\" or \"out of reach\")\nend})"
         }
       ],
       "seeAlso": [
@@ -540,7 +540,7 @@
           "code": "local sensor = assert(bluetooth.connect(\"Thermometer\"))\nprint(sensor:read(\"temperature\"), sensor:read(\"battery_level\"))"
         },
         {
-          "code": "local board = assert(bluetooth.connect(\"My Board\"))\nlocal knob = board:read(\"FFE1\", \"uint16\")\nprint(knob)",
+          "code": "local board = assert(bluetooth.connect(\"My Board\"))\nlocal knob = board:read({\"FFE1\", format = \"uint16\"})\nprint(knob)",
           "description": "Says what the bytes of the board's own value are."
         }
       ],
@@ -639,14 +639,14 @@
       ],
       "examples": [
         {
-          "code": "local board = assert(bluetooth.connect(\"My Board\"))\nboard:write(\"uart\", \"led on\\n\")"
+          "code": "local board = assert(bluetooth.connect(\"My Board\"))\nboard:write({\"uart\", value = \"led on\\n\"})"
         },
         {
-          "code": "local lamp = assert(bluetooth.connect(\"My Lamp\"))\nlamp:write(\"FFE1\", {255, 120, 0}, \"BBB\")",
+          "code": "local lamp = assert(bluetooth.connect(\"My Lamp\"))\nlamp:write({\"FFE1\", value = {255, 120, 0}, format = \"BBB\"})",
           "description": "Three bytes: red, green and blue."
         },
         {
-          "code": "local tag = assert(bluetooth.connect(\"Keys\"))\ntag:write(\"alert_level\", \"high\")",
+          "code": "local tag = assert(bluetooth.connect(\"Keys\"))\ntag:write({\"alert_level\", value = \"high\"})",
           "description": "Makes many key finders beep."
         }
       ],
@@ -716,7 +716,7 @@
       ],
       "examples": [
         {
-          "code": "local board = assert(bluetooth.connect(\"My Board\"))\nprint(board:ask(\"uart\", \"temperature?\\n\"))"
+          "code": "local board = assert(bluetooth.connect(\"My Board\"))\nprint(board:ask({\"uart\", value = \"temperature?\\n\"}))"
         }
       ],
       "seeAlso": [
@@ -821,10 +821,10 @@
       ],
       "examples": [
         {
-          "code": "local strap = assert(bluetooth.connect(\"Heart Strap\"))\nstrap:on_value(\"heart_rate\", function(event) print(event.value) end)"
+          "code": "local strap = assert(bluetooth.connect(\"Heart Strap\"))\nstrap:on_value({\"heart_rate\", on_event = function(event) print(event.value) end})"
         },
         {
-          "code": "local board = assert(bluetooth.connect(\"My Board\"))\nboard:on_value(\"FFE1\", function() speech.say(\"Ding dong\") end, {format = \"uint8\", value = 1})",
+          "code": "local board = assert(bluetooth.connect(\"My Board\"))\nboard:on_value({\"FFE1\", on_event = function() speech.say(\"Ding dong\") end, format = \"uint8\", value = 1})",
           "description": "Something happens when a button on the board is pressed."
         }
       ],
@@ -904,7 +904,7 @@
       ],
       "examples": [
         {
-          "code": "local tag = assert(bluetooth.connect(\"Keys\"))\nui.every(1, function() print(tag:read_signal()) end)"
+          "code": "local tag = assert(bluetooth.connect(\"Keys\"))\nui.every({interval = 1, call = function() print(tag:read_signal()) end})"
         }
       ],
       "seeAlso": [

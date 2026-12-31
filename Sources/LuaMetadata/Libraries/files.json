@@ -35,7 +35,7 @@
       ],
       "examples": [
         {
-          "code": "files.write(\"hello.txt\", \"Hello!\")\nprint(files.read(\"hello.txt\"))",
+          "code": "files.write({\"hello.txt\", data = \"Hello!\"})\nprint(files.read(\"hello.txt\"))",
           "output": "Hello!\n"
         },
         {
@@ -83,7 +83,7 @@
       ],
       "examples": [
         {
-          "code": "assert(files.write(\"notes.txt\", \"first line\\n\"))\nprint(files.read(\"notes.txt\"))",
+          "code": "assert(files.write({\"notes.txt\", data = \"first line\\n\"}))\nprint(files.read(\"notes.txt\"))",
           "output": "first line\n\n"
         }
       ],
@@ -127,7 +127,7 @@
       ],
       "examples": [
         {
-          "code": "files.write(\"log.txt\", \"a\\n\")\nfiles.append(\"log.txt\", \"b\\n\")\nio.write(files.read(\"log.txt\"))",
+          "code": "files.write({\"log.txt\", data = \"a\\n\"})\nfiles.append({\"log.txt\", data = \"b\\n\"})\nio.write(files.read(\"log.txt\"))",
           "output": "a\nb\n"
         }
       ],
@@ -162,7 +162,7 @@
       ],
       "examples": [
         {
-          "code": "files.write(\"list.txt\", \"apples\\npears\\n\")\nfor line in files.lines(\"list.txt\") do print(line) end",
+          "code": "files.write({\"list.txt\", data = \"apples\\npears\\n\"})\nfor line in files.lines(\"list.txt\") do print(line) end",
           "output": "apples\npears\n"
         }
       ],
@@ -234,7 +234,7 @@
       ],
       "examples": [
         {
-          "code": "files.write(\"a.txt\", \"12345\")\nlocal info = files.info(\"a.txt\")\nprint(info.type, info.size)",
+          "code": "files.write({\"a.txt\", data = \"12345\"})\nlocal info = files.info(\"a.txt\")\nprint(info.type, info.size)",
           "output": "file\t5\n"
         }
       ],
@@ -275,7 +275,7 @@
       ],
       "examples": [
         {
-          "code": "files.mkdir(\"photos\")\nfiles.write(\"photos/b.jpg\", \"\")\nfiles.write(\"photos/a.jpg\", \"\")\nfor _, name in ipairs(files.list(\"photos\")) do print(name) end",
+          "code": "files.mkdir(\"photos\")\nfiles.write({\"photos/b.jpg\", data = \"\"})\nfiles.write({\"photos/a.jpg\", data = \"\"})\nfor _, name in ipairs(files.list(\"photos\")) do print(name) end",
           "output": "a.jpg\nb.jpg\n"
         }
       ],
@@ -355,7 +355,7 @@
       ],
       "examples": [
         {
-          "code": "files.write(\"old.txt\", \"\")\nprint(files.remove(\"old.txt\"), files.exists(\"old.txt\"))",
+          "code": "files.write({\"old.txt\", data = \"\"})\nprint(files.remove(\"old.txt\"), files.exists(\"old.txt\"))",
           "output": "true\tfalse\n"
         }
       ]
@@ -394,7 +394,7 @@
       ],
       "examples": [
         {
-          "code": "files.write(\"draft.txt\", \"x\")\nfiles.move(\"draft.txt\", \"final.txt\")\nprint(files.exists(\"draft.txt\"), files.exists(\"final.txt\"))",
+          "code": "files.write({\"draft.txt\", data = \"x\"})\nfiles.move({from = \"draft.txt\", to = \"final.txt\"})\nprint(files.exists(\"draft.txt\"), files.exists(\"final.txt\"))",
           "output": "false\ttrue\n"
         }
       ],
@@ -436,7 +436,7 @@
       ],
       "examples": [
         {
-          "code": "files.write(\"a.txt\", \"data\")\nfiles.copy(\"a.txt\", \"b.txt\")\nprint(files.read(\"b.txt\"))",
+          "code": "files.write({\"a.txt\", data = \"data\"})\nfiles.copy({from = \"a.txt\", to = \"b.txt\"})\nprint(files.read(\"b.txt\"))",
           "output": "data\n"
         }
       ],
@@ -492,7 +492,7 @@
       ],
       "examples": [
         {
-          "code": "print(files.join(\"projects\", \"demo\", \"main.lua\"))",
+          "code": "print(files.join({\"projects\", \"demo\", \"main.lua\"}))",
           "output": "projects/demo/main.lua\n"
         }
       ]

@@ -3,7 +3,7 @@
   "name": "calendar",
   "origin": "bundled",
   "summary": "Dates in the Hebrew, Islamic, Chinese and other calendars.",
-  "description": "Converts dates between calendars, without the internet. Times are numbers of seconds since 1970-01-01 00:00 UTC, as in the `date` library.\n\n- Days go from midnight to midnight here, in every calendar. A Hebrew or Islamic day begins at sunset before, so after sunset add a day: `calendar.add(\"hebrew\", date.now(), {days = 1})`.\n- The Hebrew months are numbered from Tishri, 1, to Elul, 13. Adar I is 6, which only leap years have, and Adar (or Adar II) is always 7. Names are easier: `month = \"Nisan\"`.\n- Islamic months really begin when the new moon is seen, so calculated dates may be a day off, and the four Islamic calendars differ.\n- Before 15 October 1582 `gregorian` gives Julian dates, as history books do, and the `date` library does not.",
+  "description": "Converts dates between calendars, without the internet. Times are numbers of seconds since 1970-01-01 00:00 UTC, as in the `date` library.\n\n- Days go from midnight to midnight here, in every calendar. A Hebrew or Islamic day begins at sunset before, so after sunset add a day: `calendar.add({\"hebrew\", time = date.now(), days = 1})`.\n- The Hebrew months are numbered from Tishri, 1, to Elul, 13. Adar I is 6, which only leap years have, and Adar (or Adar II) is always 7. Names are easier: `month = \"Nisan\"`.\n- Islamic months really begin when the new moon is seen, so calculated dates may be a day off, and the four Islamic calendars differ.\n- Before 15 October 1582 `gregorian` gives Julian dates, as history books do, and the `date` library does not.",
   "entries": [
     {
       "name": "calendar.convert",
@@ -244,12 +244,12 @@
       ],
       "examples": [
         {
-          "code": "local d = calendar.convert(\"hebrew\", {year = 5787, month = \"Nisan\", day = 15}, \"gregorian\")\nprint(d.day, d.month_name, d.year)",
+          "code": "local d = calendar.convert({from = \"hebrew\", year = 5787, month = \"Nisan\", day = 15, to = \"gregorian\"})\nprint(d.day, d.month_name, d.year)",
           "output": "22\tApril\t2027\n",
           "description": "The first day of Passover."
         },
         {
-          "code": "print(calendar.convert(\"hebrew\", {year = 5787, month = \"Tevet\", day = 30}, \"gregorian\"))",
+          "code": "print(calendar.convert({from = \"hebrew\", year = 5787, month = \"Tevet\", day = 30, to = \"gregorian\"}))",
           "output": "nil\tthe hebrew year 5787 has no day 30 in month Tevet\n"
         }
       ],
@@ -371,11 +371,11 @@
           "code": "local today = calendar.components(\"hebrew\")\nprint(today.day, today.month_name, today.year)"
         },
         {
-          "code": "local d = calendar.components(\"japanese\", 1798588800, {timezone = \"UTC\"})\nprint(d.era_name, d.year, d.month, d.day)",
+          "code": "local d = calendar.components({\"japanese\", time = 1798588800, timezone = \"UTC\"})\nprint(d.era_name, d.year, d.month, d.day)",
           "output": "Reiwa\t8\t12\t30\n"
         },
         {
-          "code": "local tomorrow = calendar.add(\"hebrew\", date.now(), {days = 1})\nlocal evening = calendar.components(\"hebrew\", tomorrow)",
+          "code": "local tomorrow = calendar.add({\"hebrew\", time = date.now(), days = 1})\nlocal evening = calendar.components({\"hebrew\", time = tomorrow})",
           "description": "After sunset the next Hebrew day has begun."
         }
       ],
@@ -390,7 +390,7 @@
       "kind": "function",
       "category": "Converting",
       "summary": "Makes a time from a date in a calendar.",
-      "description": "Names of months are read in English and in the `language` option, in upper or lower case. Common other spellings of Hebrew and Islamic months, such as Tishrei, Cheshvan and Shaaban, work too.\n\nJapanese and Chinese years count within an `era`; without one it is today's. In the Chinese calendar `leap_month = true` means the repeated month that follows the one with the same number.",
+      "description": "Names of months are read in English and in the given `language`, in upper or lower case. Common other spellings of Hebrew and Islamic months, such as Tishrei, Cheshvan and Shaaban, work too.\n\nJapanese and Chinese years count within an `era`; without one it is today's. In the Chinese calendar `leap_month = true` means the repeated month that follows the one with the same number.",
       "signatures": [
         {
           "arguments": "named",
@@ -555,12 +555,12 @@
       ],
       "examples": [
         {
-          "code": "local t = calendar.make(\"hebrew\", {year = 5787, month = \"Tishri\", day = 1}, {timezone = \"UTC\"})\nprint(date.iso(t, true))",
+          "code": "local t = calendar.make({\"hebrew\", year = 5787, month = \"Tishri\", day = 1, timezone = \"UTC\"})\nprint(date.iso({t, utc = true}))",
           "output": "2026-09-12T00:00:00Z\n",
           "description": "Rosh Hashanah."
         },
         {
-          "code": "print(calendar.make(\"islamic_civil\", {year = 1448, month = 13}))",
+          "code": "print(calendar.make({\"islamic_civil\", year = 1448, month = 13}))",
           "output": "nil\tthe islamic_civil year 1448 has no day 1 in month 13\n"
         }
       ],
@@ -712,11 +712,11 @@
       ],
       "examples": [
         {
-          "code": "local start = date.parse(\"2026-12-30T00:00:00Z\")\nlocal purim = calendar.next(\"hebrew\", {month = \"Adar\", day = 14}, start, {timezone = \"UTC\"})\nprint(date.format(purim, \"%d %B %Y\", true))",
+          "code": "local start = date.parse(\"2026-12-30T00:00:00Z\")\nlocal purim = calendar.next({\"hebrew\", month = \"Adar\", day = 14, after = start, timezone = \"UTC\"})\nprint(date.format({purim, format = \"%d %B %Y\", utc = true}))",
           "output": "23 March 2027\n"
         },
         {
-          "code": "local new_year = calendar.next(\"chinese\", {month = 1, day = 1})\nprint(math.ceil(date.diff(new_year, date.now(), \"days\")), \"days to go\")"
+          "code": "local new_year = calendar.next({\"chinese\", month = 1, day = 1})\nprint(math.ceil(date.diff({from = date.now(), to = new_year, unit = \"days\"})), \"days to go\")"
         }
       ],
       "seeAlso": [
@@ -838,10 +838,10 @@
       ],
       "examples": [
         {
-          "code": "for _, month in ipairs(calendar.months(\"hebrew\", 5787)) do\n  print(month.month, month.name, month.days)\nend"
+          "code": "for _, month in ipairs(calendar.months({\"hebrew\", year = 5787})) do\n  print(month.month, month.name, month.days)\nend"
         },
         {
-          "code": "print(#calendar.months(\"hebrew\", 5787), #calendar.months(\"hebrew\", 5788))",
+          "code": "print(#calendar.months({\"hebrew\", year = 5787}), #calendar.months({\"hebrew\", year = 5788}))",
           "output": "13\t12\n",
           "description": "A Hebrew leap year has 13 months."
         }
@@ -997,7 +997,7 @@
       ],
       "examples": [
         {
-          "code": "local utc = {timezone = \"UTC\"}\nlocal born = date.parse(\"2014-05-04T00:00:00Z\")\nlocal bar_mitzvah = calendar.add(\"hebrew\", born, {years = 13}, utc)\nprint(calendar.format(\"hebrew\", bar_mitzvah, \"long\", utc), date.iso(bar_mitzvah, true))",
+          "code": "local born = date.parse(\"2014-05-04T00:00:00Z\")\nlocal bar_mitzvah = calendar.add({\"hebrew\", time = born, years = 13, timezone = \"UTC\"})\nprint(calendar.format({\"hebrew\", time = bar_mitzvah, style = \"long\", timezone = \"UTC\"}), date.iso({bar_mitzvah, utc = true}))",
           "output": "4 Iyar 5787\t2027-05-11T00:00:00Z\n"
         }
       ],
@@ -1115,7 +1115,7 @@
       ],
       "examples": [
         {
-          "code": "local utc = {timezone = \"UTC\"}\nlocal born = date.parse(\"1990-06-16\")\nlocal age = calendar.difference(\"hebrew\", born, date.now())\nprint(age.years, \"Hebrew years old\")"
+          "code": "local utc = {timezone = \"UTC\"}\nlocal born = date.parse(\"1990-06-16\")\nlocal age = calendar.difference({\"hebrew\", from = born, to = date.now()})\nprint(age.years, \"Hebrew years old\")"
         }
       ],
       "seeAlso": [
@@ -1266,11 +1266,11 @@
       ],
       "examples": [
         {
-          "code": "local t = 1798588800\nprint(calendar.format(\"hebrew\", t, \"long\", {timezone = \"UTC\"}))\nprint(calendar.format(\"persian\", t, \"d MMMM y\", {timezone = \"UTC\"}))",
+          "code": "local t = 1798588800\nprint(calendar.format({\"hebrew\", time = t, style = \"long\", timezone = \"UTC\"}))\nprint(calendar.format({\"persian\", time = t, style = \"d MMMM y\", timezone = \"UTC\"}))",
           "output": "20 Tevet 5787\n9 Dey 1405\n"
         },
         {
-          "code": "print(calendar.format(\"hebrew\", nil, \"long\", {language = \"he\"}))",
+          "code": "print(calendar.format({\"hebrew\", style = \"long\", language = \"he\"}))",
           "description": "Today in Hebrew letters."
         }
       ],

@@ -3,7 +3,7 @@
   "name": "graphics",
   "origin": "bundled",
   "summary": "Drawing: shapes, text and images, animation and touch, on the screen or into image and PDF files.",
-  "description": "Call `graphics.show` to fill the screen with a canvas, then draw on it. To make a picture without showing it, draw into an image from `graphics.new_image`.\n\nPositions are in points from the top left corner: x goes right and y goes down. Angles are in radians, clockwise; `math.rad` converts degrees.\n\nColours are names (`\"red\"`, `\"orange\"`, `\"yellow\"`, `\"green\"`, `\"mint\"`, `\"teal\"`, `\"cyan\"`, `\"blue\"`, `\"indigo\"`, `\"purple\"`, `\"pink\"`, `\"brown\"`, `\"white\"`, `\"gray\"`, `\"black\"`, `\"clear\"`), hex colours such as `\"#FF8800\"`, or made with `graphics.rgb` and `graphics.hsb`.\n\nShapes are filled, or outlined when they are given a line width.",
+  "description": "Call `graphics.show` to fill the screen with a canvas, then draw on it. To make a picture without showing it, draw into an image from `graphics.new_image`.\n\nPositions are in points from the top left corner, written `{x, y}` or `{x = 10, y = 20}`: x goes right and y goes down. Angles are in radians, clockwise; `math.rad` converts degrees.\n\nColours are names (`\"red\"`, `\"orange\"`, `\"yellow\"`, `\"green\"`, `\"mint\"`, `\"teal\"`, `\"cyan\"`, `\"blue\"`, `\"indigo\"`, `\"purple\"`, `\"pink\"`, `\"brown\"`, `\"white\"`, `\"gray\"`, `\"black\"`, `\"clear\"`), hex colours such as `\"#FF8800\"`, tables of red, green and blue from 0 to 255 such as `{255, 136, 0}`, with a fourth number from 0 to 1 for how solid they are, or made with `graphics.rgb` and `graphics.hsb`.\n\nShapes are filled, or outlined when they are given a line width.",
   "types": [
     {
       "name": "image",
@@ -17,7 +17,7 @@
       "kind": "function",
       "category": "Canvas",
       "summary": "Fills the screen with an empty canvas to draw on.",
-      "description": "Call it before drawing. Afterwards `graphics.width()` and `graphics.height()` give the size of the canvas. What you draw stays until you draw over it or call `graphics.clear`. The canvas stays open after the script ends, until it is closed.\n\nOptions, all optional:\n\n- `title`: text in the title bar.\n- `background`: the colour the canvas starts with, `\"white\"` if left out.\n- `fullscreen`: `true` to cover the whole screen, without the title bar. The person closes it with a small button at the top left.\n- `frame_rate`: at most this many frames a second, 60 if left out.\n- `on_draw(dt)`: called for each frame of an animation. `dt` is the time since the last one, in seconds: move things by speed × `dt`.\n- `on_touch(touch)`: called when a finger touches the canvas, moves or leaves. `touch` has `phase` (`\"began\"`, `\"moved\"`, `\"ended\"` or `\"cancelled\"`), `x`, `y`, `dx` and `dy` (movement since the last call) `id`, which tells fingers apart, `taps` (2 for the second tap of a double tap), `time` in seconds and `radius`, the rough size of the area the finger covers.\n- `on_key(key)`: called for keys of a hardware keyboard. `key` has `phase` (`\"began\"` or `\"ended\"`), `key` (such as `\"a\"`, `\"left\"`, `\"space\"` or `\"return\"`), `text` (what it types), `shift`, `control`, `option` and `command`.\n- `on_resize(width, height)`: called when the canvas changes size, as when the phone is turned.\n\nTransformations and clipping are undone after each callback; colours, line widths and fonts stay. Calling `graphics.show` again starts afresh with new options.",
+      "description": "Call it before drawing. Afterwards `graphics.width()` and `graphics.height()` give the size of the canvas. What you draw stays until you draw over it or call `graphics.clear`. The canvas stays open after the script ends, until it is closed.\n\nThe tables that the functions get:\n\n- `on_draw`: `dt`.\n- `on_touch`: `phase` (`\"began\"`, `\"moved\"`, `\"ended\"` or `\"cancelled\"`), `x`, `y`, `dx` and `dy` (movement since the last call), `id`, which tells fingers apart, `taps` (2 for the second tap of a double tap), `time` in seconds and `radius`, the rough size of the area the finger covers.\n- `on_key`: `phase` (`\"began\"` or `\"ended\"`), `key` (such as `\"a\"`, `\"left\"`, `\"space\"` or `\"return\"`), `text` (what it types), `shift`, `control`, `option` and `command`.\n- `on_resize`: `width` and `height`.\n\nTransformations and clipping are undone after each callback; colours, line widths and fonts stay. Calling `graphics.show` again starts afresh.",
       "signatures": [
         {
           "arguments": "named",
@@ -77,18 +77,18 @@
           "returns": []
         }
       ],
-      "snippet": "graphics.show{\n\ttitle = \"${1:Title}\",\n\ton_draw = function(dt)\n\t\tgraphics.clear()\n\t\t$0\n\tend,\n}",
+      "snippet": "graphics.show({\n\ttitle = \"${1:Title}\",\n\ton_draw = function(frame)\n\t\tgraphics.clear()\n\t\t$0\n\tend,\n})",
       "examples": [
         {
-          "code": "graphics.show()\ngraphics.circle(graphics.width() / 2, graphics.height() / 2, 80, \"orange\")",
+          "code": "graphics.show()\ngraphics.circle({center = {graphics.width() / 2, graphics.height() / 2}, radius = 80, colour = \"orange\"})",
           "description": "A picture."
         },
         {
-          "code": "local x, speed = 0, 120\ngraphics.show{\n  title = \"Moving\",\n  on_draw = function(dt)\n    x = (x + speed * dt) % graphics.width()\n    graphics.clear()\n    graphics.circle(x, 200, 30, \"blue\")\n  end,\n}",
+          "code": "local x, speed = 0, 120\ngraphics.show({\n  title = \"Moving\",\n  on_draw = function(frame)\n    x = (x + speed * frame.dt) % graphics.width()\n    graphics.clear()\n    graphics.circle({center = {x, 200}, radius = 30, colour = \"blue\"})\n  end,\n})",
           "description": "An animation."
         },
         {
-          "code": "graphics.show{\n  title = \"Paint\",\n  on_touch = function(touch)\n    graphics.set_line_cap(\"round\")\n    graphics.line(touch.x - touch.dx, touch.y - touch.dy, touch.x, touch.y, \"purple\", 8)\n  end,\n}",
+          "code": "graphics.show({\n  title = \"Paint\",\n  on_touch = function(touch)\n    graphics.set_line_cap(\"round\")\n    graphics.line({from = {touch.x - touch.dx, touch.y - touch.dy}, to = {touch.x, touch.y}, colour = \"purple\", line_width = 8})\n  end,\n})",
           "description": "Drawing with a finger."
         }
       ],
@@ -112,7 +112,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show{\n  on_touch = function(touch)\n    if touch.phase == \"ended\" then graphics.close() end\n  end,\n}"
+          "code": "graphics.show({\n  on_touch = function(touch)\n    if touch.phase == \"ended\" then graphics.close() end\n  end,\n})"
         }
       ],
       "seeAlso": [
@@ -133,7 +133,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\nfor i = 1, 2000 do\n  graphics.circle(math.random(300), math.random(600), 4, graphics.hsb(i / 6, 1, 1))\n  if i % 100 == 0 then graphics.update() end\nend"
+          "code": "graphics.show()\nfor i = 1, 2000 do\n  graphics.circle({center = {math.random(300), math.random(600)}, radius = 4, colour = graphics.hsb({i / 6, 1, 1})})\n  if i % 100 == 0 then graphics.update() end\nend"
         }
       ],
       "seeAlso": [
@@ -158,7 +158,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\ngraphics.line(0, 100, graphics.width(), 100)"
+          "code": "graphics.show()\ngraphics.line({from = {0, 100}, to = {graphics.width(), 100}})"
         }
       ],
       "seeAlso": [
@@ -183,7 +183,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\ngraphics.line(100, 0, 100, graphics.height())"
+          "code": "graphics.show()\ngraphics.line({from = {100, 0}, to = {100, graphics.height()}})"
         }
       ],
       "seeAlso": [
@@ -208,7 +208,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show{\n  on_draw = function()\n    graphics.clear()\n    graphics.circle(150 + 100 * math.cos(graphics.time()), 200, 20, \"red\")\n  end,\n}"
+          "code": "graphics.show({\n  on_draw = function()\n    graphics.clear()\n    graphics.circle({center = {150 + 100 * math.cos(graphics.time()), 200}, radius = 20, colour = \"red\"})\n  end,\n})"
         }
       ],
       "seeAlso": [
@@ -234,7 +234,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show{\n  on_draw = function()\n    graphics.clear()\n    for _, touch in ipairs(graphics.touches()) do\n      graphics.circle(touch.x, touch.y, 50, \"teal\")\n    end\n  end,\n}"
+          "code": "graphics.show({\n  on_draw = function()\n    graphics.clear()\n    for _, touch in ipairs(graphics.touches()) do\n      graphics.circle({center = touch, radius = 50, colour = \"teal\"})\n    end\n  end,\n})"
         },
         {
           "code": "print(#graphics.touches())",
@@ -296,7 +296,7 @@
       ],
       "examples": [
         {
-          "code": "local x = 100\ngraphics.show{\n  on_draw = function(dt)\n    if graphics.is_key_down(\"left\") then x = x - 200 * dt end\n    if graphics.is_key_down(\"right\") then x = x + 200 * dt end\n    graphics.clear()\n    graphics.rect(x, 300, 40, 40, \"green\")\n  end,\n}"
+          "code": "local x = 100\ngraphics.show({\n  on_draw = function(frame)\n    if graphics.is_key_down(\"left\") then x = x - 200 * frame.dt end\n    if graphics.is_key_down(\"right\") then x = x + 200 * frame.dt end\n    graphics.clear()\n    graphics.rect({x = x, y = 300, width = 40, height = 40, colour = \"green\"})\n  end,\n})"
         }
       ],
       "seeAlso": [
@@ -349,8 +349,8 @@
                   "insert": "\"gray\""
                 },
                 {
-                  "insert": "graphics.rgb(${1:red}, ${2:green}, ${3:blue})",
-                  "label": "graphics.rgb(...)",
+                  "insert": "{${1:red}, ${2:green}, ${3:blue}}",
+                  "label": "{red, green, blue}",
                   "description": "Mix a colour."
                 }
               ]
@@ -391,7 +391,7 @@
             {
               "name": "colour",
               "type": "colour",
-              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`. The colour from `graphics.set_colour` (black at first) when left out.",
+              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb({...})`. The colour from `graphics.set_colour` (black at first) when left out.",
               "optional": true,
               "suggestions": [
                 {
@@ -422,8 +422,8 @@
                   "insert": "\"gray\""
                 },
                 {
-                  "insert": "graphics.rgb(${1:red}, ${2:green}, ${3:blue})",
-                  "label": "graphics.rgb(...)",
+                  "insert": "{${1:red}, ${2:green}, ${3:blue}}",
+                  "label": "{red, green, blue}",
                   "description": "Mix a colour."
                 }
               ]
@@ -440,7 +440,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\ngraphics.line(20, 20, 200, 120, \"red\", 4)"
+          "code": "graphics.show()\ngraphics.line({from = {20, 20}, to = {200, 120}, colour = \"red\", line_width = 4})"
         }
       ],
       "seeAlso": [
@@ -461,12 +461,12 @@
             {
               "name": "points",
               "type": "table",
-              "description": "Corner coordinates in order: `{x1, y1, x2, y2, ...}` or `{{x1, y1}, {x2, y2}, ...}`. At least two points."
+              "description": "The points in order, such as `{{0, 0}, {50, 80}, {100, 0}}`. At least two."
             },
             {
               "name": "colour",
               "type": "colour",
-              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`. The colour from `graphics.set_colour` (black at first) when left out.",
+              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb({...})`. The colour from `graphics.set_colour` (black at first) when left out.",
               "optional": true,
               "suggestions": [
                 {
@@ -497,8 +497,8 @@
                   "insert": "\"gray\""
                 },
                 {
-                  "insert": "graphics.rgb(${1:red}, ${2:green}, ${3:blue})",
-                  "label": "graphics.rgb(...)",
+                  "insert": "{${1:red}, ${2:green}, ${3:blue}}",
+                  "label": "{red, green, blue}",
                   "description": "Mix a colour."
                 }
               ]
@@ -515,7 +515,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\nlocal points = {}\nfor x = 0, 300, 5 do\n  points[#points + 1] = {x, 200 + 50 * math.sin(x / 20)}\nend\ngraphics.polyline(points, \"blue\", 3)"
+          "code": "graphics.show()\nlocal points = {}\nfor x = 0, 300, 5 do\n  points[#points + 1] = {x, 200 + 50 * math.sin(x / 20)}\nend\ngraphics.polyline({points = points, colour = \"blue\", line_width = 3})"
         }
       ],
       "seeAlso": [
@@ -536,12 +536,12 @@
             {
               "name": "points",
               "type": "table",
-              "description": "Corner coordinates in order: `{x1, y1, x2, y2, ...}` or `{{x1, y1}, {x2, y2}, ...}`. At least three points."
+              "description": "The corners in order, such as `{{0, 0}, {50, 80}, {100, 0}}`. At least three."
             },
             {
               "name": "colour",
               "type": "colour",
-              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`. The colour from `graphics.set_colour` (black at first) when left out.",
+              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb({...})`. The colour from `graphics.set_colour` (black at first) when left out.",
               "optional": true,
               "suggestions": [
                 {
@@ -572,8 +572,8 @@
                   "insert": "\"gray\""
                 },
                 {
-                  "insert": "graphics.rgb(${1:red}, ${2:green}, ${3:blue})",
-                  "label": "graphics.rgb(...)",
+                  "insert": "{${1:red}, ${2:green}, ${3:blue}}",
+                  "label": "{red, green, blue}",
                   "description": "Mix a colour."
                 }
               ]
@@ -590,7 +590,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\ngraphics.polygon({150, 50, 250, 220, 50, 220}, \"orange\")"
+          "code": "graphics.show()\ngraphics.polygon({points = {{150, 50}, {250, 220}, {50, 220}}, colour = \"orange\"})"
         }
       ],
       "seeAlso": [
@@ -639,7 +639,7 @@
             {
               "name": "colour",
               "type": "colour",
-              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`. The colour from `graphics.set_colour` (black at first) when left out.",
+              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb({...})`. The colour from `graphics.set_colour` (black at first) when left out.",
               "optional": true,
               "suggestions": [
                 {
@@ -670,8 +670,8 @@
                   "insert": "\"gray\""
                 },
                 {
-                  "insert": "graphics.rgb(${1:red}, ${2:green}, ${3:blue})",
-                  "label": "graphics.rgb(...)",
+                  "insert": "{${1:red}, ${2:green}, ${3:blue}}",
+                  "label": "{red, green, blue}",
                   "description": "Mix a colour."
                 }
               ]
@@ -688,7 +688,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\ngraphics.rect(40, 40, 200, 100, \"green\")\ngraphics.rect(40, 40, 200, 100, \"black\", 2)"
+          "code": "graphics.show()\ngraphics.rect({x = 40, y = 40, width = 200, height = 100, colour = \"green\"})\ngraphics.rect({x = 40, y = 40, width = 200, height = 100, colour = \"black\", line_width = 2})"
         }
       ],
       "seeAlso": [
@@ -742,7 +742,7 @@
             {
               "name": "colour",
               "type": "colour",
-              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`. The colour from `graphics.set_colour` (black at first) when left out.",
+              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb({...})`. The colour from `graphics.set_colour` (black at first) when left out.",
               "optional": true,
               "suggestions": [
                 {
@@ -773,8 +773,8 @@
                   "insert": "\"gray\""
                 },
                 {
-                  "insert": "graphics.rgb(${1:red}, ${2:green}, ${3:blue})",
-                  "label": "graphics.rgb(...)",
+                  "insert": "{${1:red}, ${2:green}, ${3:blue}}",
+                  "label": "{red, green, blue}",
                   "description": "Mix a colour."
                 }
               ]
@@ -791,7 +791,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\ngraphics.rounded_rect(40, 40, 200, 60, 16, \"indigo\")"
+          "code": "graphics.show()\ngraphics.rounded_rect({x = 40, y = 40, width = 200, height = 60, corner_radius = 16, colour = \"indigo\"})"
         }
       ],
       "seeAlso": [
@@ -820,7 +820,7 @@
             {
               "name": "colour",
               "type": "colour",
-              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`. The colour from `graphics.set_colour` (black at first) when left out.",
+              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb({...})`. The colour from `graphics.set_colour` (black at first) when left out.",
               "optional": true,
               "suggestions": [
                 {
@@ -851,8 +851,8 @@
                   "insert": "\"gray\""
                 },
                 {
-                  "insert": "graphics.rgb(${1:red}, ${2:green}, ${3:blue})",
-                  "label": "graphics.rgb(...)",
+                  "insert": "{${1:red}, ${2:green}, ${3:blue}}",
+                  "label": "{red, green, blue}",
                   "description": "Mix a colour."
                 }
               ]
@@ -869,7 +869,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\ngraphics.circle(150, 150, 80, \"yellow\")\ngraphics.circle(150, 150, 80, \"black\", 3)"
+          "code": "graphics.show()\ngraphics.circle({center = {150, 150}, radius = 80, colour = \"yellow\"})\ngraphics.circle({center = {150, 150}, radius = 80, colour = \"black\", line_width = 3})"
         }
       ],
       "seeAlso": [
@@ -899,7 +899,7 @@
             {
               "name": "colour",
               "type": "colour",
-              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`. The colour from `graphics.set_colour` (black at first) when left out.",
+              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb({...})`. The colour from `graphics.set_colour` (black at first) when left out.",
               "optional": true,
               "suggestions": [
                 {
@@ -930,8 +930,8 @@
                   "insert": "\"gray\""
                 },
                 {
-                  "insert": "graphics.rgb(${1:red}, ${2:green}, ${3:blue})",
-                  "label": "graphics.rgb(...)",
+                  "insert": "{${1:red}, ${2:green}, ${3:blue}}",
+                  "label": "{red, green, blue}",
                   "description": "Mix a colour."
                 }
               ]
@@ -948,7 +948,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\ngraphics.ellipse(150, 150, 120, 60, \"mint\")"
+          "code": "graphics.show()\ngraphics.ellipse({center = {150, 150}, radii = {120, 60}, colour = \"mint\"})"
         }
       ],
       "seeAlso": [
@@ -988,7 +988,7 @@
             {
               "name": "colour",
               "type": "colour",
-              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`. The colour from `graphics.set_colour` (black at first) when left out.",
+              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb({...})`. The colour from `graphics.set_colour` (black at first) when left out.",
               "optional": true,
               "suggestions": [
                 {
@@ -1019,8 +1019,8 @@
                   "insert": "\"gray\""
                 },
                 {
-                  "insert": "graphics.rgb(${1:red}, ${2:green}, ${3:blue})",
-                  "label": "graphics.rgb(...)",
+                  "insert": "{${1:red}, ${2:green}, ${3:blue}}",
+                  "label": "{red, green, blue}",
                   "description": "Mix a colour."
                 }
               ]
@@ -1037,7 +1037,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\ngraphics.arc(150, 150, 80, math.rad(-90), math.rad(180), \"red\", 10)"
+          "code": "graphics.show()\ngraphics.arc({center = {150, 150}, radius = 80, start_angle = math.rad(-90), end_angle = math.rad(180), colour = \"red\", line_width = 10})"
         }
       ],
       "seeAlso": [
@@ -1078,7 +1078,7 @@
             {
               "name": "colour",
               "type": "colour",
-              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`. The colour from `graphics.set_colour` (black at first) when left out.",
+              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb({...})`. The colour from `graphics.set_colour` (black at first) when left out.",
               "optional": true,
               "suggestions": [
                 {
@@ -1109,8 +1109,8 @@
                   "insert": "\"gray\""
                 },
                 {
-                  "insert": "graphics.rgb(${1:red}, ${2:green}, ${3:blue})",
-                  "label": "graphics.rgb(...)",
+                  "insert": "{${1:red}, ${2:green}, ${3:blue}}",
+                  "label": "{red, green, blue}",
                   "description": "Mix a colour."
                 }
               ]
@@ -1127,7 +1127,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\ngraphics.sector(150, 150, 100, 0, math.rad(120), \"pink\")\ngraphics.sector(150, 150, 100, math.rad(120), math.rad(360), \"cyan\")"
+          "code": "graphics.show()\ngraphics.sector({center = {150, 150}, radius = 100, start_angle = 0, end_angle = math.rad(120), colour = \"pink\"})\ngraphics.sector({center = {150, 150}, radius = 100, start_angle = math.rad(120), end_angle = math.rad(360), colour = \"cyan\"})"
         }
       ],
       "seeAlso": [
@@ -1157,7 +1157,7 @@
             {
               "name": "colour",
               "type": "colour",
-              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`. The colour from `graphics.set_colour` (black at first) when left out.",
+              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb({...})`. The colour from `graphics.set_colour` (black at first) when left out.",
               "optional": true,
               "suggestions": [
                 {
@@ -1188,8 +1188,8 @@
                   "insert": "\"gray\""
                 },
                 {
-                  "insert": "graphics.rgb(${1:red}, ${2:green}, ${3:blue})",
-                  "label": "graphics.rgb(...)",
+                  "insert": "{${1:red}, ${2:green}, ${3:blue}}",
+                  "label": "{red, green, blue}",
                   "description": "Mix a colour."
                 }
               ]
@@ -1200,7 +1200,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\ngraphics.set_font(28, \"system\", \"bold\")\ngraphics.text(\"Hello!\", 40, 60, \"blue\")"
+          "code": "graphics.show()\ngraphics.set_font({\"system\", size = 28, style = \"bold\"})\ngraphics.text({\"Hello!\", at = {40, 60}, colour = \"blue\"})"
         }
       ],
       "seeAlso": [
@@ -1227,21 +1227,15 @@
           ],
           "returns": [
             {
-              "type": "number",
-              "name": "width",
-              "description": "Width in points."
-            },
-            {
-              "type": "number",
-              "name": "height",
-              "description": "Height in points."
+              "type": "table",
+              "description": "`width` and `height`, in points."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "graphics.show()\nlocal width, height = graphics.text_size(\"Boxed\")\ngraphics.rounded_rect(40, 40, width + 20, height + 20, 8, \"yellow\")\ngraphics.text(\"Boxed\", 50, 50)"
+          "code": "graphics.show()\nlocal size = graphics.text_size(\"Boxed\")\ngraphics.rounded_rect({x = 40, y = 40, width = size.width + 20, height = size.height + 20, corner_radius = 8, colour = \"yellow\"})\ngraphics.text({\"Boxed\", at = {50, 50}})"
         }
       ],
       "seeAlso": [
@@ -1318,7 +1312,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\ngraphics.set_font(40, \"Georgia\", \"italic\")\ngraphics.text(\"Elegant\", 30, 30)"
+          "code": "graphics.show()\ngraphics.set_font({\"Georgia\", size = 40, style = \"italic\"})\ngraphics.text({\"Elegant\", at = {30, 30}})"
         }
       ],
       "seeAlso": [
@@ -1377,7 +1371,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\ngraphics.set_text_align(\"center\", \"middle\")\ngraphics.text(\"In the middle\", graphics.width() / 2, graphics.height() / 2)"
+          "code": "graphics.show()\ngraphics.set_text_align({horizontal = \"center\", vertical = \"middle\"})\ngraphics.text({\"In the middle\", at = {graphics.width() / 2, graphics.height() / 2}})"
         }
       ],
       "seeAlso": [
@@ -1426,7 +1420,7 @@
       ],
       "examples": [
         {
-          "code": "print(graphics.rgb(255, 136, 0))\nprint(graphics.rgb(255, 0, 0, 0.5))",
+          "code": "print(graphics.rgb({255, 136, 0}))\nprint(graphics.rgb({255, 0, 0, 0.5}))",
           "output": "#FF8800\n#FF000080\n"
         }
       ],
@@ -1477,7 +1471,7 @@
       ],
       "examples": [
         {
-          "code": "print(graphics.hsb(0, 1, 1), graphics.hsb(120, 1, 1), graphics.hsb(240, 1, 0.5))",
+          "code": "print(graphics.hsb({0, 1, 1}), graphics.hsb({120, 1, 1}), graphics.hsb({240, 1, 0.5}))",
           "output": "#FF0000\t#00FF00\t#000080\n"
         }
       ],
@@ -1528,8 +1522,8 @@
                   "insert": "\"gray\""
                 },
                 {
-                  "insert": "graphics.rgb(${1:red}, ${2:green}, ${3:blue})",
-                  "label": "graphics.rgb(...)",
+                  "insert": "{${1:red}, ${2:green}, ${3:blue}}",
+                  "label": "{red, green, blue}",
                   "description": "Mix a colour."
                 }
               ]
@@ -1540,7 +1534,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\ngraphics.set_colour(\"red\")\ngraphics.circle(100, 100, 40)\ngraphics.rect(160, 60, 80, 80)"
+          "code": "graphics.show()\ngraphics.set_colour(\"red\")\ngraphics.circle({center = {100, 100}, radius = 40})\ngraphics.rect({x = 160, y = 60, width = 80, height = 80})"
         }
       ],
       "seeAlso": [
@@ -1569,7 +1563,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\ngraphics.set_line_width(6)\ngraphics.line(20, 20, 200, 20)"
+          "code": "graphics.show()\ngraphics.set_line_width(6)\ngraphics.line({from = {20, 20}, to = {200, 20}})"
         }
       ],
       "seeAlso": [
@@ -1608,7 +1602,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\ngraphics.set_line_cap(\"round\")\ngraphics.line(40, 40, 200, 40, \"blue\", 20)"
+          "code": "graphics.show()\ngraphics.set_line_cap(\"round\")\ngraphics.line({from = {40, 40}, to = {200, 40}, colour = \"blue\", line_width = 20})"
         }
       ],
       "seeAlso": [
@@ -1647,7 +1641,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\ngraphics.set_line_join(\"round\")\ngraphics.polyline({40, 40, 140, 160, 240, 40}, \"blue\", 20)"
+          "code": "graphics.show()\ngraphics.set_line_join(\"round\")\ngraphics.polyline({points = {{40, 40}, {140, 160}, {240, 40}}, colour = \"blue\", line_width = 20})"
         }
       ],
       "seeAlso": [
@@ -1676,7 +1670,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\ngraphics.set_dash(12, 6)\ngraphics.line(20, 40, 300, 40, \"black\", 2)\ngraphics.set_dash()"
+          "code": "graphics.show()\ngraphics.set_dash({12, 6})\ngraphics.line({from = {20, 40}, to = {300, 40}, colour = \"black\", line_width = 2})\ngraphics.set_dash()"
         }
       ],
       "seeAlso": [
@@ -1705,7 +1699,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\ngraphics.set_alpha(0.5)\ngraphics.circle(120, 120, 80, \"red\")\ngraphics.circle(180, 120, 80, \"blue\")"
+          "code": "graphics.show()\ngraphics.set_alpha(0.5)\ngraphics.circle({center = {120, 120}, radius = 80, colour = \"red\"})\ngraphics.circle({center = {180, 120}, radius = 80, colour = \"blue\"})"
         }
       ],
       "seeAlso": [
@@ -1776,7 +1770,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\ngraphics.clear(\"black\")\ngraphics.set_blend(\"add\")\ngraphics.circle(120, 120, 70, \"#FF0000\")\ngraphics.circle(190, 120, 70, \"#00FF00\")\ngraphics.circle(155, 180, 70, \"#0000FF\")"
+          "code": "graphics.show()\ngraphics.clear(\"black\")\ngraphics.set_blend(\"add\")\ngraphics.circle({center = {120, 120}, radius = 70, colour = \"#FF0000\"})\ngraphics.circle({center = {190, 120}, radius = 70, colour = \"#00FF00\"})\ngraphics.circle({center = {155, 180}, radius = 70, colour = \"#0000FF\"})"
         }
       ],
       "seeAlso": [
@@ -1812,7 +1806,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\nlocal sprite = graphics.new_image(8, 8)\nsprite:set_pixel(3, 3, \"red\")\ngraphics.set_smoothing(false)\ngraphics.draw_image(sprite, 20, 20, 160)"
+          "code": "graphics.show()\nlocal sprite = graphics.new_image({size = {8, 8}})\nsprite:set_pixel({at = {3, 3}, colour = \"red\"})\ngraphics.set_smoothing(false)\ngraphics.draw_image({sprite, at = {20, 20}, width = 160})"
         }
       ],
       "seeAlso": [
@@ -1833,7 +1827,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\ngraphics.push()\ngraphics.translate(150, 150)\ngraphics.rotate(math.rad(45))\ngraphics.rect(-40, -40, 80, 80, \"purple\")\ngraphics.pop()\ngraphics.rect(20, 20, 40, 40)"
+          "code": "graphics.show()\ngraphics.push()\ngraphics.translate({150, 150})\ngraphics.rotate(math.rad(45))\ngraphics.rect({x = -40, y = -40, width = 80, height = 80, colour = \"purple\"})\ngraphics.pop()\ngraphics.rect({x = 20, y = 20, width = 40, height = 40})"
         }
       ],
       "seeAlso": [
@@ -1853,7 +1847,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\ngraphics.push()\ngraphics.scale(3)\ngraphics.text(\"Big\", 10, 10)\ngraphics.pop()\ngraphics.text(\"Normal\", 10, 100)"
+          "code": "graphics.show()\ngraphics.push()\ngraphics.scale({3})\ngraphics.text({\"Big\", at = {10, 10}})\ngraphics.pop()\ngraphics.text({\"Normal\", at = {10, 100}})"
         }
       ],
       "seeAlso": [
@@ -1886,7 +1880,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\ngraphics.translate(150, 200)\ngraphics.circle(0, 0, 10, \"red\")"
+          "code": "graphics.show()\ngraphics.translate({150, 200})\ngraphics.circle({center = {0, 0}, radius = 10, colour = \"red\"})"
         }
       ],
       "seeAlso": [
@@ -1923,7 +1917,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\ngraphics.rotate(math.rad(30), 150, 150)\ngraphics.rect(100, 100, 100, 100, \"orange\")"
+          "code": "graphics.show()\ngraphics.rotate({math.rad(30), around = {150, 150}})\ngraphics.rect({x = 100, y = 100, width = 100, height = 100, colour = \"orange\"})"
         }
       ],
       "seeAlso": [
@@ -1959,7 +1953,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\ngraphics.scale(2)\ngraphics.circle(60, 60, 30, \"teal\")"
+          "code": "graphics.show()\ngraphics.scale({2})\ngraphics.circle({center = {60, 60}, radius = 30, colour = \"teal\"})"
         }
       ],
       "seeAlso": [
@@ -2021,7 +2015,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\ngraphics.push()\ngraphics.clip(50, 50, 200, 200, 100)\nfor y = 0, 300, 20 do graphics.rect(0, y, 300, 10, \"blue\") end\ngraphics.pop()"
+          "code": "graphics.show()\ngraphics.push()\ngraphics.clip({x = 50, y = 50, width = 200, height = 200, corner_radius = 100})\nfor y = 0, 300, 20 do graphics.rect({x = 0, y = y, width = 300, height = 10, colour = \"blue\"}) end\ngraphics.pop()"
         }
       ],
       "seeAlso": [
@@ -2062,7 +2056,7 @@
       ],
       "examples": [
         {
-          "code": "local badge = graphics.new_image(200, 200)\nbadge:draw(function()\n  graphics.circle(100, 100, 100, \"red\")\n  graphics.set_text_align(\"center\", \"middle\")\n  graphics.set_font(90, \"system\", \"bold\")\n  graphics.text(\"7\", 100, 100, \"white\")\nend)\nbadge:save(\"badge.png\")"
+          "code": "local badge = graphics.new_image({size = {200, 200}})\nbadge:draw(function()\n  graphics.circle({center = {100, 100}, radius = 100, colour = \"red\"})\n  graphics.set_text_align({horizontal = \"center\", vertical = \"middle\"})\n  graphics.set_font({\"system\", size = 90, style = \"bold\"})\n  graphics.text({\"7\", at = {100, 100}, colour = \"white\"})\nend)\nbadge:save(\"badge.png\")"
         }
       ],
       "seeAlso": [
@@ -2108,7 +2102,7 @@
       ],
       "examples": [
         {
-          "code": "local photo, problem = graphics.load_image(\"photo.jpg\")\nif photo then\n  graphics.show()\n  graphics.draw_image(photo, 0, 0, graphics.width())\nelse\n  print(problem)\nend"
+          "code": "local photo, problem = graphics.load_image(\"photo.jpg\")\nif photo then\n  graphics.show()\n  graphics.draw_image({photo, at = {0, 0}, width = graphics.width()})\nelse\n  print(problem)\nend"
         }
       ],
       "seeAlso": [
@@ -2179,7 +2173,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\ngraphics.circle(150, 150, 100, \"green\")\ngraphics.snapshot():save(\"drawing.png\")"
+          "code": "graphics.show()\ngraphics.circle({center = {150, 150}, radius = 100, colour = \"green\"})\ngraphics.snapshot():save(\"drawing.png\")"
         }
       ],
       "seeAlso": [
@@ -2225,7 +2219,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\nlocal tile = graphics.new_image(20, 20)\ntile:draw(function() graphics.circle(10, 10, 9, \"blue\") end)\nfor x = 0, 200, 20 do graphics.draw_image(tile, x, 100) end"
+          "code": "graphics.show()\nlocal tile = graphics.new_image({size = {20, 20}})\ntile:draw(function() graphics.circle({center = {10, 10}, radius = 9, colour = \"blue\"}) end)\nfor x = 0, 200, 20 do graphics.draw_image({tile, at = {x, 100}}) end"
         }
       ],
       "seeAlso": [
@@ -2277,11 +2271,52 @@
       ],
       "examples": [
         {
-          "code": "graphics.show()\nlocal sheet = graphics.new_image(64, 32)\nsheet:draw(function()\n  graphics.rect(0, 0, 32, 32, \"red\")\n  graphics.rect(32, 0, 32, 32, \"blue\")\nend)\ngraphics.draw_image_part(sheet, 32, 0, 32, 32, 100, 100)"
+          "code": "graphics.show()\nlocal sheet = graphics.new_image({size = {64, 32}})\nsheet:draw(function()\n  graphics.rect({x = 0, y = 0, width = 32, height = 32, colour = \"red\"})\n  graphics.rect({x = 32, y = 0, width = 32, height = 32, colour = \"blue\"})\nend)\ngraphics.draw_image_part({sheet, part = {x = 32, y = 0, width = 32, height = 32}, at = {100, 100}})"
         }
       ],
       "seeAlso": [
         "graphics.draw_image"
+      ]
+    },
+    {
+      "name": "graphics.from_fractions",
+      "kind": "function",
+      "category": "Images",
+      "summary": "Turns a place in fractions of a picture into points.",
+      "description": "`vision` and touches give places as fractions of the picture, from 0 to 1. This gives the place where to draw them.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "place",
+              "type": "point|rectangle",
+              "description": "A point or a rectangle in fractions of the picture, as `vision` gives.",
+              "subject": true
+            },
+            {
+              "name": "size",
+              "type": "size",
+              "description": "How large the picture is drawn, such as `{300, 400}`."
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "description": "A point with `x` and `y`, or for a rectangle one with `width` and `height` too."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local box = graphics.from_fractions({{x = 0.25, y = 0.5, width = 0.5, height = 0.25}, size = {400, 800}})\nprint(box.x, box.y, box.width, box.height)",
+          "output": "100.0\t400.0\t200.0\t200.0\n"
+        }
+      ],
+      "seeAlso": [
+        "vision.faces",
+        "graphics.rect"
       ]
     },
     {
@@ -2317,7 +2352,7 @@
       ],
       "examples": [
         {
-          "code": "local image = graphics.new_image(100, 100)\nimage:draw(function()\n  graphics.clear(\"yellow\")\n  graphics.line(0, 0, 100, 100, \"black\", 5)\nend)"
+          "code": "local image = graphics.new_image({size = {100, 100}})\nimage:draw(function()\n  graphics.clear(\"yellow\")\n  graphics.line({from = {0, 0}, to = {100, 100}, colour = \"black\", line_width = 5})\nend)"
         }
       ],
       "seeAlso": [
@@ -2362,7 +2397,7 @@
       ],
       "examples": [
         {
-          "code": "local image = graphics.new_image(64, 64)\nimage:draw(function() graphics.circle(32, 32, 30, \"orange\") end)\nassert(image:save(\"dot.png\"))"
+          "code": "local image = graphics.new_image({size = {64, 64}})\nimage:draw(function() graphics.circle({center = {32, 32}, radius = 30, colour = \"orange\"}) end)\nassert(image:save(\"dot.png\"))"
         }
       ],
       "seeAlso": [
@@ -2414,7 +2449,7 @@
       ],
       "examples": [
         {
-          "code": "local image = graphics.new_image(10, 10)\nprint(#image:encode(\"png\") > 0)"
+          "code": "local image = graphics.new_image({size = {10, 10}})\nprint(#image:encode(\"png\") > 0)"
         }
       ],
       "seeAlso": [
@@ -2444,31 +2479,15 @@
           ],
           "returns": [
             {
-              "type": "integer",
-              "name": "red",
-              "description": "0 to 255."
-            },
-            {
-              "type": "integer",
-              "name": "green",
-              "description": "0 to 255."
-            },
-            {
-              "type": "integer",
-              "name": "blue",
-              "description": "0 to 255."
-            },
-            {
-              "type": "number",
-              "name": "alpha",
-              "description": "0 (invisible) to 1 (solid)."
+              "type": "table",
+              "description": "`red`, `green` and `blue`, from 0 to 255, and `alpha`, from 0 (invisible) to 1 (solid). It can be given as a colour."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "local image = graphics.new_image(10, 10)\nimage:draw(function() graphics.clear(\"#FF8000\") end)\nprint(image:pixel(5, 5))"
+          "code": "local image = graphics.new_image({size = {10, 10}})\nimage:draw(function() graphics.clear(\"#FF8000\") end)\nlocal colour = image:pixel({5, 5})\nprint(colour.red, colour.green, colour.blue)"
         }
       ],
       "seeAlso": [
@@ -2523,8 +2542,8 @@
                   "insert": "\"gray\""
                 },
                 {
-                  "insert": "graphics.rgb(${1:red}, ${2:green}, ${3:blue})",
-                  "label": "graphics.rgb(...)",
+                  "insert": "{${1:red}, ${2:green}, ${3:blue}}",
+                  "label": "{red, green, blue}",
                   "description": "Mix a colour."
                 }
               ]
@@ -2533,10 +2552,10 @@
           "returns": []
         }
       ],
-      "snippet": "image:set_pixel(${1:x}, ${2:y}, ${3:colour})",
+      "snippet": "image:set_pixel({at = {${1:x}, ${2:y}}, colour = ${3:colour}})",
       "examples": [
         {
-          "code": "local image = graphics.new_image(256, 256)\nfor y = 0, 255 do\n  for x = 0, 255 do\n    image:set_pixel(x, y, x, y, 128)\n  end\nend\nimage:save(\"gradient.png\")"
+          "code": "local image = graphics.new_image({size = {256, 256}})\nfor y = 0, 255 do\n  for x = 0, 255 do\n    image:set_pixel({at = {x, y}, colour = {x, y, 128}})\n  end\nend\nimage:save(\"gradient.png\")"
         }
       ],
       "seeAlso": [
@@ -2549,6 +2568,7 @@
       "kind": "method",
       "category": "Images",
       "summary": "Changes every pixel with a function.",
+      "description": "The table is the same one for every pixel, filled anew each time, so take numbers from it rather than keeping it.",
       "signatures": [
         {
           "arguments": "named",
@@ -2560,8 +2580,8 @@
               "subject": true,
               "suggestions": [
                 {
-                  "insert": "function(r, g, b, a, x, y)\n\treturn ${1:r}, ${2:g}, ${3:b}\nend",
-                  "label": "function(r, g, b, a, x, y) ... end"
+                  "insert": "function(pixel)\n\t${1:pixel.red = 255 - pixel.red}\nend",
+                  "label": "function(pixel) ... end"
                 }
               ]
             }
@@ -2576,7 +2596,7 @@
       ],
       "examples": [
         {
-          "code": "local photo = graphics.load_image(\"photo.jpg\")\nif photo then\n  photo:map_pixels(function(r, g, b)\n    local grey = 0.3 * r + 0.6 * g + 0.1 * b\n    return grey, grey, grey\n  end)\n  photo:save(\"grey.jpg\")\nend"
+          "code": "local photo = graphics.load_image(\"photo.jpg\")\nif photo then\n  photo:map_pixels(function(pixel)\n    local grey = 0.3 * pixel.red + 0.6 * pixel.green + 0.1 * pixel.blue\n    pixel.red, pixel.green, pixel.blue = grey, grey, grey\n  end)\n  photo:save(\"grey.jpg\")\nend"
         }
       ],
       "seeAlso": [
@@ -2638,7 +2658,7 @@
       ],
       "examples": [
         {
-          "code": "graphics.save_pdf(\"report.pdf\", 595, 842, function(page)\n  graphics.set_font(24, \"system\", \"bold\")\n  graphics.text(\"Page \" .. page, 60, 60)\nend, 2)"
+          "code": "graphics.save_pdf({\"report.pdf\", size = {595, 842}, draw = function(page)\n  graphics.set_font({\"system\", size = 24, style = \"bold\"})\n  graphics.text({\"Page \" .. page, at = {60, 60}})\nend, pages = 2})"
         }
       ],
       "seeAlso": [

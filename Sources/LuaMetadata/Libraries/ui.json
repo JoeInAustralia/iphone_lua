@@ -3,7 +3,7 @@
   "name": "ui",
   "origin": "bundled",
   "summary": "Native interface controls: screens of labels, buttons, fields and lists tied to Lua functions.",
-  "description": "Build widgets with `ui.label{...}`, `ui.button{...}` and the rest, put them on a screen and show it with `ui.show`. The app draws them with its own controls. When the person taps a button or changes a field, the widget's callback (`on_tap`, `on_change`...) runs; changing a widget's properties, as in `label.text = \"Done\"`, updates the screen when the callback finishes.\n\nEvery widget has `id`, `type` and `parent`, which cannot be changed. Assigning a property a widget does not have is an error. Besides the properties listed with each, every widget takes `grow` (true to fill the width) and `corner_radius` (rounds its background).\n\nFor an app of several pages use `ui.tabs`, `ui.push` and `ui.sheet`; `ui.toolbar` puts buttons in the bars, and `tint` on the tabs or first screen sets the app's colour.\n\nThe interface stays open after the script ends, until it is closed.",
+  "description": "Build widgets with `ui.label({...})`, `ui.button({...})` and the rest, put them on a screen and show it with `ui.show`. The app draws them with its own controls. When the person taps a button or changes a field, the widget's callback (`on_tap`, `on_change`...) runs, and gets the widget; changing a widget's properties, as in `label.text = \"Done\"`, updates the screen when the callback finishes.\n\nEvery widget has `id`, `type` and `parent`, which cannot be changed. Assigning a property a widget does not have is an error. Besides the properties listed with each, every widget takes `hidden`, `enabled`, `padding`, `width`, `height`, `grow`, `colour`, `background` and `corner_radius`.\n\nFor an app of several pages use `ui.tabs`, `ui.push` and `ui.sheet`; `ui.toolbar` puts buttons in the bars, and `tint` on the tabs or first screen sets the app's colour.\n\nThe interface stays open after the script ends, until it is closed.",
   "types": [
     {
       "name": "widget",
@@ -83,7 +83,7 @@
       "kind": "function",
       "category": "Layout",
       "summary": "Makes a screen: a page of the app with a title.",
-      "description": "Properties: `title`, `large_title` (true for a big title that shrinks on scrolling), `tint` (the colour of buttons and switches), `spacing` and `align` (`\"leading\"`, `\"center\"`, `\"trailing\"`) for the widgets inside, which are laid out top to bottom and scroll when they do not fit. A screen holding a single `form`, `list` or `empty`, besides hidden widgets and toolbars, shows it full size. Add buttons to the bar at the top or bottom with `ui.toolbar`.\n\n`on_search` adds a search field and is called with its text and the screen as the person types; `search_placeholder` is its hint. `on_refresh` lets the person pull the screen down to refresh it, and is called with the screen.\n\nIn `ui.tabs`: `icon`, `badge` and `tab_title`, for the tab bar.\n\nThe first screen has a Close button, which `close_button = false` removes. Then the interface closes only when the script calls `ui.close`, or when the app is quit from the app switcher.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "description": "The widgets inside are laid out from top to bottom and scroll when they do not fit. A screen holding a single `form`, `list` or `empty`, besides hidden widgets and toolbars, shows it full size. Add buttons to the bar at the top or bottom with `ui.toolbar`.\n\nThe first screen has a Close button, unless `close_button = false`. Then the interface closes only when the script calls `ui.close`, or when the app is quit from the app switcher.",
       "signatures": [
         {
           "arguments": "fields",
@@ -178,10 +178,10 @@
           ]
         }
       ],
-      "snippet": "ui.screen{\n\ttitle = \"${1:Title}\",\n\t$0\n}",
+      "snippet": "ui.screen({\n\ttitle = \"${1:Title}\",\n\t$0\n})",
       "examples": [
         {
-          "code": "local screen = ui.screen{title = \"Hello\", ui.label{text = \"Hello, world\"}}\nprint(screen.title)",
+          "code": "local screen = ui.screen({title = \"Hello\", ui.label({text = \"Hello, world\"})})\nprint(screen.title)",
           "output": "Hello\n"
         }
       ],
@@ -198,7 +198,6 @@
       "kind": "function",
       "category": "Layout",
       "summary": "Lays widgets out from top to bottom.",
-      "description": "Properties: `spacing` between widgets, `align` (`\"leading\"`, `\"center\"`, `\"trailing\"`).\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
           "arguments": "fields",
@@ -232,10 +231,10 @@
           ]
         }
       ],
-      "snippet": "ui.vstack{\n\t$0\n}",
+      "snippet": "ui.vstack({\n\t$0\n})",
       "examples": [
         {
-          "code": "local column = ui.vstack{spacing = 12, ui.label{text = \"One\"}, ui.label{text = \"Two\"}}\nprint(#column:children())",
+          "code": "local column = ui.vstack({spacing = 12, ui.label({text = \"One\"}), ui.label({text = \"Two\"})})\nprint(#column:children())",
           "output": "2\n"
         }
       ],
@@ -248,7 +247,7 @@
       "kind": "function",
       "category": "Layout",
       "summary": "Lays widgets out side by side.",
-      "description": "Properties: `spacing` between widgets, `align` (`\"top\"`, `\"center\"`, `\"bottom\"`). A `ui.spacer` pushes the widgets after it to the far side.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "description": "A `ui.spacer` pushes the widgets after it to the far side.",
       "signatures": [
         {
           "arguments": "fields",
@@ -282,10 +281,10 @@
           ]
         }
       ],
-      "snippet": "ui.hstack{\n\t$0\n}",
+      "snippet": "ui.hstack({\n\t$0\n})",
       "examples": [
         {
-          "code": "local row = ui.hstack{ui.label{text = \"Name\"}, ui.spacer{}, ui.button{title = \"Edit\"}}"
+          "code": "local row = ui.hstack({ui.label({text = \"Name\"}), ui.spacer(), ui.button({title = \"Edit\"})})"
         }
       ],
       "seeAlso": [
@@ -298,7 +297,7 @@
       "kind": "function",
       "category": "Layout",
       "summary": "Lays widgets out in a column (or a row) that scrolls.",
-      "description": "Properties: `spacing`, `align`, and `horizontal = true` for a row that scrolls sideways. Screens already scroll, so this is for part of a screen.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "description": "Screens already scroll, so this is for part of a screen.",
       "signatures": [
         {
           "arguments": "fields",
@@ -339,10 +338,10 @@
           ]
         }
       ],
-      "snippet": "ui.scroll{\n\t$0\n}",
+      "snippet": "ui.scroll({\n\t$0\n})",
       "examples": [
         {
-          "code": "local strip = ui.scroll{horizontal = true, ui.label{text = \"A\"}, ui.label{text = \"B\"}}"
+          "code": "local strip = ui.scroll({horizontal = true, ui.label({text = \"A\"}), ui.label({text = \"B\"})})"
         }
       ]
     },
@@ -351,7 +350,7 @@
       "kind": "function",
       "category": "Layout",
       "summary": "Lays widgets out in rows and columns.",
-      "description": "Properties: `columns` (how many; without it, as many as fit), `min_width` (the least width of a column when there is no `columns`, 100 by default), `spacing` and `align` (`\"leading\"`, `\"center\"` or `\"trailing\"`, where widgets sit in their columns).\n\nFor a grid of photographs give each `ui.image` a `height` and `fit = \"fill\"`, which cuts them to the same shape.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "description": "For a grid of photographs give each `ui.image` a `height` and `fit = \"fill\"`, which cuts them to the same shape.",
       "signatures": [
         {
           "arguments": "fields",
@@ -398,10 +397,10 @@
           ]
         }
       ],
-      "snippet": "ui.grid{\n\tcolumns = ${1:3},\n\t$0\n}",
+      "snippet": "ui.grid({\n\tcolumns = ${1:3},\n\t$0\n})",
       "examples": [
         {
-          "code": "local grid = ui.grid{columns = 3, spacing = 12}\nfor i = 1, 9 do\n  grid:add(ui.button{title = i, style = \"bordered\", grow = true, on_tap = function() print(i) end})\nend\nui.show(ui.screen{grid})"
+          "code": "local grid = ui.grid({columns = 3, spacing = 12})\nfor i = 1, 9 do\n  grid:add(ui.button({title = i, style = \"bordered\", grow = true, on_tap = function() print(i) end}))\nend\nui.show(ui.screen({grid}))"
         }
       ],
       "seeAlso": [
@@ -414,7 +413,7 @@
       "kind": "function",
       "category": "Layout",
       "summary": "Groups controls the way Settings does, in sections on a grey background.",
-      "description": "Properties: None of its own. Put `ui.section`s inside, or controls directly.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "description": "Put `ui.section`s inside, or controls directly.",
       "signatures": [
         {
           "arguments": "fields",
@@ -436,10 +435,10 @@
           ]
         }
       ],
-      "snippet": "ui.form{\n\tui.section{\n\t\ttitle = \"${1:Section}\",\n\t\t$0\n\t},\n}",
+      "snippet": "ui.form({\n\tui.section({\n\t\ttitle = \"${1:Section}\",\n\t\t$0\n\t}),\n})",
       "examples": [
         {
-          "code": "local settings = ui.form{\n  ui.section{title = \"Sound\", ui.switch{title = \"Vibrate\"}},\n}"
+          "code": "local settings = ui.form({\n  ui.section({title = \"Sound\", ui.switch({title = \"Vibrate\"})}),\n})"
         }
       ],
       "seeAlso": [
@@ -451,7 +450,6 @@
       "kind": "function",
       "category": "Layout",
       "summary": "A group of controls in a form, with a heading.",
-      "description": "Properties: `title` above the group, `footer` below it in small type.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
           "arguments": "fields",
@@ -485,10 +483,10 @@
           ]
         }
       ],
-      "snippet": "ui.section{\n\ttitle = \"${1:Title}\",\n\t$0\n}",
+      "snippet": "ui.section({\n\ttitle = \"${1:Title}\",\n\t$0\n})",
       "examples": [
         {
-          "code": "local account = ui.section{title = \"Account\", footer = \"Signed in\", ui.label{text = \"ada@example.com\"}}"
+          "code": "local account = ui.section({title = \"Account\", footer = \"Signed in\", ui.label({text = \"ada@example.com\"})})"
         }
       ],
       "seeAlso": [
@@ -500,7 +498,7 @@
       "kind": "function",
       "category": "Layout",
       "summary": "A rounded panel that groups widgets, on a background that suits light and dark mode.",
-      "description": "Properties: `spacing` between widgets, `align` (`\"leading\"`, `\"center\"`, `\"trailing\"`), `background` and `corner_radius` (default 14).\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "description": "Its corners are rounded by 14 points unless you give a `corner_radius`.",
       "signatures": [
         {
           "arguments": "fields",
@@ -534,10 +532,10 @@
           ]
         }
       ],
-      "snippet": "ui.card{\n\t$0\n}",
+      "snippet": "ui.card({\n\t$0\n})",
       "examples": [
         {
-          "code": "local card = ui.card{\n  ui.label{text = \"Steps today\", colour = \"secondary\"},\n  ui.label{text = \"8,240\", style = \"title\", bold = true},\n}"
+          "code": "local card = ui.card({\n  ui.label({text = \"Steps today\", colour = \"secondary\"}),\n  ui.label({text = \"8,240\", style = \"title\", bold = true}),\n})"
         }
       ],
       "seeAlso": [
@@ -549,7 +547,7 @@
       "kind": "function",
       "category": "Layout",
       "summary": "A message for a page with nothing on it, such as a list with no items.",
-      "description": "Properties: `title`, `message` and `icon` (an SF Symbol name). Buttons inside appear below the message. Alone on a screen, it is centred: hide either it or the list with `hidden`.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "description": "Alone on a screen, it is centred: hide either it or the list with `hidden`.",
       "signatures": [
         {
           "arguments": "fields",
@@ -589,10 +587,10 @@
           ]
         }
       ],
-      "snippet": "ui.empty{title = \"${1:Nothing Here}\", message = \"${2:message}\", icon = \"${3:tray}\"}",
+      "snippet": "ui.empty({title = \"${1:Nothing Here}\", message = \"${2:message}\", icon = \"${3:tray}\"})",
       "examples": [
         {
-          "code": "local nothing = ui.empty{title = \"No Notes\", message = \"Tap + to write one.\", icon = \"note.text\"}"
+          "code": "local nothing = ui.empty({title = \"No Notes\", message = \"Tap + to write one.\", icon = \"note.text\"})"
         }
       ],
       "seeAlso": [
@@ -604,7 +602,7 @@
       "kind": "function",
       "category": "Text",
       "summary": "Shows text: a heading, a paragraph or a caption.",
-      "description": "Properties: `text`, `style` (`\"large_title\"`, `\"title\"`, `\"title2\"`, `\"title3\"`, `\"headline\"`, `\"subheadline\"`, `\"body\"`, `\"callout\"`, `\"footnote\"`, `\"caption\"`), `bold`, `italic`, `monospaced`, `align` and `lines` (the most lines shown). Numbers are converted to text.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "description": "The styles are `\"large_title\"`, `\"title\"`, `\"title2\"`, `\"title3\"`, `\"headline\"`, `\"subheadline\"`, `\"body\"`, `\"callout\"`, `\"footnote\"` and `\"caption\"`.",
       "signatures": [
         {
           "arguments": "fields",
@@ -662,10 +660,10 @@
           ]
         }
       ],
-      "snippet": "ui.label{text = \"${1:text}\"}",
+      "snippet": "ui.label({text = \"${1:text}\"})",
       "examples": [
         {
-          "code": "local heading = ui.label{text = \"Welcome\", style = \"title\", bold = true}\nheading.text = \"Welcome back\"\nprint(heading.text)",
+          "code": "local heading = ui.label({text = \"Welcome\", style = \"title\", bold = true})\nheading.text = \"Welcome back\"\nprint(heading.text)",
           "output": "Welcome back\n"
         }
       ]
@@ -675,7 +673,6 @@
       "kind": "function",
       "category": "Controls",
       "summary": "A button that calls a function when tapped.",
-      "description": "Properties: `title`, `icon` (an SF Symbol name such as `\"plus\"`), `style` (`\"plain\"`, `\"bordered\"`, `\"prominent\"`, `\"destructive\"`), `size` (`\"small\"`, `\"regular\"`, `\"large\"`), `grow` (true to fill the width) and `on_tap`, called with the button. In a Home Screen widget, `action` instead of `on_tap`: the text that `widgets.action` returns when the button is tapped.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
           "arguments": "fields",
@@ -726,10 +723,10 @@
           ]
         }
       ],
-      "snippet": "ui.button{\n\ttitle = \"${1:Title}\",\n\ton_tap = function(button)\n\t\t$0\n\tend,\n}",
+      "snippet": "ui.button({\n\ttitle = \"${1:Title}\",\n\ton_tap = function(button)\n\t\t$0\n\tend,\n})",
       "examples": [
         {
-          "code": "local count = 0\nlocal label = ui.label{text = \"0\"}\nlocal add = ui.button{title = \"Add one\", on_tap = function()\n  count = count + 1\n  label.text = count\nend}"
+          "code": "local count = 0\nlocal label = ui.label({text = \"0\"})\nlocal add = ui.button({title = \"Add one\", on_tap = function()\n  count = count + 1\n  label.text = count\nend})"
         }
       ]
     },
@@ -738,7 +735,7 @@
       "kind": "function",
       "category": "Controls",
       "summary": "A line of a form, as in Settings: an icon, a title, a detail at the right.",
-      "description": "Properties: `title`, `subtitle`, `detail` (shown at the right), `icon` (an SF Symbol name), `colour` (the icon's), `on_tap`, called with the row, and `chevron` (the arrow at the right, shown by default when there is `on_tap`).\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "description": "Its `colour` is that of the icon.",
       "signatures": [
         {
           "arguments": "fields",
@@ -789,10 +786,10 @@
           ]
         }
       ],
-      "snippet": "ui.row{\n\ttitle = \"${1:Title}\",\n\ton_tap = function()\n\t\t$0\n\tend,\n}",
+      "snippet": "ui.row({\n\ttitle = \"${1:Title}\",\n\ton_tap = function()\n\t\t$0\n\tend,\n})",
       "examples": [
         {
-          "code": "local about = ui.row{title = \"About\", icon = \"info.circle\", on_tap = function()\n  ui.push(ui.screen{title = \"About\"})\nend}"
+          "code": "local about = ui.row({title = \"About\", icon = \"info.circle\", on_tap = function()\n  ui.push(ui.screen({title = \"About\"}))\nend})"
         }
       ],
       "seeAlso": [
@@ -805,7 +802,6 @@
       "kind": "function",
       "category": "Controls",
       "summary": "A box for typing text.",
-      "description": "Properties: `value` (the text), `title` (shown beside it in a form), `placeholder`, `lines` (more than 1 makes a taller box for several lines), `secure` (hides the text, for passwords), `keyboard` (`\"default\"`, `\"email\"`, `\"url\"`, `\"number\"`, `\"decimal\"`, `\"phone\"`), `on_change`, called with the text and the field after each change, and `on_submit`, called the same way when Return is pressed.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
           "arguments": "fields",
@@ -871,10 +867,10 @@
           ]
         }
       ],
-      "snippet": "ui.textfield{\n\tplaceholder = \"${1:placeholder}\",\n\ton_change = function(text)\n\t\t$0\n\tend,\n}",
+      "snippet": "ui.textfield({\n\tplaceholder = \"${1:placeholder}\",\n\ton_change = function(field)\n\t\t$0\n\tend,\n})",
       "examples": [
         {
-          "code": "local name = ui.textfield{placeholder = \"Your name\"}\nlocal greet = ui.button{title = \"Greet\", on_tap = function()\n  ui.alert(\"Hello, \" .. name.value)\nend}"
+          "code": "local name = ui.textfield({placeholder = \"Your name\"})\nlocal greet = ui.button({title = \"Greet\", on_tap = function()\n  ui.alert(\"Hello, \" .. name.value)\nend})"
         }
       ]
     },
@@ -883,7 +879,6 @@
       "kind": "function",
       "category": "Controls",
       "summary": "A box for typing a number.",
-      "description": "Properties: `value` (a number, or nil when empty), `title`, `placeholder`, `min`, `max`, `integer` (whole numbers only), `on_change` and `on_submit`, called with the number (or nil) and the field.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
           "arguments": "fields",
@@ -947,10 +942,10 @@
           ]
         }
       ],
-      "snippet": "ui.numberfield{\n\tvalue = ${1:0},\n\ton_change = function(number)\n\t\t$0\n\tend,\n}",
+      "snippet": "ui.numberfield({\n\tvalue = ${1:0},\n\ton_change = function(field)\n\t\t$0\n\tend,\n})",
       "examples": [
         {
-          "code": "local age = ui.numberfield{title = \"Age\", integer = true, min = 0}"
+          "code": "local age = ui.numberfield({title = \"Age\", integer = true, min = 0})"
         }
       ]
     },
@@ -959,7 +954,6 @@
       "kind": "function",
       "category": "Controls",
       "summary": "A slider for choosing a number in a range.",
-      "description": "Properties: `value`, `min` (default 0), `max` (default 1), `step`, `title`, and `on_change`, called with the number and the slider as it moves.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
           "arguments": "fields",
@@ -1013,10 +1007,10 @@
           ]
         }
       ],
-      "snippet": "ui.slider{\n\tmin = ${1:0}, max = ${2:100},\n\ton_change = function(value)\n\t\t$0\n\tend,\n}",
+      "snippet": "ui.slider({\n\tmin = ${1:0}, max = ${2:100},\n\ton_change = function(slider)\n\t\t$0\n\tend,\n})",
       "examples": [
         {
-          "code": "local volume = ui.slider{min = 0, max = 10, step = 1, value = 5}\nprint(volume.value)",
+          "code": "local volume = ui.slider({min = 0, max = 10, step = 1, value = 5})\nprint(volume.value)",
           "output": "5\n"
         }
       ]
@@ -1026,7 +1020,6 @@
       "kind": "function",
       "category": "Controls",
       "summary": "An on-off switch.",
-      "description": "Properties: `title`, `value` (true when on), and `on_change`, called with the new value and the switch.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
           "arguments": "fields",
@@ -1060,10 +1053,10 @@
           ]
         }
       ],
-      "snippet": "ui.switch{\n\ttitle = \"${1:Title}\",\n\ton_change = function(on)\n\t\t$0\n\tend,\n}",
+      "snippet": "ui.switch({\n\ttitle = \"${1:Title}\",\n\ton_change = function(switch)\n\t\t$0\n\tend,\n})",
       "examples": [
         {
-          "code": "local wifi = ui.switch{title = \"Wi-Fi\", value = true}\nprint(wifi.value)",
+          "code": "local wifi = ui.switch({title = \"Wi-Fi\", value = true})\nprint(wifi.value)",
           "output": "true\n"
         }
       ],
@@ -1076,7 +1069,6 @@
       "kind": "function",
       "category": "Controls",
       "summary": "A box to tick, with a title beside it.",
-      "description": "Properties: `title`, `value` (true when ticked), and `on_change`, called with the new value and the checkbox.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
           "arguments": "fields",
@@ -1110,10 +1102,10 @@
           ]
         }
       ],
-      "snippet": "ui.checkbox{\n\ttitle = \"${1:Title}\",\n\ton_change = function(checked)\n\t\t$0\n\tend,\n}",
+      "snippet": "ui.checkbox({\n\ttitle = \"${1:Title}\",\n\ton_change = function(checkbox)\n\t\t$0\n\tend,\n})",
       "examples": [
         {
-          "code": "local agree = ui.checkbox{title = \"I agree\"}"
+          "code": "local agree = ui.checkbox({title = \"I agree\"})"
         }
       ],
       "seeAlso": [
@@ -1125,7 +1117,6 @@
       "kind": "function",
       "category": "Controls",
       "summary": "Minus and plus buttons that change a number.",
-      "description": "Properties: `title`, `value` (default 0), `min`, `max`, `step` (default 1), and `on_change`, called with the number and the stepper. Use the value in the title to show it.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
           "arguments": "fields",
@@ -1178,10 +1169,10 @@
           ]
         }
       ],
-      "snippet": "ui.stepper{\n\ttitle = \"${1:Title}\",\n\ton_change = function(value, stepper)\n\t\t$0\n\tend,\n}",
+      "snippet": "ui.stepper({\n\ttitle = \"${1:Title}\",\n\ton_change = function(stepper)\n\t\t$0\n\tend,\n})",
       "examples": [
         {
-          "code": "local guests = ui.stepper{title = \"Guests: 2\", value = 2, min = 1, max = 10,\n  on_change = function(n, s) s.title = \"Guests: \" .. n end}"
+          "code": "local guests = ui.stepper({title = \"Guests: 2\", value = 2, min = 1, max = 10,\n  on_change = function(s) s.title = \"Guests: \" .. s.value end})"
         }
       ]
     },
@@ -1190,7 +1181,6 @@
       "kind": "function",
       "category": "Controls",
       "summary": "Chooses one of several items.",
-      "description": "Properties: `items` (a list of strings), `value` (the index of the chosen item, from 1), `title`, `style` (`\"menu\"`, `\"segmented\"`, `\"wheel\"`, `\"inline\"`), and `on_change`, called with the index and the picker.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
           "arguments": "fields",
@@ -1236,10 +1226,10 @@
           ]
         }
       ],
-      "snippet": "ui.picker{\n\titems = {${1:\"One\", \"Two\"}},\n\ton_change = function(index)\n\t\t$0\n\tend,\n}",
+      "snippet": "ui.picker({\n\titems = {${1:\"One\", \"Two\"}},\n\ton_change = function(picker)\n\t\t$0\n\tend,\n})",
       "examples": [
         {
-          "code": "local size = ui.picker{title = \"Size\", items = {\"Small\", \"Medium\", \"Large\"}, value = 2}\nprint(size.items[size.value])",
+          "code": "local size = ui.picker({title = \"Size\", items = {\"Small\", \"Medium\", \"Large\"}, value = 2})\nprint(size.items[size.value])",
           "output": "Medium\n"
         }
       ]
@@ -1249,7 +1239,6 @@
       "kind": "function",
       "category": "Controls",
       "summary": "Chooses a date, a time or both.",
-      "description": "Properties: `value` (seconds since 1970, as `os.time` and the `date` library use; now by default), `title`, `mode` (`\"date\"`, `\"time\"`, `\"datetime\"`), `min`, `max`, `style` (`\"compact\"`, `\"graphical\"`, `\"wheel\"`), and `on_change`, called with the time and the picker.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
           "arguments": "fields",
@@ -1306,10 +1295,10 @@
           ]
         }
       ],
-      "snippet": "ui.datepicker{\n\ttitle = \"${1:Date}\",\n\ton_change = function(time)\n\t\t$0\n\tend,\n}",
+      "snippet": "ui.datepicker({\n\ttitle = \"${1:Date}\",\n\ton_change = function(picker)\n\t\t$0\n\tend,\n})",
       "examples": [
         {
-          "code": "local due = ui.datepicker{title = \"Due\", value = 86400, mode = \"date\"}\nprint(due.value)",
+          "code": "local due = ui.datepicker({title = \"Due\", value = 86400, mode = \"date\"})\nprint(due.value)",
           "output": "86400\n"
         }
       ],
@@ -1322,7 +1311,7 @@
       "kind": "function",
       "category": "Controls",
       "summary": "Chooses a colour.",
-      "description": "Properties: `value` (a colour name such as `\"red\"` or a hex colour; blue by default), `title`, `opacity` (true to let the person choose how see-through it is) and `on_change`, called with the colour and the picker. A colour that the person chose is `\"#RRGGBB\"`, or `\"#RRGGBBAA\"` when it is see-through; `graphics` functions and widgets' `colour` take these.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "description": "A colour that the person chose is `\"#RRGGBB\"`, or `\"#RRGGBBAA\"` when it is see-through; `graphics` functions and the `colour` of widgets take these.",
       "signatures": [
         {
           "arguments": "fields",
@@ -1362,10 +1351,10 @@
           ]
         }
       ],
-      "snippet": "ui.colourpicker{\n\ttitle = \"${1:Colour}\",\n\ton_change = function(colour)\n\t\t$0\n\tend,\n}",
+      "snippet": "ui.colourpicker({\n\ttitle = \"${1:Colour}\",\n\ton_change = function(picker)\n\t\t$0\n\tend,\n})",
       "examples": [
         {
-          "code": "local sample = ui.label{text = \"Sample\", style = \"title\"}\nui.show(ui.screen{\n  sample,\n  ui.colourpicker{title = \"Text\", value = \"#FF8800\", on_change = function(colour)\n    sample.colour = colour\n  end},\n})"
+          "code": "local sample = ui.label({text = \"Sample\", style = \"title\"})\nui.show(ui.screen({\n  sample,\n  ui.colourpicker({title = \"Text\", value = \"#FF8800\", on_change = function(w)\n    sample.colour = w.value\n  end}),\n}))"
         }
       ],
       "seeAlso": [
@@ -1377,7 +1366,7 @@
       "kind": "function",
       "category": "Controls",
       "summary": "A list of rows that can be tapped, like Mail's mailboxes.",
-      "description": "Properties: `items`: strings, or tables with `title` and optional `subtitle`, `detail` (shown at the right), `icon` (an SF Symbol name), `colour` (the icon's) and `section` (neighbouring items with the same one are grouped under it). `on_select` is called with the index, the item and the list when a row is tapped; with `on_delete` rows can be swiped away, and it is called the same way (remove the item from `items` to delete it). `style` is `\"inset\"` (the default) or `\"plain\"`; `chevron = false` hides the arrows of rows that can be tapped. Reading `items` gives a copy: assign a new list to change it.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "description": "Reading `items` gives a copy: assign a new list to change it.",
       "signatures": [
         {
           "arguments": "fields",
@@ -1423,10 +1412,10 @@
           ]
         }
       ],
-      "snippet": "ui.list{\n\titems = ${1:items},\n\ton_select = function(index, item)\n\t\t$0\n\tend,\n}",
+      "snippet": "ui.list({\n\titems = ${1:items},\n\ton_select = function(event)\n\t\t$0\n\tend,\n})",
       "examples": [
         {
-          "code": "local notes = {\"Shopping\", \"Ideas\"}\nlocal list = ui.list{items = notes, on_select = function(i, title)\n  print(\"open\", title)\nend}\nprint(#list.items)",
+          "code": "local notes = {\"Shopping\", \"Ideas\"}\nlocal list = ui.list({items = notes, on_select = function(event)\n  print(\"open\", event.item)\nend})\nprint(#list.items)",
           "output": "2\n"
         }
       ]
@@ -1436,7 +1425,7 @@
       "kind": "function",
       "category": "Media",
       "summary": "Shows an SF Symbol or an image file.",
-      "description": "Properties: `symbol` (an SF Symbol name such as `\"star.fill\"`) or `file` (a PNG or JPEG, relative to the script's folder) or `data` (the bytes of one, such as `image:encode` gives), and `fit` (`\"fit\"` or `\"fill\"`). `colour` tints symbols; `width` and `height` size it. With `fit = \"fill\"` and a `height`, the edges that do not fit are cut off.\n\n`on_tap(widget)` makes the picture a button.\n\n`on_touch(touch, widget)` is called when a finger touches the picture, moves or leaves. `touch` has:\n\n- `phase`: `\"began\"`, `\"moved\"`, `\"ended\"` or `\"cancelled\"`.\n- `picture_x` and `picture_y`: the place in the picture, from 0 to 1 from the top left. They are missing beside the picture.\n- `x` and `y`: the same place in points, and `dx` and `dy`, the movement since the last call.\n- `id`, which tells fingers apart, and `taps`, 2 for the second tap of a double tap.\n- `time` in seconds, and `radius`, the rough size of the area the finger covers.\n\nDragging on such a picture does not scroll the screen.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "description": "With `fit = \"fill\"` and a `height`, the edges that do not fit are cut off.\n\nThe table that `on_touch` gets has:\n\n- `phase`: `\"began\"`, `\"moved\"`, `\"ended\"` or `\"cancelled\"`.\n- `picture_x` and `picture_y`: the place in the picture, from 0 to 1 from the top left. They are missing beside the picture.\n- `x` and `y`: the same place in points, and `dx` and `dy`, the movement since the last call.\n- `id`, which tells fingers apart, and `taps`, 2 for the second tap of a double tap.\n- `time` in seconds, and `radius`, the rough size of the area the finger covers.\n- `widget`: this one.\n\nDragging on such a picture does not scroll the screen.",
       "signatures": [
         {
           "arguments": "fields",
@@ -1488,13 +1477,13 @@
           ]
         }
       ],
-      "snippet": "ui.image{symbol = \"${1:star.fill}\"}",
+      "snippet": "ui.image({symbol = \"${1:star.fill}\"})",
       "examples": [
         {
-          "code": "local logo = ui.image{symbol = \"leaf.fill\", colour = \"green\", width = 60, height = 60}"
+          "code": "local logo = ui.image({symbol = \"leaf.fill\", colour = \"green\", width = 60, height = 60})"
         },
         {
-          "code": "local spot = ui.label{text = \"Touch the leaf\"}\nui.show(ui.screen{\n  ui.image{symbol = \"leaf\", width = 300, height = 300, on_touch = function(touch)\n    if touch.picture_x then\n      spot.text = (\"%.2f, %.2f\"):format(touch.picture_x, touch.picture_y)\n    end\n  end},\n  spot,\n})",
+          "code": "local spot = ui.label({text = \"Touch the leaf\"})\nui.show(ui.screen({\n  ui.image({symbol = \"leaf\", width = 300, height = 300, on_touch = function(touch)\n    if touch.picture_x then\n      spot.text = (\"%.2f, %.2f\"):format(touch.picture_x, touch.picture_y)\n    end\n  end}),\n  spot,\n}))",
           "description": "Says where a picture is touched."
         }
       ]
@@ -1504,7 +1493,7 @@
       "kind": "function",
       "category": "Media",
       "summary": "Shows what the camera sees, live.",
-      "description": "Properties: `fit` (`\"fit\"` for the whole picture or `\"fill\"` to fill the space). Without a `height` it is as tall as an upright photo. The camera is on while the widget is on the screen; choose which one with `camera.set`.\n\n`on_touch(touch, widget)` is called when a finger touches the picture, moves or leaves. `touch` has:\n\n- `phase`: `\"began\"`, `\"moved\"`, `\"ended\"` or `\"cancelled\"`.\n- `picture_x` and `picture_y`: the place in the photo, from 0 to 1 from the top left. They are missing beside the picture.\n- `x` and `y`: the same place in points, and `dx` and `dy`, the movement since the last call.\n- `id`, which tells fingers apart, and `taps`, 2 for the second tap of a double tap.\n- `time` in seconds, and `radius`, the rough size of the area the finger covers.\n\nDragging on such a picture does not scroll the screen.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "description": "Without a `height` it is as tall as an upright photo. The camera is on while the widget is on the screen; choose which one with `camera.set`.\n\nThe table that `on_touch` gets has:\n\n- `phase`: `\"began\"`, `\"moved\"`, `\"ended\"` or `\"cancelled\"`.\n- `picture_x` and `picture_y`: the place in the photo, from 0 to 1 from the top left. They are missing beside the picture.\n- `x` and `y`: the same place in points, and `dx` and `dy`, the movement since the last call.\n- `id`, which tells fingers apart, and `taps`, 2 for the second tap of a double tap.\n- `time` in seconds, and `radius`, the rough size of the area the finger covers.\n- `widget`: this one.\n\nDragging on such a picture does not scroll the screen.",
       "signatures": [
         {
           "arguments": "fields",
@@ -1531,13 +1520,13 @@
           ]
         }
       ],
-      "snippet": "ui.camera{}",
+      "snippet": "ui.camera()",
       "examples": [
         {
-          "code": "ui.show(ui.screen{\n  title = \"My camera\",\n  ui.camera{},\n  ui.button{title = \"Take photo\", on_tap = function() camera.take_photo() end},\n})"
+          "code": "ui.show(ui.screen({\n  title = \"My camera\",\n  ui.camera(),\n  ui.button({title = \"Take photo\", on_tap = function() camera.take_photo() end}),\n}))"
         },
         {
-          "code": "ui.show(ui.screen{\n  ui.camera{on_touch = function(touch)\n    if touch.phase == \"began\" and touch.picture_x then\n      camera.set{focus = {x = touch.picture_x, y = touch.picture_y}}\n    end\n  end},\n})",
+          "code": "ui.show(ui.screen({\n  ui.camera({on_touch = function(touch)\n    if touch.phase == \"began\" and touch.picture_x then\n      camera.set({focus = {x = touch.picture_x, y = touch.picture_y}})\n    end\n  end}),\n}))",
           "description": "Focuses where you touch the picture."
         }
       ],
@@ -1552,7 +1541,7 @@
       "kind": "function",
       "category": "Media",
       "summary": "Draws a line, bar or scatter chart.",
-      "description": "Properties:\n\n- `values`: a list of numbers, or of pairs `{x, y}`. `x` is a number or a name.\n- `labels`: names for the numbers, written under the chart.\n- `style`: `\"line\"` (the default), `\"bar\"` or `\"scatter\"`.\n- `series`: several sets of numbers in one chart, as a list of tables with `values` and, if you like, a `title` (shown in a legend), `colour` and `style`.\n- `dates = true`: each `x` is a time in seconds since 1970, as `os.time` gives.\n- `colour`: the colour of `values`.\n- `min` and `max`: where the scale at the side starts and ends. Without them it fits the numbers, and starts at 0 for bars.\n- `x_title` and `y_title`: names for the scales.\n\nIt is 220 points high unless you give a `height`. Reading `values` or `series` gives a copy: assign a new list to change the chart.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "description": "It is 220 points high unless you give a `height`. Its `colour` is that of `values`. Reading `values` or `series` gives a copy: assign a new list to change the chart.",
       "signatures": [
         {
           "arguments": "fields",
@@ -1623,18 +1612,18 @@
           ]
         }
       ],
-      "snippet": "ui.chart{style = \"${1|line,bar,scatter|}\", values = ${2:values}}",
+      "snippet": "ui.chart({style = \"${1|line,bar,scatter|}\", values = ${2:values}})",
       "examples": [
         {
-          "code": "ui.show(ui.screen{\n  ui.chart{style = \"bar\", values = {21, 25, 19}, labels = {\"Mon\", \"Tue\", \"Wed\"}, y_title = \"°C\"},\n})"
+          "code": "ui.show(ui.screen({\n  ui.chart({style = \"bar\", values = {21, 25, 19}, labels = {\"Mon\", \"Tue\", \"Wed\"}, y_title = \"°C\"}),\n}))"
         },
         {
-          "code": "local chart = ui.chart{series = {\n  {title = \"Highest\", colour = \"red\", values = {21, 25, 19}},\n  {title = \"Lowest\", colour = \"blue\", values = {11, 14, 9}},\n}}\nprint(chart.series[1].title, chart.series[2].values[3])",
+          "code": "local chart = ui.chart({series = {\n  {title = \"Highest\", colour = \"red\", values = {21, 25, 19}},\n  {title = \"Lowest\", colour = \"blue\", values = {11, 14, 9}},\n}})\nprint(chart.series[1].title, chart.series[2].values[3])",
           "output": "Highest\t9\n",
           "description": "Two lines with a legend."
         },
         {
-          "code": "local readings = {}\nlocal chart = ui.chart{style = \"scatter\", min = 0, max = 1}\nui.show(ui.screen{chart})\nui.every(1, function()\n  readings[#readings + 1] = {os.time(), math.random()}\n  chart:set{dates = true, values = readings}\nend)",
+          "code": "local readings = {}\nlocal chart = ui.chart({style = \"scatter\", min = 0, max = 1})\nui.show(ui.screen({chart}))\nui.every({interval = 1, call = function()\n  readings[#readings + 1] = {os.time(), math.random()}\n  chart:set({dates = true, values = readings})\nend})",
           "description": "A chart that grows."
         }
       ],
@@ -1647,7 +1636,7 @@
       "kind": "function",
       "category": "Media",
       "summary": "Shows a QR code.",
-      "description": "Properties: `text` (what it says: words, a web address, or up to about 2,300 letters of anything) and `correction` (`\"low\"`, `\"medium\"`, `\"quartile\"` or `\"high\"`: how much of it can be dirty or covered; more makes it denser).\n\nIt is black on white in dark mode too, because many readers need that. `colour` and `background` change it.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "description": "It is black on white in dark mode too, because many readers need that. `colour` and `background` change it.",
       "signatures": [
         {
           "arguments": "fields",
@@ -1674,13 +1663,13 @@
           ]
         }
       ],
-      "snippet": "ui.qrcode{text = \"${1:https://example.com}\"}",
+      "snippet": "ui.qrcode({text = \"${1:https://example.com}\"})",
       "examples": [
         {
-          "code": "ui.show(ui.screen{\n  align = \"center\",\n  ui.qrcode{text = \"https://www.lua.org\", width = 200},\n})"
+          "code": "ui.show(ui.screen({\n  align = \"center\",\n  ui.qrcode({text = \"https://www.lua.org\", width = 200}),\n}))"
         },
         {
-          "code": "local network, password = \"Guests\", \"open sesame\"\nlocal code = ui.qrcode{text = (\"WIFI:T:WPA;S:%s;P:%s;;\"):format(network, password)}",
+          "code": "local network, password = \"Guests\", \"open sesame\"\nlocal code = ui.qrcode({text = (\"WIFI:T:WPA;S:%s;P:%s;;\"):format(network, password)})",
           "description": "A phone that scans this joins the Wi-Fi network."
         }
       ],
@@ -1693,7 +1682,7 @@
       "kind": "function",
       "category": "Media",
       "summary": "A picture inside a screen that you draw with the graphics library.",
-      "description": "Properties:\n\n- `on_draw(dt, canvas)`: draws the picture, when the canvas first appears, when its size changes and whenever you call `canvas:redraw()`.\n- `frame_rate`: draws that many times a second (1 to 60), for animation. `dt` is then the time since the last frame, in seconds.\n- `on_touch(touch, canvas)`: called when a finger touches the picture, moves or leaves. `touch.x` and `touch.y` are the place, in the same points as drawing. The rest is as for `ui.image`.\n\nThe functions of `graphics` draw on it inside `on_draw` and inside `canvas:draw(fn)`; `graphics.width()` and `graphics.height()` give its size there. As with `graphics.show`, the picture stays until `graphics.clear`, which leaves the canvas's `background` to be seen.\n\nIt is 200 points high unless you give a `height`. Alone on a screen it fills it.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "description": "The functions of `graphics` draw on it inside `on_draw` and inside `canvas:draw`; `graphics.width()` and `graphics.height()` give its size there. As with `graphics.show`, the picture stays until `graphics.clear`, which leaves the canvas's `background` to be seen.\n\nIt is 200 points high unless you give a `height`. Alone on a screen it fills it.",
       "signatures": [
         {
           "arguments": "fields",
@@ -1726,13 +1715,13 @@
           ]
         }
       ],
-      "snippet": "ui.canvas{\n\theight = ${1:200},\n\ton_draw = function(dt)\n\t\tgraphics.clear()\n\t\t$0\n\tend,\n}",
+      "snippet": "ui.canvas({\n\theight = ${1:200},\n\ton_draw = function(frame)\n\t\tgraphics.clear()\n\t\t$0\n\tend,\n})",
       "examples": [
         {
-          "code": "local level = 0.3\nlocal gauge = ui.canvas{height = 40, on_draw = function()\n  local w, h = graphics.width(), graphics.height()\n  graphics.clear()\n  graphics.rounded_rect(0, 0, w, h, 10, \"#DDDDDD\")\n  graphics.rounded_rect(0, 0, w * level, h, 10, \"green\")\nend}\nui.show(ui.screen{gauge, ui.slider{value = level, on_change = function(value)\n  level = value\n  gauge:redraw()\nend}})"
+          "code": "local level = 0.3\nlocal gauge = ui.canvas({height = 40, on_draw = function()\n  local w, h = graphics.width(), graphics.height()\n  graphics.clear()\n  graphics.rounded_rect({x = 0, y = 0, width = w, height = h, corner_radius = 10, colour = \"#DDDDDD\"})\n  graphics.rounded_rect({x = 0, y = 0, width = w * level, height = h, corner_radius = 10, colour = \"green\"})\nend})\nui.show(ui.screen({gauge, ui.slider({value = level, on_change = function(w)\n  level = w.value\n  gauge:redraw()\nend})}))"
         },
         {
-          "code": "local pad = ui.canvas{height = 300, background = \"white\", on_touch = function(touch, pad)\n  pad:draw(function()\n    graphics.line(touch.x - touch.dx, touch.y - touch.dy, touch.x, touch.y, \"blue\", 6)\n  end)\nend}\nui.show(ui.screen{pad})",
+          "code": "local pad = ui.canvas({height = 300, background = \"white\", on_touch = function(touch)\n  touch.widget:draw(function()\n    graphics.line({from = {touch.x - touch.dx, touch.y - touch.dy}, to = touch, colour = \"blue\", line_width = 6})\n  end)\nend})\nui.show(ui.screen({pad}))",
           "description": "A pad to draw on with a finger."
         }
       ],
@@ -1747,7 +1736,7 @@
       "kind": "function",
       "category": "Media",
       "summary": "An interactive map with markers.",
-      "description": "Properties:\n\n- `center`: the place in the middle, a table with `latitude` and `longitude` such as `location.current` gives. Without it, the map shows all its markers.\n- `distance`: how many metres across the map shows, 1,000 by default.\n- `markers`: a list of tables with `latitude`, `longitude` and, if you like, `title`, `icon` (an SF Symbol name) and `colour`.\n- `on_select(index, marker, map)`: called when a marker is tapped.\n- `on_tap(place, map)`: called when the map is tapped, with the `latitude` and `longitude` there.\n- `style`: `\"standard\"`, `\"satellite\"` or `\"hybrid\"`.\n- `user_location = true` shows where the phone is, once the person has allowed it: call `location.authorize()` first.\n\nThe person can move the map, which does not change `center`; assigning `center` or `distance` moves it back. It is 300 points high unless you give a `height`. Alone on a screen it fills it.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "description": "The person can move the map, which does not change `center`; assigning `center` or `distance` moves it back. It is 300 points high unless you give a `height`. Alone on a screen it fills it.",
       "signatures": [
         {
           "arguments": "fields",
@@ -1807,13 +1796,13 @@
           ]
         }
       ],
-      "snippet": "ui.map{\n\tmarkers = {{latitude = ${1:-37.8136}, longitude = ${2:144.9631}, title = \"${3:Melbourne}\"}},\n}",
+      "snippet": "ui.map({\n\tmarkers = {{latitude = ${1:-37.8136}, longitude = ${2:144.9631}, title = \"${3:Melbourne}\"}},\n})",
       "examples": [
         {
-          "code": "ui.show(ui.screen{title = \"Melbourne\", ui.map{\n  markers = {\n    {latitude = -37.8098, longitude = 144.9652, title = \"State Library\", icon = \"book.fill\", colour = \"indigo\"},\n    {latitude = -37.8183, longitude = 144.9671, title = \"Flinders Street\", icon = \"tram.fill\", colour = \"orange\"},\n  },\n  on_select = function(index, marker) print(marker.title) end,\n}})"
+          "code": "ui.show(ui.screen({title = \"Melbourne\", ui.map({\n  markers = {\n    {latitude = -37.8098, longitude = 144.9652, title = \"State Library\", icon = \"book.fill\", colour = \"indigo\"},\n    {latitude = -37.8183, longitude = 144.9671, title = \"Flinders Street\", icon = \"tram.fill\", colour = \"orange\"},\n  },\n  on_select = function(event) print(event.marker.title) end,\n})}))"
         },
         {
-          "code": "local places = {}\nui.show(ui.screen{ui.map{\n  center = {latitude = -37.8136, longitude = 144.9631}, distance = 5000,\n  on_tap = function(place, map)\n    places[#places + 1] = {latitude = place.latitude, longitude = place.longitude, title = #places + 1}\n    map.markers = places\n  end,\n}})",
+          "code": "local places = {}\nui.show(ui.screen({ui.map({\n  center = {latitude = -37.8136, longitude = 144.9631}, distance = 5000,\n  on_tap = function(event)\n    local place = event.place\n    places[#places + 1] = {latitude = place.latitude, longitude = place.longitude, title = #places + 1}\n    event.widget.markers = places\n  end,\n})}))",
           "description": "Puts a marker wherever you tap."
         }
       ],
@@ -1827,7 +1816,7 @@
       "kind": "function",
       "category": "Media",
       "summary": "Plays a video.",
-      "description": "Properties: `file` (a video relative to the script's folder, such as `camera.record` makes) or `url` (a video on the web), `playing` (assign true or false to start or pause it; it follows the person's own taps too), `loop`, `muted`, `controls` (false hides the play button and the rest) and `on_end(video)`, called when the video reaches its end.\n\nWithout a `height` it is as high as a wide-screen video. Playing after the end starts again from the beginning.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "description": "Without a `height` it is as high as a wide-screen video. Playing after the end starts again from the beginning.",
       "signatures": [
         {
           "arguments": "fields",
@@ -1888,10 +1877,10 @@
           ]
         }
       ],
-      "snippet": "ui.video{file = \"${1:video.mov}\", playing = true}",
+      "snippet": "ui.video({file = \"${1:video.mov}\", playing = true})",
       "examples": [
         {
-          "code": "local video = ui.video{file = \"holiday.mov\", on_end = function() print(\"the end\") end}\nui.show(ui.screen{\n  video,\n  ui.button{title = \"Play\", on_tap = function() video.playing = true end},\n})"
+          "code": "local video = ui.video({file = \"holiday.mov\", on_end = function() print(\"the end\") end})\nui.show(ui.screen({\n  video,\n  ui.button({title = \"Play\", on_tap = function() video.playing = true end}),\n}))"
         }
       ],
       "seeAlso": [
@@ -1904,7 +1893,7 @@
       "kind": "function",
       "category": "Media",
       "summary": "Shows a web page, or HTML of your own.",
-      "description": "Properties: `html` (HTML text; part of a page is enough), `file` (an HTML file relative to the script's folder, which can use pictures and styles there) or `url` (a page on the web, which must start with `https://` unless it is on your own network).\n\nIt is 400 points high unless you give a `height`. Alone on a screen it fills it.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "description": "It is 400 points high unless you give a `height`. Alone on a screen it fills it.",
       "signatures": [
         {
           "arguments": "fields",
@@ -1937,13 +1926,13 @@
           ]
         }
       ],
-      "snippet": "ui.webview{html = \"${1:<h1>Hello</h1>}\"}",
+      "snippet": "ui.webview({html = \"${1:<h1>Hello</h1>}\"})",
       "examples": [
         {
-          "code": "ui.show(ui.screen{title = \"Recipe\", ui.webview{html = [[\n  <h2>Pancakes</h2>\n  <ul><li>2 eggs</li><li>1 cup of flour</li><li>1 cup of milk</li></ul>\n]]}})"
+          "code": "ui.show(ui.screen({title = \"Recipe\", ui.webview({html = [[\n  <h2>Pancakes</h2>\n  <ul><li>2 eggs</li><li>1 cup of flour</li><li>1 cup of milk</li></ul>\n]]})}))"
         },
         {
-          "code": "ui.show(ui.screen{title = \"Lua\", ui.webview{url = \"https://www.lua.org\"}})"
+          "code": "ui.show(ui.screen({title = \"Lua\", ui.webview({url = \"https://www.lua.org\"})}))"
         }
       ],
       "seeAlso": [
@@ -1955,7 +1944,6 @@
       "kind": "function",
       "category": "Media",
       "summary": "A progress bar, or a spinner.",
-      "description": "Properties: `value` from 0 to 1 for a bar, nil for a spinner; `title`.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
           "arguments": "fields",
@@ -1982,10 +1970,10 @@
           ]
         }
       ],
-      "snippet": "ui.progress{value = ${1:0.5}}",
+      "snippet": "ui.progress({value = ${1:0.5}})",
       "examples": [
         {
-          "code": "local loading = ui.progress{title = \"Downloading\", value = 0.25}"
+          "code": "local loading = ui.progress({title = \"Downloading\", value = 0.25})"
         }
       ]
     },
@@ -1994,7 +1982,6 @@
       "kind": "function",
       "category": "Layout",
       "summary": "Takes up the free space in a stack.",
-      "description": "Properties: None of its own.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
           "arguments": "fields",
@@ -2008,10 +1995,10 @@
           ]
         }
       ],
-      "snippet": "ui.spacer{}",
+      "snippet": "ui.spacer()",
       "examples": [
         {
-          "code": "local row = ui.hstack{ui.label{text = \"Left\"}, ui.spacer{}, ui.label{text = \"Right\"}}"
+          "code": "local row = ui.hstack({ui.label({text = \"Left\"}), ui.spacer(), ui.label({text = \"Right\"})})"
         }
       ],
       "seeAlso": [
@@ -2023,7 +2010,6 @@
       "kind": "function",
       "category": "Layout",
       "summary": "A thin line between widgets.",
-      "description": "Properties: None of its own.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
           "arguments": "fields",
@@ -2037,10 +2023,10 @@
           ]
         }
       ],
-      "snippet": "ui.divider{}",
+      "snippet": "ui.divider()",
       "examples": [
         {
-          "code": "local column = ui.vstack{ui.label{text = \"Above\"}, ui.divider{}, ui.label{text = \"Below\"}}"
+          "code": "local column = ui.vstack({ui.label({text = \"Above\"}), ui.divider(), ui.label({text = \"Below\"})})"
         }
       ]
     },
@@ -2049,7 +2035,7 @@
       "kind": "function",
       "category": "Navigation",
       "summary": "Puts buttons and menus in the bar at the top or bottom of a screen.",
-      "description": "Properties: `place`: `\"trailing\"` (top right, the default), `\"leading\"` (top left) or `\"bottom\"`. Holds `ui.button`, `ui.menu`, `ui.label`, `ui.progress` and `ui.spacer`, and goes directly in a `ui.screen`. A button with an `icon` shows only the icon; its `title` is still read by VoiceOver. `style = \"prominent\"` makes a button's text bold, for Done or Save. `hidden` hides the toolbar.",
+      "description": "Holds `ui.button`, `ui.menu`, `ui.label`, `ui.progress` and `ui.spacer`, and goes directly in a `ui.screen`. A button with an `icon` shows only the icon; its `title` is still read by VoiceOver. `style = \"prominent\"` makes a button's text bold, for Done or Save. `hidden` hides the toolbar.",
       "signatures": [
         {
           "arguments": "fields",
@@ -2078,10 +2064,10 @@
           ]
         }
       ],
-      "snippet": "ui.toolbar{\n\tui.button{title = \"${1:Add}\", icon = \"${2:plus}\", on_tap = function()\n\t\t$0\n\tend},\n}",
+      "snippet": "ui.toolbar({\n\tui.button({title = \"${1:Add}\", icon = \"${2:plus}\", on_tap = function()\n\t\t$0\n\tend}),\n})",
       "examples": [
         {
-          "code": "local notes = ui.screen{\n  title = \"Notes\",\n  ui.toolbar{ui.button{title = \"Add\", icon = \"plus\", on_tap = function() print(\"add\") end}},\n  ui.toolbar{place = \"bottom\", ui.spacer{}, ui.label{text = \"3 notes\"}, ui.spacer{}},\n}"
+          "code": "local notes = ui.screen({\n  title = \"Notes\",\n  ui.toolbar({ui.button({title = \"Add\", icon = \"plus\", on_tap = function() print(\"add\") end})}),\n  ui.toolbar({place = \"bottom\", ui.spacer(), ui.label({text = \"3 notes\"}), ui.spacer()}),\n})"
         }
       ],
       "seeAlso": [
@@ -2094,7 +2080,7 @@
       "kind": "function",
       "category": "Navigation",
       "summary": "A button that opens a menu.",
-      "description": "Properties: `title` and `icon` (an SF Symbol name); with neither it is a circled ellipsis. Holds `ui.button`, `ui.switch`, `ui.checkbox`, `ui.picker`, `ui.divider`, `ui.section` and other menus. Goes in a toolbar or anywhere on a screen.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
+      "description": "With neither a `title` nor an `icon` it is a circled ellipsis. Holds `ui.button`, `ui.switch`, `ui.checkbox`, `ui.picker`, `ui.divider`, `ui.section` and other menus. Goes in a toolbar or anywhere on a screen.",
       "signatures": [
         {
           "arguments": "fields",
@@ -2128,10 +2114,10 @@
           ]
         }
       ],
-      "snippet": "ui.menu{\n\tui.button{title = \"${1:Title}\", on_tap = function()\n\t\t$0\n\tend},\n}",
+      "snippet": "ui.menu({\n\tui.button({title = \"${1:Title}\", on_tap = function()\n\t\t$0\n\tend}),\n})",
       "examples": [
         {
-          "code": "local more = ui.menu{\n  ui.button{title = \"Rename\", icon = \"pencil\", on_tap = function() end},\n  ui.divider{},\n  ui.button{title = \"Delete\", icon = \"trash\", style = \"destructive\", on_tap = function() end},\n}"
+          "code": "local more = ui.menu({\n  ui.button({title = \"Rename\", icon = \"pencil\", on_tap = function() end}),\n  ui.divider(),\n  ui.button({title = \"Delete\", icon = \"trash\", style = \"destructive\", on_tap = function() end}),\n})"
         }
       ],
       "seeAlso": [
@@ -2143,7 +2129,7 @@
       "kind": "function",
       "category": "Navigation",
       "summary": "Screens to switch between with a tab bar at the bottom.",
-      "description": "Properties: `value` (the number of the chosen tab, from 1), `tint` (the app's colour) and `on_change`, called with the number and the tabs. Holds screens, whose `title` (or shorter `tab_title`), `icon` and `badge` appear in the tab bar. Show it with `ui.show`. Each tab keeps its own place: `ui.push` and `ui.pop` act on the chosen one.",
+      "description": "The `title` (or shorter `tab_title`), `icon` and `badge` of its screens appear in the tab bar. Show it with `ui.show`. Each tab keeps its own place: `ui.push` and `ui.pop` act on the chosen one.",
       "signatures": [
         {
           "arguments": "fields",
@@ -2184,10 +2170,10 @@
           ]
         }
       ],
-      "snippet": "ui.tabs{\n\tui.screen{title = \"${1:Home}\", icon = \"${2:house}\"},\n\tui.screen{title = \"${3:Settings}\", icon = \"${4:gearshape}\"},\n}",
+      "snippet": "ui.tabs({\n\tui.screen({title = \"${1:Home}\", icon = \"${2:house}\"}),\n\tui.screen({title = \"${3:Settings}\", icon = \"${4:gearshape}\"}),\n})",
       "examples": [
         {
-          "code": "ui.show(ui.tabs{\n  tint = \"orange\",\n  ui.screen{title = \"Today\", icon = \"sun.max\", ui.label{text = \"Sunny\"}},\n  ui.screen{title = \"Settings\", icon = \"gearshape\"},\n})"
+          "code": "ui.show(ui.tabs({\n  tint = \"orange\",\n  ui.screen({title = \"Today\", icon = \"sun.max\", ui.label({text = \"Sunny\"})}),\n  ui.screen({title = \"Settings\", icon = \"gearshape\"}),\n}))"
         }
       ],
       "seeAlso": [
@@ -2221,7 +2207,7 @@
       ],
       "examples": [
         {
-          "code": "ui.show(ui.screen{\n  title = \"Counter\",\n  ui.label{text = \"Hello\"},\n})"
+          "code": "ui.show(ui.screen({\n  title = \"Counter\",\n  ui.label({text = \"Hello\"}),\n}))"
         }
       ],
       "description": "Any sheets are closed. The interface opens over the editor and stays open after the script ends, until the person closes it or the script calls `ui.close`. Changes to widgets appear when the script, or the callback that made them, finishes.",
@@ -2258,7 +2244,7 @@
       ],
       "examples": [
         {
-          "code": "local function open(title)\n  ui.push(ui.screen{title = title, ui.label{text = title}})\nend"
+          "code": "local function open(title)\n  ui.push(ui.screen({title = title, ui.label({text = title})}))\nend"
         }
       ],
       "seeAlso": [
@@ -2284,7 +2270,7 @@
       ],
       "examples": [
         {
-          "code": "local done = ui.button{title = \"Done\", on_tap = function() ui.pop() end}"
+          "code": "local done = ui.button({title = \"Done\", on_tap = function() ui.pop() end})"
         }
       ],
       "seeAlso": [
@@ -2336,10 +2322,10 @@
           ]
         }
       ],
-      "snippet": "ui.sheet(ui.screen{\n\ttitle = \"${1:Title}\",\n\tui.toolbar{ui.button{title = \"Done\", style = \"prominent\", on_tap = function() ui.dismiss() end}},\n\t$0\n})",
+      "snippet": "ui.sheet(ui.screen({\n\ttitle = \"${1:Title}\",\n\tui.toolbar({ui.button({title = \"Done\", style = \"prominent\", on_tap = function() ui.dismiss() end})}),\n\t$0\n}))",
       "examples": [
         {
-          "code": "local function add_note()\n  local text = ui.textfield{placeholder = \"Note\"}\n  ui.sheet(ui.screen{\n    title = \"New Note\",\n    ui.toolbar{ui.button{title = \"Save\", style = \"prominent\", on_tap = function()\n      print(text.value)\n      ui.dismiss()\n    end}},\n    text,\n  }, {size = \"medium\"})\nend"
+          "code": "local function add_note()\n  local text = ui.textfield({placeholder = \"Note\"})\n  ui.sheet({ui.screen({\n    title = \"New Note\",\n    ui.toolbar({ui.button({title = \"Save\", style = \"prominent\", on_tap = function()\n      print(text.value)\n      ui.dismiss()\n    end})}),\n    text,\n  }), size = \"medium\"})\nend"
         }
       ],
       "seeAlso": [
@@ -2365,7 +2351,7 @@
       ],
       "examples": [
         {
-          "code": "local cancel = ui.button{title = \"Cancel\", on_tap = function() ui.dismiss() end}"
+          "code": "local cancel = ui.button({title = \"Cancel\", on_tap = function() ui.dismiss() end})"
         }
       ],
       "seeAlso": [
@@ -2408,7 +2394,7 @@
       ],
       "examples": [
         {
-          "code": "local quit = ui.button{title = \"Quit\", on_tap = function() ui.close() end}"
+          "code": "local quit = ui.button({title = \"Quit\", on_tap = function() ui.close() end})"
         }
       ]
     },
@@ -2438,7 +2424,7 @@
       ],
       "examples": [
         {
-          "code": "local label = ui.label{text = \"Hi\"}\nprint(ui.find(label.id) == label)",
+          "code": "local label = ui.label({text = \"Hi\"})\nprint(ui.find(label.id) == label)",
           "output": "true\n"
         }
       ]
@@ -2482,7 +2468,7 @@
       ],
       "examples": [
         {
-          "code": "local choice = ui.alert(\"Save changes?\", nil, {\"Discard\", \"Save\"})\nif choice == \"Save\" then print(\"saving\") end"
+          "code": "local choice = ui.alert({\"Save changes?\", buttons = {\"Discard\", \"Save\"}})\nif choice == \"Save\" then print(\"saving\") end"
         }
       ],
       "description": "The script waits until a button is tapped. Works in console scripts as well as interfaces.",
@@ -2531,7 +2517,7 @@
       ],
       "examples": [
         {
-          "code": "if ui.confirm(\"Delete all notes?\", \"This cannot be undone.\", \"Delete\") then\n  print(\"deleted\")\nend"
+          "code": "if ui.confirm({\"Delete all notes?\", message = \"This cannot be undone.\", action = \"Delete\"}) then\n  print(\"deleted\")\nend"
         }
       ],
       "seeAlso": [
@@ -2597,7 +2583,7 @@
       "kind": "function",
       "category": "Sharing and choosing",
       "summary": "Offers text, a link, files or a picture to other apps.",
-      "description": "Opens the system's share sheet, from which the person can send things in Messages or Mail, save them, print them or copy them. The script waits until it closes. A table can have several of these:\n\n- `text`\n- `url`: a web address.\n- `file`, or `files` for a list: relative to the script's folder.\n- `image`: the bytes of a picture, such as `image:encode` gives.",
+      "description": "Opens the system's share sheet, from which the person can send things in Messages or Mail, save them, print them or copy them. The script waits until it closes. Give at least one thing; several can go together.",
       "signatures": [
         {
           "arguments": "named",
@@ -2642,16 +2628,16 @@
           ]
         }
       ],
-      "snippet": "ui.share(${1:text})",
+      "snippet": "ui.share(\"${1:text}\")",
       "examples": [
         {
           "code": "if ui.share(\"Dinner is at seven\") then print(\"sent\") end"
         },
         {
-          "code": "files.write(\"scores.csv\", \"name,score\\nAda,12\\n\")\nui.share{file = \"scores.csv\"}"
+          "code": "files.write({\"scores.csv\", data = \"name,score\\nAda,12\\n\"})\nui.share({file = \"scores.csv\"})"
         },
         {
-          "code": "local badge = graphics.new_image(200, 200)\nbadge:draw(function() graphics.circle(100, 100, 90, \"orange\") end)\nui.share{image = badge:encode(), text = \"My badge\"}"
+          "code": "local badge = graphics.new_image({size = {200, 200}})\nbadge:draw(function() graphics.circle({center = {100, 100}, radius = 90, colour = \"orange\"}) end)\nui.share({image = badge:encode(), text = \"My badge\"})"
         }
       ],
       "seeAlso": [
@@ -2664,7 +2650,7 @@
       "kind": "function",
       "category": "Sharing and choosing",
       "summary": "Lets the person choose photos or videos from their library.",
-      "description": "The script waits, and gets copies: the rest of the library stays private, and the photos in it cannot be changed. Copies go in the folder `Picked` beside your scripts, where you can delete them in the Files app. A photo chosen twice is copied once. Options:\n\n- `kind`: `\"photo\"` (the default), `\"video\"` or `\"any\"`.\n- `multiple = true` lets the person choose several; the result is then a list.\n- `folder`: where to put the copies instead of `Picked`. `\".\"` is the script's folder.\n\nPhotos come as JPEG or PNG. Those kept in iCloud take a moment to arrive.",
+      "description": "The script waits, and gets copies: the rest of the library stays private, and the photos in it cannot be changed. Copies go in the folder `Picked` beside your scripts, where you can delete them in the Files app. A photo chosen twice is copied once.\n\nPhotos come as JPEG or PNG. Those kept in iCloud take a moment to arrive.",
       "signatures": [
         {
           "arguments": "named",
@@ -2702,10 +2688,10 @@
       "snippet": "ui.photopicker()",
       "examples": [
         {
-          "code": "local photo = ui.photopicker()\nif photo then\n  ui.show(ui.screen{ui.image{file = photo}})\nend"
+          "code": "local photo = ui.photopicker()\nif photo then\n  ui.show(ui.screen({ui.image({file = photo})}))\nend"
         },
         {
-          "code": "local grid = ui.grid{columns = 3, spacing = 4}\nfor _, photo in ipairs(ui.photopicker{multiple = true} or {}) do\n  grid:add(ui.image{file = photo, height = 110, fit = \"fill\"})\nend\nui.show(ui.screen{grid})",
+          "code": "local grid = ui.grid({columns = 3, spacing = 4})\nfor _, photo in ipairs(ui.photopicker({multiple = true}) or {}) do\n  grid:add(ui.image({file = photo, height = 110, fit = \"fill\"}))\nend\nui.show(ui.screen({grid}))",
           "description": "A grid of the photos chosen."
         }
       ],
@@ -2721,7 +2707,7 @@
       "kind": "function",
       "category": "Sharing and choosing",
       "summary": "Lets the person choose files from the Files app, iCloud included.",
-      "description": "The script waits, and gets copies, in the folder `Picked` beside your scripts; changing them leaves the originals alone. A file chosen twice is copied once. Options:\n\n- `types`: a list of the endings to allow, such as `{\"csv\", \"txt\"}`. Without it, any file.\n- `multiple = true` lets the person choose several; the result is then a list.\n- `folder`: where to put the copies instead of `Picked`. `\".\"` is the script's folder.",
+      "description": "The script waits, and gets copies, in the folder `Picked` beside your scripts; changing them leaves the originals alone. A file chosen twice is copied once.",
       "signatures": [
         {
           "arguments": "named",
@@ -2755,10 +2741,10 @@
           ]
         }
       ],
-      "snippet": "ui.filepicker{types = {${1:\"csv\"}}}",
+      "snippet": "ui.filepicker({types = {${1:\"csv\"}}})",
       "examples": [
         {
-          "code": "local path = ui.filepicker{types = {\"txt\", \"csv\"}}\nif path then print(files.read(path)) end"
+          "code": "local path = ui.filepicker({types = {\"txt\", \"csv\"}})\nif path then print(files.read(path)) end"
         }
       ],
       "seeAlso": [
@@ -2802,7 +2788,7 @@
       ],
       "examples": [
         {
-          "code": "local status = ui.label{text = \"Saved\"}\nui.after(2, function() status.text = \"\" end)"
+          "code": "local status = ui.label({text = \"Saved\"})\nui.after({delay = 2, call = function() status.text = \"\" end})"
         }
       ],
       "seeAlso": [
@@ -2845,7 +2831,7 @@
       ],
       "examples": [
         {
-          "code": "local seconds = 0\nlocal clock = ui.label{text = \"0\"}\nui.every(1, function()\n  seconds = seconds + 1\n  clock.text = seconds\nend)"
+          "code": "local seconds = 0\nlocal clock = ui.label({text = \"0\"})\nui.every({interval = 1, call = function()\n  seconds = seconds + 1\n  clock.text = seconds\nend})"
         }
       ],
       "seeAlso": [
@@ -2879,7 +2865,7 @@
       ],
       "examples": [
         {
-          "code": "local list = ui.vstack{}\nlist:add(ui.label{text = \"One\"}, ui.label{text = \"Two\"})\nprint(#list:children())",
+          "code": "local list = ui.vstack()\nlist:add({ui.label({text = \"One\"}), ui.label({text = \"Two\"})})\nprint(#list:children())",
           "output": "2\n"
         }
       ]
@@ -2915,7 +2901,7 @@
       ],
       "examples": [
         {
-          "code": "local column = ui.vstack{ui.label{text = \"Last\"}}\ncolumn:insert(1, ui.label{text = \"First\"})\nprint(column:children()[1].text)",
+          "code": "local column = ui.vstack({ui.label({text = \"Last\"})})\ncolumn:insert({ui.label({text = \"First\"}), index = 1})\nprint(column:children()[1].text)",
           "output": "First\n"
         }
       ]
@@ -2946,7 +2932,7 @@
       ],
       "examples": [
         {
-          "code": "local label = ui.label{text = \"Gone\"}\nlocal column = ui.vstack{label}\ncolumn:remove(label)\nprint(#column:children())",
+          "code": "local label = ui.label({text = \"Gone\"})\nlocal column = ui.vstack({label})\ncolumn:remove(label)\nprint(#column:children())",
           "output": "0\n"
         }
       ]
@@ -2969,7 +2955,7 @@
       ],
       "examples": [
         {
-          "code": "local column = ui.vstack{ui.label{}, ui.label{}}\ncolumn:clear()\nprint(#column:children())",
+          "code": "local column = ui.vstack({ui.label(), ui.label()})\ncolumn:clear()\nprint(#column:children())",
           "output": "0\n"
         }
       ]
@@ -2992,7 +2978,7 @@
       ],
       "examples": [
         {
-          "code": "local row = ui.hstack{ui.label{text = \"A\"}, ui.label{text = \"B\"}}\nfor _, w in ipairs(row:children()) do print(w.text) end",
+          "code": "local row = ui.hstack({ui.label({text = \"A\"}), ui.label({text = \"B\"})})\nfor _, w in ipairs(row:children()) do print(w.text) end",
           "output": "A\nB\n"
         }
       ]
@@ -3017,7 +3003,7 @@
       ],
       "examples": [
         {
-          "code": "local label = ui.label{text = \"Hi\"}\nlabel:set{text = \"Bye\", bold = true}\nprint(label.text, label.bold)",
+          "code": "local label = ui.label({text = \"Hi\"})\nlabel:set({text = \"Bye\", bold = true})\nprint(label.text, label.bold)",
           "output": "Bye\ttrue\n"
         }
       ]
@@ -3027,7 +3013,7 @@
       "kind": "method",
       "category": "Widgets",
       "summary": "Draws on a canvas.",
-      "description": "Only for `ui.canvas`. The functions of `graphics` draw on the canvas while `fn` runs, over what is there. Before the canvas has appeared, `fn` waits until it does.",
+      "description": "Only for `ui.canvas`. The functions of `graphics` draw on the canvas while the function runs, over what is there. Before the canvas has appeared, the function waits until it does.",
       "signatures": [
         {
           "arguments": "named",
@@ -3049,7 +3035,7 @@
       ],
       "examples": [
         {
-          "code": "local dots = ui.canvas{height = 200}\ndots:draw(function() graphics.circle(50, 50, 20, \"red\") end)\nui.show(ui.screen{dots})"
+          "code": "local dots = ui.canvas({height = 200})\ndots:draw(function() graphics.circle({center = {50, 50}, radius = 20, colour = \"red\"}) end)\nui.show(ui.screen({dots}))"
         }
       ],
       "seeAlso": [
@@ -3075,7 +3061,7 @@
       ],
       "examples": [
         {
-          "code": "local radius = 10\nlocal circle = ui.canvas{height = 200, on_draw = function()\n  graphics.clear()\n  graphics.circle(100, 100, radius, \"teal\")\nend}\nui.show(ui.screen{circle, ui.button{title = \"Grow\", on_tap = function()\n  radius = radius + 10\n  circle:redraw()\nend}})"
+          "code": "local radius = 10\nlocal circle = ui.canvas({height = 200, on_draw = function()\n  graphics.clear()\n  graphics.circle({center = {100, 100}, radius = radius, colour = \"teal\"})\nend})\nui.show(ui.screen({circle, ui.button({title = \"Grow\", on_tap = function()\n  radius = radius + 10\n  circle:redraw()\nend})}))"
         }
       ],
       "seeAlso": [
@@ -3095,7 +3081,7 @@
       ],
       "examples": [
         {
-          "code": "local timer = ui.every(1, function() end)\ntimer:cancel()"
+          "code": "local timer = ui.every({interval = 1, call = function() end})\ntimer:cancel()"
         }
       ]
     }

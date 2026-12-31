@@ -89,10 +89,10 @@
       ],
       "examples": [
         {
-          "code": "local c = assert(socket.connect(\"192.168.1.20\", 7000))\nc:send(\"status\\n\")\nprint(c:read_line())\nc:close()"
+          "code": "local c = assert(socket.connect({\"192.168.1.20\", port = 7000}))\nc:send(\"status\\n\")\nprint(c:read_line())\nc:close()"
         },
         {
-          "code": "assert(socket.connect(\"192.168.1.20\", 7000, {\n  on_data = function(data) print(data) end,\n  on_close = function(_, problem) print(\"closed\", problem) end,\n}))",
+          "code": "assert(socket.connect({\"192.168.1.20\", port = 7000,\n  on_data = function(event) print(event.data) end,\n  on_close = function(event) print(\"closed\", event.reason) end,\n}))",
           "description": "Goes on after the last line, printing all that arrives."
         }
       ],
@@ -132,7 +132,7 @@
       ],
       "examples": [
         {
-          "code": "local c = assert(socket.connect(\"192.168.1.20\", 7000))\nassert(c:send(\"volume 40\\r\\n\"))"
+          "code": "local c = assert(socket.connect({\"192.168.1.20\", port = 7000}))\nassert(c:send(\"volume 40\\r\\n\"))"
         }
       ],
       "seeAlso": [
@@ -170,7 +170,7 @@
       ],
       "examples": [
         {
-          "code": "local c = assert(socket.connect(\"192.168.1.20\", 7000))\nfor line in function() return c:read_line(60) end do print(line) end"
+          "code": "local c = assert(socket.connect({\"192.168.1.20\", port = 7000}))\nfor line in function() return c:read_line({timeout = 60}) end do print(line) end"
         }
       ],
       "seeAlso": [
@@ -214,7 +214,7 @@
       ],
       "examples": [
         {
-          "code": "local c = assert(socket.connect(\"192.168.1.20\", 7000))\nlocal length = string.unpack(\">I4\", assert(c:read(4)))\nlocal message = assert(c:read(length))"
+          "code": "local c = assert(socket.connect({\"192.168.1.20\", port = 7000}))\nlocal length = string.unpack(\">I4\", assert(c:read({count = 4})))\nlocal message = assert(c:read(length))"
         }
       ],
       "seeAlso": [
@@ -253,7 +253,7 @@
       ],
       "examples": [
         {
-          "code": "local c = assert(socket.connect(\"192.168.1.20\", 7000))\nprint(c:receive())"
+          "code": "local c = assert(socket.connect({\"192.168.1.20\", port = 7000}))\nprint(c:receive())"
         }
       ],
       "seeAlso": [
@@ -275,7 +275,7 @@
       ],
       "examples": [
         {
-          "code": "local c = assert(socket.connect(\"192.168.1.20\", 7000))\nc:send(\"off\\n\")\nc:close()"
+          "code": "local c = assert(socket.connect({\"192.168.1.20\", port = 7000}))\nc:send(\"off\\n\")\nc:close()"
         }
       ],
       "seeAlso": [
@@ -330,7 +330,7 @@
       ],
       "examples": [
         {
-          "code": "assert(socket.listen(7000, {\n  on_connect = function(c) c:send(\"Hello, \" .. c.address .. \"\\n\") end,\n  on_data = function(data, c) c:send(\"You said \" .. data) end,\n}))\nprint(\"Connect to\", socket.address(), 7000)"
+          "code": "assert(socket.listen({port = 7000,\n  on_connect = function(c) c:send(\"Hello, \" .. c.address .. \"\\n\") end,\n  on_data = function(event) event.connection:send(\"You said \" .. event.data) end,\n}))\nprint(\"Connect to\", socket.address(), 7000)"
         }
       ],
       "seeAlso": [
@@ -370,7 +370,7 @@
       ],
       "examples": [
         {
-          "code": "local server = assert(socket.listen(7000))\nlocal c = assert(server:accept(60))\nprint(c:read_line())"
+          "code": "local server = assert(socket.listen({port = 7000}))\nlocal c = assert(server:accept({timeout = 60}))\nprint(c:read_line())"
         }
       ],
       "seeAlso": [
@@ -391,7 +391,7 @@
       ],
       "examples": [
         {
-          "code": "local server = assert(socket.listen(7000))\nlocal c = server:accept(60)\nserver:close()"
+          "code": "local server = assert(socket.listen({port = 7000}))\nlocal c = server:accept({timeout = 60})\nserver:close()"
         }
       ],
       "seeAlso": [
@@ -435,7 +435,7 @@
       ],
       "examples": [
         {
-          "code": "assert(socket.udp{port = 7000, on_message = function(data, address, port, udp)\n  print(address, data)\n  udp:send(\"got it\", address, port)\nend})"
+          "code": "assert(socket.udp({port = 7000, on_message = function(event)\n  print(event.address, event.data)\n  event.udp:send({data = \"got it\", host = event.address, port = event.port})\nend}))"
         }
       ],
       "seeAlso": [
@@ -482,7 +482,7 @@
       ],
       "examples": [
         {
-          "code": "local udp = assert(socket.udp())\nudp:send(\"on\", \"192.168.1.20\", 7000)"
+          "code": "local udp = assert(socket.udp())\nudp:send({data = \"on\", host = \"192.168.1.20\", port = 7000})"
         }
       ],
       "seeAlso": [
@@ -524,7 +524,7 @@
       ],
       "examples": [
         {
-          "code": "local udp = assert(socket.udp())\nudp:send(\"status\", \"192.168.1.20\", 7000)\nlocal data, address, port = udp:receive(2)\nprint(data, address, port)"
+          "code": "local udp = assert(socket.udp())\nudp:send({data = \"status\", host = \"192.168.1.20\", port = 7000})\nlocal data, address, port = udp:receive({timeout = 2})\nprint(data, address, port)"
         }
       ],
       "seeAlso": [
@@ -544,7 +544,7 @@
       ],
       "examples": [
         {
-          "code": "local udp = assert(socket.udp{port = 7000})\nprint(udp:receive(30))\nudp:close()"
+          "code": "local udp = assert(socket.udp({port = 7000}))\nprint(udp:receive({timeout = 30}))\nudp:close()"
         }
       ],
       "seeAlso": [
