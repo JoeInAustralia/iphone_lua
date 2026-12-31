@@ -7,68 +7,58 @@
 
 local core = ...
 
-local pairs, error, type, tostring = pairs, error, type, tostring
+local pairs, error, type_of, tostring = pairs, error, type, tostring
 
 local bonjour = {}
 local service_methods, new_service = core.class("service")
 local listener_methods, new_listener = core.class("listener")
 
--- bonjour.find(type [, seconds])
-function bonjour.find(kind, seconds)
-  core.check(2, kind, "string", 1, "find")
-  core.check_seconds(2, seconds, 2, "find")
-  local found, problem = core.try(2, "find", {type = kind, seconds = seconds or 2})
+function bonjour.find(type, seconds)
+  if seconds and not (seconds >= 0 and seconds <= 3600) then
+    error("'seconds' must be from 0 to 3600, not " .. seconds, 2)
+  end
+  local found, problem = core.try(2, "find", {type = type, seconds = seconds or 2})
   if not found then return nil, problem end
   return found.services
 end
 
--- bonjour.watch(type, fn)
-function bonjour.watch(kind, fn)
-  core.check(2, kind, "string", 1, "watch")
-  core.check(2, fn, "function", 2, "watch")
-  local found, problem = core.try(2, "watch", {type = kind, listens = true})
+function bonjour.watch(type, on_event)
+  local found, problem = core.try(2, "watch", {type = type, listens = true})
   if not found then return nil, problem end
-  return new_listener(found.service, {name = kind}, {fn = fn})
+  return new_listener(found.service, {name = type}, {on_event = on_event})
 end
 
--- bonjour.advertise(name, type, port [, details])
-function bonjour.advertise(name, kind, port, details)
-  core.check(2, name, "string", 1, "advertise")
-  if name == "" or #name > 63 then error("the name must have 1 to 63 bytes", 2) end
-  core.check(2, kind, "string", 2, "advertise")
-  port = core.check_port(2, port, 3, "advertise", 1)
-  core.check(2, details, "table", 4, "advertise", true)
+function bonjour.advertise(name, type, port, details)
+  if name == "" or #name > 63 then error("'name' must have 1 to 63 bytes", 2) end
+  core.check_port(2, port, 1)
   local copy = {}
   for key, value in pairs(details or {}) do
-    if type(key) ~= "string" or type(value) == "table" or type(value) == "function" then
-      error("the details must map names to strings", 2)
+    if type_of(key) ~= "string" or type_of(value) == "table" or type_of(value) == "function" then
+      error("'details' must map names to strings", 2)
     end
     copy[key] = tostring(value)
     if key == "" or #key + #copy[key] > 254 then
       error("the detail '" .. key .. "' is too long: at most 254 bytes with its name", 2)
     end
   end
-  local found, problem = core.try(2, "advertise", {name = name, type = kind, port = port, details = copy})
+  local found, problem = core.try(2, "advertise", {name = name, type = type, port = port, details = copy})
   if not found then return nil, problem end
   return new_service(found.service, {name = name}, {})
 end
 
--- bonjour.types()
 function bonjour.types()
   return (core.app(2, "types"))
 end
 
--- service:stop()
 function service_methods:stop()
   core.close(self, "service", "stop")
 end
 
--- listener:stop()
 function listener_methods:stop()
   core.close(self, "listener", "stop")
 end
 
 return bonjour, core.dispatcher{
-  services = function(_, mine, item) mine.options.fn(item.services) end,
+  services = function(_, mine, item) mine.options.on_event(item.services) end,
   problem = function(_, _, item) error(item.problem, 0) end,
 }, core.idle

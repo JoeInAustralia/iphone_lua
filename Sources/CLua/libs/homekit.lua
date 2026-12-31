@@ -19,8 +19,8 @@
 local core = ...
 local request = core.request
 
-local type, pairs, ipairs, error, tostring, setmetatable =
-      type, pairs, ipairs, error, tostring, setmetatable
+local type, next, pairs, ipairs, error, tostring, setmetatable =
+      type, next, pairs, ipairs, error, tostring, setmetatable
 local lower = type(string) == "table" and string.lower or function(s) return s end
 
 local homekit = {}
@@ -86,14 +86,6 @@ local function app(call, fields)
   local ok, value = request(call, fields)
   if not ok then error(value, 3) end
   return value
-end
-
-local function check(value, expected, index, name, optional)
-  if optional and value == nil then return end
-  if type(value) ~= expected then
-    error("bad argument #" .. index .. " to '" .. name .. "' (" .. expected ..
-          " expected, got " .. (value == nil and "no value" or type(value)) .. ")", 3)
-  end
 end
 
 -- Whether a name is the one asked for. Letter case does not matter, as in
@@ -228,10 +220,8 @@ local function write(record, value)
   return true
 end
 
--- accessory:get(name)
 function methods:get(name)
   checked_object(self, "get")
-  check(name, "string", 1, "get")
   local record = record_named(self, name)
   if not record.readable then
     error("'" .. name .. "' of '" .. self.name .. "' cannot be read", 2)
@@ -242,28 +232,58 @@ function methods:get(name)
   return value
 end
 
--- accessory:set(name, value)
-function methods:set(name, value)
+-- accessory:set({on = true, brightness = 40}): checks all the values before
+-- it writes any. When one cannot be written it tries the others all the same.
+function methods:set(...)
   checked_object(self, "set")
-  check(name, "string", 1, "set")
-  local record = record_named(self, name)
-  if not record.writable then
-    error("'" .. name .. "' of '" .. self.name .. "' cannot be changed", 2)
+  local values, more = ...
+  if type(values) ~= "table" or more ~= nil or next(values) == nil then
+    error("accessory:set: takes its values by name: accessory:set({" ..
+          (type(values) == "string" and values or "on") .. " = ...})", 2)
   end
-  local new, wrong = encoded(record, value)
-  if wrong then
-    error("'" .. name .. "' of '" .. self.name .. "' " .. wrong, 2)
+  local list = {}
+  for name, value in pairs(values) do
+    if type(name) ~= "string" then
+      error("accessory:set: every value needs a name, as in accessory:set({on = true})", 2)
+    end
+    local record = record_named(self, name)
+    if not record.writable then
+      error("'" .. name .. "' of '" .. self.name .. "' cannot be changed", 2)
+    end
+    local new, wrong = encoded(record, value)
+    if wrong then
+      error("'" .. name .. "' of '" .. self.name .. "' " .. wrong, 2)
+    end
+    list[#list + 1] = {record, new, name}
   end
-  local ok, message, fatal = write(record, new)
-  if fatal then error(message, 2) end
-  if message then return nil, message end
-  return ok
+  -- In the order of the accessory's own list, so that it is always the same.
+  local place = {}
+  for i, record in ipairs(records[self]) do place[record] = i end
+  for i = 2, #list do
+    local item, j = list[i], i - 1
+    while j > 0 and place[list[j][1]] > place[item[1]] do
+      list[j + 1] = list[j]
+      j = j - 1
+    end
+    list[j + 1] = item
+  end
+  local failed = {}
+  for _, item in ipairs(list) do
+    local _, message, fatal = write(item[1], item[2])
+    if fatal then error(message, 2) end
+    if message then failed[#failed + 1] = {item[3], message} end
+  end
+  if #failed == 0 then return true end
+  if #list == 1 then return nil, failed[1][2] end
+  local text = ""
+  for i, item in ipairs(failed) do
+    text = text .. (i > 1 and "; " or "") .. "'" .. item[1] .. "' was not changed: " .. item[2]
+  end
+  return nil, text
 end
 
--- accessory:has(name)
 function methods:has(name)
   checked_object(self, "has")
-  check(name, "string", 1, "has")
   return find_record(self, name) ~= nil
 end
 
@@ -287,26 +307,16 @@ function methods:characteristics()
   return list
 end
 
--- accessory:on_change(name, fn [, options])
-function methods:on_change(name, fn, options)
+function methods:on_change(name, on_event, value)
   checked_object(self, "on_change")
-  check(name, "string", 1, "on_change")
-  check(fn, "function", 2, "on_change")
-  check(options, "table", 3, "on_change", true)
   local record = record_named(self, name)
   if not record.watchable then
     error("'" .. name .. "' of '" .. self.name .. "' does not report its changes", 2)
   end
-  local wanted
-  for key, value in pairs(options or {}) do
-    if key ~= "value" then
-      error("accessory:on_change has no option '" .. tostring(key) .. "' (use value)", 2)
-    end
-    wanted = value
-  end
+  local wanted = value
   if wanted ~= nil then
     local _, wrong = encoded(record, wanted)
-    if wrong then error("option 'value' " .. wrong, 2) end
+    if wrong then error("'value' " .. wrong, 2) end
   end
   -- Presses have no state: each counts, even when it is like the last.
   local fields = {characteristic = record.id, momentary = name == "button_press",
@@ -314,7 +324,7 @@ function methods:on_change(name, fn, options)
   return (core.listen(2, "watch", fields, function(given)
     local value = decoded(record, given.value)
     if wanted ~= nil and value ~= wanted then return end
-    fn({
+    on_event({
       accessory = self.name,
       room = self.room,
       name = name,
@@ -425,20 +435,8 @@ function homekit.homes()
   return list
 end
 
-local filters = {home = true, room = true, type = true}
-
--- homekit.accessories([filter])
-function homekit.accessories(filter)
-  check(filter, "table", 1, "accessories", true)
-  filter = filter or {}
-  for key, value in pairs(filter) do
-    if not filters[key] then
-      error("homekit.accessories has no option '" .. tostring(key) .. "' (use home, room or type)", 2)
-    end
-    if type(value) ~= "string" then
-      error("option '" .. key .. "' must be a string, not " .. type(value), 2)
-    end
-  end
+function homekit.accessories(options)
+  local filter = options
   local list = {}
   for _, home in ipairs(app("homes")) do
     if filter.home == nil or same(home.name, filter.home) then
@@ -457,11 +455,9 @@ function homekit.accessories(filter)
   return list
 end
 
--- homekit.find(name [, room]): an accessory; or a service, since the Home
+-- homekit.find: an accessory; or a service, since the Home
 -- app shows some services (the sockets of a power strip) as accessories.
 function homekit.find(name, room)
-  check(name, "string", 1, "find")
-  check(room, "string", 2, "find", true)
   local homes = app("homes")
   local service_match
   for _, home in ipairs(homes) do
@@ -482,9 +478,8 @@ function homekit.find(name, room)
   return nil, "no accessory named '" .. name .. "'" .. (room and " in '" .. room .. "'" or "")
 end
 
--- homekit.scenes([home])
-function homekit.scenes(name)
-  check(name, "string", 1, "scenes", true)
+function homekit.scenes(home)
+  local name = home
   local list = {}
   for _, home in ipairs(app("homes")) do
     if name == nil or same(home.name, name) then
@@ -496,10 +491,8 @@ function homekit.scenes(name)
   return list
 end
 
--- homekit.run_scene(name [, home])
-function homekit.run_scene(name, home_name)
-  check(name, "string", 1, "run_scene")
-  check(home_name, "string", 2, "run_scene", true)
+function homekit.run_scene(name, home)
+  local home_name = home
   for _, home in ipairs(app("homes")) do
     if home_name == nil or same(home.name, home_name) then
       for _, scene in ipairs(home.scenes) do
@@ -515,5 +508,7 @@ function homekit.run_scene(name, home_name)
 end
 
 -- }======================================================
+
+core.name_arguments(methods, "accessory")
 
 return homekit, core.dispatch, core.idle

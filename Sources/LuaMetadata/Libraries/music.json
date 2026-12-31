@@ -25,11 +25,14 @@
       "description": "The script waits until the last note ends, unless you say `wait = false`. The end of the script ends the music. Music sounds over other music of the script, also when the phone is set to silent; that of other apps stops.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "tune",
               "type": "string|table",
               "description": "What to play: a tune as text, a list of notes, or a song with `tracks`.",
+              "subject": true,
+              "optional": true,
               "suggestions": [
                 {
                   "insert": "\"${1:C4 D4 E4:2}\"",
@@ -46,10 +49,72 @@
               ]
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`instrument` (a name, or what `music.instrument` gives), `tempo` (beats a minute, 120), `volume` (0 to 1), `length` (beats of notes that do not say, 1), `octave` (of notes that do not say, 4; 2 for the bass), `transpose` (semitones), `start` (beats to wait first), `repeats`, `loop = true` to go on until stopped, and `wait = false` to go on with the script at once. With a song only `tempo`, `volume`, `repeats`, `loop` and `wait`, which replace the song's own.",
+              "name": "tracks",
+              "type": "table[]",
+              "description": "The tracks of a song, played at once: a list of tables with a `tune` and, if you like, `instrument`, `volume`, `length`, `octave`, `transpose`, `start` and `repeats`.",
+              "partOf": "tune"
+            },
+            {
+              "name": "instrument",
+              "type": "string|instrument",
+              "description": "What plays it: a name such as \"flute\", or what `music.instrument` gives. Not with a song, whose tracks have their own.",
               "optional": true
+            },
+            {
+              "name": "tempo",
+              "type": "number",
+              "description": "Beats a minute. 120, or the song's own, when left out.",
+              "optional": true
+            },
+            {
+              "name": "volume",
+              "type": "number",
+              "description": "How loud, from 0 to 1.",
+              "optional": true
+            },
+            {
+              "name": "length",
+              "type": "number",
+              "description": "Beats of the notes that do not say. 1 when left out.",
+              "optional": true
+            },
+            {
+              "name": "octave",
+              "type": "integer",
+              "description": "Octave of the notes that do not say. 4 when left out; 2 suits the bass.",
+              "optional": true
+            },
+            {
+              "name": "transpose",
+              "type": "number",
+              "description": "Semitones to shift every note by. 12 is an octave up.",
+              "optional": true
+            },
+            {
+              "name": "start",
+              "type": "number",
+              "description": "Beats to wait before the first note.",
+              "optional": true
+            },
+            {
+              "name": "repeats",
+              "type": "integer",
+              "description": "How many times to play it.",
+              "optional": true
+            },
+            {
+              "name": "loop",
+              "type": "boolean",
+              "description": "True to go on until stopped.",
+              "optional": true,
+              "default": "false"
+            },
+            {
+              "name": "wait",
+              "type": "boolean",
+              "description": "False to go on with the script at once.",
+              "optional": true,
+              "default": "true"
             }
           ],
           "returns": [
@@ -120,11 +185,14 @@
       "description": "A file with that name is replaced. A MIDI file has no sound of its own: the app that opens it chooses the instruments' sounds.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "tune",
               "type": "string|table",
               "description": "What to play: a tune as text, a list of notes, or a song with `tracks`.",
+              "subject": true,
+              "optional": true,
               "suggestions": [
                 {
                   "insert": "\"${1:C4 D4 E4:2}\"",
@@ -141,14 +209,62 @@
               ]
             },
             {
+              "name": "tracks",
+              "type": "table[]",
+              "description": "The tracks of a song, played at once: a list of tables with a `tune` and, if you like, `instrument`, `volume`, `length`, `octave`, `transpose`, `start` and `repeats`.",
+              "partOf": "tune"
+            },
+            {
               "name": "path",
               "type": "string",
               "description": "The file. A name that ends in .wav makes a sound file, and .mid a MIDI file with the notes, for apps such as GarageBand."
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "As for `music.play`, without `loop` and `wait`.",
+              "name": "instrument",
+              "type": "string|instrument",
+              "description": "What plays it: a name such as \"flute\", or what `music.instrument` gives. Not with a song, whose tracks have their own.",
+              "optional": true
+            },
+            {
+              "name": "tempo",
+              "type": "number",
+              "description": "Beats a minute. 120, or the song's own, when left out.",
+              "optional": true
+            },
+            {
+              "name": "volume",
+              "type": "number",
+              "description": "How loud, from 0 to 1.",
+              "optional": true
+            },
+            {
+              "name": "length",
+              "type": "number",
+              "description": "Beats of the notes that do not say. 1 when left out.",
+              "optional": true
+            },
+            {
+              "name": "octave",
+              "type": "integer",
+              "description": "Octave of the notes that do not say. 4 when left out; 2 suits the bass.",
+              "optional": true
+            },
+            {
+              "name": "transpose",
+              "type": "number",
+              "description": "Semitones to shift every note by. 12 is an octave up.",
+              "optional": true
+            },
+            {
+              "name": "start",
+              "type": "number",
+              "description": "Beats to wait before the first note.",
+              "optional": true
+            },
+            {
+              "name": "repeats",
+              "type": "integer",
+              "description": "How many times to play it.",
               "optional": true
             }
           ],
@@ -182,11 +298,14 @@
       "summary": "Says how long a tune or a song lasts, without playing it.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "tune",
               "type": "string|table",
               "description": "What to play: a tune as text, a list of notes, or a song with `tracks`.",
+              "subject": true,
+              "optional": true,
               "suggestions": [
                 {
                   "insert": "\"${1:C4 D4 E4:2}\"",
@@ -203,9 +322,57 @@
               ]
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "As for `music.play`. The `tempo` and `repeats` count.",
+              "name": "tracks",
+              "type": "table[]",
+              "description": "The tracks of a song, played at once: a list of tables with a `tune` and, if you like, `instrument`, `volume`, `length`, `octave`, `transpose`, `start` and `repeats`.",
+              "partOf": "tune"
+            },
+            {
+              "name": "instrument",
+              "type": "string|instrument",
+              "description": "What plays it: a name such as \"flute\", or what `music.instrument` gives. Not with a song, whose tracks have their own.",
+              "optional": true
+            },
+            {
+              "name": "tempo",
+              "type": "number",
+              "description": "Beats a minute. 120, or the song's own, when left out.",
+              "optional": true
+            },
+            {
+              "name": "volume",
+              "type": "number",
+              "description": "How loud, from 0 to 1.",
+              "optional": true
+            },
+            {
+              "name": "length",
+              "type": "number",
+              "description": "Beats of the notes that do not say. 1 when left out.",
+              "optional": true
+            },
+            {
+              "name": "octave",
+              "type": "integer",
+              "description": "Octave of the notes that do not say. 4 when left out; 2 suits the bass.",
+              "optional": true
+            },
+            {
+              "name": "transpose",
+              "type": "number",
+              "description": "Semitones to shift every note by. 12 is an octave up.",
+              "optional": true
+            },
+            {
+              "name": "start",
+              "type": "number",
+              "description": "Beats to wait before the first note.",
+              "optional": true
+            },
+            {
+              "name": "repeats",
+              "type": "integer",
+              "description": "How many times to play it.",
               "optional": true
             }
           ],
@@ -235,11 +402,13 @@
       "description": "In a tune, brackets do the same: `\"(Am7)\"`.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "name",
               "type": "string",
               "description": "The chord, such as \"C\", \"F#m\" or \"Bb7\".",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"C\"",
@@ -301,16 +470,20 @@
       "summary": "Gives the notes of a scale.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "root",
               "type": "string",
-              "description": "The first note, such as \"C4\". Without a number it is in octave 4."
+              "description": "The first note, such as \"C4\". Without a number it is in octave 4.",
+              "subject": true
             },
             {
               "name": "kind",
               "type": "string",
               "description": "Which scale.",
+              "optional": true,
+              "default": "\"major\"",
               "suggestions": [
                 {
                   "insert": "\"major\"",
@@ -340,9 +513,7 @@
                   "insert": "\"chromatic\"",
                   "description": "All twelve notes."
                 }
-              ],
-              "optional": true,
-              "default": "\"major\""
+              ]
             },
             {
               "name": "octaves",
@@ -381,11 +552,13 @@
       "summary": "Gives the number of a note, to calculate with.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "note",
               "type": "string",
-              "description": "The note, such as \"C4\" or \"Bb3\"."
+              "description": "The note, such as \"C4\" or \"Bb3\".",
+              "subject": true
             }
           ],
           "returns": [
@@ -417,11 +590,13 @@
       "summary": "Gives the name of a note's number.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "number",
               "type": "number",
-              "description": "From 12 (C0) to 127 (G9). 60 is middle C."
+              "description": "From 12 (C0) to 127 (G9). 60 is middle C.",
+              "subject": true
             }
           ],
           "returns": [
@@ -449,11 +624,13 @@
       "summary": "Gives the pitch of a note in hertz.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "note",
               "type": "string|number",
-              "description": "The name of the note, or its number."
+              "description": "The name of the note, or its number.",
+              "subject": true
             }
           ],
           "returns": [
@@ -486,31 +663,57 @@
       "description": "Give it to `music.play` or `music.save` as the option `instrument`, or to a track.\n\nOne recording is enough: it is played faster for higher notes and slower for lower ones. The further from the recorded note, the less natural that sounds, so several recordings are better: each then plays the notes nearest to it. Recordings can be WAV, M4A, CAF, MP3 or AIFF files of at most two minutes, such as those of `sound.record`. They are made equally loud, and silence at the start is left out. A WAV file can say itself which note it is and which part to repeat.\n\nSoundFonts (.sf2) are files with many recorded instruments; the internet has free ones. Put them in the app's folder with the Files app. Compressed ones (.sf3) do not work.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "source",
-              "type": "string|table",
-              "description": "A sound file, a SoundFont (.sf2) file, or a table of sound files by their notes or drums, as in `{C3 = \"low.wav\", C5 = \"high.wav\", kick = \"thump.wav\"}`.",
-              "suggestions": [
-                {
-                  "insert": "\"${1:recording.m4a}\"",
-                  "description": "One recording."
-                },
-                {
-                  "insert": "{${1:C3} = \"${2:low.wav}\", ${3:C5} = \"${4:high.wav}\"}",
-                  "description": "Several recordings, by note."
-                },
-                {
-                  "insert": "\"${1:orchestra.sf2}\"",
-                  "description": "A SoundFont."
-                }
-              ]
+              "name": "path",
+              "type": "string",
+              "description": "A sound file with one recording, or a SoundFont (.sf2) file.",
+              "subject": true,
+              "optional": true
             },
             {
-              "name": "options",
+              "name": "recordings",
               "type": "table",
+              "description": "Several sound files by their notes or drums, instead of a `path`, as in `{C3 = \"low.wav\", C5 = \"high.wav\", kick = \"thump.wav\"}`.",
+              "optional": true
+            },
+            {
+              "name": "note",
+              "type": "string|number",
+              "description": "The note of a single recording, such as \"C4\".",
+              "optional": true
+            },
+            {
+              "name": "loop",
+              "type": "boolean|table",
+              "description": "To let notes last longer than the recording: true, or the part to repeat in seconds, as in `{0.5, 1.2}`.",
+              "optional": true
+            },
+            {
+              "name": "release",
+              "type": "number",
+              "description": "How many seconds a note takes to fade once it ends, for recordings.",
               "optional": true,
-              "description": "For recordings: `note`, the note of a single one (\"C4\"); `loop`, to let notes last longer than the recording: `true`, or the part to repeat in seconds, as in `{0.5, 1.2}`; and `release`, how many seconds a note takes to fade once it ends (0.3). For a SoundFont: `name`, or a part of it, or the numbers `program` and `bank` (128 for drums); without them you get the first instrument."
+              "default": "0.3"
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Which instrument of a SoundFont: its name, or a part of it. The first when left out.",
+              "optional": true
+            },
+            {
+              "name": "program",
+              "type": "integer",
+              "description": "Which instrument of a SoundFont, by number.",
+              "optional": true
+            },
+            {
+              "name": "bank",
+              "type": "integer",
+              "description": "Which bank of a SoundFont the `program` is in; 128 for drums.",
+              "optional": true
             }
           ],
           "returns": [
@@ -548,11 +751,13 @@
       "summary": "Lists the instruments, or those in a SoundFont file.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "path",
               "type": "string",
               "description": "A SoundFont (.sf2) file, to list what is in it. Without it you get the instruments of the library.",
+              "subject": true,
               "optional": true
             }
           ],

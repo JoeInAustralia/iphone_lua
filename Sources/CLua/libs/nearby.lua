@@ -7,13 +7,15 @@
 --   request   calls the app; returns true, its answer's value and its
 --             answer's bytes, or false and an error
 --   encode, decode   JSON
+--   name_arguments(methods, kind)   has the methods of a kind of object take
+--             their arguments by name
 -- It returns the library, its event dispatcher and its idle function. Only
 -- the base library may be relied on: scripts can run without the others.
 
-local request, encode, decode = ...
+local request, encode, decode, name_arguments = ...
 
-local type, pairs, error, pcall, tostring, setmetatable =
-      type, pairs, error, pcall, tostring, setmetatable
+local type, error, pcall, tostring, setmetatable =
+      type, error, pcall, tostring, setmetatable
 
 local nearby = {}
 
@@ -35,43 +37,20 @@ local function app(level, call, fields, payload)
   return value, bytes
 end
 
-local function check(level, value, expected, index, name, optional)
-  if optional and value == nil then return end
-  if type(value) ~= expected then
-    error("bad argument #" .. index .. " to '" .. name .. "' (" .. expected ..
-          " expected, got " .. (value == nil and "no value" or type(value)) .. ")", level + 1)
-  end
-end
-
-local function check_name(level, name, fn)
-  check(level + 1, name, "string", 1, fn)
+local function check_name(level, name)
   if name == "" or #name > 60 then
-    error("the name must have 1 to 60 bytes", level + 1)
+    error("'name' must have 1 to 60 bytes", level + 1)
   end
 end
 
--- A function alone stands for {on_message = function}.
-local function check_options(level, options, allowed, fn)
-  if type(options) == "function" then options = {on_message = options} end
-  check(level + 1, options, "table", 2, fn, true)
-  local copy = {}
-  for key, value in pairs(options or copy) do
-    local expected = allowed[key]
-    if expected == nil then
-      error("nearby." .. fn .. " has no option '" .. tostring(key) .. "'", level + 1)
-    end
-    if type(value) ~= expected then
-      error("option '" .. tostring(key) .. "' must be a " .. expected .. ", not " .. type(value), level + 1)
-    end
-    copy[key] = value
-  end
-  return copy
-end
-
-local function check_seconds(level, seconds)
+local function check_timeout(level, seconds)
   if seconds ~= nil and not (seconds > 0 and seconds <= 3600) then
-    error("the seconds must be from 0 to 3600, not " .. seconds, level + 1)
+    error("'timeout' must be from 0 to 3600, not " .. seconds, level + 1)
   end
+end
+
+local function check_value(level, value, what)
+  if value == nil then error(what .. ": 'value' is nil", level + 1) end
 end
 
 -- Strings go as they are, so that they can hold any bytes, such as a
@@ -124,31 +103,27 @@ local function phone_object(described, options)
   return phone
 end
 
--- phone:send(value)
 function phone_methods:send(value)
   local mine = own(self, "phone", "send")
-  if value == nil then check(2, value, "value", 1, "send") end
+  check_value(2, value, "phone:send")
   local format, bytes = pack(2, value)
   local problem = app(2, "send", {phone = mine.number, format = format}, bytes).problem
   if problem then return nil, problem end
   return true
 end
 
--- phone:ask(value [, seconds])
-function phone_methods:ask(value, seconds)
+function phone_methods:ask(value, timeout)
   local mine = own(self, "phone", "ask")
-  if value == nil then check(2, value, "value", 1, "ask") end
-  check(2, seconds, "number", 2, "ask", true)
-  check_seconds(2, seconds)
+  check_value(2, value, "phone:ask")
+  check_timeout(2, timeout)
   local format, bytes = pack(2, value)
-  local answer, reply = app(2, "ask", {phone = mine.number, format = format, seconds = seconds}, bytes)
+  local answer, reply = app(2, "ask", {phone = mine.number, format = format, seconds = timeout}, bytes)
   if answer.problem then return nil, answer.problem end
   local ok, result = unpack_value(answer.format, reply)
   if not ok then return nil, "the answer could not be read" end
   return result
 end
 
--- phone:disconnect()
 function phone_methods:disconnect()
   local mine = own(self, "phone", "disconnect")
   phones[mine.number] = nil
@@ -168,12 +143,8 @@ local host_meta = {
   __tostring = function(self) return "host: " .. tostring(self.name) end,
 }
 
--- nearby.host(name [, options])
 function nearby.host(name, options)
-  check_name(2, name, "host")
-  options = check_options(2, options, {
-    on_message = "function", on_join = "function", on_leave = "function", allow = "function",
-  }, "host")
+  check_name(2, name)
   local number = app(2, "host", {name = name, scripted = options.allow ~= nil})
   local host = setmetatable({name = name}, host_meta)
   hosts[number] = host
@@ -181,15 +152,13 @@ function nearby.host(name, options)
   return host
 end
 
--- host:send(value)
 function host_methods:send(value)
   local mine = own(self, "host", "send")
-  if value == nil then check(2, value, "value", 1, "send") end
+  check_value(2, value, "host:send")
   local format, bytes = pack(2, value)
   return (app(2, "send", {room = mine.number, format = format}, bytes))
 end
 
--- host:phones()
 function host_methods:phones()
   local mine = own(self, "host", "phones")
   local list = app(2, "phones", {room = mine.number})
@@ -198,7 +167,6 @@ function host_methods:phones()
   return result
 end
 
--- host:close()
 function host_methods:close()
   local mine = own(self, "host", "close")
   if hosts[mine.number] then
@@ -213,13 +181,9 @@ local function verdict(options, described)
   return answer == "ask" and "ask" or answer and "yes" or "no"
 end
 
--- nearby.join(name [, options])
 function nearby.join(name, options)
-  check_name(2, name, "join")
-  options = check_options(2, options, {
-    on_message = "function", on_leave = "function", allow = "function", timeout = "number",
-  }, "join")
-  check_seconds(2, options.timeout)
+  check_name(2, name)
+  check_timeout(2, options.timeout)
   local found = app(2, "join", {
     name = name, seconds = options.timeout, scripted = options.allow ~= nil,
     listens = options.on_message ~= nil or options.on_leave ~= nil,
@@ -231,7 +195,6 @@ function nearby.join(name, options)
   return phone_object(found, options)
 end
 
--- nearby.me()
 function nearby.me()
   return (app(2, "me"))
 end
@@ -265,7 +228,7 @@ local function dispatch()
   elseif item.kind == "message" then
     local ok, value = unpack_value(item.format, bytes)
     local answer
-    if ok and options.on_message then answer = options.on_message(value, phone) end
+    if ok and options.on_message then answer = options.on_message({message = value, phone = phone}) end
     if item.question then
       local format, reply = pack(1, answer)
       app(1, "reply", {phone = item.phone, question = item.question, format = format}, reply)
@@ -274,5 +237,8 @@ local function dispatch()
 end
 
 -- }======================================================
+
+name_arguments(phone_methods, "phone")
+name_arguments(host_methods, "host")
 
 return nearby, dispatch, function() end

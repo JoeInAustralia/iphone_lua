@@ -13,6 +13,7 @@
       "description": "Counts down on the Lock Screen and in the Dynamic Island, with a button to cancel it. Starting a timer with the id of another replaces it.\n\nThe `button` is a title, or a table with a `title`, an `id` (the title unless given) and `open`. It opens the app and runs the script on screen, or with `open = false` runs it out of sight, for at most 25 seconds. `timers.action` tells the script which timer it was.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "seconds",
@@ -20,9 +21,28 @@
               "description": "How long to wait, from 1 second to a week."
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`title`; `button`, which runs the script; `snooze`, the seconds until it rings again after a tap on Snooze; `id`, a name to cancel or replace it by. There can be a `button` or a `snooze`, not both, as iOS shows one button beside Stop.",
+              "name": "title",
+              "type": "string",
+              "description": "What it says while it runs and when it rings.",
+              "optional": true,
+              "default": "\"Timer\""
+            },
+            {
+              "name": "button",
+              "type": "string|table",
+              "description": "A button that runs the script: its title, or a table with a `title`, an `id` (the title unless given) and `open`. Not together with `snooze`.",
+              "optional": true
+            },
+            {
+              "name": "snooze",
+              "type": "number",
+              "description": "Seconds until it rings again after a tap on Snooze. Not together with `button`.",
+              "optional": true
+            },
+            {
+              "name": "id",
+              "type": "string",
+              "description": "A name of your own, to cancel or replace it by.",
               "optional": true
             }
           ],
@@ -64,16 +84,43 @@
       "description": "Setting an alarm with the id of another replaces it.\n\nThe `button` is a title, or a table with a `title`, an `id` (the title unless given) and `open`. It opens the app and runs the script on screen, or with `open = false` runs it out of sight, for at most 25 seconds. `timers.action` tells the script which timer it was.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "time",
-              "type": "string | number",
-              "description": "A time of day, such as \"07:30\": the next time it comes. Or a time as from `os.time` or `date.now`."
+              "type": "string|number",
+              "description": "A time of day, such as \"07:30\": the next time it comes. Or a time as from `os.time` or `date.now`.",
+              "subject": true
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`title`; `button`, which runs the script; `snooze`, the seconds until it rings again after a tap on Snooze; `id`, a name to cancel or replace it by. There can be a `button` or a `snooze`, not both, as iOS shows one button beside Stop. With a time of day also `repeats`: \"daily\", or a list of days such as {\"monday\", \"friday\"}.",
+              "name": "title",
+              "type": "string",
+              "description": "What it says when it rings.",
+              "optional": true,
+              "default": "\"Alarm\""
+            },
+            {
+              "name": "repeats",
+              "type": "string|string[]",
+              "description": "With a time of day: \"daily\", or a list of days such as `{\"monday\", \"friday\"}`.",
+              "optional": true
+            },
+            {
+              "name": "button",
+              "type": "string|table",
+              "description": "A button that runs the script: its title, or a table with a `title`, an `id` (the title unless given) and `open`. Not together with `snooze`.",
+              "optional": true
+            },
+            {
+              "name": "snooze",
+              "type": "number",
+              "description": "Seconds until it rings again after a tap on Snooze. Not together with `button`.",
+              "optional": true
+            },
+            {
+              "name": "id",
+              "type": "string",
+              "description": "A name of your own, to cancel or replace it by.",
               "optional": true
             }
           ],
@@ -165,11 +212,13 @@
       "summary": "Cancels a timer, or stops it ringing.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "id",
               "type": "string",
-              "description": "The id that `timers.start` or `timers.at` returned or was given. Unknown ids are ignored."
+              "description": "The id that `timers.start` or `timers.at` returned or was given. Unknown ids are ignored.",
+              "subject": true
             }
           ],
           "returns": []

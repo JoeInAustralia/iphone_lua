@@ -102,7 +102,10 @@ int luart_open_ui (lua_State *L) {
   lua_pushcfunction(L, ui_base64);
   lua_pushcfunction(L, luart_script_resolve);
   lua_pushcfunction(L, ui_drawing);
-  lua_call(L, 7, 4);  /* ui, dispatch, idle, describe */
+  lua_pushcfunction(L, luart_script_colour);
+  lua_pushcfunction(L, luart_script_closest);
+  lua_pushcfunction(L, luart_script_name_arguments);
+  lua_call(L, 10, 4);  /* ui, dispatch, idle, describe */
   lua_setfield(L, LUA_REGISTRYINDEX, LUART_DESCRIBE_KEY);
   luart_set_events(L, "ui");
   return 1;

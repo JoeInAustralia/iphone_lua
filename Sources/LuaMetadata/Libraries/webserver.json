@@ -25,6 +25,7 @@
       "description": "Answers one request at a time, so be quick; a browser waits for 60 seconds at most. An error in the function ends the script.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "port",

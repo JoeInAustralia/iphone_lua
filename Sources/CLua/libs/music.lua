@@ -42,13 +42,13 @@ local function is_whole(value) return value % 1 == 0 end
 -- the caller of this function.
 local function check_values(level, options)
   level = level + 1
-  core.check_range(level, options.volume, 0, 1, "'volume'")
-  core.check_range(level, options.tempo, 10, 500, "'tempo'")
-  core.check_range(level, options.length, 0.01, 64, "'length'")
-  core.check_range(level, options.octave, 0, 9, "'octave'")
-  core.check_range(level, options.transpose, -96, 96, "'transpose'")
-  core.check_range(level, options.start, 0, 10000, "'start'")
-  core.check_range(level, options.repeats, 1, 10000, "'repeats'")
+  core.check_range(level, options.volume, 0, 1, "volume")
+  core.check_range(level, options.tempo, 10, 500, "tempo")
+  core.check_range(level, options.length, 0.01, 64, "length")
+  core.check_range(level, options.octave, 0, 9, "octave")
+  core.check_range(level, options.transpose, -96, 96, "transpose")
+  core.check_range(level, options.start, 0, 10000, "start")
+  core.check_range(level, options.repeats, 1, 10000, "repeats")
   if options.octave and not is_whole(options.octave) then error("'octave' must be a whole number", level) end
   if options.repeats and not is_whole(options.repeats) then error("'repeats' must be a whole number", level) end
 end
@@ -59,15 +59,6 @@ local function check_instrument(level, value)
     error("'instrument' must be a name or what music.instrument gives, not a " .. type(value), level + 1)
   end
   core.check_name(level + 1, value, instruments, "instrument")
-end
-
--- A copy of a table without its instrument, which can be of two types.
-local function without_instrument(options)
-  local rest = {}
-  for key, value in pairs(options) do
-    if key ~= "instrument" then rest[key] = value end
-  end
-  return rest
 end
 
 local function check_note(level, note)
@@ -108,8 +99,8 @@ local function item_of(level, item)
   if item.volume ~= nil and type(item.volume) ~= "number" then
     error("'volume' must be a number, not a " .. type(item.volume), level)
   end
-  core.check_range(level, beats, 0.01, 1000, "'beats'")
-  core.check_range(level, item.volume, 0, 1, "'volume'")
+  core.check_range(level, beats, 0.01, 1000, "beats")
+  core.check_range(level, item.volume, 0, 1, "volume")
   return {notes = list, beats = beats, volume = item.volume}
 end
 
@@ -134,20 +125,22 @@ local function track_of(level, tune, options)
 end
 
 -- The request for the app: 'tune' is a string, a list of notes, or a song
--- with 'tracks'. 'more' has the names of further options.
-local function song_of(level, tune, options, name, more)
+-- with 'tracks'.
+local function song_of(level, tune, options)
   level = level + 1
-  core.check(level, options, "table", name == "save" and 3 or 2, name, true)
-  options = options or {}
-  local is_song = type(tune) == "table" and tune.tracks ~= nil
-  local allowed = {}
-  for key, kind in pairs(song_options) do allowed[key] = kind end
-  for key, kind in pairs(more or {}) do allowed[key] = kind end
-  if not is_song then
-    for key, kind in pairs(track_options) do allowed[key] = kind end
+  if tune == nil then
+    error("there is no tune: give one, as in music.play(\"C4 E4 G4\"), or 'tracks'", level)
   end
-  core.check_options(level, is_song and options or without_instrument(options), allowed, name)
-  if not is_song then check_instrument(level, options.instrument) end
+  local is_song = type(tune) == "table" and tune.tracks ~= nil
+  if is_song then
+    for key in pairs(options) do
+      if key == "instrument" or track_options[key] and not song_options[key] then
+        error("'" .. key .. "' goes in each of a song's tracks", level)
+      end
+    end
+  else
+    check_instrument(level, options.instrument)
+  end
   check_values(level, options)
 
   local song = {tracks = {}}
@@ -233,10 +226,9 @@ function methods:beat()
   return seconds / known.seconds * known.beats % known.beats
 end
 
--- music.play(tune [, options])
 function music.play(tune, options)
-  local song = song_of(2, tune, options, "play", {wait = "boolean"})
-  song.wait = options == nil or options.wait ~= false
+  local song = song_of(2, tune, options)
+  song.wait = options.wait ~= false
   local known = core.app(2, "play", song)
   known.loops = song.loop == true
   local playback = setmetatable({}, meta)
@@ -249,10 +241,8 @@ function music.stop()
   core.app(2, "stop")
 end
 
--- music.save(tune, path [, options])
 function music.save(tune, path, options)
-  core.check(2, path, "string", 2, "save")
-  local song = song_of(2, tune, options, "save")
+  local song = song_of(2, tune, options)
   if song.loop then error("music that never ends cannot be saved; use 'repeats'", 2) end
   local full, message = resolve(path, true)
   if not full then error(message, 2) end
@@ -261,9 +251,8 @@ function music.save(tune, path, options)
   return path
 end
 
--- music.length(tune [, options])
 function music.length(tune, options)
-  return (core.app(2, "length", song_of(2, tune, options, "length")))
+  return (core.app(2, "length", song_of(2, tune, options)))
 end
 
 -- }======================================================
@@ -273,44 +262,27 @@ end
 -- Notes
 -- =======================================================
 
--- music.chord(name [, octave])
 function music.chord(name, octave)
-  core.check(2, name, "string", 1, "chord")
-  core.check(2, octave, "number", 2, "chord", true)
-  core.check_range(2, octave, 0, 8, "the octave")
-  if octave and not is_whole(octave) then error("the octave must be a whole number", 2) end
+  core.check_range(2, octave, 0, 8, "octave")
   return (core.app(2, "chord", {name = name, octave = octave}))
 end
 
--- music.scale(root [, kind [, octaves]])
 function music.scale(root, kind, octaves)
-  core.check(2, root, "string", 1, "scale")
-  core.check(2, kind, "string", 2, "scale", true)
-  core.check(2, octaves, "number", 3, "scale", true)
-  core.check_range(2, octaves, 1, 8, "the number of octaves")
-  if octaves and not is_whole(octaves) then error("the number of octaves must be a whole number", 2) end
+  core.check_range(2, octaves, 1, 8, "octaves")
   return (core.app(2, "scale", {name = root, kind = kind or "major", octaves = octaves}))
 end
 
--- music.number(note)
 function music.number(note)
-  core.check(2, note, "string", 1, "number")
   return (core.app(2, "number", {name = note}))
 end
 
--- music.name(number)
 function music.name(number)
-  core.check(2, number, "number", 1, "name")
-  core.check_range(2, number, 12, 127, "the number")
+  core.check_range(2, number, 12, 127, "number")
   return (core.app(2, "name", {number = number}))
 end
 
--- music.pitch(note)
 function music.pitch(note)
-  if type(note) ~= "string" then
-    core.check(2, note, "number", 1, "pitch")
-    core.check_range(2, note, 12, 127, "the number")
-  end
+  if type(note) == "number" then core.check_range(2, note, 12, 127, "note") end
   return (core.app(2, "pitch", {note = note}))
 end
 
@@ -340,10 +312,8 @@ end
 
 local function is_font(path) return (core.app(3, "is_font", {name = path})) end
 
--- music.instruments([path])
 function music.instruments(path)
   if path == nil then return copy(instruments) end
-  core.check(2, path, "string", 1, "instruments")
   if not is_font(path) then error("'" .. path .. "' is not a SoundFont (.sf2) file", 2) end
   return (core.app(2, "presets", {path = full_path(2, path), name = path}))
 end
@@ -351,9 +321,8 @@ end
 -- The options of music.instrument for a SoundFont.
 local function font_of(level, path, options)
   level = level + 1
-  core.check_options(level, options, {name = "string", program = "number", bank = "number"}, "instrument")
-  core.check_range(level, options.program, 0, 127, "'program'")
-  core.check_range(level, options.bank, 0, 16383, "'bank'")
+  core.check_range(level, options.program, 0, 127, "program")
+  core.check_range(level, options.bank, 0, 16383, "bank")
   local request = {file = path, font = full_path(level, path), name = options.name, program = options.program,
                    bank = options.bank}
   local found = core.app(level, "instrument", request)
@@ -371,14 +340,14 @@ local function recordings_of(level, files, options)
     end
     if loop[1] < 0 or loop[1] >= loop[2] then error("'loop' must start before it ends", level) end
   end
-  core.check_range(level, options.release, 0, 10, "'release'")
+  core.check_range(level, options.release, 0, 10, "release")
   local list = {}
   for note, path in pairs(files) do
     if type(path) ~= "string" then
       error("a recording must be the path of a file, as in {C4 = \"low.wav\"}, not a " .. type(path), level)
     end
     if type(note) == "number" then
-      core.check_range(level, note, 12, 127, "the number of a note")
+      core.check_range(level, note, 12, 127, "note")
     elseif note ~= false and type(note) ~= "string" then
       error("recordings need the name of a note or drum, as in {C4 = \"low.wav\"}", level)
     end
@@ -390,32 +359,30 @@ local function recordings_of(level, files, options)
   return request
 end
 
--- music.instrument(source [, options])
-function music.instrument(source, options)
-  core.check(2, options, "table", 2, "instrument", true)
-  options = options or {}
+local for_fonts = {name = true, program = true, bank = true}
+local for_recordings = {note = true, loop = true, release = true}
+
+-- music.instrument: from a SoundFont or a recording (path), or from several
+-- recordings by note.
+function music.instrument(path, recordings, options)
+  if (path == nil) == (recordings == nil) then
+    error("music.instrument needs " .. (path and "'path' or 'recordings', not both" or "a 'path' or 'recordings'"), 2)
+  end
+  local font = path and is_font(path)
+  for key in pairs(options) do
+    if not (font and for_fonts or for_recordings)[key] or key == "note" and recordings then
+      error("music.instrument: '" .. key .. "' is only for " ..
+            (font and "recordings" or key == "note" and "a single recording" or "SoundFonts (.sf2)"), 2)
+    end
+  end
   local request, name
-  if type(source) == "string" and is_font(source) then
-    request, name = font_of(2, source, options)
-  elseif type(source) == "string" then
-    if options.note ~= nil then check_note(2, options.note) end
-    local rest = {}
-    for key, value in pairs(options) do
-      if key ~= "note" and key ~= "loop" then rest[key] = value end
-    end
-    core.check_options(2, rest, {release = "number"}, "instrument")
+  if font then
+    request, name = font_of(2, path, options)
+  elseif path then
     -- Without a note, the file may say which it is.
-    request, name = recordings_of(2, {[options.note or false] = source}, options), source
-  elseif type(source) == "table" then
-    local rest = {}
-    for key, value in pairs(options) do
-      if key ~= "loop" then rest[key] = value end
-    end
-    core.check_options(2, rest, {release = "number"}, "instrument")
-    request, name = recordings_of(2, source, options), "recordings"
+    request, name = recordings_of(2, {[options.note or false] = path}, options), path
   else
-    error("bad argument #1 to 'instrument' (a file, or files by note, expected, got " ..
-          (source == nil and "no value" or type(source)) .. ")", 2)
+    request, name = recordings_of(2, recordings, options), "recordings"
   end
   local instrument = setmetatable({name = name}, instrument_meta)
   made[instrument] = request

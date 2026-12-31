@@ -16,6 +16,67 @@
       "summary": "A timer started by ui.after or ui.every."
     }
   ],
+  "shared": {
+    "widget": [
+      {
+        "name": "hidden",
+        "type": "boolean",
+        "description": "True takes it off the screen, without its place.",
+        "optional": true,
+        "default": "false"
+      },
+      {
+        "name": "enabled",
+        "type": "boolean",
+        "description": "False greys it out.",
+        "optional": true,
+        "default": "true"
+      },
+      {
+        "name": "padding",
+        "type": "number",
+        "description": "Space around its contents, in points.",
+        "optional": true
+      },
+      {
+        "name": "width",
+        "type": "number",
+        "description": "How wide, in points.",
+        "optional": true
+      },
+      {
+        "name": "height",
+        "type": "number",
+        "description": "How high, in points.",
+        "optional": true
+      },
+      {
+        "name": "grow",
+        "type": "boolean",
+        "description": "True to fill the width.",
+        "optional": true,
+        "default": "false"
+      },
+      {
+        "name": "colour",
+        "type": "colour",
+        "description": "The colour of its text or drawing.",
+        "optional": true
+      },
+      {
+        "name": "background",
+        "type": "colour",
+        "description": "The colour behind it.",
+        "optional": true
+      },
+      {
+        "name": "corner_radius",
+        "type": "number",
+        "description": "Rounds the corners of its background, in points.",
+        "optional": true
+      }
+    ]
+  },
   "entries": [
     {
       "name": "ui.screen",
@@ -25,12 +86,88 @@
       "description": "Properties: `title`, `large_title` (true for a big title that shrinks on scrolling), `tint` (the colour of buttons and switches), `spacing` and `align` (`\"leading\"`, `\"center\"`, `\"trailing\"`) for the widgets inside, which are laid out top to bottom and scroll when they do not fit. A screen holding a single `form`, `list` or `empty`, besides hidden widgets and toolbars, shows it full size. Add buttons to the bar at the top or bottom with `ui.toolbar`.\n\n`on_search` adds a search field and is called with its text and the screen as the person types; `search_placeholder` is its hint. `on_refresh` lets the person pull the screen down to refresh it, and is called with the screen.\n\nIn `ui.tabs`: `icon`, `badge` and `tab_title`, for the tab bar.\n\nThe first screen has a Close button, which `close_button = false` removes. Then the interface closes only when the script calls `ui.close`, or when the app is quit from the app switcher.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
+              "name": "...",
+              "type": "widget",
+              "description": "The widgets to put in it, without names.",
               "optional": true,
-              "description": "The widget's properties and, in its list part, the widgets inside it."
+              "variadic": true
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "description": "The title in the bar at the top.",
+              "optional": true
+            },
+            {
+              "name": "large_title",
+              "type": "boolean",
+              "description": "True for a big title that shrinks on scrolling.",
+              "optional": true
+            },
+            {
+              "name": "tint",
+              "type": "colour",
+              "description": "The colour of buttons and switches.",
+              "optional": true
+            },
+            {
+              "name": "spacing",
+              "type": "number",
+              "description": "The space between the widgets inside, in points.",
+              "optional": true
+            },
+            {
+              "name": "align",
+              "type": "string",
+              "description": "Where the widgets inside sit: `\"leading\"`, `\"center\"` or `\"trailing\"`.",
+              "optional": true
+            },
+            {
+              "name": "on_search",
+              "type": "function",
+              "description": "Adds a search field, and is called as the person types with a table: the `text`, and the screen as `widget`.",
+              "optional": true
+            },
+            {
+              "name": "search_placeholder",
+              "type": "string",
+              "description": "A hint in the empty search field.",
+              "optional": true
+            },
+            {
+              "name": "on_refresh",
+              "type": "function",
+              "description": "Lets the person pull the screen down to refresh it, and is called with the screen.",
+              "optional": true
+            },
+            {
+              "name": "close_button",
+              "type": "boolean",
+              "description": "False removes the Close button of the first screen.",
+              "optional": true,
+              "default": "true"
+            },
+            {
+              "name": "icon",
+              "type": "string",
+              "description": "In `ui.tabs`: the tab's icon, the name of an SF Symbol.",
+              "optional": true
+            },
+            {
+              "name": "tab_title",
+              "type": "string",
+              "description": "In `ui.tabs`: a shorter title for the tab bar.",
+              "optional": true
+            },
+            {
+              "name": "badge",
+              "type": "string",
+              "description": "In `ui.tabs`: a small mark on the tab, such as a number.",
+              "optional": true
             }
           ],
           "returns": [
@@ -64,12 +201,27 @@
       "description": "Properties: `spacing` between widgets, `align` (`\"leading\"`, `\"center\"`, `\"trailing\"`).\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
+              "name": "...",
+              "type": "widget",
+              "description": "The widgets to put in it, without names.",
               "optional": true,
-              "description": "The widget's properties and, in its list part, the widgets inside it."
+              "variadic": true
+            },
+            {
+              "name": "spacing",
+              "type": "number",
+              "description": "The space between the widgets inside, in points.",
+              "optional": true
+            },
+            {
+              "name": "align",
+              "type": "string",
+              "description": "Where the widgets inside sit: `\"leading\"`, `\"center\"` or `\"trailing\"`.",
+              "optional": true
             }
           ],
           "returns": [
@@ -99,12 +251,27 @@
       "description": "Properties: `spacing` between widgets, `align` (`\"top\"`, `\"center\"`, `\"bottom\"`). A `ui.spacer` pushes the widgets after it to the far side.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
+              "name": "...",
+              "type": "widget",
+              "description": "The widgets to put in it, without names.",
               "optional": true,
-              "description": "The widget's properties and, in its list part, the widgets inside it."
+              "variadic": true
+            },
+            {
+              "name": "spacing",
+              "type": "number",
+              "description": "The space between the widgets inside, in points.",
+              "optional": true
+            },
+            {
+              "name": "align",
+              "type": "string",
+              "description": "Where the widgets inside sit: `\"top\"`, `\"center\"` or `\"bottom\"`.",
+              "optional": true
             }
           ],
           "returns": [
@@ -134,12 +301,34 @@
       "description": "Properties: `spacing`, `align`, and `horizontal = true` for a row that scrolls sideways. Screens already scroll, so this is for part of a screen.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
+              "name": "...",
+              "type": "widget",
+              "description": "The widgets to put in it, without names.",
               "optional": true,
-              "description": "The widget's properties and, in its list part, the widgets inside it."
+              "variadic": true
+            },
+            {
+              "name": "spacing",
+              "type": "number",
+              "description": "The space between the widgets inside, in points.",
+              "optional": true
+            },
+            {
+              "name": "align",
+              "type": "string",
+              "description": "Where the widgets inside sit: `\"leading\"`, `\"center\"` or `\"trailing\"`.",
+              "optional": true
+            },
+            {
+              "name": "horizontal",
+              "type": "boolean",
+              "description": "True for a row that scrolls sideways.",
+              "optional": true,
+              "default": "false"
             }
           ],
           "returns": [
@@ -165,12 +354,40 @@
       "description": "Properties: `columns` (how many; without it, as many as fit), `min_width` (the least width of a column when there is no `columns`, 100 by default), `spacing` and `align` (`\"leading\"`, `\"center\"` or `\"trailing\"`, where widgets sit in their columns).\n\nFor a grid of photographs give each `ui.image` a `height` and `fit = \"fill\"`, which cuts them to the same shape.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
+              "name": "...",
+              "type": "widget",
+              "description": "The widgets to put in it, without names.",
               "optional": true,
-              "description": "The widget's properties."
+              "variadic": true
+            },
+            {
+              "name": "columns",
+              "type": "integer",
+              "description": "How many columns. As many as fit when left out.",
+              "optional": true
+            },
+            {
+              "name": "min_width",
+              "type": "number",
+              "description": "The least width of a column when there is no `columns`.",
+              "optional": true,
+              "default": "100"
+            },
+            {
+              "name": "spacing",
+              "type": "number",
+              "description": "The space between the widgets inside, in points.",
+              "optional": true
+            },
+            {
+              "name": "align",
+              "type": "string",
+              "description": "Where widgets sit in their columns: `\"leading\"`, `\"center\"` or `\"trailing\"`.",
+              "optional": true
             }
           ],
           "returns": [
@@ -200,12 +417,15 @@
       "description": "Properties: None of its own. Put `ui.section`s inside, or controls directly.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
+              "name": "...",
+              "type": "widget",
+              "description": "The sections or controls to put in it, without names.",
               "optional": true,
-              "description": "The widget's properties and, in its list part, the widgets inside it."
+              "variadic": true
             }
           ],
           "returns": [
@@ -234,12 +454,27 @@
       "description": "Properties: `title` above the group, `footer` below it in small type.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
+              "name": "...",
+              "type": "widget",
+              "description": "The widgets to put in it, without names.",
               "optional": true,
-              "description": "The widget's properties and, in its list part, the widgets inside it."
+              "variadic": true
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "description": "The words above the group.",
+              "optional": true
+            },
+            {
+              "name": "footer",
+              "type": "string",
+              "description": "The words below it, in small type.",
+              "optional": true
             }
           ],
           "returns": [
@@ -268,12 +503,27 @@
       "description": "Properties: `spacing` between widgets, `align` (`\"leading\"`, `\"center\"`, `\"trailing\"`), `background` and `corner_radius` (default 14).\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
+              "name": "...",
+              "type": "widget",
+              "description": "The widgets to put in it, without names.",
               "optional": true,
-              "description": "The widget's properties and, in its list part, the widgets inside it."
+              "variadic": true
+            },
+            {
+              "name": "spacing",
+              "type": "number",
+              "description": "The space between the widgets inside, in points.",
+              "optional": true
+            },
+            {
+              "name": "align",
+              "type": "string",
+              "description": "Where the widgets inside sit: `\"leading\"`, `\"center\"` or `\"trailing\"`.",
+              "optional": true
             }
           ],
           "returns": [
@@ -302,12 +552,33 @@
       "description": "Properties: `title`, `message` and `icon` (an SF Symbol name). Buttons inside appear below the message. Alone on a screen, it is centred: hide either it or the list with `hidden`.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
+              "name": "...",
+              "type": "widget",
+              "description": "Buttons to put below the message, without names.",
               "optional": true,
-              "description": "The widget's properties and, in its list part, the widgets inside it."
+              "variadic": true
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "description": "What it says.",
+              "optional": true
+            },
+            {
+              "name": "message",
+              "type": "string",
+              "description": "More words under the title.",
+              "optional": true
+            },
+            {
+              "name": "icon",
+              "type": "string",
+              "description": "The name of an SF Symbol, such as `\"tray\"`.",
+              "optional": true
             }
           ],
           "returns": [
@@ -336,12 +607,51 @@
       "description": "Properties: `text`, `style` (`\"large_title\"`, `\"title\"`, `\"title2\"`, `\"title3\"`, `\"headline\"`, `\"subheadline\"`, `\"body\"`, `\"callout\"`, `\"footnote\"`, `\"caption\"`), `bold`, `italic`, `monospaced`, `align` and `lines` (the most lines shown). Numbers are converted to text.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
+              "name": "text",
+              "type": "string",
+              "description": "The words to show. Numbers are converted to text.",
+              "optional": true
+            },
+            {
+              "name": "style",
+              "type": "string",
+              "description": "The size and weight of the letters, such as `\"title\"`, `\"headline\"` or `\"caption\"`.",
               "optional": true,
-              "description": "The widget's properties."
+              "default": "\"body\""
+            },
+            {
+              "name": "bold",
+              "type": "boolean",
+              "description": "True for bold letters.",
+              "optional": true
+            },
+            {
+              "name": "italic",
+              "type": "boolean",
+              "description": "True for slanted letters.",
+              "optional": true
+            },
+            {
+              "name": "monospaced",
+              "type": "boolean",
+              "description": "True for letters that are all equally wide.",
+              "optional": true
+            },
+            {
+              "name": "align",
+              "type": "string",
+              "description": "Where the lines sit: `\"leading\"`, `\"center\"` or `\"trailing\"`.",
+              "optional": true
+            },
+            {
+              "name": "lines",
+              "type": "number",
+              "description": "The most lines to show.",
+              "optional": true
             }
           ],
           "returns": [
@@ -368,12 +678,44 @@
       "description": "Properties: `title`, `icon` (an SF Symbol name such as `\"plus\"`), `style` (`\"plain\"`, `\"bordered\"`, `\"prominent\"`, `\"destructive\"`), `size` (`\"small\"`, `\"regular\"`, `\"large\"`), `grow` (true to fill the width) and `on_tap`, called with the button. In a Home Screen widget, `action` instead of `on_tap`: the text that `widgets.action` returns when the button is tapped.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
-              "optional": true,
-              "description": "The widget's properties."
+              "name": "title",
+              "type": "string",
+              "description": "What it says.",
+              "optional": true
+            },
+            {
+              "name": "icon",
+              "type": "string",
+              "description": "The name of an SF Symbol, such as `\"plus\"`.",
+              "optional": true
+            },
+            {
+              "name": "style",
+              "type": "string",
+              "description": "`\"plain\"`, `\"bordered\"`, `\"prominent\"` or `\"destructive\"`.",
+              "optional": true
+            },
+            {
+              "name": "size",
+              "type": "string",
+              "description": "`\"small\"`, `\"regular\"` or `\"large\"`.",
+              "optional": true
+            },
+            {
+              "name": "on_tap",
+              "type": "function",
+              "description": "Called with the button when it is tapped.",
+              "optional": true
+            },
+            {
+              "name": "action",
+              "type": "string",
+              "description": "In a Home Screen widget, instead of `on_tap`: the text that `widgets.action` returns when the button is tapped.",
+              "optional": true
             }
           ],
           "returns": [
@@ -399,12 +741,44 @@
       "description": "Properties: `title`, `subtitle`, `detail` (shown at the right), `icon` (an SF Symbol name), `colour` (the icon's), `on_tap`, called with the row, and `chevron` (the arrow at the right, shown by default when there is `on_tap`).\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
-              "optional": true,
-              "description": "The widget's properties."
+              "name": "title",
+              "type": "string",
+              "description": "The words at the left.",
+              "optional": true
+            },
+            {
+              "name": "subtitle",
+              "type": "string",
+              "description": "Smaller words under the title.",
+              "optional": true
+            },
+            {
+              "name": "detail",
+              "type": "string",
+              "description": "The words at the right.",
+              "optional": true
+            },
+            {
+              "name": "icon",
+              "type": "string",
+              "description": "The name of an SF Symbol, such as `\"plus\"`.",
+              "optional": true
+            },
+            {
+              "name": "on_tap",
+              "type": "function",
+              "description": "Called with the row when it is tapped.",
+              "optional": true
+            },
+            {
+              "name": "chevron",
+              "type": "boolean",
+              "description": "Whether to show the arrow at the right. Shown when there is an `on_tap`, when left out.",
+              "optional": true
             }
           ],
           "returns": [
@@ -434,12 +808,59 @@
       "description": "Properties: `value` (the text), `title` (shown beside it in a form), `placeholder`, `lines` (more than 1 makes a taller box for several lines), `secure` (hides the text, for passwords), `keyboard` (`\"default\"`, `\"email\"`, `\"url\"`, `\"number\"`, `\"decimal\"`, `\"phone\"`), `on_change`, called with the text and the field after each change, and `on_submit`, called the same way when Return is pressed.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
+              "name": "value",
+              "type": "string",
+              "description": "The text in it.",
               "optional": true,
-              "description": "The widget's properties."
+              "default": "\"\""
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "description": "Its title, shown beside it in a form.",
+              "optional": true
+            },
+            {
+              "name": "placeholder",
+              "type": "string",
+              "description": "A hint in the empty field.",
+              "optional": true
+            },
+            {
+              "name": "lines",
+              "type": "number",
+              "description": "More than 1 makes a taller box for several lines.",
+              "optional": true
+            },
+            {
+              "name": "secure",
+              "type": "boolean",
+              "description": "True hides the text, for passwords.",
+              "optional": true,
+              "default": "false"
+            },
+            {
+              "name": "keyboard",
+              "type": "string",
+              "description": "Which keyboard: `\"default\"`, `\"email\"`, `\"url\"`, `\"number\"`, `\"decimal\"` or `\"phone\"`.",
+              "optional": true,
+              "default": "\"default\""
+            },
+            {
+              "name": "on_change",
+              "type": "function",
+              "description": "Called with the widget after each change; its `value` is the new one.",
+              "optional": true
+            },
+            {
+              "name": "on_submit",
+              "type": "function",
+              "description": "Called with the widget when Return is pressed.",
+              "optional": true
             }
           ],
           "returns": [
@@ -465,12 +886,57 @@
       "description": "Properties: `value` (a number, or nil when empty), `title`, `placeholder`, `min`, `max`, `integer` (whole numbers only), `on_change` and `on_submit`, called with the number (or nil) and the field.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
+              "name": "value",
+              "type": "number",
+              "description": "The number in it, or nil when empty.",
+              "optional": true
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "description": "Its title, shown beside it.",
+              "optional": true
+            },
+            {
+              "name": "placeholder",
+              "type": "string",
+              "description": "A hint in the empty field.",
+              "optional": true
+            },
+            {
+              "name": "min",
+              "type": "number",
+              "description": "The lowest value.",
+              "optional": true
+            },
+            {
+              "name": "max",
+              "type": "number",
+              "description": "The highest value.",
+              "optional": true
+            },
+            {
+              "name": "integer",
+              "type": "boolean",
+              "description": "True for whole numbers only.",
               "optional": true,
-              "description": "The widget's properties."
+              "default": "false"
+            },
+            {
+              "name": "on_change",
+              "type": "function",
+              "description": "Called with the widget after each change; its `value` is the new one.",
+              "optional": true
+            },
+            {
+              "name": "on_submit",
+              "type": "function",
+              "description": "Called with the widget when Return is pressed.",
+              "optional": true
             }
           ],
           "returns": [
@@ -496,12 +962,47 @@
       "description": "Properties: `value`, `min` (default 0), `max` (default 1), `step`, `title`, and `on_change`, called with the number and the slider as it moves.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
+              "name": "value",
+              "type": "number",
+              "description": "Where it stands.",
               "optional": true,
-              "description": "The widget's properties."
+              "default": "0"
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "description": "Its title, shown beside it.",
+              "optional": true
+            },
+            {
+              "name": "min",
+              "type": "number",
+              "description": "The lowest value.",
+              "optional": true,
+              "default": "0"
+            },
+            {
+              "name": "max",
+              "type": "number",
+              "description": "The highest value.",
+              "optional": true,
+              "default": "1"
+            },
+            {
+              "name": "step",
+              "type": "number",
+              "description": "How far one step goes.",
+              "optional": true
+            },
+            {
+              "name": "on_change",
+              "type": "function",
+              "description": "Called with the slider as it moves; its `value` is the new number.",
+              "optional": true
             }
           ],
           "returns": [
@@ -528,12 +1029,27 @@
       "description": "Properties: `title`, `value` (true when on), and `on_change`, called with the new value and the switch.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
+              "name": "title",
+              "type": "string",
+              "description": "Its title, shown beside it.",
+              "optional": true
+            },
+            {
+              "name": "value",
+              "type": "boolean",
+              "description": "True when it is on.",
               "optional": true,
-              "description": "The widget's properties."
+              "default": "false"
+            },
+            {
+              "name": "on_change",
+              "type": "function",
+              "description": "Called with the widget after each change; its `value` is the new one.",
+              "optional": true
             }
           ],
           "returns": [
@@ -563,12 +1079,27 @@
       "description": "Properties: `title`, `value` (true when ticked), and `on_change`, called with the new value and the checkbox.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
+              "name": "title",
+              "type": "string",
+              "description": "Its title, shown beside it.",
+              "optional": true
+            },
+            {
+              "name": "value",
+              "type": "boolean",
+              "description": "True when it is ticked.",
               "optional": true,
-              "description": "The widget's properties."
+              "default": "false"
+            },
+            {
+              "name": "on_change",
+              "type": "function",
+              "description": "Called with the widget after each change; its `value` is the new one.",
+              "optional": true
             }
           ],
           "returns": [
@@ -597,12 +1128,46 @@
       "description": "Properties: `title`, `value` (default 0), `min`, `max`, `step` (default 1), and `on_change`, called with the number and the stepper. Use the value in the title to show it.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
+              "name": "title",
+              "type": "string",
+              "description": "Its title, shown beside it. Put the value in it to show that.",
+              "optional": true
+            },
+            {
+              "name": "value",
+              "type": "number",
+              "description": "The number it stands at.",
               "optional": true,
-              "description": "The widget's properties."
+              "default": "0"
+            },
+            {
+              "name": "min",
+              "type": "number",
+              "description": "The lowest value.",
+              "optional": true
+            },
+            {
+              "name": "max",
+              "type": "number",
+              "description": "The highest value.",
+              "optional": true
+            },
+            {
+              "name": "step",
+              "type": "number",
+              "description": "How far one step goes.",
+              "optional": true,
+              "default": "1"
+            },
+            {
+              "name": "on_change",
+              "type": "function",
+              "description": "Called with the widget after each change; its `value` is the new one.",
+              "optional": true
             }
           ],
           "returns": [
@@ -628,12 +1193,39 @@
       "description": "Properties: `items` (a list of strings), `value` (the index of the chosen item, from 1), `title`, `style` (`\"menu\"`, `\"segmented\"`, `\"wheel\"`, `\"inline\"`), and `on_change`, called with the index and the picker.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
+              "name": "items",
+              "type": "string[]",
+              "description": "What to choose from.",
+              "optional": true
+            },
+            {
+              "name": "value",
+              "type": "integer",
+              "description": "The index of the chosen item, from 1.",
               "optional": true,
-              "description": "The widget's properties."
+              "default": "1"
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "description": "Its title, shown beside it.",
+              "optional": true
+            },
+            {
+              "name": "style",
+              "type": "string",
+              "description": "`\"menu\"`, `\"segmented\"`, `\"wheel\"` or `\"inline\"`.",
+              "optional": true
+            },
+            {
+              "name": "on_change",
+              "type": "function",
+              "description": "Called with the widget after each change; its `value` is the new one.",
+              "optional": true
             }
           ],
           "returns": [
@@ -660,12 +1252,50 @@
       "description": "Properties: `value` (seconds since 1970, as `os.time` and the `date` library use; now by default), `title`, `mode` (`\"date\"`, `\"time\"`, `\"datetime\"`), `min`, `max`, `style` (`\"compact\"`, `\"graphical\"`, `\"wheel\"`), and `on_change`, called with the time and the picker.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
-              "optional": true,
-              "description": "The widget's properties."
+              "name": "value",
+              "type": "number",
+              "description": "The chosen time, in seconds since 1970, as `os.time` and the `date` library use. Now when left out.",
+              "optional": true
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "description": "Its title, shown beside it.",
+              "optional": true
+            },
+            {
+              "name": "mode",
+              "type": "string",
+              "description": "What to choose: `\"date\"`, `\"time\"` or `\"datetime\"`.",
+              "optional": true
+            },
+            {
+              "name": "min",
+              "type": "number",
+              "description": "The earliest time.",
+              "optional": true
+            },
+            {
+              "name": "max",
+              "type": "number",
+              "description": "The latest time.",
+              "optional": true
+            },
+            {
+              "name": "style",
+              "type": "string",
+              "description": "`\"compact\"`, `\"graphical\"` or `\"wheel\"`.",
+              "optional": true
+            },
+            {
+              "name": "on_change",
+              "type": "function",
+              "description": "Called with the widget after each change; its `value` is the new one.",
+              "optional": true
             }
           ],
           "returns": [
@@ -695,12 +1325,33 @@
       "description": "Properties: `value` (a colour name such as `\"red\"` or a hex colour; blue by default), `title`, `opacity` (true to let the person choose how see-through it is) and `on_change`, called with the colour and the picker. A colour that the person chose is `\"#RRGGBB\"`, or `\"#RRGGBBAA\"` when it is see-through; `graphics` functions and widgets' `colour` take these.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
+              "name": "value",
+              "type": "colour",
+              "description": "The chosen colour. Blue when left out.",
+              "optional": true
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "description": "Its title, shown beside it.",
+              "optional": true
+            },
+            {
+              "name": "opacity",
+              "type": "boolean",
+              "description": "True to let the person choose how see-through it is.",
               "optional": true,
-              "description": "The widget's properties."
+              "default": "false"
+            },
+            {
+              "name": "on_change",
+              "type": "function",
+              "description": "Called with the widget after each change; its `value` is the new one.",
+              "optional": true
             }
           ],
           "returns": [
@@ -729,12 +1380,39 @@
       "description": "Properties: `items`: strings, or tables with `title` and optional `subtitle`, `detail` (shown at the right), `icon` (an SF Symbol name), `colour` (the icon's) and `section` (neighbouring items with the same one are grouped under it). `on_select` is called with the index, the item and the list when a row is tapped; with `on_delete` rows can be swiped away, and it is called the same way (remove the item from `items` to delete it). `style` is `\"inset\"` (the default) or `\"plain\"`; `chevron = false` hides the arrows of rows that can be tapped. Reading `items` gives a copy: assign a new list to change it.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
+              "name": "items",
               "type": "table",
+              "description": "The rows: strings, or tables with a `title` and, if you like, `subtitle`, `detail` (shown at the right), `icon` (an SF Symbol name), `colour` (the icon's) and `section` (neighbouring rows with the same one are grouped under it).",
+              "optional": true
+            },
+            {
+              "name": "on_select",
+              "type": "function",
+              "description": "Called when a row is tapped, with a table: its `index`, the `item`, and the list as `widget`.",
+              "optional": true
+            },
+            {
+              "name": "on_delete",
+              "type": "function",
+              "description": "Lets rows be swiped away, and is called with the same table. Remove the item from `items` to delete it.",
+              "optional": true
+            },
+            {
+              "name": "style",
+              "type": "string",
+              "description": "`\"inset\"` or `\"plain\"`.",
               "optional": true,
-              "description": "The widget's properties."
+              "default": "\"inset\""
+            },
+            {
+              "name": "chevron",
+              "type": "boolean",
+              "description": "False hides the arrows of rows that can be tapped.",
+              "optional": true
             }
           ],
           "returns": [
@@ -761,12 +1439,45 @@
       "description": "Properties: `symbol` (an SF Symbol name such as `\"star.fill\"`) or `file` (a PNG or JPEG, relative to the script's folder) or `data` (the bytes of one, such as `image:encode` gives), and `fit` (`\"fit\"` or `\"fill\"`). `colour` tints symbols; `width` and `height` size it. With `fit = \"fill\"` and a `height`, the edges that do not fit are cut off.\n\n`on_tap(widget)` makes the picture a button.\n\n`on_touch(touch, widget)` is called when a finger touches the picture, moves or leaves. `touch` has:\n\n- `phase`: `\"began\"`, `\"moved\"`, `\"ended\"` or `\"cancelled\"`.\n- `picture_x` and `picture_y`: the place in the picture, from 0 to 1 from the top left. They are missing beside the picture.\n- `x` and `y`: the same place in points, and `dx` and `dy`, the movement since the last call.\n- `id`, which tells fingers apart, and `taps`, 2 for the second tap of a double tap.\n- `time` in seconds, and `radius`, the rough size of the area the finger covers.\n\nDragging on such a picture does not scroll the screen.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
+              "name": "symbol",
+              "type": "string",
+              "description": "The name of an SF Symbol, such as `\"star.fill\"`. `colour` tints it.",
+              "optional": true
+            },
+            {
+              "name": "file",
+              "type": "string",
+              "description": "A PNG or JPEG file, relative to the script's folder.",
+              "optional": true
+            },
+            {
+              "name": "data",
+              "type": "string",
+              "description": "The bytes of a picture, such as `image:encode` gives.",
+              "optional": true
+            },
+            {
+              "name": "fit",
+              "type": "string",
+              "description": "`\"fit\"` shows the whole picture; `\"fill\"` fills the space, cutting off the edges.",
               "optional": true,
-              "description": "The widget's properties."
+              "default": "\"fit\""
+            },
+            {
+              "name": "on_tap",
+              "type": "function",
+              "description": "Makes the picture a button, and is called with the widget.",
+              "optional": true
+            },
+            {
+              "name": "on_touch",
+              "type": "function",
+              "description": "Called when a finger touches the picture, moves or leaves, with a table about the touch.",
+              "optional": true
             }
           ],
           "returns": [
@@ -796,12 +1507,20 @@
       "description": "Properties: `fit` (`\"fit\"` for the whole picture or `\"fill\"` to fill the space). Without a `height` it is as tall as an upright photo. The camera is on while the widget is on the screen; choose which one with `camera.set`.\n\n`on_touch(touch, widget)` is called when a finger touches the picture, moves or leaves. `touch` has:\n\n- `phase`: `\"began\"`, `\"moved\"`, `\"ended\"` or `\"cancelled\"`.\n- `picture_x` and `picture_y`: the place in the photo, from 0 to 1 from the top left. They are missing beside the picture.\n- `x` and `y`: the same place in points, and `dx` and `dy`, the movement since the last call.\n- `id`, which tells fingers apart, and `taps`, 2 for the second tap of a double tap.\n- `time` in seconds, and `radius`, the rough size of the area the finger covers.\n\nDragging on such a picture does not scroll the screen.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
-              "optional": true,
-              "description": "The widget's properties."
+              "name": "fit",
+              "type": "string",
+              "description": "`\"fit\"` for the whole picture or `\"fill\"` to fill the space.",
+              "optional": true
+            },
+            {
+              "name": "on_touch",
+              "type": "function",
+              "description": "Called when a finger touches the picture, moves or leaves, with a table about the touch.",
+              "optional": true
             }
           ],
           "returns": [
@@ -836,12 +1555,64 @@
       "description": "Properties:\n\n- `values`: a list of numbers, or of pairs `{x, y}`. `x` is a number or a name.\n- `labels`: names for the numbers, written under the chart.\n- `style`: `\"line\"` (the default), `\"bar\"` or `\"scatter\"`.\n- `series`: several sets of numbers in one chart, as a list of tables with `values` and, if you like, a `title` (shown in a legend), `colour` and `style`.\n- `dates = true`: each `x` is a time in seconds since 1970, as `os.time` gives.\n- `colour`: the colour of `values`.\n- `min` and `max`: where the scale at the side starts and ends. Without them it fits the numbers, and starts at 0 for bars.\n- `x_title` and `y_title`: names for the scales.\n\nIt is 220 points high unless you give a `height`. Reading `values` or `series` gives a copy: assign a new list to change the chart.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
+              "name": "values",
               "type": "table",
+              "description": "A list of numbers, or of pairs `{x, y}`. `x` is a number or a name.",
+              "optional": true
+            },
+            {
+              "name": "labels",
+              "type": "string[]",
+              "description": "Names for the numbers, written under the chart.",
+              "optional": true
+            },
+            {
+              "name": "style",
+              "type": "string",
+              "description": "`\"line\"`, `\"bar\"` or `\"scatter\"`.",
               "optional": true,
-              "description": "The widget's properties."
+              "default": "\"line\""
+            },
+            {
+              "name": "series",
+              "type": "table",
+              "description": "Several sets of numbers in one chart: a list of tables with `values` and, if you like, a `title` (shown in a legend), `colour` and `style`.",
+              "optional": true
+            },
+            {
+              "name": "dates",
+              "type": "boolean",
+              "description": "True when each `x` is a time in seconds since 1970, as `os.time` gives.",
+              "optional": true,
+              "default": "false"
+            },
+            {
+              "name": "min",
+              "type": "number",
+              "description": "Where the scale at the side starts. Fits the numbers when left out; 0 for bars.",
+              "optional": true
+            },
+            {
+              "name": "max",
+              "type": "number",
+              "description": "Where the scale at the side ends.",
+              "optional": true
+            },
+            {
+              "name": "x_title",
+              "type": "string",
+              "description": "A name for the scale at the bottom.",
+              "optional": true
+            },
+            {
+              "name": "y_title",
+              "type": "string",
+              "description": "A name for the scale at the side.",
+              "optional": true
             }
           ],
           "returns": [
@@ -879,12 +1650,20 @@
       "description": "Properties: `text` (what it says: words, a web address, or up to about 2,300 letters of anything) and `correction` (`\"low\"`, `\"medium\"`, `\"quartile\"` or `\"high\"`: how much of it can be dirty or covered; more makes it denser).\n\nIt is black on white in dark mode too, because many readers need that. `colour` and `background` change it.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
-              "optional": true,
-              "description": "The widget's properties."
+              "name": "text",
+              "type": "string",
+              "description": "What it says: words, a web address, or up to about 2,300 letters of anything.",
+              "optional": true
+            },
+            {
+              "name": "correction",
+              "type": "string",
+              "description": "How much of it can be dirty or covered: `\"low\"`, `\"medium\"`, `\"quartile\"` or `\"high\"`. More makes it denser.",
+              "optional": true
             }
           ],
           "returns": [
@@ -917,12 +1696,26 @@
       "description": "Properties:\n\n- `on_draw(dt, canvas)`: draws the picture, when the canvas first appears, when its size changes and whenever you call `canvas:redraw()`.\n- `frame_rate`: draws that many times a second (1 to 60), for animation. `dt` is then the time since the last frame, in seconds.\n- `on_touch(touch, canvas)`: called when a finger touches the picture, moves or leaves. `touch.x` and `touch.y` are the place, in the same points as drawing. The rest is as for `ui.image`.\n\nThe functions of `graphics` draw on it inside `on_draw` and inside `canvas:draw(fn)`; `graphics.width()` and `graphics.height()` give its size there. As with `graphics.show`, the picture stays until `graphics.clear`, which leaves the canvas's `background` to be seen.\n\nIt is 200 points high unless you give a `height`. Alone on a screen it fills it.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
-              "optional": true,
-              "description": "The widget's properties."
+              "name": "on_draw",
+              "type": "function",
+              "description": "Draws the picture when the canvas first appears, when its size changes, for each frame, and whenever you call `canvas:redraw()`. Called with a table: `dt`, the seconds since the last frame, and the canvas as `widget`.",
+              "optional": true
+            },
+            {
+              "name": "frame_rate",
+              "type": "number",
+              "description": "Draws that many times a second, from 1 to 60, for animation.",
+              "optional": true
+            },
+            {
+              "name": "on_touch",
+              "type": "function",
+              "description": "Called when a finger touches the picture, moves or leaves, with a table: `x` and `y` are the place, in the same points as drawing, and the rest is as for `ui.image`.",
+              "optional": true
             }
           ],
           "returns": [
@@ -957,12 +1750,53 @@
       "description": "Properties:\n\n- `center`: the place in the middle, a table with `latitude` and `longitude` such as `location.current` gives. Without it, the map shows all its markers.\n- `distance`: how many metres across the map shows, 1,000 by default.\n- `markers`: a list of tables with `latitude`, `longitude` and, if you like, `title`, `icon` (an SF Symbol name) and `colour`.\n- `on_select(index, marker, map)`: called when a marker is tapped.\n- `on_tap(place, map)`: called when the map is tapped, with the `latitude` and `longitude` there.\n- `style`: `\"standard\"`, `\"satellite\"` or `\"hybrid\"`.\n- `user_location = true` shows where the phone is, once the person has allowed it: call `location.authorize()` first.\n\nThe person can move the map, which does not change `center`; assigning `center` or `distance` moves it back. It is 300 points high unless you give a `height`. Alone on a screen it fills it.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
+              "name": "center",
+              "type": "position",
+              "description": "The place in the middle, a table with `latitude` and `longitude` such as `location.current` gives. Without it, the map shows all its markers.",
+              "optional": true
+            },
+            {
+              "name": "distance",
+              "type": "number",
+              "description": "How many metres across the map shows.",
               "optional": true,
-              "description": "The widget's properties."
+              "default": "1000"
+            },
+            {
+              "name": "markers",
+              "type": "table",
+              "description": "Places to mark: a list of tables with `latitude`, `longitude` and, if you like, `title`, `icon` (an SF Symbol name) and `colour`.",
+              "optional": true
+            },
+            {
+              "name": "style",
+              "type": "string",
+              "description": "`\"standard\"`, `\"satellite\"` or `\"hybrid\"`.",
+              "optional": true,
+              "default": "\"standard\""
+            },
+            {
+              "name": "user_location",
+              "type": "boolean",
+              "description": "True shows where the phone is, once the person has allowed it: call `location.authorize()` first.",
+              "optional": true,
+              "default": "false"
+            },
+            {
+              "name": "on_select",
+              "type": "function",
+              "description": "Called when a marker is tapped, with a table: its `index`, the `marker`, and the map as `widget`.",
+              "optional": true
+            },
+            {
+              "name": "on_tap",
+              "type": "function",
+              "description": "Called when the map is tapped, with a table: the `place`, which has a `latitude` and `longitude`, and the map as `widget`.",
+              "optional": true
             }
           ],
           "returns": [
@@ -996,12 +1830,54 @@
       "description": "Properties: `file` (a video relative to the script's folder, such as `camera.record` makes) or `url` (a video on the web), `playing` (assign true or false to start or pause it; it follows the person's own taps too), `loop`, `muted`, `controls` (false hides the play button and the rest) and `on_end(video)`, called when the video reaches its end.\n\nWithout a `height` it is as high as a wide-screen video. Playing after the end starts again from the beginning.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
+              "name": "file",
+              "type": "string",
+              "description": "A video relative to the script's folder, such as `camera.record` makes.",
+              "optional": true
+            },
+            {
+              "name": "url",
+              "type": "string",
+              "description": "A video on the web.",
+              "optional": true
+            },
+            {
+              "name": "playing",
+              "type": "boolean",
+              "description": "Whether it plays. Assign true or false to start or pause it; it follows the person's own taps too.",
               "optional": true,
-              "description": "The widget's properties."
+              "default": "false"
+            },
+            {
+              "name": "loop",
+              "type": "boolean",
+              "description": "True to start again at the end.",
+              "optional": true,
+              "default": "false"
+            },
+            {
+              "name": "muted",
+              "type": "boolean",
+              "description": "True for no sound.",
+              "optional": true,
+              "default": "false"
+            },
+            {
+              "name": "controls",
+              "type": "boolean",
+              "description": "False hides the play button and the rest.",
+              "optional": true,
+              "default": "true"
+            },
+            {
+              "name": "on_end",
+              "type": "function",
+              "description": "Called with the video when it reaches its end.",
+              "optional": true
             }
           ],
           "returns": [
@@ -1031,12 +1907,26 @@
       "description": "Properties: `html` (HTML text; part of a page is enough), `file` (an HTML file relative to the script's folder, which can use pictures and styles there) or `url` (a page on the web, which must start with `https://` unless it is on your own network).\n\nIt is 400 points high unless you give a `height`. Alone on a screen it fills it.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
-              "optional": true,
-              "description": "The widget's properties."
+              "name": "html",
+              "type": "string",
+              "description": "HTML text; part of a page is enough.",
+              "optional": true
+            },
+            {
+              "name": "file",
+              "type": "string",
+              "description": "An HTML file relative to the script's folder, which can use pictures and styles there.",
+              "optional": true
+            },
+            {
+              "name": "url",
+              "type": "string",
+              "description": "A page on the web, which must start with `https://` unless it is on your own network.",
+              "optional": true
             }
           ],
           "returns": [
@@ -1068,12 +1958,20 @@
       "description": "Properties: `value` from 0 to 1 for a bar, nil for a spinner; `title`.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
-              "optional": true,
-              "description": "The widget's properties."
+              "name": "value",
+              "type": "number",
+              "description": "How far it is, from 0 to 1. A spinner when left out.",
+              "optional": true
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "description": "Its title, shown beside it.",
+              "optional": true
             }
           ],
           "returns": [
@@ -1099,14 +1997,9 @@
       "description": "Properties: None of its own.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
-          "parameters": [
-            {
-              "name": "properties",
-              "type": "table",
-              "optional": true,
-              "description": "The widget's properties and, in its list part, the widgets inside it."
-            }
-          ],
+          "arguments": "fields",
+          "shared": "widget",
+          "parameters": [],
           "returns": [
             {
               "type": "widget",
@@ -1133,14 +2026,9 @@
       "description": "Properties: None of its own.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
-          "parameters": [
-            {
-              "name": "properties",
-              "type": "table",
-              "optional": true,
-              "description": "The widget's properties and, in its list part, the widgets inside it."
-            }
-          ],
+          "arguments": "fields",
+          "shared": "widget",
+          "parameters": [],
           "returns": [
             {
               "type": "widget",
@@ -1164,12 +2052,22 @@
       "description": "Properties: `place`: `\"trailing\"` (top right, the default), `\"leading\"` (top left) or `\"bottom\"`. Holds `ui.button`, `ui.menu`, `ui.label`, `ui.progress` and `ui.spacer`, and goes directly in a `ui.screen`. A button with an `icon` shows only the icon; its `title` is still read by VoiceOver. `style = \"prominent\"` makes a button's text bold, for Done or Save. `hidden` hides the toolbar.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
+              "name": "...",
+              "type": "widget",
+              "description": "The buttons and so on to put in it, without names.",
               "optional": true,
-              "description": "The widget's properties and, in its list part, the widgets inside it."
+              "variadic": true
+            },
+            {
+              "name": "place",
+              "type": "string",
+              "description": "Where: `\"trailing\"` (top right), `\"leading\"` (top left) or `\"bottom\"`.",
+              "optional": true,
+              "default": "\"trailing\""
             }
           ],
           "returns": [
@@ -1199,12 +2097,27 @@
       "description": "Properties: `title` and `icon` (an SF Symbol name); with neither it is a circled ellipsis. Holds `ui.button`, `ui.switch`, `ui.checkbox`, `ui.picker`, `ui.divider`, `ui.section` and other menus. Goes in a toolbar or anywhere on a screen.\n\nEvery widget also takes `hidden`, `enabled` (false greys it out), `padding`, `width`, `height`, `colour` and `background`.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
+              "name": "...",
+              "type": "widget",
+              "description": "What the menu offers, without names.",
               "optional": true,
-              "description": "The widget's properties and, in its list part, the widgets inside it."
+              "variadic": true
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "description": "What it says.",
+              "optional": true
+            },
+            {
+              "name": "icon",
+              "type": "string",
+              "description": "The name of an SF Symbol, such as `\"plus\"`.",
+              "optional": true
             }
           ],
           "returns": [
@@ -1233,12 +2146,34 @@
       "description": "Properties: `value` (the number of the chosen tab, from 1), `tint` (the app's colour) and `on_change`, called with the number and the tabs. Holds screens, whose `title` (or shorter `tab_title`), `icon` and `badge` appear in the tab bar. Show it with `ui.show`. Each tab keeps its own place: `ui.push` and `ui.pop` act on the chosen one.",
       "signatures": [
         {
+          "arguments": "fields",
+          "shared": "widget",
           "parameters": [
             {
-              "name": "properties",
-              "type": "table",
+              "name": "...",
+              "type": "widget",
+              "description": "The screens, without names.",
               "optional": true,
-              "description": "The widget's properties and, in its list part, the widgets inside it."
+              "variadic": true
+            },
+            {
+              "name": "value",
+              "type": "integer",
+              "description": "The number of the chosen tab.",
+              "optional": true,
+              "default": "1"
+            },
+            {
+              "name": "tint",
+              "type": "colour",
+              "description": "The app's colour.",
+              "optional": true
+            },
+            {
+              "name": "on_change",
+              "type": "function",
+              "description": "Called with the tabs when another one is chosen; their `value` is its number.",
+              "optional": true
             }
           ],
           "returns": [
@@ -1267,11 +2202,13 @@
       "summary": "Shows a screen or tabs, in place of any others.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "screen",
               "type": "widget",
-              "description": "A screen, tabs, or another widget, which is put on a new screen."
+              "description": "A screen, tabs, or another widget, which is put on a new screen.",
+              "subject": true
             }
           ],
           "returns": [
@@ -1302,11 +2239,13 @@
       "summary": "Shows a screen on top of the current one, with a back button.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "screen",
               "type": "widget",
-              "description": "A screen, or another widget, which is put on a new screen."
+              "description": "A screen, or another widget, which is put on a new screen.",
+              "subject": true
             }
           ],
           "returns": [
@@ -1360,17 +2299,33 @@
       "description": "The person closes it by swiping down, or the script with `ui.dismiss`; give it Cancel or Done buttons with `ui.toolbar`. `ui.push` and `ui.pop` act inside the sheet while it is open. The script goes on without waiting for it to close.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "screen",
               "type": "widget",
-              "description": "A screen, or another widget, which is put on a new screen."
+              "description": "A screen, or another widget, which is put on a new screen.",
+              "subject": true
             },
             {
-              "name": "options",
-              "type": "table",
+              "name": "size",
+              "type": "string",
+              "description": "How high: \"medium\" (half the height, can be pulled up) or \"large\".",
               "optional": true,
-              "description": "`size`: `\"medium\"` (half the height, can be pulled up) or `\"large\"` (the default). `locked`: true to stop a swipe from closing it. `on_dismiss`: called with the screen when the sheet closes, however it does."
+              "default": "\"large\""
+            },
+            {
+              "name": "locked",
+              "type": "boolean",
+              "description": "True to stop a swipe from closing it.",
+              "optional": true,
+              "default": "false"
+            },
+            {
+              "name": "on_dismiss",
+              "type": "function",
+              "description": "Called with the screen when the sheet closes, however it does.",
+              "optional": true
             }
           ],
           "returns": [
@@ -1464,11 +2419,13 @@
       "summary": "Returns the widget with an id.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "id",
               "type": "integer",
-              "description": "A widget's `id`."
+              "description": "A widget's `id`.",
+              "subject": true
             }
           ],
           "returns": [
@@ -1493,24 +2450,26 @@
       "summary": "Shows a message and waits for a button.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "title",
               "type": "string",
-              "description": "The title."
+              "description": "The title.",
+              "subject": true
             },
             {
               "name": "message",
               "type": "string",
-              "optional": true,
-              "description": "More text under the title."
+              "description": "More text under the title.",
+              "optional": true
             },
             {
               "name": "buttons",
               "type": "string|string[]",
+              "description": "The buttons' titles.",
               "optional": true,
-              "default": "\"OK\"",
-              "description": "The buttons' titles."
+              "default": "\"OK\""
             }
           ],
           "returns": [
@@ -1540,24 +2499,26 @@
       "summary": "Asks a yes-or-no question, with Cancel and another button.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "title",
               "type": "string",
-              "description": "The question."
+              "description": "The question.",
+              "subject": true
             },
             {
               "name": "message",
               "type": "string",
-              "optional": true,
-              "description": "More text under it."
+              "description": "More text under it.",
+              "optional": true
             },
             {
               "name": "action",
               "type": "string",
+              "description": "The title of the button that says yes, such as `\"Delete\"`.",
               "optional": true,
-              "default": "\"OK\"",
-              "description": "The title of the button that says yes, such as `\"Delete\"`."
+              "default": "\"OK\""
             }
           ],
           "returns": [
@@ -1585,30 +2546,32 @@
       "summary": "Asks for a line of text.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "title",
               "type": "string",
-              "description": "The question."
+              "description": "The question.",
+              "subject": true
             },
             {
               "name": "message",
               "type": "string",
-              "optional": true,
-              "description": "More text under it."
+              "description": "More text under it.",
+              "optional": true
             },
             {
               "name": "text",
               "type": "string",
+              "description": "Text to start with.",
               "optional": true,
-              "default": "\"\"",
-              "description": "Text to start with."
+              "default": "\"\""
             },
             {
               "name": "placeholder",
               "type": "string",
-              "optional": true,
-              "description": "Shown in the empty field."
+              "description": "Shown in the empty field.",
+              "optional": true
             }
           ],
           "returns": [
@@ -1637,11 +2600,38 @@
       "description": "Opens the system's share sheet, from which the person can send things in Messages or Mail, save them, print them or copy them. The script waits until it closes. A table can have several of these:\n\n- `text`\n- `url`: a web address.\n- `file`, or `files` for a list: relative to the script's folder.\n- `image`: the bytes of a picture, such as `image:encode` gives.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "what",
-              "type": "string|table",
-              "description": "The text to share, or a table of what to share."
+              "name": "text",
+              "type": "string",
+              "description": "Text to share.",
+              "subject": true,
+              "optional": true
+            },
+            {
+              "name": "url",
+              "type": "string",
+              "description": "A web address.",
+              "optional": true
+            },
+            {
+              "name": "file",
+              "type": "string",
+              "description": "The path of a file, relative to the script's folder.",
+              "optional": true
+            },
+            {
+              "name": "files",
+              "type": "string[]",
+              "description": "The paths of several files.",
+              "optional": true
+            },
+            {
+              "name": "image",
+              "type": "string",
+              "description": "The bytes of a picture, such as `image:encode` gives.",
+              "optional": true
             }
           ],
           "returns": [
@@ -1677,12 +2667,28 @@
       "description": "The script waits, and gets copies: the rest of the library stays private, and the photos in it cannot be changed. Copies go in the folder `Picked` beside your scripts, where you can delete them in the Files app. A photo chosen twice is copied once. Options:\n\n- `kind`: `\"photo\"` (the default), `\"video\"` or `\"any\"`.\n- `multiple = true` lets the person choose several; the result is then a list.\n- `folder`: where to put the copies instead of `Picked`. `\".\"` is the script's folder.\n\nPhotos come as JPEG or PNG. Those kept in iCloud take a moment to arrive.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "options",
-              "type": "table",
+              "name": "kind",
+              "type": "string",
+              "description": "What to choose from: \"photo\", \"video\" or \"any\".",
               "optional": true,
-              "description": "What to choose from, and whether several."
+              "default": "\"photo\""
+            },
+            {
+              "name": "multiple",
+              "type": "boolean",
+              "description": "True lets the person choose several; the result is then a list.",
+              "optional": true,
+              "default": "false"
+            },
+            {
+              "name": "folder",
+              "type": "string",
+              "description": "Where to put the copies instead of `Picked`. `\".\"` is the script's folder.",
+              "optional": true,
+              "default": "\"Picked\""
             }
           ],
           "returns": [
@@ -1718,12 +2724,27 @@
       "description": "The script waits, and gets copies, in the folder `Picked` beside your scripts; changing them leaves the originals alone. A file chosen twice is copied once. Options:\n\n- `types`: a list of the endings to allow, such as `{\"csv\", \"txt\"}`. Without it, any file.\n- `multiple = true` lets the person choose several; the result is then a list.\n- `folder`: where to put the copies instead of `Picked`. `\".\"` is the script's folder.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "options",
-              "type": "table",
+              "name": "types",
+              "type": "string[]",
+              "description": "The endings to allow, such as `{\"csv\", \"txt\"}`. Any file when left out.",
+              "optional": true
+            },
+            {
+              "name": "multiple",
+              "type": "boolean",
+              "description": "True lets the person choose several; the result is then a list.",
               "optional": true,
-              "description": "Which files can be chosen, and whether several."
+              "default": "false"
+            },
+            {
+              "name": "folder",
+              "type": "string",
+              "description": "Where to put the copies instead of `Picked`. `\".\"` is the script's folder.",
+              "optional": true,
+              "default": "\"Picked\""
             }
           ],
           "returns": [
@@ -1752,14 +2773,15 @@
       "summary": "Calls a function once, after a delay, while the interface is open.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "seconds",
+              "name": "delay",
               "type": "number",
-              "description": "The delay."
+              "description": "How many seconds to wait first."
             },
             {
-              "name": "callback",
+              "name": "call",
               "type": "function",
               "description": "Called with the timer.",
               "suggestions": [
@@ -1794,14 +2816,15 @@
       "summary": "Calls a function repeatedly while the interface is open.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "seconds",
+              "name": "interval",
               "type": "number",
-              "description": "The time between calls (at least 0.01)."
+              "description": "The time between calls, in seconds (at least 0.01)."
             },
             {
-              "name": "callback",
+              "name": "call",
               "type": "function",
               "description": "Called with the timer.",
               "suggestions": [
@@ -1837,12 +2860,13 @@
       "summary": "Adds widgets at the end of a stack, screen, form or section.",
       "signatures": [
         {
+          "arguments": "list",
           "parameters": [
             {
-              "name": "widget",
+              "name": "...",
               "type": "widget",
-              "variadic": true,
-              "description": "The widgets. A widget already somewhere else moves."
+              "description": "The widgets. A widget already somewhere else moves.",
+              "variadic": true
             }
           ],
           "returns": [
@@ -1867,16 +2891,18 @@
       "summary": "Inserts a widget at a position.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
+            {
+              "name": "widget",
+              "type": "widget",
+              "description": "The widget.",
+              "subject": true
+            },
             {
               "name": "index",
               "type": "integer",
               "description": "The position, from 1."
-            },
-            {
-              "name": "widget",
-              "type": "widget",
-              "description": "The widget."
             }
           ],
           "returns": [
@@ -1901,11 +2927,13 @@
       "summary": "Takes a widget out.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "widget",
               "type": "widget|integer",
-              "description": "The widget, or its position."
+              "description": "The widget, or its position.",
+              "subject": true
             }
           ],
           "returns": [
@@ -1976,13 +3004,9 @@
       "summary": "Changes several properties at once.",
       "signatures": [
         {
-          "parameters": [
-            {
-              "name": "properties",
-              "type": "table",
-              "description": "Names and new values."
-            }
-          ],
+          "arguments": "fields",
+          "shared": "widget",
+          "parameters": [],
           "returns": [
             {
               "type": "widget",
@@ -2006,11 +3030,13 @@
       "description": "Only for `ui.canvas`. The functions of `graphics` draw on the canvas while `fn` runs, over what is there. Before the canvas has appeared, `fn` waits until it does.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "fn",
+              "name": "draw",
               "type": "function",
-              "description": "Draws, with the functions of graphics. Called with the canvas."
+              "description": "Draws, with the functions of graphics. Called with the canvas.",
+              "subject": true
             }
           ],
           "returns": [

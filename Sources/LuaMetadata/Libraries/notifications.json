@@ -12,11 +12,13 @@
       "summary": "Shows a notification now.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "title",
               "type": "string",
-              "description": "The first line, in bold."
+              "description": "The first line, in bold.",
+              "subject": true
             },
             {
               "name": "body",
@@ -54,11 +56,69 @@
       "description": "Scheduling with the id of a pending notification replaces it.\n\nEach of the `buttons` is a title, or a table with a `title` and any of these: `id` (what tells the script which button it was; the title unless given), `open = true` (opens the app and runs the script on screen, instead of out of sight for at most 25 seconds), `reply = true` (asks for text, with a `placeholder` in the empty field) and `destructive = true` (red). Touch and hold the notification to see the buttons.\n\nIf the script is running in the app and uses the trigger \"notification\", it gets that instead of being started again.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "options",
+              "name": "title",
+              "type": "string",
+              "description": "The first line, in bold. A notification needs a `title` or a `body`.",
+              "optional": true
+            },
+            {
+              "name": "body",
+              "type": "string",
+              "description": "The text under the title.",
+              "optional": true
+            },
+            {
+              "name": "subtitle",
+              "type": "string",
+              "description": "A second line, between the two.",
+              "optional": true
+            },
+            {
+              "name": "delay",
+              "type": "number",
+              "description": "How many seconds from now to show it. Not together with `at`; at once without either.",
+              "optional": true
+            },
+            {
+              "name": "at",
+              "type": "number",
+              "description": "When to show it: a time, as from `os.time` or `date.now`.",
+              "optional": true
+            },
+            {
+              "name": "id",
+              "type": "string",
+              "description": "A name of your own, to cancel or replace it later. One is made up when left out.",
+              "optional": true
+            },
+            {
+              "name": "sound",
+              "type": "boolean",
+              "description": "False shows it silently.",
+              "optional": true,
+              "default": "true"
+            },
+            {
+              "name": "image",
+              "type": "string",
+              "description": "The path of a picture to show in it.",
+              "optional": true
+            },
+            {
+              "name": "buttons",
               "type": "table",
-              "description": "The notification: `title` and `body` (at least one); `subtitle`; `after` (seconds from now) or `at` (a time, as from `os.time` or `date.now`), or neither for now; `id` (a name, to cancel or replace it later; one is made up otherwise); `sound` (default true); `image` (the path of a picture); `buttons` (a list of up to 4); `run` (true to run the script on screen when the notification itself is tapped, which otherwise only opens the app)."
+              "description": "Up to 4 buttons: a list of titles, or of tables with a `title` and other fields.",
+              "optional": true
+            },
+            {
+              "name": "run",
+              "type": "boolean",
+              "description": "True to run the script on screen when the notification itself is tapped, which otherwise only opens the app.",
+              "optional": true,
+              "default": "false"
             }
           ],
           "returns": [
@@ -105,11 +165,13 @@
       "summary": "Cancels a scheduled notification.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "id",
               "type": "string",
-              "description": "The id `notifications.schedule` returned or was given. Unknown ids are ignored."
+              "description": "The id `notifications.schedule` returned or was given. Unknown ids are ignored.",
+              "subject": true
             }
           ],
           "returns": []

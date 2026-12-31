@@ -12,11 +12,13 @@
       "summary": "Reads a whole file.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "path",
               "type": "string",
-              "description": "Relative to the first permitted directory, or absolute."
+              "description": "Relative to the first permitted directory, or absolute.",
+              "subject": true
             }
           ],
           "returns": [
@@ -53,11 +55,13 @@
       "summary": "Writes a file, replacing its contents.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "path",
               "type": "string",
-              "description": "The file to write. Relative to the first permitted directory, or absolute. It is created if needed, but its directory must exist."
+              "description": "The file to write. Relative to the first permitted directory, or absolute. It is created if needed, but its directory must exist.",
+              "subject": true
             },
             {
               "name": "data",
@@ -95,11 +99,13 @@
       "summary": "Adds to the end of a file, creating it if needed.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "path",
               "type": "string",
-              "description": "The file to write. Relative to the first permitted directory, or absolute. It is created if needed, but its directory must exist."
+              "description": "The file to write. Relative to the first permitted directory, or absolute. It is created if needed, but its directory must exist.",
+              "subject": true
             },
             {
               "name": "data",
@@ -137,11 +143,13 @@
       "description": "Raises an error if the file cannot be read.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "path",
               "type": "string",
-              "description": "Relative to the first permitted directory, or absolute."
+              "description": "Relative to the first permitted directory, or absolute.",
+              "subject": true
             }
           ],
           "returns": [
@@ -169,11 +177,13 @@
       "summary": "Returns whether a file or directory exists.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "path",
               "type": "string",
-              "description": "Relative to the first permitted directory, or absolute."
+              "description": "Relative to the first permitted directory, or absolute.",
+              "subject": true
             }
           ],
           "returns": [
@@ -201,11 +211,13 @@
       "summary": "Returns the type, size and modification time of a file or directory.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "path",
               "type": "string",
-              "description": "Relative to the first permitted directory, or absolute."
+              "description": "Relative to the first permitted directory, or absolute.",
+              "subject": true
             }
           ],
           "returns": [
@@ -238,11 +250,13 @@
       "summary": "Lists the names in a directory, sorted.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "path",
               "type": "string",
               "description": "The directory to list. Relative to the first permitted directory, or absolute.",
+              "subject": true,
               "optional": true,
               "default": "\".\""
             }
@@ -276,11 +290,13 @@
       "summary": "Creates a directory, and any missing directories above it.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "path",
               "type": "string",
-              "description": "Relative to the first permitted directory, or absolute."
+              "description": "Relative to the first permitted directory, or absolute.",
+              "subject": true
             }
           ],
           "returns": [
@@ -309,11 +325,13 @@
       "summary": "Deletes a file or directory.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "path",
               "type": "string",
-              "description": "Relative to the first permitted directory, or absolute."
+              "description": "Relative to the first permitted directory, or absolute.",
+              "subject": true
             },
             {
               "name": "recursive",
@@ -349,6 +367,7 @@
       "summary": "Moves or renames a file or directory.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "from",
@@ -390,6 +409,7 @@
       "summary": "Copies a file.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "from",
@@ -454,6 +474,7 @@
       "summary": "Joins parts of a path with slashes.",
       "signatures": [
         {
+          "arguments": "list",
           "parameters": [
             {
               "name": "...",
@@ -483,11 +504,13 @@
       "summary": "Returns the last part of a path.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "path",
               "type": "string",
-              "description": "The path to take apart. The file need not exist."
+              "description": "The path to take apart. The file need not exist.",
+              "subject": true
             }
           ],
           "returns": [
@@ -514,11 +537,13 @@
       "summary": "Returns a path without its last part.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "path",
               "type": "string",
-              "description": "The path to take apart. The file need not exist."
+              "description": "The path to take apart. The file need not exist.",
+              "subject": true
             }
           ],
           "returns": [
@@ -546,11 +571,13 @@
       "summary": "Returns the extension of a path, without the dot.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "path",
               "type": "string",
-              "description": "The path to take apart. The file need not exist. Only the last extension counts: `a.tar.gz` gives `gz`."
+              "description": "The path to take apart. The file need not exist. Only the last extension counts: `a.tar.gz` gives `gz`.",
+              "subject": true
             }
           ],
           "returns": [

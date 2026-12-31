@@ -13,11 +13,13 @@
       "description": "The function responds to all triggers that the script uses. There can be several such functions; they are called in order.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "fn",
+              "name": "on_event",
               "type": "function",
               "description": "Called each time, with a table. Its `source` says what the trigger was, such as \"clap\"; the rest is what `sound.on`, `camera.on`, `vision.on` or `sensors.on` would give, such as the `text` of a barcode.",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "function(event)\n  ${1:print(event.source)}\nend",
@@ -58,11 +60,13 @@
       "description": "Call it once for each thing. \"siri\" is the phrase \"Trigger LuaScript\", and also the Trigger Lua Script action in the Shortcuts app. Siri needs the microphone while it listens, so claps may be missed then.\n\n\"tap\", \"double_tap\" and \"long_press\" are touches anywhere on the canvas or on the script's screens. Touches on buttons and other controls, on the bars at the top and bottom and on the app's Close button are never triggers. The Close button is always there while touches are triggers, even with `close_button = false`.\n\nThey go together with `on_touch`, which says where a touch was. `on_touch` hears of every touch at once, so also of the first tap of a double tap; the touch that completes a double tap or a long press ends for it as `\"cancelled\"`. If \"tap\" and \"double_tap\" are both used, a tap counts after 0.3 seconds, when no second one has come.\n\n\"notification\" and \"timer\" are taps on what the script's own notifications and timers show. The event has the `id` of the notification or timer, the `button` and any `text` typed. The running script gets them, and is not started again. A button that does not open the app is noticed even in the background, but only for some seconds, and only if iOS has kept the app in memory; otherwise it starts the script anew.\n\n\"homekit\" is a change of an accessory in the Home app, as with `accessory:on_change`. It needs the options `accessory` and `name`.\n\n\"bluetooth\" is a value that a Bluetooth device sends, as with `device:on_value`. It needs the options `device` and `name`.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "source",
               "type": "string",
               "description": "What sets it off.",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"siri\"",
@@ -203,10 +207,118 @@
               ]
             },
             {
-              "name": "options",
+              "name": "level",
+              "type": "number",
+              "description": "For \"clap\" and \"loud\": how loud the sound must be, from -120 to 0.",
+              "optional": true
+            },
+            {
+              "name": "sensitivity",
+              "type": "number",
+              "description": "For \"movement\": how little of it counts, from 0 to 1.",
+              "optional": true
+            },
+            {
+              "name": "area",
               "type": "table",
-              "optional": true,
-              "description": "For \"clap\" and \"loud\" those of `sound.on`, such as `level`; for \"movement\" and \"barcode\" those of `camera.on`, such as `sensitivity`; for \"text\", \"object\", \"face\", \"animal\", \"body\" and \"hand\" those of `vision.on`, such as `text`. For \"tap\", \"double_tap\" and \"long_press\" `fingers`, from 1 to 5. For \"steps\" `every`, how many steps it takes. For \"activity\" `activity`, such as \"driving\", to count only that. For \"homekit\" `accessory` (its name, or what `homekit.find` returned) and `name` (such as \"motion\"), and if you like `room` and `value`, to count only changes to that value. For \"bluetooth\" `device` (its name, or a connected device) and `name` (such as \"heart_rate\" or a UUID), and if you like `format` and `value`, as with `device:on_value`. The others have none."
+              "description": "For what the camera sees: the part of the picture to watch, as fractions from the top left.",
+              "optional": true
+            },
+            {
+              "name": "gap",
+              "type": "number",
+              "description": "For what the camera sees: how many seconds without it make the next one new.",
+              "optional": true
+            },
+            {
+              "name": "text",
+              "type": "string",
+              "description": "For \"barcode\" and \"text\": react only to this.",
+              "optional": true
+            },
+            {
+              "name": "languages",
+              "type": "string[]",
+              "description": "For \"text\": the languages, the likeliest first.",
+              "optional": true
+            },
+            {
+              "name": "fast",
+              "type": "boolean",
+              "description": "For \"text\": true reads quicker, but less well.",
+              "optional": true
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "description": "For \"object\" and \"animal\" what to look for; for \"homekit\" and \"bluetooth\" which value, such as \"motion\" or \"heart_rate\".",
+              "optional": true
+            },
+            {
+              "name": "confidence",
+              "type": "number",
+              "description": "For \"object\": the least certainty that counts, from 0 to 1.",
+              "optional": true
+            },
+            {
+              "name": "count",
+              "type": "integer",
+              "description": "For \"face\", \"animal\", \"body\" and \"hand\": how many there must be.",
+              "optional": true
+            },
+            {
+              "name": "side",
+              "type": "string",
+              "description": "For \"hand\": \"left\" or \"right\".",
+              "optional": true
+            },
+            {
+              "name": "fingers",
+              "type": "integer",
+              "description": "For touches, how many fingers, from 1 to 5; for \"hand\", how many are stretched out.",
+              "optional": true
+            },
+            {
+              "name": "every",
+              "type": "integer",
+              "description": "For \"steps\": how many steps it takes.",
+              "optional": true
+            },
+            {
+              "name": "activity",
+              "type": "string",
+              "description": "For \"activity\": count only this one, such as \"driving\".",
+              "optional": true
+            },
+            {
+              "name": "accessory",
+              "type": "string|accessory",
+              "description": "For \"homekit\": the accessory's name, or what `homekit.find` returned.",
+              "optional": true
+            },
+            {
+              "name": "room",
+              "type": "string",
+              "description": "For \"homekit\": the room that the accessory is in.",
+              "optional": true
+            },
+            {
+              "name": "device",
+              "type": "string|device",
+              "description": "For \"bluetooth\": the device's name, or a connected device.",
+              "optional": true
+            },
+            {
+              "name": "value",
+              "type": "any",
+              "description": "For \"homekit\" and \"bluetooth\": count only changes to this value.",
+              "optional": true
+            },
+            {
+              "name": "format",
+              "type": "string",
+              "description": "For \"bluetooth\": what the bytes are, as with `device:read`.",
+              "optional": true
             }
           ],
           "returns": [
@@ -264,13 +376,15 @@
       "description": "Calls the functions given to `trigger.on` at once, and returns when they have finished.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "source",
               "type": "string",
+              "description": "The `source` that the functions get. Any name will do.",
+              "subject": true,
               "optional": true,
-              "default": "\"script\"",
-              "description": "The `source` that the functions get. Any name will do."
+              "default": "\"script\""
             }
           ],
           "returns": []

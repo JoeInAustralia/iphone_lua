@@ -19,11 +19,13 @@
       "summary": "Calls a function each time something happens to the phone.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "trigger",
               "type": "string",
               "description": "What to wait for, such as \"picked_up\" or \"shaken\".",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"picked_up\"",
@@ -92,7 +94,7 @@
               ]
             },
             {
-              "name": "fn",
+              "name": "on_event",
               "type": "function",
               "description": "Called each time, with a table that has the `time`, for \"steps\" the `steps` since you began to listen, and for \"activity\" the `activity`.",
               "suggestions": [
@@ -104,9 +106,16 @@
               ]
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "For \"steps\" `every`: how many steps it takes each time, by default 1. For \"activity\" `activity`: only \"still\", \"walking\", \"running\", \"cycling\" or \"driving\". The others have none.",
+              "name": "every",
+              "type": "integer",
+              "description": "For \"steps\": how many steps it takes each time.",
+              "optional": true,
+              "default": "1"
+            },
+            {
+              "name": "activity",
+              "type": "string",
+              "description": "For \"activity\": only \"still\", \"walking\", \"running\", \"cycling\" or \"driving\".",
               "optional": true
             }
           ],
@@ -153,11 +162,13 @@
       "summary": "Waits until something happens to the phone.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "trigger",
               "type": "string",
               "description": "What to wait for, such as \"picked_up\" or \"shaken\".",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"picked_up\"",
@@ -226,15 +237,22 @@
               ]
             },
             {
-              "name": "seconds",
+              "name": "timeout",
               "type": "number",
               "description": "How long to wait at most. Without it, as long as it takes.",
               "optional": true
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "For \"steps\" `every`: how many steps it takes each time, by default 1. For \"activity\" `activity`: only \"still\", \"walking\", \"running\", \"cycling\" or \"driving\". The others have none.",
+              "name": "every",
+              "type": "integer",
+              "description": "For \"steps\": how many steps it takes.",
+              "optional": true,
+              "default": "1"
+            },
+            {
+              "name": "activity",
+              "type": "string",
+              "description": "For \"activity\": only \"still\", \"walking\", \"running\", \"cycling\" or \"driving\".",
               "optional": true
             }
           ],
@@ -264,6 +282,7 @@
       "description": "The phone counts all the time and remembers seven days. The first use asks for access to Motion & Fitness. This also works in scripts that a shortcut runs in the background, but not when iOS refreshes a widget.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "from",
@@ -306,11 +325,13 @@
       "summary": "Measures once.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "sensor",
               "type": "string",
               "description": "What to measure, such as \"acceleration\" or \"compass\".",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"acceleration\"",
@@ -408,11 +429,13 @@
       "summary": "Calls a function with one reading after another.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "sensor",
               "type": "string",
               "description": "What to measure, such as \"acceleration\" or \"compass\".",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"acceleration\"",
@@ -469,7 +492,7 @@
               ]
             },
             {
-              "name": "fn",
+              "name": "on_event",
               "type": "function",
               "description": "Called with each reading, a table like that of `sensors.read`.",
               "suggestions": [
@@ -519,11 +542,33 @@
       "description": "Not for \"battery\", \"proximity\" and \"activity\", which change only now and then.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "options",
-              "type": "table",
-              "description": "The sensor's name first, then `seconds` (default 5), `rate` (readings per second, default 50, at most 100) and `save` (a file name; the file is CSV, which spreadsheets open)."
+              "name": "sensor",
+              "type": "string",
+              "description": "What to measure, such as \"acceleration\".",
+              "subject": true
+            },
+            {
+              "name": "seconds",
+              "type": "number",
+              "description": "How long to record, at most an hour.",
+              "optional": true,
+              "default": "5"
+            },
+            {
+              "name": "rate",
+              "type": "number",
+              "description": "Readings per second, at most 100.",
+              "optional": true,
+              "default": "50"
+            },
+            {
+              "name": "save",
+              "type": "string",
+              "description": "A file to write, for a spreadsheet. The file is CSV.",
+              "optional": true
             }
           ],
           "returns": [
@@ -556,11 +601,13 @@
       "description": "To draw your own, use `sensors.watch` with the `graphics` library.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "sensor",
               "type": "string",
               "description": "What to measure, such as \"acceleration\" or \"compass\".",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"acceleration\"",
@@ -641,11 +688,13 @@
       "description": "For \"head\" this says whether the phone can do it, not whether you wear AirPods that can.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "sensor",
               "type": "string",
               "description": "What to measure, such as \"acceleration\" or \"compass\".",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"acceleration\"",

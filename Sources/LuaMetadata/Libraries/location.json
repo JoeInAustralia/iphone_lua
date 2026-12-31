@@ -13,9 +13,10 @@
       "description": "Takes a few seconds, to get a good position. Raises an error when there is no access or no position.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "seconds",
+              "name": "timeout",
               "type": "number",
               "description": "How long to try at most, from 1 to 300.",
               "optional": true,
@@ -48,11 +49,13 @@
       "description": "The script goes on after its last line. The screen stays on; positions stop coming while the app is not on screen.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "fn",
+              "name": "on_event",
               "type": "function",
               "description": "Called with each position, a table as from `location.current`.",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "function(here)\n  ${1:print(here.latitude, here.longitude)}\nend",
@@ -121,15 +124,16 @@
       "summary": "Measures how far it is between two places.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "from",
-              "type": "table",
+              "type": "position",
               "description": "The place to start from: a table with `latitude` and `longitude` in degrees, such as one from `location.current`."
             },
             {
               "name": "to",
-              "type": "table",
+              "type": "position",
               "description": "The other place, also a table with `latitude` and `longitude` in degrees."
             }
           ],
@@ -160,15 +164,16 @@
       "description": "On a long way the direction changes as you go; this is the one to start in.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "from",
-              "type": "table",
+              "type": "position",
               "description": "The place to start from: a table with `latitude` and `longitude` in degrees, such as one from `location.current`."
             },
             {
               "name": "to",
-              "type": "table",
+              "type": "position",
               "description": "The other place, also a table with `latitude` and `longitude` in degrees."
             }
           ],
@@ -199,10 +204,11 @@
       "summary": "Finds the place that is so far away in some direction.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "from",
-              "type": "table",
+              "type": "position",
               "description": "The place to start from: a table with `latitude` and `longitude` in degrees, such as one from `location.current`."
             },
             {
@@ -242,11 +248,13 @@
       "summary": "Finds the place with an address.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "address",
               "type": "string",
-              "description": "An address, a town or the name of a well-known place. The more of it, the better."
+              "description": "An address, a town or the name of a well-known place. The more of it, the better.",
+              "subject": true
             }
           ],
           "returns": [
@@ -274,10 +282,11 @@
       "summary": "Finds the address of a place.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "position",
-              "type": "table",
+              "type": "position",
               "description": "A table with `latitude` and `longitude` in degrees. Without it, where the phone is.",
               "optional": true
             }

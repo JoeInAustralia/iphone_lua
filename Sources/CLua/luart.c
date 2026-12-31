@@ -735,6 +735,8 @@ static int rt_open (lua_State *L) {
   for (i = 0; i < sizeof(libs) / sizeof(libs[0]); i++) {
     if (libraries & libs[i].flag) {
       luaL_requiref(L, libs[i].name, libs[i].open, 1);
+      if (libs[i].flag >= LUART_LIB_JSON)
+        luart_name_arguments(L, libs[i].name, '.');
       lua_pop(L, 1);
     }
   }

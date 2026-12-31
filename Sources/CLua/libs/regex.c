@@ -27,21 +27,12 @@ static int result_gc (lua_State *L) {
 }
 
 
+/* The four options about how to match, from 'arg' on. */
 static unsigned check_flags (lua_State *L, int arg) {
-  const char *s = luaL_optstring(L, arg, "");
-  unsigned flags = 0;
-  for (; *s; s++) {
-    switch (*s) {
-      case 'i': flags |= LUART_REGEX_CASELESS; break;
-      case 'm': flags |= LUART_REGEX_MULTILINE; break;
-      case 's': flags |= LUART_REGEX_DOTALL; break;
-      case 'x': flags |= LUART_REGEX_EXTENDED; break;
-      default:
-        return (unsigned)luaL_argerror(L, arg, lua_pushfstring(L,
-               "unknown flag '%c' (use i, m, s or x)", *s));
-    }
-  }
-  return flags;
+  return (unsigned)((lua_toboolean(L, arg) ? LUART_REGEX_CASELESS : 0) |
+                    (lua_toboolean(L, arg + 1) ? LUART_REGEX_MULTILINE : 0) |
+                    (lua_toboolean(L, arg + 2) ? LUART_REGEX_DOTALL : 0) |
+                    (lua_toboolean(L, arg + 3) ? LUART_REGEX_EXTENDED : 0));
 }
 
 
@@ -170,7 +161,7 @@ static int regex_gmatch (lua_State *L) {
   size_t len;
   const char *s = luaL_checklstring(L, 1, &len);
   unsigned flags = check_flags(L, 3);
-  lua_settop(L, 3);
+  lua_settop(L, 2);
   search(L, s, len, 2, flags, 0, 0);
   lua_pushvalue(L, 1);
   lua_insert(L, -2);
@@ -220,11 +211,8 @@ static int regex_gsub (lua_State *L) {
   unsigned flags = check_flags(L, 5);
   luart_regex_result *r;
   luaL_Buffer b;
-  luaL_argexpected(L, rt == LUA_TNUMBER || rt == LUA_TSTRING ||
-                   rt == LUA_TFUNCTION || rt == LUA_TTABLE, 3,
-                   "string/function/table");
   luaL_argcheck(L, max >= 0, 4, "must not be negative");
-  lua_settop(L, 5);
+  lua_settop(L, 4);
   r = search(L, s, len, 2, flags, 0, (size_t)max);
   if (lua_isinteger(L, 4) && max == 0) r->matches = 0;
   luaL_buffinit(L, &b);
@@ -238,10 +226,16 @@ static int regex_gsub (lua_State *L) {
     }
     else {
       if (rt == LUA_TFUNCTION) {
-        int n;
+        size_t g;
         lua_pushvalue(L, 3);
-        n = push_captures(L, s, r, i, 1);
-        lua_call(L, n, 1);
+        lua_createtable(L, (int)r->groups, 1);
+        push_range(L, s, m);
+        lua_setfield(L, -2, "text");
+        for (g = 1; g <= r->groups; g++) {
+          push_range(L, s, m + 2 * g);
+          lua_rawseti(L, -2, (lua_Integer)g);
+        }
+        lua_call(L, 1, 1);
       }
       else {
         push_range(L, s, r->groups > 0 ? m + 2 : m);

@@ -10,15 +10,17 @@
 --   encode    encodes JSON
 --   fingerprint   gives a certificate's fingerprint as 64 lower case digits,
 --             or nil when it is none
+--   name_arguments(methods, kind)   has the methods of a kind of object take
+--             their arguments by name
 -- It returns a table of functions for the library's own file. Only the base
 -- library may be relied on: scripts can run without the others.
 
-local service, request, encode, fingerprint = ...
+local service, request, encode, fingerprint, name_arguments = ...
 
-local type, pairs, error, pcall, tostring, setmetatable =
-      type, pairs, error, pcall, tostring, setmetatable
+local type, error, pcall, tostring, setmetatable =
+      type, error, pcall, tostring, setmetatable
 
-local core = {}
+local core = {name_arguments = name_arguments}
 
 -- The objects by the app's numbers for them, and what belongs to each,
 -- which is out of the script's reach.
@@ -45,51 +47,24 @@ function core.try(level, call, fields, payload)
   return value, bytes
 end
 
-function core.check(level, value, expected, index, name, optional)
-  if optional and value == nil then return end
-  if type(value) ~= expected then
-    error("bad argument #" .. index .. " to '" .. name .. "' (" .. expected ..
-          " expected, got " .. (value == nil and "no value" or type(value)) .. ")", level + 1)
-  end
-end
-
--- Checks a table of options against 'allowed' (a type for each name);
--- returns a copy. 'what' is how the script calls the function.
-function core.check_options(level, options, allowed, index, what)
-  core.check(level + 1, options, "table", index, what, true)
-  local copy = {}
-  for key, value in pairs(options or copy) do
-    local expected = allowed[key]
-    if expected == nil then
-      error(service .. "." .. what .. " has no option '" .. tostring(key) .. "'", level + 1)
-    end
-    if type(value) ~= expected then
-      error("option '" .. tostring(key) .. "' must be a " .. expected .. ", not " .. type(value), level + 1)
-    end
-    copy[key] = value
-  end
-  return copy
-end
-
 -- Returns the port as an integer.
-function core.check_port(level, port, index, name, lowest)
-  core.check(level + 1, port, "number", index, name)
-  if not (port >= lowest and port <= 65535 and port // 1 == port) then
-    error("the port must be a whole number from " .. lowest .. " to 65535, not " .. port, level + 1)
+function core.check_port(level, port, lowest)
+  if not (port >= lowest and port <= 65535) then
+    error("'port' must be from " .. lowest .. " to 65535, not " .. port, level + 1)
   end
-  return port // 1 | 0
+  return port
 end
 
-function core.check_seconds(level, seconds, index, name)
-  core.check(level + 1, seconds, "number", index, name, true)
-  if seconds ~= nil and not (seconds >= 0 and seconds <= 86400) then
-    error("the seconds must be from 0 to 86400, not " .. seconds, level + 1)
-  end
-end
-
+-- Checks how long to wait.
 function core.check_timeout(level, seconds)
+  if seconds ~= nil and not (seconds >= 0 and seconds <= 86400) then
+    error("'timeout' must be from 0 to 86400, not " .. seconds, level + 1)
+  end
+end
+
+function core.check_connecting(level, seconds)
   if seconds ~= nil and not (seconds > 0 and seconds <= 3600) then
-    error("option 'timeout' must be from 0 to 3600, not " .. seconds, level + 1)
+    error("'timeout' must be from 0 to 3600, not " .. seconds, level + 1)
   end
 end
 
@@ -97,19 +72,19 @@ end
 function core.check_trust(level, trust)
   if trust == nil then return nil end
   return fingerprint(trust) or
-    error("option 'trust' must be a certificate's SHA-256 fingerprint (64 hex digits), as http.fingerprint returns",
+    error("'trust' must be a certificate's SHA-256 fingerprint (64 hex digits), as http.fingerprint returns",
           level + 1)
 end
 
 -- What to send for a value: strings as they are, so that they can hold any
 -- bytes; tables as JSON; numbers and booleans as text.
-function core.pack(level, value, index, name)
+function core.pack(level, value, name)
   local kind = type(value)
   if kind == "string" then return value end
   if kind == "number" or kind == "boolean" then return tostring(value) end
   if kind ~= "table" then
-    error("bad argument #" .. index .. " to '" .. name .. "' (string expected, got " ..
-          (value == nil and "no value" or kind) .. ")", level + 1)
+    error("'" .. name .. "' must be a string, a number, true, false or a table, not " ..
+          (value == nil and "nil" or "a " .. kind), level + 1)
   end
   local ok, text = pcall(encode, value)
   if not ok then error("this table cannot be sent: " .. tostring(text), level + 1) end

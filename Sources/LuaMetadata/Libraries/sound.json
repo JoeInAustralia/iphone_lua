@@ -12,11 +12,13 @@
       "summary": "Calls a function each time it hears something.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "trigger",
               "type": "string",
               "description": "What to listen for: \"clap\" or \"loud\".",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"clap\"",
@@ -29,7 +31,7 @@
               ]
             },
             {
-              "name": "fn",
+              "name": "on_event",
               "type": "function",
               "description": "Called each time, with a table that has the `time` and the `level`.",
               "suggestions": [
@@ -41,9 +43,9 @@
               ]
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`level`: how loud the sound must be, from -120 to 0. The default is -30 for \"clap\" and -20 for \"loud\".",
+              "name": "level",
+              "type": "number",
+              "description": "How loud the sound must be, from -120 to 0. -30 for \"clap\" and -20 for \"loud\" when left out.",
               "optional": true
             }
           ],
@@ -81,11 +83,13 @@
       "summary": "Waits until it hears something.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "trigger",
               "type": "string",
               "description": "What to listen for: \"clap\" or \"loud\".",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"clap\"",
@@ -98,15 +102,15 @@
               ]
             },
             {
-              "name": "seconds",
+              "name": "timeout",
               "type": "number",
               "description": "How long to wait at most. Without it, as long as it takes.",
               "optional": true
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`level`: how loud the sound must be, as for `sound.on`.",
+              "name": "level",
+              "type": "number",
+              "description": "How loud the sound must be, from -120 to 0. -30 for \"clap\" and -20 for \"loud\" when left out.",
               "optional": true
             }
           ],
@@ -160,11 +164,13 @@
       "summary": "Calls a function with one level after another.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "fn",
+              "name": "on_event",
               "type": "function",
               "description": "Called with each reading: `level`, `peak` (the loudest moment) and `time`.",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "function(reading)\n  ${1:print(reading.level)}\nend",
@@ -207,6 +213,7 @@
       "summary": "Shows a live graph of the loudness on the whole screen.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "seconds",
@@ -237,11 +244,13 @@
       "description": "The script waits meanwhile. In a script with buttons, use `sound.start_recording`.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "path",
               "type": "string",
-              "description": "The file to make. The name's ending says which kind: .m4a (small), .wav or .caf."
+              "description": "The file to make. The name's ending says which kind: .m4a (small), .wav or .caf.",
+              "subject": true
             },
             {
               "name": "seconds",
@@ -277,11 +286,13 @@
       "description": "The end of the script ends the recording.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "path",
               "type": "string",
-              "description": "The file to make. The name's ending says which kind: .m4a (small), .wav or .caf."
+              "description": "The file to make. The name's ending says which kind: .m4a (small), .wav or .caf.",
+              "subject": true
             }
           ],
           "returns": []
@@ -330,11 +341,13 @@
       "description": "Another sound that is still playing stops.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "path",
               "type": "string",
-              "description": "The file: .m4a, .mp3, .wav, .caf or another kind iOS can play."
+              "description": "The file: .m4a, .mp3, .wav, .caf or another kind iOS can play.",
+              "subject": true
             },
             {
               "name": "wait",
@@ -366,11 +379,15 @@
       "description": "The script waits until it has finished, unless you say `wait = false`. The end of the script ends the sound. Beeps sound over each other and over music, also when the phone is set to silent, and do not need the microphone.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "pitch",
               "type": "string|number",
               "description": "A note, such as \"C5\" or \"F#4\", or a number in hertz.",
+              "subject": true,
+              "optional": true,
+              "default": "\"A5\"",
               "suggestions": [
                 {
                   "insert": "\"C5\"",
@@ -380,9 +397,7 @@
                   "insert": "440",
                   "description": "Hertz: vibrations per second."
                 }
-              ],
-              "optional": true,
-              "default": "\"A5\""
+              ]
             },
             {
               "name": "seconds",
@@ -392,10 +407,25 @@
               "default": "0.25"
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`tone`: \"soft\" (the default, a chime), \"pure\", \"triangle\", \"square\" or \"sawtooth\". `volume`: from 0 to 1, by default 0.7. `wait = false` to go on with the script at once.",
-              "optional": true
+              "name": "tone",
+              "type": "string",
+              "description": "The sound of it: \"soft\" (a chime), \"pure\", \"triangle\", \"square\" or \"sawtooth\".",
+              "optional": true,
+              "default": "\"soft\""
+            },
+            {
+              "name": "volume",
+              "type": "number",
+              "description": "How loud, from 0 to 1.",
+              "optional": true,
+              "default": "0.7"
+            },
+            {
+              "name": "wait",
+              "type": "boolean",
+              "description": "False to go on with the script at once.",
+              "optional": true,
+              "default": "true"
             }
           ],
           "returns": []

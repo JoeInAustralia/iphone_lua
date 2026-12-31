@@ -19,16 +19,37 @@
       "summary": "Fetches an address.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "url",
               "type": "string",
-              "description": "The address, starting with `https://` or `http://`."
+              "description": "The address, starting with `https://` or `http://`.",
+              "subject": true
             },
             {
-              "name": "options",
+              "name": "headers",
               "type": "table",
-              "description": "Optional settings: `headers` (a table of names to values), `query` (a table added to the address as `?name=value&...`), `timeout` (seconds to wait for the server, default 60), `trust` (the fingerprint of a home device's own certificate, from `http.fingerprint`).",
+              "description": "Header names and their values.",
+              "optional": true
+            },
+            {
+              "name": "query",
+              "type": "table",
+              "description": "Names and values to add to the address, as `?name=value&...`.",
+              "optional": true
+            },
+            {
+              "name": "timeout",
+              "type": "number",
+              "description": "How many seconds to wait for the server.",
+              "optional": true,
+              "default": "60"
+            },
+            {
+              "name": "trust",
+              "type": "string",
+              "description": "The fingerprint of the only certificate to accept, as `http.fingerprint` returns, for a device that made its own.",
               "optional": true
             }
           ],
@@ -66,11 +87,13 @@
       "summary": "Sends data to an address.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "url",
               "type": "string",
-              "description": "The address, starting with `https://` or `http://`."
+              "description": "The address, starting with `https://` or `http://`.",
+              "subject": true
             },
             {
               "name": "body",
@@ -78,9 +101,28 @@
               "description": "What to send. A table is sent as JSON, with the header `Content-Type: application/json` unless `headers` gives one."
             },
             {
-              "name": "options",
+              "name": "headers",
               "type": "table",
-              "description": "Optional settings: `headers` (a table of names to values), `query` (a table added to the address as `?name=value&...`), `timeout` (seconds to wait for the server, default 60), `trust` (the fingerprint of a home device's own certificate, from `http.fingerprint`).",
+              "description": "Header names and their values.",
+              "optional": true
+            },
+            {
+              "name": "query",
+              "type": "table",
+              "description": "Names and values to add to the address, as `?name=value&...`.",
+              "optional": true
+            },
+            {
+              "name": "timeout",
+              "type": "number",
+              "description": "How many seconds to wait for the server.",
+              "optional": true,
+              "default": "60"
+            },
+            {
+              "name": "trust",
+              "type": "string",
+              "description": "The fingerprint of the only certificate to accept, as `http.fingerprint` returns, for a device that made its own.",
               "optional": true
             }
           ],
@@ -113,36 +155,56 @@
       "summary": "Sends a request with any method, headers and body.",
       "signatures": [
         {
-          "parameters": [
-            {
-              "name": "options",
-              "type": "table",
-              "description": "The request: `url` (required); `method` (default `\"GET\"`, or `\"POST\"` with a body); `headers`; `query`; `body` (a string, or a table sent as JSON); `form` (a table sent as a web form, `name=value&...`); `timeout` (seconds, default 60); `trust` (the fingerprint of a home device's own certificate, from `http.fingerprint`)."
-            }
-          ],
-          "returns": [
-            {
-              "type": "response?",
-              "description": "The response, whatever its status; nil when no response arrived."
-            },
-            {
-              "type": "string?",
-              "description": "Why no response arrived, such as no connection or an unknown host."
-            }
-          ]
-        },
-        {
-          "summary": "The address first, with the other settings in a table.",
+          "arguments": "named",
           "parameters": [
             {
               "name": "url",
               "type": "string",
-              "description": "The address, starting with `https://` or `http://`."
+              "description": "The address, starting with `https://` or `http://`.",
+              "subject": true
             },
             {
-              "name": "options",
+              "name": "method",
+              "type": "string",
+              "description": "What to do, such as \"PUT\" or \"DELETE\". \"POST\" when there is a body and no method.",
+              "optional": true,
+              "default": "\"GET\""
+            },
+            {
+              "name": "headers",
               "type": "table",
-              "description": "The other settings, as in the first form but without `url`.",
+              "description": "Header names and their values.",
+              "optional": true
+            },
+            {
+              "name": "query",
+              "type": "table",
+              "description": "Names and values to add to the address, as `?name=value&...`.",
+              "optional": true
+            },
+            {
+              "name": "body",
+              "type": "string|table",
+              "description": "What to send. A table is sent as JSON.",
+              "optional": true
+            },
+            {
+              "name": "form",
+              "type": "table",
+              "description": "Fields to send as a web form does, instead of a `body`.",
+              "optional": true
+            },
+            {
+              "name": "timeout",
+              "type": "number",
+              "description": "How many seconds to wait for the server.",
+              "optional": true,
+              "default": "60"
+            },
+            {
+              "name": "trust",
+              "type": "string",
+              "description": "The fingerprint of the only certificate to accept, as `http.fingerprint` returns, for a device that made its own.",
               "optional": true
             }
           ],
@@ -182,17 +244,20 @@
       "description": "Connects to the address, notes the certificate that the server shows, and disconnects without sending a request. The certificate is not checked: the fingerprint says which certificate it is, not whose. So call this once, on your own network, and keep the result. Fetching it before every request would accept any device that answers.\n\nIf the device later gets a new certificate, requests with the old fingerprint fail. Call this again only if you know why it changed.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "url",
               "type": "string",
-              "description": "The device's address, starting with `https://`, such as `https://192.168.1.20:8443`."
+              "description": "The device's address, starting with `https://`, such as `https://192.168.1.20:8443`.",
+              "subject": true
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "Optional settings: `timeout` (seconds to wait for the device, default 60).",
-              "optional": true
+              "name": "timeout",
+              "type": "number",
+              "description": "How many seconds to wait for the device.",
+              "optional": true,
+              "default": "60"
             }
           ],
           "returns": [
@@ -226,6 +291,7 @@
       "summary": "Encodes text, or a table of fields, for use in an address.",
       "signatures": [
         {
+          "arguments": "value",
           "parameters": [
             {
               "name": "value",

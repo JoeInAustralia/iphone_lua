@@ -29,11 +29,13 @@
       "summary": "Connects to a device or server over TCP.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "host",
               "type": "string",
-              "description": "Where to: a name or a number, such as \"192.168.1.20\"."
+              "description": "Where to: a name or a number, such as \"192.168.1.20\".",
+              "subject": true
             },
             {
               "name": "port",
@@ -41,21 +43,35 @@
               "description": "Which port, from 1 to 65535."
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`tls`: true for an encrypted connection.\n`trust`: the fingerprint of the only certificate to accept, as `http.fingerprint` returns, for a device that made its own; this also encrypts.\n`timeout`: how many seconds to try; 10 if left out.\n`on_data`: a function called with what has arrived and the connection.\n`on_close`: a function called with the connection, and with what went wrong if something did, when the other side ends it.",
-              "suggestions": [
-                {
-                  "insert": "{on_data = function(data, connection)\n  ${1:print(data)}\nend}",
-                  "label": "{on_data = function(data) ... end}",
-                  "description": "Called with what arrives."
-                },
-                {
-                  "insert": "{tls = true}",
-                  "label": "{tls = true}",
-                  "description": "Encrypted."
-                }
-              ],
+              "name": "tls",
+              "type": "boolean",
+              "description": "True for an encrypted connection.",
+              "optional": true,
+              "default": "false"
+            },
+            {
+              "name": "trust",
+              "type": "string",
+              "description": "The fingerprint of the only certificate to accept, as `http.fingerprint` returns, for a device that made its own.",
+              "optional": true
+            },
+            {
+              "name": "timeout",
+              "type": "number",
+              "description": "How many seconds to try. 10 when left out.",
+              "optional": true,
+              "default": "10"
+            },
+            {
+              "name": "on_data",
+              "type": "function",
+              "description": "Called when something arrives, with a table: the `data` and the `connection`.",
+              "optional": true
+            },
+            {
+              "name": "on_close",
+              "type": "function",
+              "description": "Called when the other side ends the connection, with a table: the `connection`, and the `reason` if something went wrong.",
               "optional": true
             }
           ],
@@ -94,6 +110,7 @@
       "description": "Adds nothing: devices that take commands in lines need the \"\\n\", or often \"\\r\\n\", at the end.",
       "signatures": [
         {
+          "arguments": "value",
           "parameters": [
             {
               "name": "data",
@@ -129,9 +146,10 @@
       "summary": "Waits for the next line and returns it without its end.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "seconds",
+              "name": "timeout",
               "type": "number",
               "description": "How long to wait for the line.",
               "optional": true,
@@ -167,6 +185,7 @@
       "summary": "Waits for a number of bytes and returns them.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "count",
@@ -174,7 +193,7 @@
               "description": "How many bytes, at most 16 MB."
             },
             {
-              "name": "seconds",
+              "name": "timeout",
               "type": "number",
               "description": "How long to wait for them all.",
               "optional": true,
@@ -210,9 +229,10 @@
       "summary": "Returns what has arrived, waiting until there is something.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "seconds",
+              "name": "timeout",
               "type": "number",
               "description": "How long to wait for data.",
               "optional": true,
@@ -270,6 +290,7 @@
       "description": "Anyone on the same network can connect while the script runs, so check what they send. The mobile network is left out.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "port",
@@ -277,16 +298,21 @@
               "description": "Which port they connect to, or 0 for any free one. Numbers below 1024 may be refused."
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "Functions; without any, use `tcpserver:accept`.\n`on_connect`: called with each new connection.\n`on_data`: called with what has arrived and the connection it came from.\n`on_close`: called with a connection that the other side ended.",
-              "suggestions": [
-                {
-                  "insert": "{on_data = function(data, connection)\n  ${1:connection:send(data)}\nend}",
-                  "label": "{on_data = function(data, connection) ... end}",
-                  "description": "Called with what arrives."
-                }
-              ],
+              "name": "on_connect",
+              "type": "function",
+              "description": "Called with each new connection.",
+              "optional": true
+            },
+            {
+              "name": "on_data",
+              "type": "function",
+              "description": "Called when something arrives, with a table: the `data` and the `connection` it came from.",
+              "optional": true
+            },
+            {
+              "name": "on_close",
+              "type": "function",
+              "description": "Called when the other side ends a connection, with a table: the `connection`, and the `reason` if something went wrong.",
               "optional": true
             }
           ],
@@ -320,9 +346,10 @@
       "summary": "Waits for the next connection.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "seconds",
+              "name": "timeout",
               "type": "number",
               "description": "How long to wait for one.",
               "optional": true,
@@ -379,18 +406,18 @@
       "description": "iOS does not let this app send to everyone at once (broadcast or multicast addresses such as 255.255.255.255), which needs a permission from Apple. Use `bonjour.find` to find devices.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "options",
-              "type": "table",
-              "description": "`port`: which port to listen at; any free one if left out.\n`on_message`: a function called with each message, the sender's address and port, and the socket. Without it, use `udp:receive`.",
-              "suggestions": [
-                {
-                  "insert": "{port = ${1:7000}, on_message = function(data, address, port, udp)\n  ${2:print(address, data)}\nend}",
-                  "label": "{port = ..., on_message = ...}",
-                  "description": "Called with each message."
-                }
-              ],
+              "name": "port",
+              "type": "integer",
+              "description": "Which port to listen at. Any free one when left out.",
+              "optional": true
+            },
+            {
+              "name": "on_message",
+              "type": "function",
+              "description": "Called with each message, with a table: the `data`, the sender's `address` and `port`, and the `udp` socket. Without it, use `udp:receive`.",
               "optional": true
             }
           ],
@@ -423,6 +450,7 @@
       "summary": "Sends a message.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "data",
@@ -468,9 +496,10 @@
       "summary": "Waits for the next message.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "seconds",
+              "name": "timeout",
               "type": "number",
               "description": "How long to wait for one.",
               "optional": true,

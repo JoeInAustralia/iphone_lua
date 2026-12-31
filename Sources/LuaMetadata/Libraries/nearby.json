@@ -24,28 +24,36 @@
       "summary": "Lets scripts on other phones join this one.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "name",
               "type": "string",
-              "description": "What the others join, such as \"dragon cave\". At most 60 bytes."
+              "description": "What the others join, such as \"dragon cave\". At most 60 bytes.",
+              "subject": true
             },
             {
-              "name": "options",
-              "type": "table|function",
-              "description": "A function called with each message and the phone it came from, or a table of functions.\n`on_message`: that function. What it returns is the answer when the other phone uses `phone:ask`.\n`on_join` and `on_leave`: called with a phone that has come or gone.\n`allow`: a function that decides who may connect. It gets a table with the phone's `id` and `name` and returns true, false, or \"ask\" to have the library ask the user. With it, the library remembers nobody: keep your own list of IDs.",
-              "suggestions": [
-                {
-                  "insert": "function(message, phone)\n  ${1:print(phone.name, message)}\nend",
-                  "label": "function(message, phone) ... end",
-                  "description": "Called with each message."
-                },
-                {
-                  "insert": "{\n  on_join = function(phone)\n    ${1:print(phone.name .. \" is here\")}\n  end,\n  on_message = function(message, phone)\n    ${2:print(phone.name, message)}\n  end,\n}",
-                  "label": "{on_join = ..., on_message = ...}",
-                  "description": "Several functions."
-                }
-              ],
+              "name": "on_message",
+              "type": "function",
+              "description": "Called with each message, with a table: the `message` and the `phone` it came from. What it returns is the answer when the other phone uses `phone:ask`.",
+              "optional": true
+            },
+            {
+              "name": "on_join",
+              "type": "function",
+              "description": "Called with a phone that has come.",
+              "optional": true
+            },
+            {
+              "name": "on_leave",
+              "type": "function",
+              "description": "Called with a phone that has gone.",
+              "optional": true
+            },
+            {
+              "name": "allow",
+              "type": "function",
+              "description": "A function that decides who may connect. It gets a table with the phone's `id` and `name` and returns true, false, or \"ask\" to have the library ask the user. With it, the library remembers nobody: keep your own list of IDs.",
               "optional": true
             }
           ],
@@ -80,23 +88,37 @@
       "description": "Waits until the phones are connected, which includes the users' answers the first time. If several phones host the name, the user chooses.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "name",
               "type": "string",
-              "description": "What the other script hosts under."
+              "description": "What the other script hosts under.",
+              "subject": true
             },
             {
-              "name": "options",
-              "type": "table|function",
-              "description": "A function called with each message and the phone it came from, or a table.\n`on_message`: that function. What it returns is the answer when the host uses `phone:ask`.\n`on_leave`: called when the connection has ended.\n`timeout`: how many seconds to look for the other phone; 15 if left out.\n`allow`: a function that decides who may connect. It gets a table with the phone's `id` and `name` and returns true, false, or \"ask\" to have the library ask the user. With it, the library remembers nobody: keep your own list of IDs.",
-              "suggestions": [
-                {
-                  "insert": "function(message, phone)\n  ${1:print(phone.name, message)}\nend",
-                  "label": "function(message, phone) ... end",
-                  "description": "Called with each message."
-                }
-              ],
+              "name": "on_message",
+              "type": "function",
+              "description": "Called with each message, with a table: the `message` and the `phone` it came from. What it returns is the answer when the host uses `phone:ask`.",
+              "optional": true
+            },
+            {
+              "name": "on_leave",
+              "type": "function",
+              "description": "Called with the phone when the connection has ended.",
+              "optional": true
+            },
+            {
+              "name": "timeout",
+              "type": "number",
+              "description": "How many seconds to look for the other phone.",
+              "optional": true,
+              "default": "15"
+            },
+            {
+              "name": "allow",
+              "type": "function",
+              "description": "A function that decides who may connect. It gets a table with the phone's `id` and `name` and returns true, false, or \"ask\" to have the library ask the user. With it, the library remembers nobody: keep your own list of IDs.",
               "optional": true
             }
           ],
@@ -161,6 +183,7 @@
       "description": "Does not wait for the message to arrive. Messages arrive in the order they were sent.",
       "signatures": [
         {
+          "arguments": "value",
           "parameters": [
             {
               "name": "value",
@@ -202,6 +225,7 @@
       "description": "The other script answers once it has nothing else to do. Two scripts that ask each other at the same moment both wait in vain.",
       "signatures": [
         {
+          "arguments": "value",
           "parameters": [
             {
               "name": "value",
@@ -209,9 +233,9 @@
               "description": "What to send. A string can hold any bytes, such as a picture's. Tables can hold what `json.encode` takes. At most 16 MB."
             },
             {
-              "name": "seconds",
+              "name": "timeout",
               "type": "number",
-              "description": "How long to wait for the answer.",
+              "description": "How many seconds to wait for the answer.",
               "optional": true,
               "default": "10"
             }
@@ -266,6 +290,7 @@
       "summary": "Sends a message to every phone that joined.",
       "signatures": [
         {
+          "arguments": "value",
           "parameters": [
             {
               "name": "value",

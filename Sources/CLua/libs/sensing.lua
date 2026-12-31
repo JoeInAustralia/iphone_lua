@@ -9,15 +9,17 @@
 --              and an error
 --   decode     decodes JSON
 --   graphics   the 'graphics' library, or nil when it is not open
+--   name_arguments(methods, kind)   has the methods of a kind of object take
+--              their arguments by name
 -- It returns a table of functions for the library's own file. Only the base
 -- library may be relied on: scripts can run without the others.
 
-local service, request, decode, graphics = ...
+local service, request, decode, graphics, name_arguments = ...
 
 local type, pairs, ipairs, error, pcall, tostring, setmetatable =
       type, pairs, ipairs, error, pcall, tostring, setmetatable
 
-local core = {request = request}
+local core = {request = request, name_arguments = name_arguments}
 
 -- The functions to call, by listener id, and the ids by listener.
 local callbacks = {}
@@ -38,23 +40,12 @@ function core.app(level, call, fields, payload)
   return value
 end
 
-function core.check(level, value, expected, index, name, optional)
-  if optional and value == nil then return end
-  if type(value) ~= expected then
-    error("bad argument #" .. index .. " to '" .. name .. "' (" .. expected ..
-          " expected, got " .. (value == nil and "no value" or type(value)) .. ")", level + 1)
-  end
-end
-
--- Checks a table of options against 'allowed' (a type for each name).
-function core.check_options(level, options, allowed, name)
-  for key, value in pairs(options) do
-    local expected = allowed[key]
-    if expected == nil then
-      error(service .. "." .. name .. " has no option '" .. tostring(key) .. "'", level + 1)
-    end
-    if type(value) ~= expected then
-      error("option '" .. tostring(key) .. "' must be a " .. expected .. ", not " .. type(value), level + 1)
+-- Checks that of a function's many arguments only those were given that go
+-- with the trigger called 'name': 'allowed' has their names.
+function core.check_only(level, options, allowed, name)
+  for key in pairs(options) do
+    if not allowed[key] then
+      error("'" .. key .. "' does not go with \"" .. name .. "\"", level + 1)
     end
   end
 end
@@ -62,7 +53,7 @@ end
 -- Checks that a number is in a range.
 function core.check_range(level, value, low, high, what)
   if value ~= nil and not (value >= low and value <= high) then
-    error(what .. " must be from " .. low .. " to " .. high .. ", not " .. value, level + 1)
+    error("'" .. what .. "' must be from " .. low .. " to " .. high .. ", not " .. value, level + 1)
   end
 end
 
@@ -79,14 +70,18 @@ end
 local sides = {"x", "y", "width", "height"}
 
 -- Checks a part of the camera's picture; returns it with all its sides.
-function core.check_area(level, area, name)
+function core.check_area(level, area)
   if area == nil then return nil end
-  core.check_options(level + 1, area, {x = "number", y = "number", width = "number", height = "number"}, name)
+  for key, value in pairs(area) do
+    if key ~= "x" and key ~= "y" and key ~= "width" and key ~= "height" or type(value) ~= "number" then
+      error("'area' must be a table with x, y, width or height, such as {y = 0.5}", level + 1)
+    end
+  end
   local whole = {}
   for i = 1, 4 do
     local side = sides[i]
     whole[side] = area[side] or i > 2 and 1 - whole[sides[i - 2]] or 0
-    core.check_range(level + 1, whole[side], 0, 1, "'" .. side .. "' of the area")
+    core.check_range(level + 1, whole[side], 0, 1, side .. "' of 'area")
   end
   if whole.width == 0 or whole.height == 0 then error("the area is empty", level + 1) end
   return whole
@@ -190,16 +185,17 @@ function core.graph(level, options)
     -- The key, with the current values.
     local newest = readings[last]
     local column = (w - 32) / #series
-    graphics.set_text_align("left", "top")
+    graphics.set_text_align({horizontal = "left", vertical = "top"})
     for i, name in ipairs(series) do
       local x = 16 + (i - 1) * column
       if #series > 1 then
-        graphics.line(x, 23, x + 14, 23, colours[i], 3)
+        graphics.line({from = {x, 23}, to = {x + 14, 23}, colour = colours[i], line_width = 3})
       end
-      graphics.set_font(14)
-      graphics.text(name, x + (#series > 1 and 20 or 0), 14, faint_ink)
-      graphics.set_font(26, "system", "bold")
-      graphics.text(newest and rounded(newest[name], options.digits == 2 and 0.01 or 0.1) or "-", x, 34, ink)
+      graphics.set_font({size = 14})
+      graphics.text({name, at = {x + (#series > 1 and 20 or 0), 14}, colour = faint_ink})
+      graphics.set_font({"system", size = 26, style = "bold"})
+      local value = newest and rounded(newest[name], options.digits == 2 and 0.01 or 0.1) or "-"
+      graphics.text({value, at = {x, 34}, colour = ink})
     end
 
     -- The range: fixed, or what the readings need.
@@ -233,23 +229,23 @@ function core.graph(level, options)
       return bottom - (value - bottom_value) / (top_value - bottom_value) * (bottom - top)
     end
 
-    graphics.set_font(12)
-    graphics.set_text_align("right", "middle")
+    graphics.set_font({size = 12})
+    graphics.set_text_align({horizontal = "right", vertical = "middle"})
     for i = 0, ((top_value - bottom_value) / step + 0.001) // 1 do
       local value = bottom_value + i * step
       local y = y_of(value)
-      graphics.line(left, y, right, y, grid, 1)
-      graphics.text(rounded(value, step), left - 8, y, faint_ink)
+      graphics.line({from = {left, y}, to = {right, y}, colour = grid, line_width = 1})
+      graphics.text({rounded(value, step), at = {left - 8, y}, colour = faint_ink})
     end
-    graphics.set_text_align("left", "top")
-    graphics.text(options.unit, left, bottom + 10, faint_ink)
-    graphics.set_text_align("right", "top")
-    graphics.text("last " .. rounded(seconds, 1) .. " seconds", right, bottom + 10, faint_ink)
+    graphics.set_text_align({horizontal = "left", vertical = "top"})
+    graphics.text({options.unit, at = {left, bottom + 10}, colour = faint_ink})
+    graphics.set_text_align({horizontal = "right", vertical = "top"})
+    graphics.text({"last " .. rounded(seconds, 1) .. " seconds", at = {right, bottom + 10}, colour = faint_ink})
 
     if newest == nil then
-      graphics.set_text_align("center", "middle")
-      graphics.set_font(15)
-      graphics.text("Waiting for readings", (left + right) / 2, (top + bottom) / 2, faint_ink)
+      graphics.set_text_align({horizontal = "center", vertical = "middle"})
+      graphics.set_font({size = 15})
+      graphics.text({"Waiting for readings", at = {(left + right) / 2, (top + bottom) / 2}, colour = faint_ink})
       return
     end
     graphics.set_line_join("round")
@@ -260,7 +256,7 @@ function core.graph(level, options)
         points[#points + 1] = {right - (newest.time - reading.time) / seconds * (right - left),
                                y_of(reading[name])}
       end
-      if #points > 1 then graphics.polyline(points, colours[i], 2) end
+      if #points > 1 then graphics.polyline({points = points, colour = colours[i], line_width = 2}) end
     end
   end
 

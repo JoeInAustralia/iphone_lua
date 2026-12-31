@@ -19,29 +19,50 @@
       "summary": "Opens a WebSocket.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "url",
               "type": "string",
-              "description": "The address, starting with \"wss://\" (encrypted) or \"ws://\"."
+              "description": "The address, starting with \"wss://\" (encrypted) or \"ws://\".",
+              "subject": true
             },
             {
-              "name": "options",
-              "type": "table|function",
-              "description": "A function called with each message, the WebSocket and \"text\" or \"binary\"; or a table.\n`on_message`: that function.\n`on_close`: a function called with the WebSocket, the reason and the server's code when the server ends it.\n`headers`: a table of names and values, such as an `Authorization`.\n`protocols`: a list of names to offer the server.\n`trust`: the fingerprint of the only certificate to accept, as `http.fingerprint` returns, for a device that made its own.\n`timeout`: how many seconds to try; 10 if left out.",
-              "suggestions": [
-                {
-                  "insert": "function(message, ws)\n  ${1:print(message)}\nend",
-                  "label": "function(message, ws) ... end",
-                  "description": "Called with each message."
-                },
-                {
-                  "insert": "{\n  on_message = function(message, ws)\n    ${1:print(message)}\n  end,\n  on_close = function(ws, reason)\n    ${2:print(\"closed\", reason)}\n  end,\n}",
-                  "label": "{on_message = ..., on_close = ...}",
-                  "description": "Both functions."
-                }
-              ],
+              "name": "on_message",
+              "type": "function",
+              "description": "Called with each message, with a table: the `message`, the `websocket` and its `kind`, \"text\" or \"binary\".",
               "optional": true
+            },
+            {
+              "name": "on_close",
+              "type": "function",
+              "description": "Called when the server ends it, with a table: the `websocket`, the `reason` and the server's `code`.",
+              "optional": true
+            },
+            {
+              "name": "headers",
+              "type": "table",
+              "description": "Header names and their values, such as an `Authorization`.",
+              "optional": true
+            },
+            {
+              "name": "protocols",
+              "type": "string[]",
+              "description": "Names of protocols to offer the server.",
+              "optional": true
+            },
+            {
+              "name": "trust",
+              "type": "string",
+              "description": "The fingerprint of the only certificate to accept, as `http.fingerprint` returns, for a device that made its own.",
+              "optional": true
+            },
+            {
+              "name": "timeout",
+              "type": "number",
+              "description": "How many seconds to try. 10 when left out.",
+              "optional": true,
+              "default": "10"
             }
           ],
           "returns": [
@@ -77,6 +98,7 @@
       "summary": "Sends a message.",
       "signatures": [
         {
+          "arguments": "value",
           "parameters": [
             {
               "name": "message",
@@ -87,6 +109,7 @@
               "name": "kind",
               "type": "string",
               "description": "\"text\" or \"binary\". If left out, a string that is no valid text is sent as binary.",
+              "optional": true,
               "suggestions": [
                 {
                   "insert": "\"text\"",
@@ -98,8 +121,7 @@
                   "label": "\"binary\"",
                   "description": "Bytes."
                 }
-              ],
-              "optional": true
+              ]
             }
           ],
           "returns": [
@@ -130,9 +152,10 @@
       "summary": "Waits for the next message.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "seconds",
+              "name": "timeout",
               "type": "number",
               "description": "How long to wait for one.",
               "optional": true,

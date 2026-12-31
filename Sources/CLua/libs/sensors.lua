@@ -52,8 +52,7 @@ local function fields_of(name)
   return fields[name] or vector
 end
 
-local function check_sensor(name, fn, index)
-  core.check(3, name, "string", index or 1, fn)
+local function check_sensor(name)
   core.check_name(3, name, names, "sensor")
 end
 
@@ -63,76 +62,54 @@ local function check_measures(name, fn)
   end
 end
 
-local allowed = {steps = {every = "number"}, activity = {activity = "string"}}
+local allowed = {steps = {every = true}, activity = {activity = true}}
 
 -- Returns what to ask of the app.
-local function check_trigger(name, options, fn)
-  core.check(3, name, "string", 1, fn)
+local function check_trigger(name, options)
   core.check_name(3, name, triggers, "trigger")
-  core.check(3, options, "table", 3, fn, true)
-  options = options or {}
-  core.check_options(3, options, allowed[name] or {}, fn .. "(\"" .. name .. "\")")
-  core.check_range(3, options.every, 1, 1000000, "option 'every'")
+  core.check_only(3, options, allowed[name] or {}, name)
+  core.check_range(3, options.every, 1, 1000000, "every")
   if options.activity then core.check_name(3, options.activity, activities, "activity") end
   return {trigger = name, every = name == "steps" and (options.every or 1) or nil, activity = options.activity}
 end
 
--- sensors.available(name)
-function sensors.available(name)
-  check_sensor(name, "available")
-  return core.app(2, "available", {sensor = name}) == true
+function sensors.available(sensor)
+  check_sensor(sensor)
+  return core.app(2, "available", {sensor = sensor}) == true
 end
 
--- sensors.read(name)
-function sensors.read(name)
-  check_sensor(name, "read")
-  return (core.app(2, "read", {sensor = name}))
+function sensors.read(sensor)
+  check_sensor(sensor)
+  return (core.app(2, "read", {sensor = sensor}))
 end
 
--- sensors.watch(name, fn [, rate])
-function sensors.watch(name, fn, rate)
-  check_sensor(name, "watch")
-  core.check(2, fn, "function", 2, "watch")
-  core.check(2, rate, "number", 3, "watch", true)
-  core.check_range(2, rate, 0.1, 100, "the rate")
-  return (core.listen(2, "watch", {sensor = name, rate = rate or 10}, fn))
+function sensors.watch(sensor, on_event, rate)
+  check_sensor(sensor)
+  core.check_range(2, rate, 0.1, 100, "rate")
+  return (core.listen(2, "watch", {sensor = sensor, rate = rate or 10}, on_event))
 end
 
--- sensors.on(trigger, fn [, options])
-function sensors.on(trigger, fn, options)
-  local request = check_trigger(trigger, options, "on")
-  core.check(2, fn, "function", 2, "on")
-  return (core.listen(2, "on", request, fn))
+function sensors.on(trigger, on_event, options)
+  return (core.listen(2, "on", check_trigger(trigger, options), on_event))
 end
 
--- sensors.wait_for(trigger [, seconds [, options]])
-function sensors.wait_for(trigger, seconds, options)
-  local request = check_trigger(trigger, options, "wait_for")
-  core.check(2, seconds, "number", 2, "wait_for", true)
-  request.timeout = seconds
+function sensors.wait_for(trigger, timeout, options)
+  local request = check_trigger(trigger, options)
+  request.timeout = timeout
   return (core.app(2, "wait", request))
 end
 
--- sensors.steps([from [, to]])
 function sensors.steps(from, to)
-  core.check(2, from, "number", 1, "steps", true)
-  core.check(2, to, "number", 2, "steps", true)
-  if from and to and from > to then error("the steps must be from an earlier time to a later one", 2) end
+  if from and to and from > to then error("'from' must be an earlier time than 'to'", 2) end
   return (core.app(2, "steps", {from = from, to = to}))
 end
 
--- sensors.record{name, seconds =, rate =, save =}
-function sensors.record(options)
-  core.check(2, options, "table", 1, "record")
-  core.check_options(2, options, {[1] = "string", seconds = "number", rate = "number", save = "string"}, "record")
-  local name = options[1]
-  if name == nil then
-    error("sensors.record needs a sensor, as in sensors.record{\"acceleration\", seconds = 10}", 2)
-  end
-  check_sensor(name, "record")
+function sensors.record(sensor, options)
+  local name = sensor
+  check_sensor(name)
   check_measures(name, "record")
   core.check_range(2, options.seconds, 0.1, 3600, "seconds")
-  core.check_range(2, options.rate, 0.1, 100, "the rate")
+  core.check_range(2, options.rate, 0.1, 100, "rate")
   local path = options.save
   if path then
     -- Better now than after the recording.
@@ -162,11 +139,10 @@ function sensors.record(options)
   return readings
 end
 
--- sensors.graph(name [, seconds])
-function sensors.graph(name, seconds)
-  check_sensor(name, "graph")
+function sensors.graph(sensor, seconds)
+  local name = sensor
+  check_sensor(name)
   check_measures(name, "graph")
-  core.check(2, seconds, "number", 2, "graph", true)
   core.check_range(2, seconds, 1, 60, "seconds")
   core.graph(2, {
     title = name, unit = units[name][1], smallest = units[name][2],

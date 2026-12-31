@@ -12,11 +12,13 @@
       "summary": "Finds the first match and returns where it starts and ends, and its captures.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "s",
+              "name": "text",
               "type": "string",
-              "description": "The text to search."
+              "description": "The text to search.",
+              "subject": true
             },
             {
               "name": "pattern",
@@ -24,32 +26,35 @@
               "description": "A regular expression, such as `[[\\d+]]` for digits. Double square brackets keep Lua from reading the backslashes."
             },
             {
-              "name": "init",
+              "name": "start",
               "type": "integer",
               "description": "Byte position to start at. Negative counts from the end; past the end finds nothing.",
               "optional": true,
               "default": "1"
             },
             {
-              "name": "flags",
-              "type": "string",
-              "description": "Any of `i` (ignore case), `m` (`^` and `$` match at line breaks), `s` (`.` matches line breaks) and `x` (ignore spaces and `#` comments in the pattern).",
-              "optional": true,
-              "default": "\"\"",
-              "suggestions": [
-                {
-                  "insert": "\"i\"",
-                  "description": "Ignore case."
-                },
-                {
-                  "insert": "\"m\"",
-                  "description": "Multiline anchors."
-                },
-                {
-                  "insert": "\"s\"",
-                  "description": "Dot matches line breaks."
-                }
-              ]
+              "name": "ignore_case",
+              "type": "boolean",
+              "description": "True to treat capital and small letters alike.",
+              "optional": true
+            },
+            {
+              "name": "multiline",
+              "type": "boolean",
+              "description": "True for `^` and `$` to match at line breaks too.",
+              "optional": true
+            },
+            {
+              "name": "dot_all",
+              "type": "boolean",
+              "description": "True for `.` to match line breaks too.",
+              "optional": true
+            },
+            {
+              "name": "free_spacing",
+              "type": "boolean",
+              "description": "True to ignore spaces and `#` comments in the pattern.",
+              "optional": true
             }
           ],
           "returns": [
@@ -91,11 +96,13 @@
       "summary": "Returns the captures of the first match, or the whole match when the pattern has none.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "s",
+              "name": "text",
               "type": "string",
-              "description": "The text to search."
+              "description": "The text to search.",
+              "subject": true
             },
             {
               "name": "pattern",
@@ -103,32 +110,35 @@
               "description": "A regular expression, such as `[[\\d+]]` for digits. Double square brackets keep Lua from reading the backslashes."
             },
             {
-              "name": "init",
+              "name": "start",
               "type": "integer",
               "description": "Byte position to start at. Negative counts from the end; past the end finds nothing.",
               "optional": true,
               "default": "1"
             },
             {
-              "name": "flags",
-              "type": "string",
-              "description": "Any of `i` (ignore case), `m` (`^` and `$` match at line breaks), `s` (`.` matches line breaks) and `x` (ignore spaces and `#` comments in the pattern).",
-              "optional": true,
-              "default": "\"\"",
-              "suggestions": [
-                {
-                  "insert": "\"i\"",
-                  "description": "Ignore case."
-                },
-                {
-                  "insert": "\"m\"",
-                  "description": "Multiline anchors."
-                },
-                {
-                  "insert": "\"s\"",
-                  "description": "Dot matches line breaks."
-                }
-              ]
+              "name": "ignore_case",
+              "type": "boolean",
+              "description": "True to treat capital and small letters alike.",
+              "optional": true
+            },
+            {
+              "name": "multiline",
+              "type": "boolean",
+              "description": "True for `^` and `$` to match at line breaks too.",
+              "optional": true
+            },
+            {
+              "name": "dot_all",
+              "type": "boolean",
+              "description": "True for `.` to match line breaks too.",
+              "optional": true
+            },
+            {
+              "name": "free_spacing",
+              "type": "boolean",
+              "description": "True to ignore spaces and `#` comments in the pattern.",
+              "optional": true
             }
           ],
           "returns": [
@@ -162,11 +172,13 @@
       "summary": "Returns whether the text contains a match.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "s",
+              "name": "text",
               "type": "string",
-              "description": "The text to search."
+              "description": "The text to search.",
+              "subject": true
             },
             {
               "name": "pattern",
@@ -174,25 +186,28 @@
               "description": "A regular expression, such as `[[\\d+]]` for digits. Double square brackets keep Lua from reading the backslashes."
             },
             {
-              "name": "flags",
-              "type": "string",
-              "description": "Any of `i` (ignore case), `m` (`^` and `$` match at line breaks), `s` (`.` matches line breaks) and `x` (ignore spaces and `#` comments in the pattern).",
-              "optional": true,
-              "default": "\"\"",
-              "suggestions": [
-                {
-                  "insert": "\"i\"",
-                  "description": "Ignore case."
-                },
-                {
-                  "insert": "\"m\"",
-                  "description": "Multiline anchors."
-                },
-                {
-                  "insert": "\"s\"",
-                  "description": "Dot matches line breaks."
-                }
-              ]
+              "name": "ignore_case",
+              "type": "boolean",
+              "description": "True to treat capital and small letters alike.",
+              "optional": true
+            },
+            {
+              "name": "multiline",
+              "type": "boolean",
+              "description": "True for `^` and `$` to match at line breaks too.",
+              "optional": true
+            },
+            {
+              "name": "dot_all",
+              "type": "boolean",
+              "description": "True for `.` to match line breaks too.",
+              "optional": true
+            },
+            {
+              "name": "free_spacing",
+              "type": "boolean",
+              "description": "True to ignore spaces and `#` comments in the pattern.",
+              "optional": true
             }
           ],
           "returns": [
@@ -216,11 +231,13 @@
       "summary": "Returns an iterator over all matches, for use in a for loop.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "s",
+              "name": "text",
               "type": "string",
-              "description": "The text to search."
+              "description": "The text to search.",
+              "subject": true
             },
             {
               "name": "pattern",
@@ -228,25 +245,28 @@
               "description": "A regular expression, such as `[[\\d+]]` for digits. Double square brackets keep Lua from reading the backslashes."
             },
             {
-              "name": "flags",
-              "type": "string",
-              "description": "Any of `i` (ignore case), `m` (`^` and `$` match at line breaks), `s` (`.` matches line breaks) and `x` (ignore spaces and `#` comments in the pattern).",
-              "optional": true,
-              "default": "\"\"",
-              "suggestions": [
-                {
-                  "insert": "\"i\"",
-                  "description": "Ignore case."
-                },
-                {
-                  "insert": "\"m\"",
-                  "description": "Multiline anchors."
-                },
-                {
-                  "insert": "\"s\"",
-                  "description": "Dot matches line breaks."
-                }
-              ]
+              "name": "ignore_case",
+              "type": "boolean",
+              "description": "True to treat capital and small letters alike.",
+              "optional": true
+            },
+            {
+              "name": "multiline",
+              "type": "boolean",
+              "description": "True for `^` and `$` to match at line breaks too.",
+              "optional": true
+            },
+            {
+              "name": "dot_all",
+              "type": "boolean",
+              "description": "True for `.` to match line breaks too.",
+              "optional": true
+            },
+            {
+              "name": "free_spacing",
+              "type": "boolean",
+              "description": "True to ignore spaces and `#` comments in the pattern.",
+              "optional": true
             }
           ],
           "returns": [
@@ -275,11 +295,13 @@
       "summary": "Replaces matches and returns the new text and the number of replacements.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "s",
+              "name": "text",
               "type": "string",
-              "description": "The text to change. The original string stays as it is."
+              "description": "The text to change. The original string stays as it is.",
+              "subject": true
             },
             {
               "name": "pattern",
@@ -289,7 +311,7 @@
             {
               "name": "replacement",
               "type": "string|table|function",
-              "description": "Text, in which `$0` is the whole match, `$1` to `$9` and `${10}` are captures and `$$` is a dollar sign; a table indexed by the first capture (or the match); or a function called with the captures (or the match). A false or nil result keeps the match.",
+              "description": "Text, in which `$0` is the whole match, `$1` to `$9` and `${10}` are captures and `$$` is a dollar sign; a table indexed by the first capture (or the match); or a function called with a table, whose `text` is the whole match and `[1]`, `[2]`... the captures. A false or nil result keeps the match.",
               "suggestions": [
                 {
                   "insert": "\"$1\"",
@@ -302,31 +324,34 @@
               ]
             },
             {
-              "name": "n",
+              "name": "limit",
               "type": "integer",
               "description": "The most matches to replace. All of them when omitted; 0 replaces none.",
               "optional": true
             },
             {
-              "name": "flags",
-              "type": "string",
-              "description": "Any of `i` (ignore case), `m` (`^` and `$` match at line breaks), `s` (`.` matches line breaks) and `x` (ignore spaces and `#` comments in the pattern).",
-              "optional": true,
-              "default": "\"\"",
-              "suggestions": [
-                {
-                  "insert": "\"i\"",
-                  "description": "Ignore case."
-                },
-                {
-                  "insert": "\"m\"",
-                  "description": "Multiline anchors."
-                },
-                {
-                  "insert": "\"s\"",
-                  "description": "Dot matches line breaks."
-                }
-              ]
+              "name": "ignore_case",
+              "type": "boolean",
+              "description": "True to treat capital and small letters alike.",
+              "optional": true
+            },
+            {
+              "name": "multiline",
+              "type": "boolean",
+              "description": "True for `^` and `$` to match at line breaks too.",
+              "optional": true
+            },
+            {
+              "name": "dot_all",
+              "type": "boolean",
+              "description": "True for `.` to match line breaks too.",
+              "optional": true
+            },
+            {
+              "name": "free_spacing",
+              "type": "boolean",
+              "description": "True to ignore spaces and `#` comments in the pattern.",
+              "optional": true
             }
           ],
           "returns": [
@@ -362,11 +387,13 @@
       "summary": "Splits text at each match of a pattern.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "s",
+              "name": "text",
               "type": "string",
-              "description": "The text to split."
+              "description": "The text to split.",
+              "subject": true
             },
             {
               "name": "separator",
@@ -380,25 +407,28 @@
               "optional": true
             },
             {
-              "name": "flags",
-              "type": "string",
-              "description": "Any of `i` (ignore case), `m` (`^` and `$` match at line breaks), `s` (`.` matches line breaks) and `x` (ignore spaces and `#` comments in the pattern).",
-              "optional": true,
-              "default": "\"\"",
-              "suggestions": [
-                {
-                  "insert": "\"i\"",
-                  "description": "Ignore case."
-                },
-                {
-                  "insert": "\"m\"",
-                  "description": "Multiline anchors."
-                },
-                {
-                  "insert": "\"s\"",
-                  "description": "Dot matches line breaks."
-                }
-              ]
+              "name": "ignore_case",
+              "type": "boolean",
+              "description": "True to treat capital and small letters alike.",
+              "optional": true
+            },
+            {
+              "name": "multiline",
+              "type": "boolean",
+              "description": "True for `^` and `$` to match at line breaks too.",
+              "optional": true
+            },
+            {
+              "name": "dot_all",
+              "type": "boolean",
+              "description": "True for `.` to match line breaks too.",
+              "optional": true
+            },
+            {
+              "name": "free_spacing",
+              "type": "boolean",
+              "description": "True to ignore spaces and `#` comments in the pattern.",
+              "optional": true
             }
           ],
           "returns": [
@@ -423,11 +453,13 @@
       "summary": "Escapes text so that it matches literally inside a pattern.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "text",
               "type": "string",
-              "description": "The text to match exactly, such as something a person typed."
+              "description": "The text to match exactly, such as something a person typed.",
+              "subject": true
             }
           ],
           "returns": [

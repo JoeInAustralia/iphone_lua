@@ -20,11 +20,57 @@
       "description": "Call it before drawing. Afterwards `graphics.width()` and `graphics.height()` give the size of the canvas. What you draw stays until you draw over it or call `graphics.clear`. The canvas stays open after the script ends, until it is closed.\n\nOptions, all optional:\n\n- `title`: text in the title bar.\n- `background`: the colour the canvas starts with, `\"white\"` if left out.\n- `fullscreen`: `true` to cover the whole screen, without the title bar. The person closes it with a small button at the top left.\n- `frame_rate`: at most this many frames a second, 60 if left out.\n- `on_draw(dt)`: called for each frame of an animation. `dt` is the time since the last one, in seconds: move things by speed × `dt`.\n- `on_touch(touch)`: called when a finger touches the canvas, moves or leaves. `touch` has `phase` (`\"began\"`, `\"moved\"`, `\"ended\"` or `\"cancelled\"`), `x`, `y`, `dx` and `dy` (movement since the last call) `id`, which tells fingers apart, `taps` (2 for the second tap of a double tap), `time` in seconds and `radius`, the rough size of the area the finger covers.\n- `on_key(key)`: called for keys of a hardware keyboard. `key` has `phase` (`\"began\"` or `\"ended\"`), `key` (such as `\"a\"`, `\"left\"`, `\"space\"` or `\"return\"`), `text` (what it types), `shift`, `control`, `option` and `command`.\n- `on_resize(width, height)`: called when the canvas changes size, as when the phone is turned.\n\nTransformations and clipping are undone after each callback; colours, line widths and fonts stay. Calling `graphics.show` again starts afresh with new options.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "options",
-              "type": "table",
-              "description": "Settings and callbacks of the canvas: `title`, `background`, `fullscreen`, `frame_rate`, `on_draw`, `on_touch`, `on_key`, `on_resize`.",
+              "name": "title",
+              "type": "string",
+              "description": "Text in the title bar.",
+              "optional": true
+            },
+            {
+              "name": "background",
+              "type": "colour",
+              "description": "The colour the canvas starts with.",
+              "optional": true,
+              "default": "\"white\""
+            },
+            {
+              "name": "fullscreen",
+              "type": "boolean",
+              "description": "True to cover the whole screen, without the title bar. The person closes it with a small button at the top left.",
+              "optional": true,
+              "default": "false"
+            },
+            {
+              "name": "frame_rate",
+              "type": "number",
+              "description": "At most this many frames a second, from 1 to 120.",
+              "optional": true,
+              "default": "60"
+            },
+            {
+              "name": "on_draw",
+              "type": "function",
+              "description": "Called for each frame of an animation, with a table whose `dt` is the time since the last one, in seconds: move things by speed × `frame.dt`.",
+              "optional": true
+            },
+            {
+              "name": "on_touch",
+              "type": "function",
+              "description": "Called when a finger touches the canvas, moves or leaves, with a table about the touch.",
+              "optional": true
+            },
+            {
+              "name": "on_key",
+              "type": "function",
+              "description": "Called for keys of a hardware keyboard, with a table about the key.",
+              "optional": true
+            },
+            {
+              "name": "on_resize",
+              "type": "function",
+              "description": "Called when the canvas changes size, as when the phone is turned, with a table that has the `width` and `height`.",
               "optional": true
             }
           ],
@@ -208,11 +254,13 @@
       "description": "Works with a hardware keyboard while the canvas is shown.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "key",
               "type": "string",
               "description": "Key name, such as `\"a\"`, `\"left\"` or `\"space\"`.",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"left\""
@@ -264,11 +312,13 @@
       "description": "Replaces everything drawn before. Call it at the start of `on_draw` to draw each frame afresh.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "colour",
-              "type": "string",
+              "type": "colour",
               "description": "Colour to fill with. The canvas's `background` when left out; an image becomes transparent.",
+              "subject": true,
               "optional": true,
               "suggestions": [
                 {
@@ -326,30 +376,21 @@
       "summary": "Draws a straight line.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "x1",
-              "type": "number",
-              "description": "Start of the line, from the left edge."
+              "name": "from",
+              "type": "point",
+              "description": "Where the line starts, such as `{0, 0}`."
             },
             {
-              "name": "y1",
-              "type": "number",
-              "description": "Start of the line, from the top edge."
-            },
-            {
-              "name": "x2",
-              "type": "number",
-              "description": "End of the line, from the left edge."
-            },
-            {
-              "name": "y2",
-              "type": "number",
-              "description": "End of the line, from the top edge."
+              "name": "to",
+              "type": "point",
+              "description": "Where the line ends, such as `{100, 50}`."
             },
             {
               "name": "colour",
-              "type": "string",
+              "type": "colour",
               "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`. The colour from `graphics.set_colour` (black at first) when left out.",
               "optional": true,
               "suggestions": [
@@ -388,7 +429,7 @@
               ]
             },
             {
-              "name": "width",
+              "name": "line_width",
               "type": "number",
               "description": "Line thickness, in points. The width from `graphics.set_line_width` (1 at first) when left out.",
               "optional": true
@@ -415,6 +456,7 @@
       "summary": "Draws a line through several points.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "points",
@@ -423,7 +465,7 @@
             },
             {
               "name": "colour",
-              "type": "string",
+              "type": "colour",
               "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`. The colour from `graphics.set_colour` (black at first) when left out.",
               "optional": true,
               "suggestions": [
@@ -462,7 +504,7 @@
               ]
             },
             {
-              "name": "width",
+              "name": "line_width",
               "type": "number",
               "description": "Line thickness, in points. The width from `graphics.set_line_width` (1 at first) when left out.",
               "optional": true
@@ -489,6 +531,7 @@
       "summary": "Draws a shape with straight sides, filled or outlined.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "points",
@@ -497,7 +540,7 @@
             },
             {
               "name": "colour",
-              "type": "string",
+              "type": "colour",
               "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`. The colour from `graphics.set_colour` (black at first) when left out.",
               "optional": true,
               "suggestions": [
@@ -561,30 +604,41 @@
       "summary": "Draws a rectangle, filled or outlined.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
+            {
+              "name": "box",
+              "type": "rectangle",
+              "description": "The whole rectangle in a table, such as `graphics.from_fractions` gives, instead of its sides one by one.",
+              "optional": true
+            },
             {
               "name": "x",
               "type": "number",
-              "description": "Left edge of the shape."
+              "description": "Left edge of the shape.",
+              "partOf": "box"
             },
             {
               "name": "y",
               "type": "number",
-              "description": "Top edge of the shape."
+              "description": "Top edge of the shape.",
+              "partOf": "box"
             },
             {
               "name": "width",
               "type": "number",
-              "description": "Width of the shape, in points."
+              "description": "Width of the shape, in points.",
+              "partOf": "box"
             },
             {
               "name": "height",
               "type": "number",
-              "description": "Height of the shape, in points."
+              "description": "Height of the shape, in points.",
+              "partOf": "box"
             },
             {
               "name": "colour",
-              "type": "string",
+              "type": "colour",
               "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`. The colour from `graphics.set_colour` (black at first) when left out.",
               "optional": true,
               "suggestions": [
@@ -648,35 +702,46 @@
       "summary": "Draws a rectangle with round corners, filled or outlined.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
+            {
+              "name": "box",
+              "type": "rectangle",
+              "description": "The whole rectangle in a table, instead of its sides one by one.",
+              "optional": true
+            },
             {
               "name": "x",
               "type": "number",
-              "description": "Left edge of the shape."
+              "description": "Left edge of the shape.",
+              "partOf": "box"
             },
             {
               "name": "y",
               "type": "number",
-              "description": "Top edge of the shape."
+              "description": "Top edge of the shape.",
+              "partOf": "box"
             },
             {
               "name": "width",
               "type": "number",
-              "description": "Width of the shape, in points."
+              "description": "Width of the shape, in points.",
+              "partOf": "box"
             },
             {
               "name": "height",
               "type": "number",
-              "description": "Height of the shape, in points."
+              "description": "Height of the shape, in points.",
+              "partOf": "box"
             },
             {
-              "name": "radius",
+              "name": "corner_radius",
               "type": "number",
               "description": "Radius of the corners, in points."
             },
             {
               "name": "colour",
-              "type": "string",
+              "type": "colour",
               "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`. The colour from `graphics.set_colour` (black at first) when left out.",
               "optional": true,
               "suggestions": [
@@ -740,16 +805,12 @@
       "summary": "Draws a circle, filled or outlined.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "x",
-              "type": "number",
-              "description": "Centre of the circle, from the left edge."
-            },
-            {
-              "name": "y",
-              "type": "number",
-              "description": "Centre of the circle, from the top edge."
+              "name": "center",
+              "type": "point",
+              "description": "The middle of the circle, such as `{150, 150}`."
             },
             {
               "name": "radius",
@@ -758,7 +819,7 @@
             },
             {
               "name": "colour",
-              "type": "string",
+              "type": "colour",
               "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`. The colour from `graphics.set_colour` (black at first) when left out.",
               "optional": true,
               "suggestions": [
@@ -823,30 +884,21 @@
       "summary": "Draws an ellipse, filled or outlined.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "x",
-              "type": "number",
-              "description": "Centre of the ellipse, from the left edge."
+              "name": "center",
+              "type": "point",
+              "description": "The middle of the ellipse, such as `{150, 150}`."
             },
             {
-              "name": "y",
-              "type": "number",
-              "description": "Centre of the ellipse, from the top edge."
-            },
-            {
-              "name": "radius_x",
-              "type": "number",
-              "description": "Half its width, in points."
-            },
-            {
-              "name": "radius_y",
-              "type": "number",
-              "description": "Half its height, in points."
+              "name": "radii",
+              "type": "point",
+              "description": "Half its width and half its height, in points, such as `{120, 60}`."
             },
             {
               "name": "colour",
-              "type": "string",
+              "type": "colour",
               "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`. The colour from `graphics.set_colour` (black at first) when left out.",
               "optional": true,
               "suggestions": [
@@ -911,16 +963,12 @@
       "description": "`math.rad` turns degrees into radians.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "x",
-              "type": "number",
-              "description": "Centre of the circle, from the left edge."
-            },
-            {
-              "name": "y",
-              "type": "number",
-              "description": "Centre of the circle, from the top edge."
+              "name": "center",
+              "type": "point",
+              "description": "The middle of the circle that the arc is part of."
             },
             {
               "name": "radius",
@@ -928,18 +976,18 @@
               "description": "Distance from the centre to the line, in points."
             },
             {
-              "name": "from",
+              "name": "start_angle",
               "type": "number",
               "description": "Starting angle, in radians: 0 points right, `math.pi / 2` down."
             },
             {
-              "name": "to",
+              "name": "end_angle",
               "type": "number",
-              "description": "Ending angle, in radians. Larger than `from` goes clockwise."
+              "description": "Ending angle, in radians. Larger than `start_angle` goes clockwise."
             },
             {
               "name": "colour",
-              "type": "string",
+              "type": "colour",
               "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`. The colour from `graphics.set_colour` (black at first) when left out.",
               "optional": true,
               "suggestions": [
@@ -978,7 +1026,7 @@
               ]
             },
             {
-              "name": "width",
+              "name": "line_width",
               "type": "number",
               "description": "Line thickness, in points. The width from `graphics.set_line_width` (1 at first) when left out.",
               "optional": true
@@ -1005,16 +1053,12 @@
       "description": "`math.rad` turns degrees into radians.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "x",
-              "type": "number",
-              "description": "Centre of the circle, from the left edge."
-            },
-            {
-              "name": "y",
-              "type": "number",
-              "description": "Centre of the circle, from the top edge."
+              "name": "center",
+              "type": "point",
+              "description": "The point of the slice: the middle of the circle."
             },
             {
               "name": "radius",
@@ -1022,18 +1066,18 @@
               "description": "Distance from the centre to the edge, in points."
             },
             {
-              "name": "from",
+              "name": "start_angle",
               "type": "number",
               "description": "Starting angle, in radians: 0 points right, `math.pi / 2` down."
             },
             {
-              "name": "to",
+              "name": "end_angle",
               "type": "number",
-              "description": "Ending angle, in radians. Larger than `from` goes clockwise."
+              "description": "Ending angle, in radians. Larger than `start_angle` goes clockwise."
             },
             {
               "name": "colour",
-              "type": "string",
+              "type": "colour",
               "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`. The colour from `graphics.set_colour` (black at first) when left out.",
               "optional": true,
               "suggestions": [
@@ -1097,25 +1141,22 @@
       "summary": "Draws text.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "text",
               "type": "any",
-              "description": "Text to draw. Numbers and other values are converted as by `tostring`; `\\n` starts a new line."
+              "description": "Text to draw. Numbers and other values are converted as by `tostring`; `\\n` starts a new line.",
+              "subject": true
             },
             {
-              "name": "x",
-              "type": "number",
-              "description": "Left edge of the text, or its centre or right edge after `graphics.set_text_align`."
-            },
-            {
-              "name": "y",
-              "type": "number",
-              "description": "Top edge of the text, or another line of it after `graphics.set_text_align`."
+              "name": "at",
+              "type": "point",
+              "description": "Where to put it: the top left corner, or another place of the text after `graphics.set_text_align`."
             },
             {
               "name": "colour",
-              "type": "string",
+              "type": "colour",
               "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`. The colour from `graphics.set_colour` (black at first) when left out.",
               "optional": true,
               "suggestions": [
@@ -1175,11 +1216,13 @@
       "summary": "Measures text in the current font.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "text",
               "type": "any",
-              "description": "Text to measure. `\\n` starts a new line."
+              "description": "Text to measure. `\\n` starts a new line.",
+              "subject": true
             }
           ],
           "returns": [
@@ -1213,16 +1256,13 @@
       "summary": "Chooses the font for text that follows.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
-            {
-              "name": "size",
-              "type": "number",
-              "description": "Height of the letters, in points. 17 at first."
-            },
             {
               "name": "name",
               "type": "string",
               "description": "Font name: `\"system\"`, `\"monospaced\"`, or a font of the phone such as `\"Georgia\"`. An unknown one is an error.",
+              "subject": true,
               "optional": true,
               "default": "\"system\"",
               "suggestions": [
@@ -1245,6 +1285,11 @@
                   "description": "Handwriting."
                 }
               ]
+            },
+            {
+              "name": "size",
+              "type": "number",
+              "description": "Height of the letters, in points. 17 at first."
             },
             {
               "name": "style",
@@ -1287,6 +1332,7 @@
       "summary": "Chooses which point of the text x and y mean.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "horizontal",
@@ -1345,6 +1391,7 @@
       "summary": "Mixes a colour from red, green and blue.",
       "signatures": [
         {
+          "arguments": "list",
           "parameters": [
             {
               "name": "red",
@@ -1395,6 +1442,7 @@
       "description": "Changing only the hue gives a rainbow.",
       "signatures": [
         {
+          "arguments": "list",
           "parameters": [
             {
               "name": "hue",
@@ -1444,11 +1492,13 @@
       "summary": "Sets the colour of drawing that names none.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "colour",
-              "type": "string",
-              "description": "Colour name, hex colour such as `\"#FF8800\"`, or `graphics.rgb(...)`.",
+              "type": "colour",
+              "description": "Colour name, hex colour such as `\"#FF8800\"`, or a table such as `{255, 136, 0}`.",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"black\""
@@ -1505,11 +1555,13 @@
       "summary": "Sets the thickness of lines that name none.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "width",
+              "name": "line_width",
               "type": "number",
-              "description": "Thickness in points. 1 at first."
+              "description": "Thickness in points. 1 at first.",
+              "subject": true
             }
           ],
           "returns": []
@@ -1531,11 +1583,13 @@
       "summary": "Sets how the ends of lines look.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "cap",
               "type": "string",
               "description": "Shape of the ends: `\"butt\"` (cut off, as at first), `\"round\"` or `\"square\"` (longer by half the width).",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"butt\""
@@ -1568,11 +1622,13 @@
       "summary": "Sets how the corners of lines look.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "join",
               "type": "string",
               "description": "Shape of the corners: `\"miter\"` (pointed, as at first), `\"round\"` or `\"bevel\"` (cut off).",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"miter\""
@@ -1605,6 +1661,7 @@
       "summary": "Makes lines dashed, or solid again.",
       "signatures": [
         {
+          "arguments": "list",
           "parameters": [
             {
               "name": "...",
@@ -1634,11 +1691,13 @@
       "description": "Applies to images and text too, on top of the alpha of the colours.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "alpha",
               "type": "number",
-              "description": "Opacity, from 0 (invisible) to 1 (solid, as at first)."
+              "description": "Opacity, from 0 (invisible) to 1 (solid, as at first).",
+              "subject": true
             }
           ],
           "returns": []
@@ -1661,11 +1720,13 @@
       "summary": "Sets how drawing mixes with what is below it.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "mode",
               "type": "string",
               "description": "Way of mixing: `\"normal\"`, `\"add\"`, `\"multiply\"`, `\"screen\"`, `\"overlay\"`, `\"darken\"`, `\"lighten\"`, `\"difference\"`, `\"erase\"` or `\"copy\"`.",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"normal\"",
@@ -1729,11 +1790,13 @@
       "summary": "Turns smooth edges and smooth enlarging on or off.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "smooth",
               "type": "boolean",
               "description": "Smooth edges, as at first. false keeps pixels sharp, for pixel art.",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "true"
@@ -1805,14 +1868,15 @@
       "description": "The point 0, 0 moves there, so shapes drawn around it turn and grow in place. Lasts until `graphics.pop` or the end of the callback.",
       "signatures": [
         {
+          "arguments": "list",
           "parameters": [
             {
-              "name": "dx",
+              "name": "x",
               "type": "number",
               "description": "Distance to the right, in points."
             },
             {
-              "name": "dy",
+              "name": "y",
               "type": "number",
               "description": "Distance down, in points."
             }
@@ -1839,22 +1903,18 @@
       "description": "Lasts until `graphics.pop` or the end of the callback.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "angle",
               "type": "number",
-              "description": "Angle in radians, clockwise. `math.rad(90)` is a quarter turn."
+              "description": "Angle in radians, clockwise. `math.rad(90)` is a quarter turn.",
+              "subject": true
             },
             {
-              "name": "x",
-              "type": "number",
-              "description": "Point to turn around, from the left edge. The point 0, 0 when left out.",
-              "optional": true
-            },
-            {
-              "name": "y",
-              "type": "number",
-              "description": "Point to turn around, from the top edge.",
+              "name": "around",
+              "type": "point",
+              "description": "The point to turn around. The point 0, 0 when left out.",
               "optional": true
             }
           ],
@@ -1880,6 +1940,7 @@
       "description": "Lasts until `graphics.pop` or the end of the callback.",
       "signatures": [
         {
+          "arguments": "list",
           "parameters": [
             {
               "name": "x",
@@ -1915,29 +1976,40 @@
       "description": "Nothing is drawn outside it until `graphics.pop` or the end of the callback. A second area leaves only what is inside both.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
+            {
+              "name": "box",
+              "type": "rectangle",
+              "description": "The whole area in a table, instead of its sides one by one.",
+              "optional": true
+            },
             {
               "name": "x",
               "type": "number",
-              "description": "Left edge of the area."
+              "description": "Left edge of the area.",
+              "partOf": "box"
             },
             {
               "name": "y",
               "type": "number",
-              "description": "Top edge of the area."
+              "description": "Top edge of the area.",
+              "partOf": "box"
             },
             {
               "name": "width",
               "type": "number",
-              "description": "Width of the area, in points."
+              "description": "Width of the area, in points.",
+              "partOf": "box"
             },
             {
               "name": "height",
               "type": "number",
-              "description": "Height of the area, in points."
+              "description": "Height of the area, in points.",
+              "partOf": "box"
             },
             {
-              "name": "radius",
+              "name": "corner_radius",
               "type": "number",
               "description": "Radius of round corners. Half the width of a square area makes a circle.",
               "optional": true,
@@ -1965,16 +2037,12 @@
       "description": "Images are pictures in memory. They need no canvas, so scripts run by Shortcuts can make and save them.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "width",
-              "type": "number",
-              "description": "Width in points."
-            },
-            {
-              "name": "height",
-              "type": "number",
-              "description": "Height in points."
+              "name": "size",
+              "type": "size",
+              "description": "Width and height in points, such as `{200, 100}`."
             },
             {
               "name": "scale",
@@ -2010,11 +2078,13 @@
       "summary": "Loads a picture from a file.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "path",
               "type": "string",
-              "description": "Path of a PNG, JPEG, HEIC or other image file, relative to the scripts' folder."
+              "description": "Path of a PNG, JPEG, HEIC or other image file, relative to the scripts' folder.",
+              "subject": true
             },
             {
               "name": "scale",
@@ -2053,11 +2123,13 @@
       "summary": "Makes an image from the contents of an image file.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "data",
               "type": "string",
-              "description": "Contents of an image file, such as the `body` of an `http` response."
+              "description": "Contents of an image file, such as the `body` of an `http` response.",
+              "subject": true
             },
             {
               "name": "scale",
@@ -2122,21 +2194,18 @@
       "summary": "Draws an image.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "image",
               "type": "image",
-              "description": "Image to draw."
+              "description": "Image to draw.",
+              "subject": true
             },
             {
-              "name": "x",
-              "type": "number",
-              "description": "Left edge of the picture."
-            },
-            {
-              "name": "y",
-              "type": "number",
-              "description": "Top edge of the picture."
+              "name": "at",
+              "type": "point",
+              "description": "Where to put the top left corner."
             },
             {
               "name": "width",
@@ -2172,41 +2241,23 @@
       "description": "For pictures that hold many small ones, such as the steps of a walking figure.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "image",
               "type": "image",
-              "description": "Image to cut from."
+              "description": "Image to cut from.",
+              "subject": true
             },
             {
-              "name": "from_x",
-              "type": "number",
-              "description": "Left edge of the part, inside the image."
+              "name": "part",
+              "type": "rectangle",
+              "description": "The part of the image to cut out, such as `{x = 32, y = 0, width = 32, height = 32}`."
             },
             {
-              "name": "from_y",
-              "type": "number",
-              "description": "Top edge of the part, inside the image."
-            },
-            {
-              "name": "from_width",
-              "type": "number",
-              "description": "Width of the part."
-            },
-            {
-              "name": "from_height",
-              "type": "number",
-              "description": "Height of the part."
-            },
-            {
-              "name": "x",
-              "type": "number",
-              "description": "Left edge of where to draw it."
-            },
-            {
-              "name": "y",
-              "type": "number",
-              "description": "Top edge of where to draw it."
+              "name": "at",
+              "type": "point",
+              "description": "Where to put the top left corner."
             },
             {
               "name": "width",
@@ -2241,11 +2292,13 @@
       "description": "0, 0 is the top left corner of the image, and the style starts afresh. What was drawn before stays.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "draw",
               "type": "function",
               "description": "Function that draws. `graphics` functions draw into the image while it runs; it is called with the image.",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "function()\n\t$0\nend",
@@ -2279,11 +2332,13 @@
       "description": "The file appears in the Files app, where it can be shared. JPEG has no transparency: it becomes white.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "path",
               "type": "string",
-              "description": "Path of the file, ending in `.png` or `.jpg`, relative to the scripts' folder."
+              "description": "Path of the file, ending in `.png` or `.jpg`, relative to the scripts' folder.",
+              "subject": true
             },
             {
               "name": "quality",
@@ -2323,11 +2378,13 @@
       "description": "To send an image with `http`, or to put it into JSON with `crypto.base64encode`.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "format",
               "type": "string",
               "description": "File format: `\"png\"` or `\"jpeg\"`.",
+              "subject": true,
               "optional": true,
               "default": "\"png\"",
               "suggestions": [
@@ -2372,6 +2429,7 @@
       "summary": "Reads the colour of one pixel.",
       "signatures": [
         {
+          "arguments": "list",
           "parameters": [
             {
               "name": "x",
@@ -2425,21 +2483,17 @@
       "summary": "Changes the colour of one pixel.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "x",
-              "type": "integer",
-              "description": "Column, from 0 at the left to `image.pixel_width - 1`."
-            },
-            {
-              "name": "y",
-              "type": "integer",
-              "description": "Row, from 0 at the top to `image.pixel_height - 1`."
+              "name": "at",
+              "type": "point",
+              "description": "Which pixel: its column and row, counted from 0 at the top left, such as `{5, 5}`."
             },
             {
               "name": "colour",
-              "type": "string|number",
-              "description": "Colour of the pixel; or its red, 0 to 255, followed by green, blue and alpha.",
+              "type": "colour",
+              "description": "Colour of the pixel: a name, a hex colour, or a table such as `{255, 136, 0}` or the one `image:pixel` gives.",
               "suggestions": [
                 {
                   "insert": "\"black\""
@@ -2474,24 +2528,6 @@
                   "description": "Mix a colour."
                 }
               ]
-            },
-            {
-              "name": "green",
-              "type": "number",
-              "description": "Amount of green, 0 to 255, when red was given.",
-              "optional": true
-            },
-            {
-              "name": "blue",
-              "type": "number",
-              "description": "Amount of blue, 0 to 255.",
-              "optional": true
-            },
-            {
-              "name": "alpha",
-              "type": "number",
-              "description": "Opacity, from 0 to 1. 1 when left out.",
-              "optional": true
             }
           ],
           "returns": []
@@ -2515,11 +2551,13 @@
       "summary": "Changes every pixel with a function.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "change",
               "type": "function",
-              "description": "Function called as `change(red, green, blue, alpha, x, y)`. Returns the new red, green, blue and, if it changes, alpha; nil leaves the pixel alone.",
+              "description": "Called for each pixel with a table: `red`, `green` and `blue` (0 to 255), `alpha` (0 to 1), and its place `x` and `y`. Change the colours in it; leaving them alone leaves the pixel alone.",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "function(r, g, b, a, x, y)\n\treturn ${1:r}, ${2:g}, ${3:b}\nend",
@@ -2554,21 +2592,18 @@
       "description": "Text and shapes stay sharp at any size. Each page starts with a fresh style. There are 72 points in an inch.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "path",
               "type": "string",
-              "description": "Path of the file, relative to the scripts' folder."
+              "description": "Path of the file, relative to the scripts' folder.",
+              "subject": true
             },
             {
-              "name": "width",
-              "type": "number",
-              "description": "Width of the pages, in points. 595 for A4."
-            },
-            {
-              "name": "height",
-              "type": "number",
-              "description": "Height of the pages, in points. 842 for A4."
+              "name": "size",
+              "type": "size",
+              "description": "Width and height of the pages, in points. `{595, 842}` is A4."
             },
             {
               "name": "draw",

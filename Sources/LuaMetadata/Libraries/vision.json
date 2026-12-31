@@ -13,18 +13,27 @@
       "description": "Reads print and clear handwriting. The text comes line by line, roughly from the top. Hold the phone still and near enough; if something is misread, try `fast = true` too, which reads in another way.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "picture",
               "type": "string|image",
               "description": "The picture: an image file's path, or an image of `graphics`. Without it, what the camera sees now.",
+              "subject": true,
               "optional": true
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`languages`: those of the text, the likeliest first, such as `{\"fr\", \"en\"}`; otherwise the phone finds out by itself. `fast = true` reads quicker, but fewer languages and less well.",
+              "name": "languages",
+              "type": "string[]",
+              "description": "Those of the text, the likeliest first, such as `{\"fr\", \"en\"}`. The phone finds out by itself when left out.",
               "optional": true
+            },
+            {
+              "name": "fast",
+              "type": "boolean",
+              "description": "True reads quicker, but fewer languages and less well.",
+              "optional": true,
+              "default": "false"
             }
           ],
           "returns": [
@@ -71,18 +80,21 @@
       "description": "Knows over a thousand things, from \"cat\" and \"bicycle\" to \"beach\" and \"sunset\"; `vision.names` lists them. It judges the picture as a whole, so it does not say where a thing is. General words such as \"animal\" come along with the particular ones.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "picture",
               "type": "string|image",
               "description": "The picture: an image file's path, or an image of `graphics`. Without it, what the camera sees now.",
+              "subject": true,
               "optional": true
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`confidence`: the least to report, from 0 to 1. 0.3 by default.",
-              "optional": true
+              "name": "confidence",
+              "type": "number",
+              "description": "The least certainty to report, from 0 to 1.",
+              "optional": true,
+              "default": "0.3"
             }
           ],
           "returns": [
@@ -116,18 +128,21 @@
       "description": "Finds faces, but does not know whose they are. Each thing has `x` and `y`, its middle, and the `left`, `top`, `width` and `height` of the box around it. A face also has its `eyes` (a list, from left to right in the picture), `nose` and `mouth`, each with `x` and `y`, and how the head is held, in degrees: `yaw` (turned to the side), `pitch` (looking up or down) and `roll` (leaning). All three are near 0 when it looks straight at the camera.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "picture",
               "type": "string|image",
               "description": "The picture: an image file's path, or an image of `graphics`. Without it, what the camera sees now.",
+              "subject": true,
               "optional": true
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`confidence`: the least to report, from 0 to 1. 0 by default.",
-              "optional": true
+              "name": "confidence",
+              "type": "number",
+              "description": "The least certainty to report, from 0 to 1.",
+              "optional": true,
+              "default": "0"
             }
           ],
           "returns": [
@@ -160,18 +175,21 @@
       "description": "Each thing has `x` and `y`, its middle, and the `left`, `top`, `width` and `height` of the box around it. Other animals are not found this way, but `vision.classify` knows many.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "picture",
               "type": "string|image",
               "description": "The picture: an image file's path, or an image of `graphics`. Without it, what the camera sees now.",
+              "subject": true,
               "optional": true
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`confidence`: the least to report, from 0 to 1. 0 by default.",
-              "optional": true
+              "name": "confidence",
+              "type": "number",
+              "description": "The least certainty to report, from 0 to 1.",
+              "optional": true,
+              "default": "0"
             }
           ],
           "returns": [
@@ -200,18 +218,21 @@
       "description": "Each person has `joints`, a table of places with `x` and `y`: `nose`, `neck`, `hips` (their middle), and with `left_` or `right_` in front `eye`, `ear`, `shoulder`, `elbow`, `wrist`, `hip`, `knee` and `ankle`. Left is the person's own left. Joints that cannot be seen are missing, so check before you use one.\n\nEach thing has `x` and `y`, its middle, and the `left`, `top`, `width` and `height` of the box around it.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "picture",
               "type": "string|image",
               "description": "The picture: an image file's path, or an image of `graphics`. Without it, what the camera sees now.",
+              "subject": true,
               "optional": true
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`confidence`: the least to report, from 0 to 1. 0 by default.",
-              "optional": true
+              "name": "confidence",
+              "type": "number",
+              "description": "The least certainty to report, from 0 to 1.",
+              "optional": true,
+              "default": "0"
             }
           ],
           "returns": [
@@ -242,18 +263,21 @@
       "description": "Each hand has `fingers`, how many are stretched out (0 to 5, the thumb included; nil when too little can be seen), and `side`, \"left\" or \"right\", when that is clear. Its `joints` is a table of places with `x` and `y`: `wrist`, and for `thumb`, `index`, `middle`, `ring` and `little` four each, such as `index_base`, `index_lower`, `index_upper` and `index_tip`. Joints that cannot be seen are missing.\n\nCounting works best with the palm or the back of the hand towards the camera. At most six hands are found.\n\nEach thing has `x` and `y`, its middle, and the `left`, `top`, `width` and `height` of the box around it.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "picture",
               "type": "string|image",
               "description": "The picture: an image file's path, or an image of `graphics`. Without it, what the camera sees now.",
+              "subject": true,
               "optional": true
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`confidence`: the least to report, from 0 to 1. 0 by default.",
-              "optional": true
+              "name": "confidence",
+              "type": "number",
+              "description": "The least certainty to report, from 0 to 1.",
+              "optional": true,
+              "default": "0"
             }
           ],
           "returns": [
@@ -287,11 +311,13 @@
       "description": "It counts once for as long as it stays in view. The function gets a table with the `time` and what the function that looks for it would give, such as `vision.hands`; `count` says how many there are, and the rest is about the largest. For \"text\" without words to wait for, `text` is all that can be read.\n\nThe camera looks about four times a second, less often for text. The first use takes a second or two, while the phone gets ready. To see what the camera sees, use `camera.show`.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "trigger",
               "type": "string",
               "description": "What to look for.",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"text\"",
@@ -320,7 +346,7 @@
               ]
             },
             {
-              "name": "fn",
+              "name": "on_event",
               "type": "function",
               "description": "Called each time, with a table about what came into view.",
               "suggestions": [
@@ -332,9 +358,64 @@
               ]
             },
             {
-              "name": "options",
+              "name": "area",
               "type": "table",
-              "description": "For all but \"object\" `area`, as for `camera.on`; for all `gap`, how many seconds without it make the next one new (2 by default). \"text\": `text`, the words to wait for, and `languages` and `fast`. \"object\": `name`, which it needs, and `confidence` (0.5 by default). \"animal\": `name`, \"cat\" or \"dog\". \"hand\": `side`, \"left\" or \"right\", and `fingers`, how many are stretched out, from 0 to 5. \"face\", \"animal\", \"body\" and \"hand\": `count`, how many there must be.",
+              "description": "The part of the picture to watch, as fractions from the top left: `{y = 0.5}` is the lower half.",
+              "optional": true
+            },
+            {
+              "name": "gap",
+              "type": "number",
+              "description": "How many seconds without it make the next one new. 2 when left out.",
+              "optional": true,
+              "default": "2"
+            },
+            {
+              "name": "text",
+              "type": "string",
+              "description": "For \"text\": the words to wait for.",
+              "optional": true
+            },
+            {
+              "name": "languages",
+              "type": "string[]",
+              "description": "Those of the text, the likeliest first, such as `{\"fr\", \"en\"}`. The phone finds out by itself when left out.",
+              "optional": true
+            },
+            {
+              "name": "fast",
+              "type": "boolean",
+              "description": "For \"text\": true reads quicker, but fewer languages and less well.",
+              "optional": true
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "description": "For \"object\", which needs it, what to look for, such as \"cup\"; for \"animal\", \"cat\" or \"dog\".",
+              "optional": true
+            },
+            {
+              "name": "confidence",
+              "type": "number",
+              "description": "For \"object\": the least certainty that counts, from 0 to 1. 0.5 when left out.",
+              "optional": true
+            },
+            {
+              "name": "count",
+              "type": "integer",
+              "description": "For \"face\", \"animal\", \"body\" and \"hand\": how many there must be.",
+              "optional": true
+            },
+            {
+              "name": "side",
+              "type": "string",
+              "description": "For \"hand\": \"left\" or \"right\".",
+              "optional": true
+            },
+            {
+              "name": "fingers",
+              "type": "integer",
+              "description": "For \"hand\": how many are stretched out, from 0 to 5.",
               "optional": true
             }
           ],
@@ -378,11 +459,13 @@
       "description": "What stays in view is returned once, also when you wait again.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "trigger",
               "type": "string",
               "description": "What to look for.",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"text\"",
@@ -411,15 +494,70 @@
               ]
             },
             {
-              "name": "seconds",
+              "name": "timeout",
               "type": "number",
               "description": "How long to wait at most. Without it, as long as it takes.",
               "optional": true
             },
             {
-              "name": "options",
+              "name": "area",
               "type": "table",
-              "description": "Which one counts, as for `vision.on`.",
+              "description": "The part of the picture to watch, as fractions from the top left: `{y = 0.5}` is the lower half.",
+              "optional": true
+            },
+            {
+              "name": "gap",
+              "type": "number",
+              "description": "How many seconds without it make the next one new. 2 when left out.",
+              "optional": true,
+              "default": "2"
+            },
+            {
+              "name": "text",
+              "type": "string",
+              "description": "For \"text\": the words to wait for.",
+              "optional": true
+            },
+            {
+              "name": "languages",
+              "type": "string[]",
+              "description": "Those of the text, the likeliest first, such as `{\"fr\", \"en\"}`. The phone finds out by itself when left out.",
+              "optional": true
+            },
+            {
+              "name": "fast",
+              "type": "boolean",
+              "description": "For \"text\": true reads quicker, but fewer languages and less well.",
+              "optional": true
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "description": "For \"object\", which needs it, what to look for, such as \"cup\"; for \"animal\", \"cat\" or \"dog\".",
+              "optional": true
+            },
+            {
+              "name": "confidence",
+              "type": "number",
+              "description": "For \"object\": the least certainty that counts, from 0 to 1. 0.5 when left out.",
+              "optional": true
+            },
+            {
+              "name": "count",
+              "type": "integer",
+              "description": "For \"face\", \"animal\", \"body\" and \"hand\": how many there must be.",
+              "optional": true
+            },
+            {
+              "name": "side",
+              "type": "string",
+              "description": "For \"hand\": \"left\" or \"right\".",
+              "optional": true
+            },
+            {
+              "name": "fingers",
+              "type": "integer",
+              "description": "For \"hand\": how many are stretched out, from 0 to 5.",
               "optional": true
             }
           ],
@@ -449,11 +587,13 @@
       "description": "For following something as it moves. The function gets the list that `vision.hands` or the like would give, also when it is empty. For \"text\" it is the list of lines.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "sight",
               "type": "string",
               "description": "What to look for: the name of the function that finds it.",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"hands\"",
@@ -482,7 +622,7 @@
               ]
             },
             {
-              "name": "fn",
+              "name": "on_event",
               "type": "function",
               "description": "Called with the list, after each look.",
               "suggestions": [
@@ -494,9 +634,28 @@
               ]
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`rate`: how many looks a second, at most 30 (10 by default); it is slower when the phone cannot keep up. The others are those of the function that finds it.",
+              "name": "rate",
+              "type": "number",
+              "description": "How many looks a second, at most 30. It is slower when the phone cannot keep up.",
+              "optional": true,
+              "default": "10"
+            },
+            {
+              "name": "languages",
+              "type": "string[]",
+              "description": "Those of the text, the likeliest first, such as `{\"fr\", \"en\"}`. The phone finds out by itself when left out.",
+              "optional": true
+            },
+            {
+              "name": "fast",
+              "type": "boolean",
+              "description": "For \"text\": true reads quicker, but fewer languages and less well.",
+              "optional": true
+            },
+            {
+              "name": "confidence",
+              "type": "number",
+              "description": "The least certainty to report, from 0 to 1, for all but \"text\".",
               "optional": true
             }
           ],

@@ -177,7 +177,7 @@ static int option (lua_State *L, int idx, const char *key, int type,
                    const char *expected) {
   int t = lua_getfield(L, idx, key);
   if (t != LUA_TNIL && t != type)
-    luaL_error(L, "option '%s' must be %s, not %s", key, expected,
+    luaL_error(L, "'%s' must be %s, not %s", key, expected,
                luaL_typename(L, -1));
   return t != LUA_TNIL;
 }
@@ -223,7 +223,7 @@ static void push_fingerprint (lua_State *L) {
     digits[n++] = c;
   }
   if (n != 64)
-    luaL_error(L, "option 'trust' must be a certificate's SHA-256 fingerprint "
+    luaL_error(L, "'trust' must be a certificate's SHA-256 fingerprint "
                   "(64 hex digits), as http.fingerprint returns");
   lua_pushlstring(L, digits, 64);
 }
@@ -245,7 +245,7 @@ static int request (lua_State *L, int opts) {
 
   /* url, with the query appended */
   if (!option(L, opts, "url", LUA_TSTRING, "a string"))
-    return luaL_error(L, "option 'url' is required");
+    return luaL_error(L, "'url' is missing");
   url = lua_tostring(L, -1);
   if (strncmp(url, "http://", 7) != 0 && strncmp(url, "https://", 8) != 0) {
     luaL_pushfail(L);
@@ -310,7 +310,7 @@ static int request (lua_State *L, int opts) {
       lua_replace(L, s_body);
       break;
     default:
-      return luaL_error(L, "option 'body' must be a string or a table, not %s",
+      return luaL_error(L, "'body' must be a string or a table, not %s",
                         luaL_typename(L, -1));
   }
   lua_pop(L, 1);  /* body option */
@@ -336,7 +336,7 @@ static int request (lua_State *L, int opts) {
   /* timeout */
   if (option(L, opts, "timeout", LUA_TNUMBER, "a number")) {
     if (lua_tonumber(L, -1) <= 0)
-      return luaL_error(L, "option 'timeout' must be positive");
+      return luaL_error(L, "'timeout' must be positive");
   }
   else {
     lua_pop(L, 1);
@@ -349,7 +349,7 @@ static int request (lua_State *L, int opts) {
     push_fingerprint(L);
     lua_getfield(L, s_req, "url");
     if (strncmp(lua_tostring(L, -1), "https://", 8) != 0)
-      return luaL_error(L, "option 'trust' needs an https address");
+      return luaL_error(L, "'trust' needs an https address");
     lua_pop(L, 1);
     lua_setfield(L, s_req, "trust");
   }
@@ -406,23 +406,16 @@ static int copy_options (lua_State *L, int idx) {
 }
 
 
-/* http.request(options | url) */
+/* http.request(url, options) */
 static int http_request (lua_State *L) {
-  int opts;
-  if (lua_type(L, 1) == LUA_TSTRING) {
-    opts = copy_options(L, 2);
-    lua_pushvalue(L, 1);
-    lua_setfield(L, opts, "url");
-  }
-  else {
-    luaL_checktype(L, 1, LUA_TTABLE);
-    opts = 1;
-  }
+  int opts = copy_options(L, 2);
+  lua_pushvalue(L, 1);
+  lua_setfield(L, opts, "url");
   return request(L, opts);
 }
 
 
-/* http.get(url [, options]) */
+/* http.get(url, options) */
 static int http_get (lua_State *L) {
   int opts;
   luaL_checkstring(L, 1);
@@ -435,7 +428,7 @@ static int http_get (lua_State *L) {
 }
 
 
-/* http.post(url, body [, options]) */
+/* http.post(url, body, options) */
 static int http_post (lua_State *L) {
   int opts;
   luaL_checkstring(L, 1);
@@ -451,7 +444,7 @@ static int http_post (lua_State *L) {
 }
 
 
-/* http.fingerprint(url [, options]) */
+/* http.fingerprint(url, options) */
 static int http_fingerprint (lua_State *L) {
   const char *url = luaL_checkstring(L, 1);
   lua_settop(L, 2);
@@ -471,7 +464,7 @@ static int http_fingerprint (lua_State *L) {
   lua_pushinteger(L, DEFAULT_TIMEOUT);
   if (!lua_isnil(L, 2) && option(L, 2, "timeout", LUA_TNUMBER, "a number")) {
     if (lua_tonumber(L, -1) <= 0)
-      return luaL_error(L, "option 'timeout' must be positive");
+      return luaL_error(L, "'timeout' must be positive");
     lua_replace(L, 4);
   }
   lua_settop(L, 4);

@@ -14,16 +14,13 @@ local type, pairs, error, pcall, tostring, setmetatable =
 local webserver = {}
 local methods, new = core.class("server")
 
--- webserver.start(port, on_request)
 function webserver.start(port, on_request)
-  port = core.check_port(2, port, 1, "start", 0)
-  core.check(2, on_request, "function", 2, "start")
+  core.check_port(2, port, 0)
   local found, problem = core.try(2, "start", {port = port, listens = true})
   if not found then return nil, problem end
   return new(found.server, {port = found.port, url = found.url}, {on_request = on_request})
 end
 
--- server:close()
 function methods:close()
   core.close(self, "server", "close")
 end
@@ -50,7 +47,7 @@ local allowed = {status = "number", headers = "table", type = "string", file = "
 -- Turns what the script's function returned into the app's words.
 local function answer(reply)
   if reply == nil or reply == false then return {status = 404, empty = true} end
-  if type(reply) ~= "table" then return {status = 200}, core.pack(1, reply, 1, "on_request") end
+  if type(reply) ~= "table" then return {status = 200}, core.pack(1, reply, "body") end
   local fields = {status = reply.status or 200, headers = {}}
   for key, value in pairs(reply) do
     if key ~= "body" then
@@ -85,7 +82,7 @@ local function answer(reply)
     fields.empty = true
   else
     if type(reply.body) == "table" and not reply.type then fields.headers["Content-Type"] = "application/json" end
-    return fields, core.pack(1, reply.body, 1, "on_request")
+    return fields, core.pack(1, reply.body, "body")
   end
   return fields
 end

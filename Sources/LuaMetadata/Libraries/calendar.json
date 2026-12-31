@@ -12,6 +12,7 @@
       "summary": "Turns a date of one calendar into that of another.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "from",
@@ -85,21 +86,65 @@
               ]
             },
             {
-              "name": "fields",
+              "name": "date",
               "type": "table",
-              "description": "The date: `year`, `month` (a number or a name), `day`, and if you like `hour`, `min` and `sec`. Without a month or day, the first.",
-              "suggestions": [
-                {
-                  "insert": "{year = ${1:5787}, month = \"${2:Nisan}\", day = ${3:15}}",
-                  "label": "{year = 5787, month = \"Nisan\", day = 15}",
-                  "description": "By the month's name."
-                },
-                {
-                  "insert": "{year = ${1:1448}, month = ${2:9}, day = ${3:1}}",
-                  "label": "{year = 1448, month = 9, day = 1}",
-                  "description": "By the month's number."
-                }
-              ]
+              "description": "The whole date in a table, such as one from `calendar.components`, instead of its fields one by one.",
+              "optional": true
+            },
+            {
+              "name": "year",
+              "type": "integer",
+              "description": "Which year of that calendar.",
+              "partOf": "date"
+            },
+            {
+              "name": "month",
+              "type": "string|integer",
+              "description": "Which month: a number, or a name such as \"Nisan\". The first when left out.",
+              "partOf": "date",
+              "optional": true
+            },
+            {
+              "name": "day",
+              "type": "integer",
+              "description": "Which day of the month. The first when left out.",
+              "partOf": "date",
+              "optional": true
+            },
+            {
+              "name": "hour",
+              "type": "integer",
+              "description": "The hour, from 0 to 23. 0 when left out.",
+              "partOf": "date",
+              "optional": true
+            },
+            {
+              "name": "min",
+              "type": "integer",
+              "description": "The minute. 0 when left out.",
+              "partOf": "date",
+              "optional": true
+            },
+            {
+              "name": "sec",
+              "type": "number",
+              "description": "The second. 0 when left out.",
+              "partOf": "date",
+              "optional": true
+            },
+            {
+              "name": "era",
+              "type": "integer",
+              "description": "Which era the year counts in, in calendars that have several, such as the Japanese one. Today's when left out.",
+              "partOf": "date",
+              "optional": true
+            },
+            {
+              "name": "leap_month",
+              "type": "boolean",
+              "description": "True for a repeated Chinese month: the one that follows the month with the same number.",
+              "partOf": "date",
+              "optional": true
             },
             {
               "name": "to",
@@ -173,9 +218,15 @@
               ]
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`timezone`: where, such as `\"Asia/Jerusalem\"`; by default the phone's. `language`: of the names, such as `\"he\"`; by default English.",
+              "name": "timezone",
+              "type": "string",
+              "description": "Where, such as `\"Asia/Jerusalem\"`; by default the phone's.",
+              "optional": true
+            },
+            {
+              "name": "language",
+              "type": "string",
+              "description": "The language of the names, such as `\"he\"`. English when left out.",
               "optional": true
             }
           ],
@@ -214,11 +265,13 @@
       "summary": "Splits a time into the year, month, day and so on of a calendar.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "calendar",
               "type": "string",
               "description": "Which calendar, such as `\"hebrew\"`. `calendar.names` lists them.",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"hebrew\"",
@@ -293,9 +346,15 @@
               "optional": true
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`timezone`: where, such as `\"Asia/Jerusalem\"`; by default the phone's. `language`: of the names, such as `\"he\"`; by default English.",
+              "name": "timezone",
+              "type": "string",
+              "description": "Where, such as `\"Asia/Jerusalem\"`; by default the phone's.",
+              "optional": true
+            },
+            {
+              "name": "language",
+              "type": "string",
+              "description": "The language of the names, such as `\"he\"`. English when left out.",
               "optional": true
             }
           ],
@@ -334,11 +393,13 @@
       "description": "Names of months are read in English and in the `language` option, in upper or lower case. Common other spellings of Hebrew and Islamic months, such as Tishrei, Cheshvan and Shaaban, work too.\n\nJapanese and Chinese years count within an `era`; without one it is today's. In the Chinese calendar `leap_month = true` means the repeated month that follows the one with the same number.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "calendar",
               "type": "string",
               "description": "Which calendar, such as `\"hebrew\"`. `calendar.names` lists them.",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"hebrew\"",
@@ -407,26 +468,76 @@
               ]
             },
             {
-              "name": "fields",
+              "name": "date",
               "type": "table",
-              "description": "`year`, `month` (a number or a name), `day`, and if you like `hour`, `min` and `sec`. Without a month or day, the first. The result of `calendar.components` will do too.",
-              "suggestions": [
-                {
-                  "insert": "{year = ${1:5787}, month = \"${2:Nisan}\", day = ${3:15}}",
-                  "label": "{year = 5787, month = \"Nisan\", day = 15}",
-                  "description": "By the month's name."
-                },
-                {
-                  "insert": "{year = ${1:1448}, month = ${2:9}, day = ${3:1}}",
-                  "label": "{year = 1448, month = 9, day = 1}",
-                  "description": "By the month's number."
-                }
-              ]
+              "description": "The whole date in a table, such as one from `calendar.components`, instead of its fields one by one.",
+              "optional": true
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`timezone`: where, such as `\"Asia/Jerusalem\"`; by default the phone's. `language`: of the names, such as `\"he\"`; by default English.",
+              "name": "year",
+              "type": "integer",
+              "description": "Which year of that calendar.",
+              "partOf": "date"
+            },
+            {
+              "name": "month",
+              "type": "string|integer",
+              "description": "Which month: a number, or a name such as \"Nisan\". The first when left out.",
+              "partOf": "date",
+              "optional": true
+            },
+            {
+              "name": "day",
+              "type": "integer",
+              "description": "Which day of the month. The first when left out.",
+              "partOf": "date",
+              "optional": true
+            },
+            {
+              "name": "hour",
+              "type": "integer",
+              "description": "The hour, from 0 to 23. 0 when left out.",
+              "partOf": "date",
+              "optional": true
+            },
+            {
+              "name": "min",
+              "type": "integer",
+              "description": "The minute. 0 when left out.",
+              "partOf": "date",
+              "optional": true
+            },
+            {
+              "name": "sec",
+              "type": "number",
+              "description": "The second. 0 when left out.",
+              "partOf": "date",
+              "optional": true
+            },
+            {
+              "name": "era",
+              "type": "integer",
+              "description": "Which era the year counts in, in calendars that have several, such as the Japanese one. Today's when left out.",
+              "partOf": "date",
+              "optional": true
+            },
+            {
+              "name": "leap_month",
+              "type": "boolean",
+              "description": "True for a repeated Chinese month: the one that follows the month with the same number.",
+              "partOf": "date",
+              "optional": true
+            },
+            {
+              "name": "timezone",
+              "type": "string",
+              "description": "Where, such as `\"Asia/Jerusalem\"`; by default the phone's.",
+              "optional": true
+            },
+            {
+              "name": "language",
+              "type": "string",
+              "description": "The language that the month's name is in, besides English, such as `\"he\"`.",
               "optional": true
             }
           ],
@@ -468,11 +579,13 @@
       "description": "Years without the day are passed over: the next 29 February may be years away. In a Hebrew leap year `\"Adar\"` is Adar II, when Purim is, and only such years have `\"Adar I\"`.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "calendar",
               "type": "string",
               "description": "Which calendar, such as `\"hebrew\"`. `calendar.names` lists them.",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"hebrew\"",
@@ -541,21 +654,30 @@
               ]
             },
             {
-              "name": "fields",
+              "name": "date",
               "type": "table",
-              "description": "`month` (a number or a name), and `day`, by default 1. `leap_month = true` for a repeated Chinese month.",
-              "suggestions": [
-                {
-                  "insert": "{month = \"${1:Tishri}\", day = ${2:1}}",
-                  "label": "{month = \"Tishri\", day = 1}",
-                  "description": "By the month's name."
-                },
-                {
-                  "insert": "{month = ${1:9}, day = ${2:1}}",
-                  "label": "{month = 9, day = 1}",
-                  "description": "By the month's number."
-                }
-              ]
+              "description": "The whole date in a table, such as one from `calendar.components`, instead of its fields one by one.",
+              "optional": true
+            },
+            {
+              "name": "month",
+              "type": "string|integer",
+              "description": "Which month: a number, or a name such as \"Adar\".",
+              "partOf": "date"
+            },
+            {
+              "name": "day",
+              "type": "integer",
+              "description": "Which day of the month. The first when left out.",
+              "partOf": "date",
+              "optional": true
+            },
+            {
+              "name": "leap_month",
+              "type": "boolean",
+              "description": "True for a repeated Chinese month: the one that follows the month with the same number.",
+              "partOf": "date",
+              "optional": true
             },
             {
               "name": "after",
@@ -564,9 +686,15 @@
               "optional": true
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`timezone`: where, such as `\"Asia/Jerusalem\"`; by default the phone's. `language`: of the names, such as `\"he\"`; by default English.",
+              "name": "timezone",
+              "type": "string",
+              "description": "Where, such as `\"Asia/Jerusalem\"`; by default the phone's.",
+              "optional": true
+            },
+            {
+              "name": "language",
+              "type": "string",
+              "description": "The language that the month's name is in, besides English, such as `\"he\"`.",
               "optional": true
             }
           ],
@@ -603,11 +731,13 @@
       "summary": "Lists the months of a year.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "calendar",
               "type": "string",
               "description": "Which calendar, such as `\"hebrew\"`. `calendar.names` lists them.",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"hebrew\"",
@@ -682,9 +812,15 @@
               "optional": true
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`timezone`: where, such as `\"Asia/Jerusalem\"`; by default the phone's. `language`: of the names, such as `\"he\"`; by default English.",
+              "name": "timezone",
+              "type": "string",
+              "description": "Where, such as `\"Asia/Jerusalem\"`; by default the phone's.",
+              "optional": true
+            },
+            {
+              "name": "language",
+              "type": "string",
+              "description": "The language of the names, such as `\"he\"`. English when left out.",
               "optional": true
             }
           ],
@@ -723,11 +859,13 @@
       "description": "Years, months, weeks and days keep the clock time. Where the new month is shorter, it is the month's last day.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "calendar",
               "type": "string",
               "description": "Which calendar, such as `\"hebrew\"`. `calendar.names` lists them.",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"hebrew\"",
@@ -801,28 +939,51 @@
               "description": "Seconds since 1970-01-01 UTC, as from `date.now` or `calendar.make`."
             },
             {
-              "name": "amounts",
-              "type": "table",
-              "description": "How much to add: any of `years`, `months`, `weeks`, `days`, `hours`, `minutes` and `seconds`. Negative numbers go back.",
-              "suggestions": [
-                {
-                  "insert": "{years = ${1:1}}",
-                  "description": "The same day, years later."
-                },
-                {
-                  "insert": "{months = ${1:1}}",
-                  "description": "The same day of another month."
-                },
-                {
-                  "insert": "{days = ${1:1}}",
-                  "description": "The same time, days later."
-                }
-              ]
+              "name": "years",
+              "type": "integer",
+              "description": "How many years to add. Negative numbers go back.",
+              "optional": true
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`timezone`: where, such as `\"Asia/Jerusalem\"`; by default the phone's.",
+              "name": "months",
+              "type": "integer",
+              "description": "How many months to add.",
+              "optional": true
+            },
+            {
+              "name": "weeks",
+              "type": "integer",
+              "description": "How many weeks to add.",
+              "optional": true
+            },
+            {
+              "name": "days",
+              "type": "integer",
+              "description": "How many days to add.",
+              "optional": true
+            },
+            {
+              "name": "hours",
+              "type": "number",
+              "description": "How many hours to add.",
+              "optional": true
+            },
+            {
+              "name": "minutes",
+              "type": "number",
+              "description": "How many minutes to add.",
+              "optional": true
+            },
+            {
+              "name": "seconds",
+              "type": "number",
+              "description": "How many seconds to add.",
+              "optional": true
+            },
+            {
+              "name": "timezone",
+              "type": "string",
+              "description": "Where, such as `\"Asia/Jerusalem\"`; by default the phone's.",
               "optional": true
             }
           ],
@@ -853,11 +1014,13 @@
       "summary": "Counts the years, months and days between two times, as a calendar counts them.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "calendar",
               "type": "string",
               "description": "Which calendar, such as `\"hebrew\"`. `calendar.names` lists them.",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"hebrew\"",
@@ -936,9 +1099,9 @@
               "description": "The second time. When it is earlier than the first, the numbers are negative."
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`timezone`: where, such as `\"Asia/Jerusalem\"`; by default the phone's.",
+              "name": "timezone",
+              "type": "string",
+              "description": "Where, such as `\"Asia/Jerusalem\"`; by default the phone's.",
               "optional": true
             }
           ],
@@ -968,11 +1131,13 @@
       "description": "Patterns are those of [Unicode](https://unicode.org/reports/tr35/tr35-dates.html#Date_Field_Symbol_Table), which differ from the `%` ones of `date.format`. Put other words in single quotes: `\"d 'of' MMMM\"`.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "calendar",
               "type": "string",
               "description": "Which calendar, such as `\"hebrew\"`. `calendar.names` lists them.",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"hebrew\"",
@@ -1050,6 +1215,8 @@
               "name": "style",
               "type": "string",
               "description": "How: `\"short\"`, `\"medium\"`, `\"long\"`, `\"full\"` (with the weekday), or a pattern of letters: `d` day, `MMMM` month, `y` year, `EEEE` weekday, `G` era, `HH:mm` time.",
+              "optional": true,
+              "default": "\"long\"",
               "suggestions": [
                 {
                   "insert": "\"long\"",
@@ -1075,14 +1242,18 @@
                   "insert": "\"EEEE d MMMM y\"",
                   "description": "Wednesday 20 Tevet 5787"
                 }
-              ],
-              "optional": true,
-              "default": "\"long\""
+              ]
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`timezone`: where, such as `\"Asia/Jerusalem\"`; by default the phone's. `language`: of the names, such as `\"he\"`; by default English.",
+              "name": "timezone",
+              "type": "string",
+              "description": "Where, such as `\"Asia/Jerusalem\"`; by default the phone's.",
+              "optional": true
+            },
+            {
+              "name": "language",
+              "type": "string",
+              "description": "The language of the names, such as `\"he\"`. English when left out.",
               "optional": true
             }
           ],

@@ -12,18 +12,19 @@
       "summary": "Returns a stored value.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "key",
               "type": "string",
-              "description": "The name the value was stored under."
+              "description": "The name the value was stored under.",
+              "subject": true
             },
             {
               "name": "default",
               "type": "any",
               "description": "Returned when there is no value.",
-              "optional": true,
-              "default": "nil"
+              "optional": true
             }
           ],
           "returns": [
@@ -52,11 +53,13 @@
       "description": "Raises an error for values JSON cannot hold, such as functions.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "key",
               "type": "string",
-              "description": "The name to store the value under."
+              "description": "The name to store the value under.",
+              "subject": true
             },
             {
               "name": "value",
@@ -85,11 +88,13 @@
       "summary": "Removes a stored value.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "key",
               "type": "string",
-              "description": "The name of the value to remove. An unknown name is ignored."
+              "description": "The name of the value to remove. An unknown name is ignored.",
+              "subject": true
             }
           ],
           "returns": []

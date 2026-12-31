@@ -13,17 +13,19 @@
       "description": "The phone decides everything, unless you use `camera.set`. The first photo takes a second or so longer, while the camera comes on and adapts to the light. Photos are saved in the folder of your scripts, not in the Photos app. iOS plays its shutter sound.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "path",
               "type": "string",
               "description": "The file to make, ending in .jpg or .heic. Without it, a new file named after the date and time.",
+              "subject": true,
               "optional": true
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`delay`: how many seconds to wait first.",
+              "name": "delay",
+              "type": "number",
+              "description": "How many seconds to wait before taking it.",
               "optional": true
             }
           ],
@@ -62,11 +64,13 @@
       "description": "The first use asks for permission to add to your photo library.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "path",
               "type": "string",
-              "description": "The file: .jpg, .heic, .png, .mov or .mp4."
+              "description": "The file: .jpg, .heic, .png, .mov or .mp4.",
+              "subject": true
             }
           ],
           "returns": []
@@ -90,11 +94,13 @@
       "description": "Movement counts once: the function is called again only after the picture has been still for a while. In the same way a barcode counts once for as long as it stays in view.\n\nFor movement, the table has `amount` (how much of the watched area changed, from 0 to 1), and `x` and `y`, the middle of it. For a barcode it has `text`, `kind` (such as \"qr\" or \"ean13\", the barcode on most products), and `x` and `y`. Both have the `time`. Positions are fractions of the picture from the top left.\n\nThe front camera's live picture is a mirror image, but positions are those in the photo.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "trigger",
               "type": "string",
               "description": "What to look for: \"movement\" or \"barcode\".",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"movement\"",
@@ -107,7 +113,7 @@
               ]
             },
             {
-              "name": "fn",
+              "name": "on_event",
               "type": "function",
               "description": "Called each time, with a table about what it saw.",
               "suggestions": [
@@ -119,9 +125,28 @@
               ]
             },
             {
-              "name": "options",
+              "name": "area",
               "type": "table",
-              "description": "For both: `area`, the part of the picture to watch, as a table with `x`, `y`, `width` and `height` in fractions from the top left (`{y = 0.5}` is the lower half); and `gap`, how many seconds without it make the next one new (2 by default). For \"movement\": `sensitivity`, from 0 to 1 (0.5 by default). For \"barcode\": `text`, to react only to that code.",
+              "description": "The part of the picture to watch, as fractions from the top left: `{y = 0.5}` is the lower half.",
+              "optional": true
+            },
+            {
+              "name": "gap",
+              "type": "number",
+              "description": "How many seconds without it make the next one new. 2 when left out.",
+              "optional": true
+            },
+            {
+              "name": "sensitivity",
+              "type": "number",
+              "description": "For \"movement\": how little of it counts, from 0 to 1.",
+              "optional": true,
+              "default": "0.5"
+            },
+            {
+              "name": "text",
+              "type": "string",
+              "description": "For \"barcode\": react only to this code.",
               "optional": true
             }
           ],
@@ -167,11 +192,13 @@
       "description": "A barcode that stays in view is returned once, also when you wait again.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "trigger",
               "type": "string",
               "description": "What to look for: \"movement\" or \"barcode\".",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"movement\"",
@@ -184,15 +211,34 @@
               ]
             },
             {
-              "name": "seconds",
+              "name": "timeout",
               "type": "number",
               "description": "How long to wait at most. Without it, as long as it takes.",
               "optional": true
             },
             {
-              "name": "options",
+              "name": "area",
               "type": "table",
-              "description": "Which movement or barcode counts, as for `camera.on`.",
+              "description": "The part of the picture to watch, as fractions from the top left: `{y = 0.5}` is the lower half.",
+              "optional": true
+            },
+            {
+              "name": "gap",
+              "type": "number",
+              "description": "How many seconds without it make the next one new. 2 when left out.",
+              "optional": true
+            },
+            {
+              "name": "sensitivity",
+              "type": "number",
+              "description": "For \"movement\": how little of it counts, from 0 to 1.",
+              "optional": true,
+              "default": "0.5"
+            },
+            {
+              "name": "text",
+              "type": "string",
+              "description": "For \"barcode\": react only to this code.",
               "optional": true
             }
           ],
@@ -225,11 +271,13 @@
       "description": "The script waits meanwhile. In a script with buttons, use `camera.start_recording`.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "path",
               "type": "string",
               "description": "The file to make, ending in .mov. Without it, a new file named after the date and time.",
+              "subject": true,
               "optional": true
             },
             {
@@ -240,10 +288,11 @@
               "default": "10"
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`sound = false` records no sound.",
-              "optional": true
+              "name": "sound",
+              "type": "boolean",
+              "description": "False records no sound.",
+              "optional": true,
+              "default": "true"
             }
           ],
           "returns": [
@@ -276,18 +325,21 @@
       "description": "The end of the script ends the recording. You can take photos meanwhile, of the size of the video.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "path",
               "type": "string",
               "description": "The file to make, ending in .mov. Without it, a new file named after the date and time.",
+              "subject": true,
               "optional": true
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`sound = false` records no sound.",
-              "optional": true
+              "name": "sound",
+              "type": "boolean",
+              "description": "False records no sound.",
+              "optional": true,
+              "default": "true"
             }
           ],
           "returns": [
@@ -341,11 +393,13 @@
       "description": "For a live picture among other things on a screen, use `ui.camera`.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "title",
               "type": "string",
               "description": "The title of the screen.",
+              "subject": true,
               "optional": true,
               "default": "\"Camera\""
             }
@@ -379,25 +433,61 @@
       "description": "They last until the script ends, and apply to photos, videos and triggers.\n\n- `camera`: \"back\" or \"front\". Changing it puts the other settings back, except for the flash.\n- `zoom`: 1 is the main lens, 0.5 the wide one where there is one.\n- `flash`: \"auto\", \"on\" or \"off\", for photos.\n- `torch`: true, false or a brightness from 0 to 1. It shines while the camera is on.\n- `exposure`: lighter (up to 8) or darker (down to -8) than the phone would choose. 1 is twice as light.\n\nThe rest are for taking over from the phone. Each can also be \"auto\", and not every camera has them:\n\n- `focus`: from 0 (as near as possible) to 1 (far), or a place in the picture to focus on and expose for, such as `{x = 0.5, y = 0.2}`, as fractions from the top left.\n- `shutter`: the exposure time in seconds, such as 1/500.\n- `iso`: the sensitivity to light, such as 100.\n- `white_balance`: the colour of the light in kelvin, from 2000 (candles) to 10000 (blue sky).",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "settings",
-              "type": "table",
-              "description": "The settings to change; the others stay as they are.",
-              "suggestions": [
-                {
-                  "insert": "{camera = \"front\"}",
-                  "description": "Use the camera on the screen's side."
-                },
-                {
-                  "insert": "{flash = \"off\"}",
-                  "description": "Never flash."
-                },
-                {
-                  "insert": "{zoom = ${1:2}}",
-                  "description": "Zoom in."
-                }
-              ]
+              "name": "camera",
+              "type": "string",
+              "description": "Which one: \"back\" or \"front\". Changing it puts the other settings back, except for the flash.",
+              "optional": true
+            },
+            {
+              "name": "zoom",
+              "type": "number",
+              "description": "How near: 1 is the main lens, 0.5 the wide one where there is one.",
+              "optional": true
+            },
+            {
+              "name": "flash",
+              "type": "string",
+              "description": "For photos: \"auto\", \"on\" or \"off\".",
+              "optional": true
+            },
+            {
+              "name": "torch",
+              "type": "boolean|number",
+              "description": "The light: true, false or a brightness from 0 to 1. It shines while the camera is on.",
+              "optional": true
+            },
+            {
+              "name": "exposure",
+              "type": "number",
+              "description": "Lighter (up to 8) or darker (down to -8) than the phone would choose. 1 is twice as light.",
+              "optional": true
+            },
+            {
+              "name": "focus",
+              "type": "string|number|table",
+              "description": "From 0 (as near as possible) to 1 (far), \"auto\", or a place in the picture to focus on and expose for, such as `{x = 0.5, y = 0.2}`, as fractions from the top left.",
+              "optional": true
+            },
+            {
+              "name": "shutter",
+              "type": "string|number",
+              "description": "The exposure time in seconds, such as 1/500, or \"auto\".",
+              "optional": true
+            },
+            {
+              "name": "iso",
+              "type": "string|number",
+              "description": "The sensitivity to light, such as 100, or \"auto\".",
+              "optional": true
+            },
+            {
+              "name": "white_balance",
+              "type": "string|number",
+              "description": "The colour of the light in kelvin, from 2000 (candles) to 10000 (blue sky), or \"auto\".",
+              "optional": true
             }
           ],
           "returns": []

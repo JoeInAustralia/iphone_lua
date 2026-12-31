@@ -12,11 +12,13 @@
       "description": "MD5 and SHA-1 are broken for security purposes; use them only for checksums and compatibility.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "data",
               "type": "string",
-              "description": "The bytes to hash."
+              "description": "The bytes to hash.",
+              "subject": true
             },
             {
               "name": "binary",
@@ -52,11 +54,13 @@
       "description": "MD5 and SHA-1 are broken for security purposes; use them only for checksums and compatibility.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "data",
               "type": "string",
-              "description": "The bytes to hash."
+              "description": "The bytes to hash.",
+              "subject": true
             },
             {
               "name": "binary",
@@ -91,11 +95,13 @@
       "summary": "Computes the SHA-256 digest of a string.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "data",
               "type": "string",
-              "description": "The bytes to hash."
+              "description": "The bytes to hash.",
+              "subject": true
             },
             {
               "name": "binary",
@@ -130,11 +136,13 @@
       "summary": "Computes the SHA-512 digest of a string.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "data",
               "type": "string",
-              "description": "The bytes to hash."
+              "description": "The bytes to hash.",
+              "subject": true
             },
             {
               "name": "binary",
@@ -169,7 +177,19 @@
       "summary": "Computes a keyed hash (HMAC) of a string.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
+            {
+              "name": "data",
+              "type": "string",
+              "description": "The message.",
+              "subject": true
+            },
+            {
+              "name": "key",
+              "type": "string",
+              "description": "The secret key."
+            },
             {
               "name": "algorithm",
               "type": "string",
@@ -192,16 +212,6 @@
                   "description": "MD5."
                 }
               ]
-            },
-            {
-              "name": "key",
-              "type": "string",
-              "description": "The secret key."
-            },
-            {
-              "name": "data",
-              "type": "string",
-              "description": "The message."
             },
             {
               "name": "binary",
@@ -236,11 +246,13 @@
       "summary": "Computes the CRC-32 checksum of a string.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "data",
               "type": "string",
-              "description": "The bytes to check."
+              "description": "The bytes to check.",
+              "subject": true
             }
           ],
           "returns": [
@@ -265,11 +277,13 @@
       "summary": "Encodes bytes as Base64 text.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "data",
               "type": "string",
-              "description": "The bytes to encode."
+              "description": "The bytes to encode.",
+              "subject": true
             },
             {
               "name": "urlsafe",
@@ -304,11 +318,13 @@
       "summary": "Decodes Base64 text to bytes.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "text",
               "type": "string",
-              "description": "Base64 text, in either alphabet. Padding is optional and white space is ignored."
+              "description": "Base64 text, in either alphabet. Padding is optional and white space is ignored.",
+              "subject": true
             }
           ],
           "returns": [
@@ -340,11 +356,13 @@
       "summary": "Encodes bytes as hexadecimal text.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "data",
               "type": "string",
-              "description": "The bytes to encode."
+              "description": "The bytes to encode.",
+              "subject": true
             }
           ],
           "returns": [
@@ -372,11 +390,13 @@
       "summary": "Decodes hexadecimal text to bytes.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "text",
               "type": "string",
-              "description": "Hexadecimal digits. Spaces, line breaks and colons are ignored."
+              "description": "Hexadecimal digits. Spaces, line breaks and colons are ignored.",
+              "subject": true
             }
           ],
           "returns": [
@@ -408,11 +428,13 @@
       "summary": "Returns cryptographically secure random bytes.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "n",
+              "name": "count",
               "type": "integer",
-              "description": "How many bytes, up to 1048576."
+              "description": "How many bytes, up to 1048576.",
+              "subject": true
             }
           ],
           "returns": [

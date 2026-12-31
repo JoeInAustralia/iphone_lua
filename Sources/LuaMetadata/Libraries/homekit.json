@@ -20,11 +20,13 @@
       "description": "Parts that the Home app shows as accessories of their own, such as the sockets of a power strip, are found by their names too.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "name",
               "type": "string",
-              "description": "The accessory's name in the Home app. Capital letters do not matter."
+              "description": "The accessory's name in the Home app. Capital letters do not matter.",
+              "subject": true
             },
             {
               "name": "room",
@@ -67,11 +69,24 @@
       "description": "`services` lists the parts of an accessory, such as the sockets of a power strip. Each has a `name`, a `type` and the same methods as an accessory.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "filter",
-              "type": "table",
-              "description": "Which to list: `room`, `home` (names) and `type` (such as \"lightbulb\", \"outlet\", \"switch\", \"thermostat\", \"lock\", \"garage_door\", \"blind\", \"temperature_sensor\"). All of them without it.",
+              "name": "room",
+              "type": "string",
+              "description": "Only those in the room of this name.",
+              "optional": true
+            },
+            {
+              "name": "home",
+              "type": "string",
+              "description": "Only those in the home of this name.",
+              "optional": true
+            },
+            {
+              "name": "type",
+              "type": "string",
+              "description": "Only this kind, such as \"lightbulb\", \"outlet\", \"switch\", \"thermostat\", \"lock\", \"garage_door\", \"blind\" or \"temperature_sensor\".",
               "optional": true
             }
           ],
@@ -130,6 +145,7 @@
       "summary": "Lists the scenes set up in the Home app.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "home",
@@ -162,11 +178,13 @@
       "summary": "Runs a scene.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "name",
               "type": "string",
-              "description": "The scene's name in the Home app. Capital letters do not matter."
+              "description": "The scene's name in the Home app. Capital letters do not matter.",
+              "subject": true
             },
             {
               "name": "home",
@@ -230,11 +248,13 @@
       "description": "Asking for something the accessory does not have is an error that lists what it does have.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "name",
               "type": "string",
               "description": "What to read, such as \"on\", \"brightness\" or \"temperature\". `accessory:characteristics` lists what an accessory has.",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"on\"",
@@ -310,56 +330,8 @@
       "description": "A value the accessory does not take is an error that says which it does.",
       "signatures": [
         {
-          "parameters": [
-            {
-              "name": "name",
-              "type": "string",
-              "description": "What to change, such as \"on\", \"brightness\" or \"target_temperature\". `accessory:characteristics` lists what an accessory has.",
-              "suggestions": [
-                {
-                  "insert": "\"on\"",
-                  "description": "Power: true or false."
-                },
-                {
-                  "insert": "\"brightness\"",
-                  "description": "Percent, 0 to 100."
-                },
-                {
-                  "insert": "\"hue\"",
-                  "description": "Colour, in degrees, 0 to 360."
-                },
-                {
-                  "insert": "\"saturation\"",
-                  "description": "Percent, 0 to 100."
-                },
-                {
-                  "insert": "\"target_temperature\"",
-                  "description": "Degrees Celsius."
-                },
-                {
-                  "insert": "\"target_heating_cooling\"",
-                  "description": "off, heat, cool or auto."
-                },
-                {
-                  "insert": "\"target_lock\"",
-                  "description": "locked or unlocked."
-                },
-                {
-                  "insert": "\"target_door\"",
-                  "description": "open or closed."
-                },
-                {
-                  "insert": "\"target_position\"",
-                  "description": "Blinds: percent open."
-                }
-              ]
-            },
-            {
-              "name": "value",
-              "type": "boolean|number|string",
-              "description": "The new value: true or false for switches, a number for levels, a word such as \"locked\" for states."
-            }
-          ],
+          "arguments": "fields",
+          "parameters": [],
           "returns": [
             {
               "type": "boolean?",
@@ -482,11 +454,13 @@
       "summary": "Whether an accessory has a value of some kind.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "name",
               "type": "string",
               "description": "The kind of value, such as \"brightness\".",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"on\"",
@@ -573,11 +547,13 @@
       "description": "It hears of changes made by hand, by the Home app, by automations or by the accessory itself. Changes that the script makes with `set`, `turn_on` and the like are not reported.\n\nThe script goes on after its last line, and the screen stays on, until every listener is stopped or you tap Stop. iOS sends changes only while the app is on screen, so this suits a phone or iPad used as a panel on the wall, not a script in the background. When you come back to the app, the function is called for values that are different now; what happened in between is lost, and so are button presses.\n\nSome accessories report a change late or now and then not at all. Read the value with `accessory:get` where it matters. An accessory that does not answer is heard again once it does.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "name",
               "type": "string",
               "description": "What to listen to, such as \"on\", \"motion\" or \"contact\". `accessory:characteristics` lists what an accessory has; those with `watchable` report their changes.",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"on\"",
@@ -630,7 +606,7 @@
               ]
             },
             {
-              "name": "fn",
+              "name": "on_event",
               "type": "function",
               "description": "Called at each change, with a table: the new `value`, the `previous` one (nil when not known), the `name` of what changed, the names of the `accessory` and its `room`, and the `time` in seconds since the script started.",
               "suggestions": [
@@ -642,10 +618,10 @@
               ]
             },
             {
-              "name": "options",
-              "type": "table",
-              "optional": true,
-              "description": "`value`: call the function only when it changes to this, such as false for a \"contact\" that opens."
+              "name": "value",
+              "type": "any",
+              "description": "Call the function only when it changes to this, such as false for a \"contact\" that opens.",
+              "optional": true
             }
           ],
           "returns": [

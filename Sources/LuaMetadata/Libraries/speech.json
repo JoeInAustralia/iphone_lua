@@ -13,17 +13,53 @@
       "description": "The script waits until it has been said, unless you say `wait = false`. What is said while something else is being said comes after it. The end of the script ends the speech.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "text",
               "type": "string",
-              "description": "What to say."
+              "description": "What to say.",
+              "subject": true
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`language`, such as \"en-AU\" or \"he\"; `voice`, a name from `speech.voices`; `speed`, from 0.25 to 4, where 1 is normal; `pitch`, from 0.5 to 2; `volume`, from 0 to 1; `wait = false` to go on with the script at once.",
+              "name": "language",
+              "type": "string",
+              "description": "The language to read it in, such as \"en-AU\" or \"he\".",
               "optional": true
+            },
+            {
+              "name": "voice",
+              "type": "string",
+              "description": "A name from `speech.voices`.",
+              "optional": true
+            },
+            {
+              "name": "speed",
+              "type": "number",
+              "description": "How fast, from 0.25 to 4.",
+              "optional": true,
+              "default": "1"
+            },
+            {
+              "name": "pitch",
+              "type": "number",
+              "description": "How high, from 0.5 to 2.",
+              "optional": true,
+              "default": "1"
+            },
+            {
+              "name": "volume",
+              "type": "number",
+              "description": "How loud, from 0 to 1.",
+              "optional": true,
+              "default": "1"
+            },
+            {
+              "name": "wait",
+              "type": "boolean",
+              "description": "False to go on with the script at once.",
+              "optional": true,
+              "default": "true"
             }
           ],
           "returns": []
@@ -101,6 +137,7 @@
       "summary": "Lists the voices on this phone.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "language",
