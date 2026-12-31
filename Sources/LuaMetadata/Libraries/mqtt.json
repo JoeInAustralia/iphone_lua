@@ -8,7 +8,54 @@
     {
       "name": "client",
       "luaType": "table",
-      "summary": "A connection to a broker, with its `address`."
+      "summary": "A connection to a broker, with its `address`.",
+      "fields": [
+        {
+          "name": "address",
+          "type": "string",
+          "description": "The address of the broker."
+        }
+      ]
+    },
+    {
+      "name": "mqtt.message",
+      "luaType": "table",
+      "summary": "A message from a broker.",
+      "fields": [
+        {
+          "name": "message",
+          "type": "string",
+          "description": "What it says."
+        },
+        {
+          "name": "topic",
+          "type": "string",
+          "description": "Where it was published."
+        },
+        {
+          "name": "retained",
+          "type": "boolean",
+          "description": "Whether the broker had kept it from before."
+        }
+      ]
+    },
+    {
+      "name": "mqtt.closing",
+      "luaType": "table",
+      "summary": "The end of a connection to a broker.",
+      "fields": [
+        {
+          "name": "client",
+          "type": "client",
+          "description": "The connection that ended."
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "description": "What went wrong, if anything did.",
+          "optional": true
+        }
+      ]
     }
   ],
   "entries": [
@@ -42,6 +89,11 @@
             {
               "name": "on_close",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "mqtt.closing"
+                }
+              ],
               "description": "Called when the connection ends, with a table: the `client`, and the `reason` if something went wrong. The place to connect again.",
               "optional": true
             },
@@ -174,6 +226,11 @@
             {
               "name": "on_message",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "mqtt.message"
+                }
+              ],
               "description": "Called with each message, with a table: the `message`, its `topic`, and `retained`, whether the broker had kept it from before. Without it, use `client:receive`.",
               "optional": true,
               "suggestions": [

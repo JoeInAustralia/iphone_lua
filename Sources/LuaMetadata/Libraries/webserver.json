@@ -8,12 +8,62 @@
     {
       "name": "server",
       "luaType": "table",
-      "summary": "A web server that runs, with its `url` and `port`."
+      "summary": "A web server that runs, with its `url` and `port`.",
+      "fields": [
+        {
+          "name": "url",
+          "type": "string",
+          "description": "Its address, to open in a browser."
+        },
+        {
+          "name": "port",
+          "type": "integer",
+          "description": "The port that it listens on."
+        }
+      ]
     },
     {
       "name": "request",
       "luaType": "table",
-      "summary": "What a browser asked for: `method`, `path`, `query`, `form`, `headers`, `body` and `address`."
+      "summary": "What a browser asked for: `method`, `path`, `query`, `form`, `headers`, `body` and `address`.",
+      "fields": [
+        {
+          "name": "method",
+          "type": "string",
+          "description": "\"GET\", \"POST\" and so on."
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "description": "What was asked for, such as \"/lamp\"."
+        },
+        {
+          "name": "query",
+          "type": "table",
+          "description": "What came after the \"?\", by name."
+        },
+        {
+          "name": "form",
+          "type": "table",
+          "description": "The fields of a form that was sent, by name.",
+          "optional": true
+        },
+        {
+          "name": "headers",
+          "type": "table",
+          "description": "The headers, by their names in lower case."
+        },
+        {
+          "name": "body",
+          "type": "string",
+          "description": "What was sent."
+        },
+        {
+          "name": "address",
+          "type": "string",
+          "description": "The address of the asker."
+        }
+      ]
     }
   ],
   "entries": [
@@ -35,6 +85,11 @@
             {
               "name": "on_request",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "request"
+                }
+              ],
               "description": "Called with each request; returns the answer.\nThe request has the `method` (\"GET\", \"POST\"...), the `path` (\"/lamp\"), the `query` (for \"?name=Sam\", a table with `name`), the `form` (the fields of a form sent with POST), the `headers` (with lower case names), the `body` and the `address` of the asker.\nThe answer is a string, which is a web page if it starts with \"<\" and otherwise text; nil for \"not found\"; or a table with `body` (a table in it is sent as JSON), `file` (a file to send), `redirect` (a path to go to), `status`, `type` and `headers`.",
               "suggestions": [
                 {

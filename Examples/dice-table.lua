@@ -46,7 +46,7 @@ end
 
 local function join()
   local dice_table, problem = nearby.join({"dice table",
-    on_message = show_roll,
+    on_message = function(event) show_roll(event.message) end,
     on_leave = function()
       ui.alert("The table is closed")
       ui.pop()

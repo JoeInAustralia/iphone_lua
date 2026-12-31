@@ -3,8 +3,7 @@ import LuaMetadata
 /// The call whose arguments are being written at the caret:
 /// `files.write({"a.txt", |})`.
 public struct CallArguments: Hashable, Sendable {
-    /// What is called: `files.write`, or `write` of a method.
-    public var receiver: CompletionContext.Receiver?
+    /// The last name of what is called: `write` in `files.write`.
     public var name: String
     public var isMethod: Bool
     /// Which argument of the call the caret is in, from 0.
@@ -18,6 +17,9 @@ public struct CallArguments: Hashable, Sendable {
     public var valueOf: String?
     /// The names that the table already has.
     public var names: Set<String>
+    /// Where the arguments begin among the tokens: the `(`, or the `{` of
+    /// `ui.label{...}`.
+    var bracket: Int
 
     /// Finds the call around the token before the caret.
     static func around(_ previous: Int, in code: [LuaToken]) -> CallArguments? {
@@ -47,12 +49,9 @@ public struct CallArguments: Hashable, Sendable {
         while start >= 2, code[start - 1].kind == .symbol, [".", ":"].contains(code[start - 1].text) { start -= 2 }
         if start >= 1, code[start - 1].kind == .keyword, code[start - 1].text == "function" { return nil }
 
-        var call = CallArguments(receiver: nil, name: code[bracket - 1].text, isMethod: false, index: argument,
-                                 inTable: table != nil, atFieldStart: false, valueOf: nil, names: [])
-        if bracket >= 3, code[bracket - 2].kind == .symbol, [".", ":"].contains(code[bracket - 2].text) {
-            call.receiver = CompletionContext.receiver(endingAt: bracket - 3, in: code)
-            call.isMethod = code[bracket - 2].text == ":"
-        }
+        var call = CallArguments(name: code[bracket - 1].text, isMethod: false, index: argument,
+                                 inTable: table != nil, atFieldStart: false, valueOf: nil, names: [], bracket: bracket)
+        call.isMethod = bracket >= 2 && code[bracket - 2].kind == .symbol && code[bracket - 2].text == ":"
         let last = code[previous]
         call.atFieldStart = last.kind == .symbol && ["{", "(", ",", ";"].contains(last.text)
         if let table {
@@ -132,34 +131,10 @@ public struct CallArguments: Hashable, Sendable {
 }
 
 extension CompletionEngine {
-    /// The function that is called, when the catalogue describes it.
-    func entry(of call: CallArguments, index: DocumentIndex, cursor: Int) -> Entry? {
-        guard let receiver = call.receiver else {
-            return index.symbol(named: call.name, at: cursor) == nil ? catalog.entry(named: call.name) : nil
-        }
-        if case .path(let path) = receiver {
-            for target in resolve(path, index: index, cursor: cursor, depth: 0) {
-                switch target {
-                case .library(let name) where !call.isMethod:
-                    if let entry = catalog.entry(named: name + "." + call.name) { return entry }
-                case .type(let name) where call.isMethod:
-                    if let entry = catalog.entry(named: name + ":" + call.name) { return entry }
-                default:
-                    break
-                }
-            }
-        }
-        guard call.isMethod else { return nil }
-        // A value of a type the scanner does not know: the name of the
-        // method says enough when only one type has it.
-        let methods = catalog.entries.filter { $0.kind == .method && $0.shortName == call.name }
-        return methods.count == 1 ? methods[0] : nil
-    }
-
     /// What a call at the caret can still be given by name, and the values
     /// that suit the argument whose `=` comes before the caret.
-    func argumentCandidates(for call: CallArguments, index: DocumentIndex, cursor: Int) -> [CompletionItem] {
-        guard let entry = entry(of: call, index: index, cursor: cursor),
+    func argumentCandidates(for call: CallArguments, inference: TypeInference) -> [CompletionItem] {
+        guard let entry = inference.function(calledBy: call)?.entry,
               let signature = entry.signatures.first, let style = signature.arguments, style != .list,
               call.index == (style == .value ? 1 : 0) else { return [] }
         let parameters = catalog.parameters(of: signature, in: entry)

@@ -8,12 +8,227 @@
     {
       "name": "widget",
       "luaType": "table",
-      "summary": "A widget of the interface. Read and assign its properties as fields."
+      "summary": "A widget of the interface. Read and assign its properties as fields.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "integer",
+          "description": "Tells it from others, for `ui.find`. Cannot be changed."
+        },
+        {
+          "name": "type",
+          "type": "string",
+          "description": "What it is, such as \"button\". Cannot be changed."
+        },
+        {
+          "name": "parent",
+          "type": "widget",
+          "description": "The widget it is in. Cannot be changed.",
+          "optional": true
+        }
+      ],
+      "fieldsFromArguments": true
     },
     {
       "name": "timer",
       "luaType": "table",
       "summary": "A timer started by ui.after or ui.every."
+    },
+    {
+      "name": "ui.search",
+      "luaType": "table",
+      "summary": "What a person searches for.",
+      "fields": [
+        {
+          "name": "text",
+          "type": "string",
+          "description": "What is in the search field."
+        },
+        {
+          "name": "widget",
+          "type": "widget",
+          "description": "The screen."
+        }
+      ]
+    },
+    {
+      "name": "ui.choice",
+      "luaType": "table",
+      "summary": "A row of a list.",
+      "fields": [
+        {
+          "name": "index",
+          "type": "integer",
+          "description": "Its place in the list, from 1."
+        },
+        {
+          "name": "item",
+          "type": "string|ui.item",
+          "description": "The row, as it is in `items`."
+        },
+        {
+          "name": "widget",
+          "type": "widget",
+          "description": "The list."
+        }
+      ]
+    },
+    {
+      "name": "ui.item",
+      "luaType": "table",
+      "summary": "A row of a list that is more than a text.",
+      "fields": [
+        {
+          "name": "title",
+          "type": "string",
+          "description": "The text."
+        },
+        {
+          "name": "subtitle",
+          "type": "string",
+          "description": "The line below.",
+          "optional": true
+        },
+        {
+          "name": "detail",
+          "type": "string",
+          "description": "What the right side shows.",
+          "optional": true
+        },
+        {
+          "name": "icon",
+          "type": "string",
+          "description": "The name of an SF Symbol.",
+          "optional": true
+        },
+        {
+          "name": "colour",
+          "type": "colour",
+          "description": "The colour of the icon.",
+          "optional": true
+        },
+        {
+          "name": "section",
+          "type": "string",
+          "description": "The heading it is grouped under.",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "name": "ui.touch",
+      "luaType": "table",
+      "summary": "What a touch of a picture has besides the place.",
+      "fields": [
+        {
+          "name": "picture_x",
+          "type": "number",
+          "description": "Place in the picture, from 0 at the left to 1.",
+          "optional": true
+        },
+        {
+          "name": "picture_y",
+          "type": "number",
+          "description": "Place in the picture, from 0 at the top to 1.",
+          "optional": true
+        },
+        {
+          "name": "widget",
+          "type": "widget",
+          "description": "What was touched."
+        }
+      ]
+    },
+    {
+      "name": "ui.frame",
+      "luaType": "table",
+      "summary": "A frame of a canvas.",
+      "fields": [
+        {
+          "name": "dt",
+          "type": "number",
+          "description": "Seconds since the last frame. Move things by speed × `dt`."
+        },
+        {
+          "name": "widget",
+          "type": "widget",
+          "description": "The canvas."
+        }
+      ]
+    },
+    {
+      "name": "ui.marker_choice",
+      "luaType": "table",
+      "summary": "A marker that was tapped.",
+      "fields": [
+        {
+          "name": "index",
+          "type": "integer",
+          "description": "Its place in `markers`, from 1."
+        },
+        {
+          "name": "marker",
+          "type": "ui.marker",
+          "description": "The marker, as it is in `markers`."
+        },
+        {
+          "name": "widget",
+          "type": "widget",
+          "description": "The map."
+        }
+      ]
+    },
+    {
+      "name": "ui.marker",
+      "luaType": "table",
+      "summary": "A marker on a map.",
+      "fields": [
+        {
+          "name": "latitude",
+          "type": "number",
+          "description": "Degrees north of the equator."
+        },
+        {
+          "name": "longitude",
+          "type": "number",
+          "description": "Degrees east of Greenwich."
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "description": "The text below it.",
+          "optional": true
+        },
+        {
+          "name": "icon",
+          "type": "string",
+          "description": "The name of an SF Symbol.",
+          "optional": true
+        },
+        {
+          "name": "colour",
+          "type": "colour",
+          "description": "Its colour.",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "name": "ui.map_tap",
+      "luaType": "table",
+      "summary": "A tap on a map.",
+      "fields": [
+        {
+          "name": "place",
+          "type": "position",
+          "description": "Where it was tapped."
+        },
+        {
+          "name": "widget",
+          "type": "widget",
+          "description": "The map."
+        }
+      ]
     }
   ],
   "shared": {
@@ -129,6 +344,11 @@
             {
               "name": "on_search",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "ui.search"
+                }
+              ],
               "description": "Adds a search field, and is called as the person types with a table: the `text`, and the screen as `widget`.",
               "optional": true
             },
@@ -141,6 +361,11 @@
             {
               "name": "on_refresh",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "widget"
+                }
+              ],
               "description": "Lets the person pull the screen down to refresh it, and is called with the screen.",
               "optional": true
             },
@@ -705,6 +930,11 @@
             {
               "name": "on_tap",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "widget"
+                }
+              ],
               "description": "Called with the button when it is tapped.",
               "optional": true
             },
@@ -768,6 +998,11 @@
             {
               "name": "on_tap",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "widget"
+                }
+              ],
               "description": "Called with the row when it is tapped.",
               "optional": true
             },
@@ -849,12 +1084,22 @@
             {
               "name": "on_change",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "widget"
+                }
+              ],
               "description": "Called with the widget after each change; its `value` is the new one.",
               "optional": true
             },
             {
               "name": "on_submit",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "widget"
+                }
+              ],
               "description": "Called with the widget when Return is pressed.",
               "optional": true
             }
@@ -924,12 +1169,22 @@
             {
               "name": "on_change",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "widget"
+                }
+              ],
               "description": "Called with the widget after each change; its `value` is the new one.",
               "optional": true
             },
             {
               "name": "on_submit",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "widget"
+                }
+              ],
               "description": "Called with the widget when Return is pressed.",
               "optional": true
             }
@@ -995,6 +1250,11 @@
             {
               "name": "on_change",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "widget"
+                }
+              ],
               "description": "Called with the slider as it moves; its `value` is the new number.",
               "optional": true
             }
@@ -1041,6 +1301,11 @@
             {
               "name": "on_change",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "widget"
+                }
+              ],
               "description": "Called with the widget after each change; its `value` is the new one.",
               "optional": true
             }
@@ -1090,6 +1355,11 @@
             {
               "name": "on_change",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "widget"
+                }
+              ],
               "description": "Called with the widget after each change; its `value` is the new one.",
               "optional": true
             }
@@ -1157,6 +1427,11 @@
             {
               "name": "on_change",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "widget"
+                }
+              ],
               "description": "Called with the widget after each change; its `value` is the new one.",
               "optional": true
             }
@@ -1214,6 +1489,11 @@
             {
               "name": "on_change",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "widget"
+                }
+              ],
               "description": "Called with the widget after each change; its `value` is the new one.",
               "optional": true
             }
@@ -1283,6 +1563,11 @@
             {
               "name": "on_change",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "widget"
+                }
+              ],
               "description": "Called with the widget after each change; its `value` is the new one.",
               "optional": true
             }
@@ -1339,6 +1624,11 @@
             {
               "name": "on_change",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "widget"
+                }
+              ],
               "description": "Called with the widget after each change; its `value` is the new one.",
               "optional": true
             }
@@ -1381,12 +1671,22 @@
             {
               "name": "on_select",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "ui.choice"
+                }
+              ],
               "description": "Called when a row is tapped, with a table: its `index`, the `item`, and the list as `widget`.",
               "optional": true
             },
             {
               "name": "on_delete",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "ui.choice"
+                }
+              ],
               "description": "Lets rows be swiped away, and is called with the same table. Remove the item from `items` to delete it.",
               "optional": true
             },
@@ -1459,12 +1759,25 @@
             {
               "name": "on_tap",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "widget"
+                }
+              ],
               "description": "Makes the picture a button, and is called with the widget.",
               "optional": true
             },
             {
               "name": "on_touch",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "graphics.touch"
+                },
+                {
+                  "type": "ui.touch"
+                }
+              ],
               "description": "Called when a finger touches the picture, moves or leaves, with a table about the touch.",
               "optional": true
             }
@@ -1508,6 +1821,14 @@
             {
               "name": "on_touch",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "graphics.touch"
+                },
+                {
+                  "type": "ui.touch"
+                }
+              ],
               "description": "Called when a finger touches the picture, moves or leaves, with a table about the touch.",
               "optional": true
             }
@@ -1691,6 +2012,11 @@
             {
               "name": "on_draw",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "ui.frame"
+                }
+              ],
               "description": "Draws the picture when the canvas first appears, when its size changes, for each frame, and whenever you call `canvas:redraw()`. Called with a table: `dt`, the seconds since the last frame, and the canvas as `widget`.",
               "optional": true
             },
@@ -1703,6 +2029,14 @@
             {
               "name": "on_touch",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "graphics.touch"
+                },
+                {
+                  "type": "ui.touch"
+                }
+              ],
               "description": "Called when a finger touches the picture, moves or leaves, with a table: `x` and `y` are the place, in the same points as drawing, and the rest is as for `ui.image`.",
               "optional": true
             }
@@ -1778,12 +2112,22 @@
             {
               "name": "on_select",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "ui.marker_choice"
+                }
+              ],
               "description": "Called when a marker is tapped, with a table: its `index`, the `marker`, and the map as `widget`.",
               "optional": true
             },
             {
               "name": "on_tap",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "ui.map_tap"
+                }
+              ],
               "description": "Called when the map is tapped, with a table: the `place`, which has a `latitude` and `longitude`, and the map as `widget`.",
               "optional": true
             }
@@ -1865,6 +2209,11 @@
             {
               "name": "on_end",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "widget"
+                }
+              ],
               "description": "Called with the video when it reaches its end.",
               "optional": true
             }
@@ -2158,6 +2507,11 @@
             {
               "name": "on_change",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "widget"
+                }
+              ],
               "description": "Called with the tabs when another one is chosen; their `value` is its number.",
               "optional": true
             }
@@ -2310,6 +2664,11 @@
             {
               "name": "on_dismiss",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "widget"
+                }
+              ],
               "description": "Called with the screen when the sheet closes, however it does.",
               "optional": true
             }
@@ -2769,6 +3128,11 @@
             {
               "name": "call",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "timer"
+                }
+              ],
               "description": "Called with the timer.",
               "suggestions": [
                 {
@@ -2812,6 +3176,11 @@
             {
               "name": "call",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "timer"
+                }
+              ],
               "description": "Called with the timer.",
               "suggestions": [
                 {
@@ -3021,6 +3390,11 @@
             {
               "name": "draw",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "widget"
+                }
+              ],
               "description": "Draws, with the functions of graphics. Called with the canvas.",
               "subject": true
             }

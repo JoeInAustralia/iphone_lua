@@ -4,6 +4,35 @@
   "origin": "bundled",
   "summary": "Reads text aloud.",
   "description": "Speaks with the voices of iOS, without the internet. There are voices for many languages; better ones can be downloaded in Settings, under Accessibility, in the section for spoken content.\n\nIt works while the app is on screen, also when the phone is set to silent.",
+  "types": [
+    {
+      "name": "speech.voice",
+      "luaType": "table",
+      "summary": "A voice that can speak.",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "description": "What it is called."
+        },
+        {
+          "name": "language",
+          "type": "string",
+          "description": "Its language, such as \"en-AU\"."
+        },
+        {
+          "name": "quality",
+          "type": "string",
+          "description": "\"standard\", \"enhanced\" or \"premium\"."
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "description": "Tells it from others of the same name."
+        }
+      ]
+    }
+  ],
   "entries": [
     {
       "name": "speech.say",
@@ -148,7 +177,7 @@
           ],
           "returns": [
             {
-              "type": "table[]",
+              "type": "speech.voice[]",
               "description": "Tables with `name`, `language`, `quality` (\"standard\", \"enhanced\" or \"premium\") and `id`."
             }
           ]

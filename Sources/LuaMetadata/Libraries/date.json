@@ -4,6 +4,60 @@
   "origin": "bundled",
   "summary": "Dates and times: formatting, parsing and calendar arithmetic.",
   "description": "Times are numbers of seconds since 1970-01-01 00:00 UTC, the same numbers `os.time` uses, so they can be compared, sorted and stored. Functions work in local time unless their `utc` argument is true. Components use the field names of `os.date(\"*t\")`: `year`, `month`, `day`, `hour`, `min`, `sec`, `wday` (1 is Sunday), `yday` and `isdst`.",
+  "types": [
+    {
+      "name": "date.parts",
+      "luaType": "table",
+      "summary": "A moment as a date and time of day.",
+      "fields": [
+        {
+          "name": "year",
+          "type": "integer",
+          "description": "The year."
+        },
+        {
+          "name": "month",
+          "type": "integer",
+          "description": "The month's number, from 1."
+        },
+        {
+          "name": "day",
+          "type": "integer",
+          "description": "The day of the month."
+        },
+        {
+          "name": "hour",
+          "type": "integer",
+          "description": "From 0 to 23."
+        },
+        {
+          "name": "min",
+          "type": "integer",
+          "description": "From 0 to 59."
+        },
+        {
+          "name": "sec",
+          "type": "integer",
+          "description": "From 0 to 59."
+        },
+        {
+          "name": "wday",
+          "type": "integer",
+          "description": "The day of the week: 1 is Sunday, 7 is Saturday."
+        },
+        {
+          "name": "yday",
+          "type": "integer",
+          "description": "The day of the year, from 1."
+        },
+        {
+          "name": "isdst",
+          "type": "boolean",
+          "description": "Whether it is summer time."
+        }
+      ]
+    }
+  ],
   "entries": [
     {
       "name": "date.now",
@@ -252,7 +306,7 @@
           ],
           "returns": [
             {
-              "type": "table",
+              "type": "date.parts",
               "description": "`year`, `month`, `day`, `hour`, `min`, `sec`, `wday` (1 is Sunday), `yday` and `isdst`."
             }
           ]

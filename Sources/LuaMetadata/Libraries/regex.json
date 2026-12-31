@@ -4,6 +4,20 @@
   "origin": "bundled",
   "summary": "Regular expressions (ICU syntax).",
   "description": "Regular expressions, for text that Lua patterns cannot describe: alternatives (`cat|dog`), optional groups, repetition of groups, `\\d`, `\\w`, `\\s`, `\\b`, lookahead and Unicode classes such as `\\p{L}`. The syntax is ICU's, the one Apple's NSRegularExpression uses. Results follow `string.find`: positions are byte positions counted from 1, and captures (parenthesised groups) are returned as extra values, or nil for a group that did not take part in the match. Strings must be valid UTF-8.\n\nWrite patterns in long brackets, such as `[[\\d+]]`, so that backslashes need no doubling.",
+  "types": [
+    {
+      "name": "regex.found",
+      "luaType": "table",
+      "summary": "A match.",
+      "fields": [
+        {
+          "name": "text",
+          "type": "string",
+          "description": "The whole match. The captures are `[1]`, `[2]`..."
+        }
+      ]
+    }
+  ],
   "entries": [
     {
       "name": "regex.find",
@@ -311,6 +325,11 @@
             {
               "name": "replacement",
               "type": "string|table|function",
+              "calledWith": [
+                {
+                  "type": "regex.found"
+                }
+              ],
               "description": "Text, in which `$0` is the whole match, `$1` to `$9` and `${10}` are captures and `$$` is a dollar sign; a table indexed by the first capture (or the match); or a function called with a table, whose `text` is the whole match and `[1]`, `[2]`... the captures. A false or nil result keeps the match.",
               "suggestions": [
                 {

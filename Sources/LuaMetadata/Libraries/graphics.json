@@ -8,7 +8,206 @@
     {
       "name": "image",
       "luaType": "userdata",
-      "summary": "A picture in memory. Its fields width, height and scale, pixel_width and pixel_height can be read."
+      "summary": "A picture in memory. Its fields width, height and scale, pixel_width and pixel_height can be read.",
+      "fields": [
+        {
+          "name": "width",
+          "type": "number",
+          "description": "In points."
+        },
+        {
+          "name": "height",
+          "type": "number",
+          "description": "In points."
+        },
+        {
+          "name": "scale",
+          "type": "number",
+          "description": "Pixels per point."
+        },
+        {
+          "name": "pixel_width",
+          "type": "integer",
+          "description": "In pixels."
+        },
+        {
+          "name": "pixel_height",
+          "type": "integer",
+          "description": "In pixels."
+        }
+      ]
+    },
+    {
+      "name": "graphics.frame",
+      "luaType": "table",
+      "summary": "A frame of an animation.",
+      "fields": [
+        {
+          "name": "dt",
+          "type": "number",
+          "description": "Seconds since the last frame. Move things by speed × `dt`."
+        }
+      ]
+    },
+    {
+      "name": "graphics.touch",
+      "luaType": "table",
+      "summary": "A finger that touches, moves or leaves.",
+      "fields": [
+        {
+          "name": "phase",
+          "type": "string",
+          "description": "\"began\", \"moved\", \"ended\" or \"cancelled\"."
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "description": "Points from the left."
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "description": "Points from the top."
+        },
+        {
+          "name": "dx",
+          "type": "number",
+          "description": "Movement to the right since the last call."
+        },
+        {
+          "name": "dy",
+          "type": "number",
+          "description": "Movement down since the last call."
+        },
+        {
+          "name": "id",
+          "type": "integer",
+          "description": "Tells fingers apart."
+        },
+        {
+          "name": "taps",
+          "type": "integer",
+          "description": "2 for the second tap of a double tap."
+        },
+        {
+          "name": "time",
+          "type": "number",
+          "description": "In seconds."
+        },
+        {
+          "name": "radius",
+          "type": "number",
+          "description": "Rough size of the area the finger covers."
+        }
+      ]
+    },
+    {
+      "name": "graphics.key",
+      "luaType": "table",
+      "summary": "A key of a hardware keyboard.",
+      "fields": [
+        {
+          "name": "phase",
+          "type": "string",
+          "description": "\"began\" or \"ended\"."
+        },
+        {
+          "name": "key",
+          "type": "string",
+          "description": "Which key, such as \"a\", \"left\", \"space\" or \"return\"."
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "description": "What it types."
+        },
+        {
+          "name": "shift",
+          "type": "boolean",
+          "description": "Whether Shift is held."
+        },
+        {
+          "name": "control",
+          "type": "boolean",
+          "description": "Whether Control is held."
+        },
+        {
+          "name": "option",
+          "type": "boolean",
+          "description": "Whether Option is held."
+        },
+        {
+          "name": "command",
+          "type": "boolean",
+          "description": "Whether Command is held."
+        }
+      ]
+    },
+    {
+      "name": "graphics.finger",
+      "luaType": "table",
+      "summary": "A finger on the canvas.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "integer",
+          "description": "Tells fingers apart."
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "description": "Points from the left."
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "description": "Points from the top."
+        }
+      ]
+    },
+    {
+      "name": "graphics.pixel",
+      "luaType": "table",
+      "summary": "The colour of a pixel.",
+      "fields": [
+        {
+          "name": "red",
+          "type": "integer",
+          "description": "From 0 to 255."
+        },
+        {
+          "name": "green",
+          "type": "integer",
+          "description": "From 0 to 255."
+        },
+        {
+          "name": "blue",
+          "type": "integer",
+          "description": "From 0 to 255."
+        },
+        {
+          "name": "alpha",
+          "type": "number",
+          "description": "From 0 (invisible) to 1 (solid)."
+        }
+      ]
+    },
+    {
+      "name": "graphics.place",
+      "luaType": "table",
+      "summary": "Where a pixel is.",
+      "fields": [
+        {
+          "name": "x",
+          "type": "integer",
+          "description": "Pixels from the left, from 0."
+        },
+        {
+          "name": "y",
+          "type": "integer",
+          "description": "Pixels from the top, from 0."
+        }
+      ]
     }
   ],
   "entries": [
@@ -52,24 +251,44 @@
             {
               "name": "on_draw",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "graphics.frame"
+                }
+              ],
               "description": "Called for each frame of an animation, with a table whose `dt` is the time since the last one, in seconds: move things by speed × `frame.dt`.",
               "optional": true
             },
             {
               "name": "on_touch",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "graphics.touch"
+                }
+              ],
               "description": "Called when a finger touches the canvas, moves or leaves, with a table about the touch.",
               "optional": true
             },
             {
               "name": "on_key",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "graphics.key"
+                }
+              ],
               "description": "Called for keys of a hardware keyboard, with a table about the key.",
               "optional": true
             },
             {
               "name": "on_resize",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "size"
+                }
+              ],
               "description": "Called when the canvas changes size, as when the phone is turned, with a table that has the `width` and `height`.",
               "optional": true
             }
@@ -226,7 +445,7 @@
           "parameters": [],
           "returns": [
             {
-              "type": "table[]",
+              "type": "graphics.finger[]",
               "description": "One table for each finger, with `id`, `x` and `y`, in the order they came down."
             }
           ]
@@ -1227,7 +1446,7 @@
           ],
           "returns": [
             {
-              "type": "table",
+              "type": "size",
               "description": "`width` and `height`, in points."
             }
           ]
@@ -2302,7 +2521,7 @@
           ],
           "returns": [
             {
-              "type": "table",
+              "type": "rectangle",
               "description": "A point with `x` and `y`, or for a rectangle one with `width` and `height` too."
             }
           ]
@@ -2332,6 +2551,11 @@
             {
               "name": "draw",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "image"
+                }
+              ],
               "description": "Function that draws. `graphics` functions draw into the image while it runs; it is called with the image.",
               "subject": true,
               "suggestions": [
@@ -2479,7 +2703,7 @@
           ],
           "returns": [
             {
-              "type": "table",
+              "type": "graphics.pixel",
               "description": "`red`, `green` and `blue`, from 0 to 255, and `alpha`, from 0 (invisible) to 1 (solid). It can be given as a colour."
             }
           ]
@@ -2576,6 +2800,14 @@
             {
               "name": "change",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "graphics.pixel"
+                },
+                {
+                  "type": "graphics.place"
+                }
+              ],
               "description": "Called for each pixel with a table: `red`, `green` and `blue` (0 to 255), `alpha` (0 to 1), and its place `x` and `y`. Change the colours in it; leaving them alone leaves the pixel alone.",
               "subject": true,
               "suggestions": [
@@ -2628,6 +2860,11 @@
             {
               "name": "draw",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "integer"
+                }
+              ],
               "description": "Function that draws a page. It is called with the page's number.",
               "suggestions": [
                 {

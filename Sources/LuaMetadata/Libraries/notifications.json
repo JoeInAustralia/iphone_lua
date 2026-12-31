@@ -4,6 +4,70 @@
   "origin": "bundled",
   "summary": "Local notifications.",
   "description": "Shows notifications now or at a later time, even after the script has ended or the app is closed. The first notification asks the user for permission; if they refuse, scheduling returns nil and a message.\n\nButtons below a notification run the script that made it, which finds out from `notifications.action` what was tapped.",
+  "types": [
+    {
+      "name": "notifications.waiting",
+      "luaType": "table",
+      "summary": "A notification that has not shown yet.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "For `notifications.cancel`."
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "description": "The title."
+        },
+        {
+          "name": "subtitle",
+          "type": "string",
+          "description": "The line below the title."
+        },
+        {
+          "name": "body",
+          "type": "string",
+          "description": "The text."
+        },
+        {
+          "name": "sound",
+          "type": "boolean",
+          "description": "Whether it makes a sound."
+        },
+        {
+          "name": "at",
+          "type": "number",
+          "description": "When it will show, a time as from `os.time`.",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "name": "notifications.tap",
+      "luaType": "table",
+      "summary": "What was tapped in a notification.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "The id of the notification."
+        },
+        {
+          "name": "button",
+          "type": "string",
+          "description": "The button's id, or its title. Nil for the notification itself.",
+          "optional": true
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "description": "What was typed, for a button with `reply`.",
+          "optional": true
+        }
+      ]
+    }
+  ],
   "entries": [
     {
       "name": "notifications.notify",
@@ -216,7 +280,7 @@
           "parameters": [],
           "returns": [
             {
-              "type": "table[]",
+              "type": "notifications.waiting[]",
               "description": "One table each, with `id`, `title`, `subtitle`, `body`, `sound` and `at` (the time it will show, when known)."
             }
           ]
@@ -267,7 +331,7 @@
           "parameters": [],
           "returns": [
             {
-              "type": "table?",
+              "type": "notifications.tap?",
               "description": "The `id` of the notification, the `button` that was tapped (its id, or its title when it has none; nil for the notification itself) and the `text` typed for a button with `reply`. Nil when something else started the script."
             }
           ]

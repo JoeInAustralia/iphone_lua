@@ -4,6 +4,54 @@
   "origin": "bundled",
   "summary": "Photos and videos, and triggers for movement and barcodes in view.",
   "description": "Takes photos and records videos, and calls functions when something moves in front of the camera or a barcode comes into view. By default the phone chooses the focus, exposure and lens, as the Camera app does. The first use asks for access to the camera. The pictures stay on the phone.\n\nPhotos and videos are saved in the folder of your scripts. To take one at a set time, use the `delay` of `camera.take_photo`, or `ui.after`; on a clap or a loud noise, `sound.on`; when the phone moves, `sensors.on`.\n\nA script that watches for something goes on after its last line. It ends when every listener is stopped, or when you tap Stop. iOS lets apps use the camera only while they are on screen, so the phone stays awake meanwhile.",
+  "types": [
+    {
+      "name": "camera.event",
+      "luaType": "table",
+      "summary": "What the camera saw.",
+      "fields": [
+        {
+          "name": "time",
+          "type": "number",
+          "description": "Seconds since the script started."
+        },
+        {
+          "name": "amount",
+          "type": "number",
+          "description": "How much of the watched area changed, from 0 to 1.",
+          "when": [
+            "movement"
+          ]
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "description": "What the barcode says.",
+          "when": [
+            "barcode"
+          ]
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "description": "The sort of barcode, such as \"qr\" or \"ean13\".",
+          "when": [
+            "barcode"
+          ]
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "description": "Its middle, as a fraction from the left."
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "description": "Its middle, as a fraction from the top."
+        }
+      ]
+    }
+  ],
   "entries": [
     {
       "name": "camera.take_photo",
@@ -115,6 +163,11 @@
             {
               "name": "on_event",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "camera.event"
+                }
+              ],
               "description": "Called each time, with a table about what it saw.",
               "suggestions": [
                 {
@@ -244,7 +297,7 @@
           ],
           "returns": [
             {
-              "type": "table?",
+              "type": "camera.event?",
               "description": "What it saw, as for `camera.on`, or nil when there was nothing in the time given."
             }
           ]

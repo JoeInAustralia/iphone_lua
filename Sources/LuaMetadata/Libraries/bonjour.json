@@ -8,7 +8,46 @@
     {
       "name": "service",
       "luaType": "table",
-      "summary": "What `bonjour.advertise` returns: something this script announces, with its `name`."
+      "summary": "What `bonjour.advertise` returns: something this script announces, with its `name`.",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "description": "The name it is announced under."
+        }
+      ]
+    },
+    {
+      "name": "bonjour.found",
+      "luaType": "table",
+      "summary": "A service on the network.",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "description": "What it is called."
+        },
+        {
+          "name": "type",
+          "type": "string",
+          "description": "Its type, such as \"_http._tcp\"."
+        },
+        {
+          "name": "host",
+          "type": "string",
+          "description": "Where it is, such as \"printer.local\", for `http` and `socket`."
+        },
+        {
+          "name": "port",
+          "type": "integer",
+          "description": "The port to connect to."
+        },
+        {
+          "name": "details",
+          "type": "table",
+          "description": "What it says about itself, by name."
+        }
+      ]
     }
   ],
   "entries": [
@@ -64,7 +103,7 @@
           ],
           "returns": [
             {
-              "type": "table[]?",
+              "type": "bonjour.found[]?",
               "description": "For each its `name`, `type`, `host` (a name such as \"printer.local\", which `http` and `socket` take), `port` and `details` (a table of what it says about itself). Nil when looking is not allowed."
             },
             {
@@ -103,6 +142,11 @@
             {
               "name": "on_event",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "bonjour.found[]"
+                }
+              ],
               "description": "Called with a list of all there are, as `bonjour.find` returns it.",
               "suggestions": [
                 {

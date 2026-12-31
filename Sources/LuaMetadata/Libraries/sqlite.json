@@ -302,6 +302,11 @@
             {
               "name": "run",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "database"
+                }
+              ],
               "description": "Called with the database. If it raises an error, its changes are undone and the error is raised again.",
               "subject": true,
               "suggestions": [

@@ -119,11 +119,14 @@ public struct CompletionEngine: Sendable {
         case .identifier:
             guard explicit || !context.prefix.isEmpty else { return result }
             let index = DocumentIndex(tokens: tokens, source: source)
-            let arguments = context.call.map { argumentCandidates(for: $0, index: index, cursor: cursor) } ?? []
+            let inference = TypeInference(tokens: tokens, index: index, catalog: catalog)
+            let arguments = context.call.map { argumentCandidates(for: $0, inference: inference) } ?? []
             candidates = arguments + identifierCandidates(context: context, index: index, cursor: cursor)
         case .member(let receiver, let colon):
             let index = DocumentIndex(tokens: tokens, source: source)
+            let inference = TypeInference(tokens: tokens, index: index, catalog: catalog)
             candidates = memberCandidates(receiver: receiver, colon: colon, index: index, cursor: cursor)
+                + valueCandidates(inference.receiver(before: context.replacement.lowerBound), colon: colon, inference: inference)
         }
         result.items = rank(candidates, prefix: context.prefix)
         return result
@@ -164,10 +167,8 @@ public struct CompletionEngine: Sendable {
     private func memberCandidates(receiver: CompletionContext.Receiver, colon: Bool,
                                   index: DocumentIndex, cursor: Int) -> [CompletionItem] {
         switch receiver {
-        case .unknown:
+        case .unknown, .string:
             return []
-        case .string:
-            return colon ? stringMethodItems() : []
         case .path(let path):
             let targets = resolve(path, index: index, cursor: cursor, depth: 0)
             var items: [CompletionItem] = []
@@ -181,11 +182,31 @@ public struct CompletionEngine: Sendable {
         }
     }
 
+    /// The fields or the methods of a value whose type is known.
+    private func valueCandidates(_ value: TypeInference.Value?, colon: Bool, inference: TypeInference) -> [CompletionItem] {
+        guard let value else { return [] }
+        if colon {
+            return value.typeNames.flatMap { name in
+                name == "string" ? stringMethodItems()
+                    : catalog.members(of: name).filter { $0.kind == .method && $0.unavailable == nil }.map {
+                        catalogItem($0, label: $0.shortName, score: 10)
+                    }
+            }
+        }
+        var seen = Set<String>()
+        let fields = inference.fields(of: value).filter { seen.insert($0.name).inserted }
+        return fields.enumerated().map { n, field in
+            CompletionItem(label: field.name, kind: .field,
+                           detail: field.name + ": " + field.type + (field.optional ? " (can be missing)" : ""),
+                           summary: field.description, snippet: Snippet.escape(field.name),
+                           // In the order they are described.
+                           score: max(29 - n, 5))
+        }
+    }
+
     /// What a dotted path can stand for.
     enum Target {
         case library(String)
-        case type(String)
-        case string
         case fields(DocumentIndex, String)
     }
 
@@ -209,27 +230,12 @@ public struct CompletionEngine: Sendable {
                     }
                 }
             }
-            if rest.isEmpty, let type = valueType(value) {
-                targets.append(type == "string" ? .string : .type(type))
-            }
             if symbol.isLocal { return targets }
         }
         if path.count == 1 && libraryNames[first] != nil {
             targets.append(.library(first))
         }
         return targets
-    }
-
-    /// The type of a value, when the scanner or the catalogue knows it.
-    private func valueType(_ value: ValueInfo) -> String? {
-        if let type = value.type, type == "string" || catalog.types[type] != nil { return type }
-        guard let call = value.call, let entry = catalog.entry(named: call),
-              let returned = entry.signatures.first?.returns.first,
-              let expression = try? TypeExpression(parsing: returned.type) else { return nil }
-        let names = expression.names.filter { $0 != "nil" }
-        guard names.count == 1, let name = names.first,
-              name == "string" || catalog.types[name] != nil else { return nil }
-        return name
     }
 
     private func memberItems(of target: Target, colon: Bool) -> [CompletionItem] {
@@ -239,13 +245,6 @@ public struct CompletionEngine: Sendable {
             return catalog.members(of: name).filter { $0.unavailable == nil }.map {
                 catalogItem($0, label: $0.shortName, score: 10)
             }
-        case .type(let name):
-            guard colon else { return [] }
-            return catalog.members(of: name).filter { $0.kind == .method && $0.unavailable == nil }.map {
-                catalogItem($0, label: $0.shortName, score: 10)
-            }
-        case .string:
-            return colon ? stringMethodItems() : []
         case .fields(let index, let owner):
             return index.fields(of: owner).map { fieldItem($0, colon: colon) }
         }

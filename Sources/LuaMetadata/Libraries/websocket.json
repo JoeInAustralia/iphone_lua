@@ -8,7 +8,66 @@
     {
       "name": "websocket",
       "luaType": "table",
-      "summary": "An open WebSocket, with its `url` and the `protocol` that the server chose."
+      "summary": "An open WebSocket, with its `url` and the `protocol` that the server chose.",
+      "fields": [
+        {
+          "name": "url",
+          "type": "string",
+          "description": "Where it is connected."
+        },
+        {
+          "name": "protocol",
+          "type": "string",
+          "description": "The protocol that the server chose.",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "name": "websocket.message",
+      "luaType": "table",
+      "summary": "A message from a WebSocket.",
+      "fields": [
+        {
+          "name": "message",
+          "type": "string",
+          "description": "What was sent."
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "description": "\"text\" or \"binary\"."
+        },
+        {
+          "name": "websocket",
+          "type": "websocket",
+          "description": "The connection, to answer with."
+        }
+      ]
+    },
+    {
+      "name": "websocket.closing",
+      "luaType": "table",
+      "summary": "The end of a WebSocket.",
+      "fields": [
+        {
+          "name": "websocket",
+          "type": "websocket",
+          "description": "The connection that ended."
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "description": "Why it ended.",
+          "optional": true
+        },
+        {
+          "name": "code",
+          "type": "integer",
+          "description": "The code that the server gave.",
+          "optional": true
+        }
+      ]
     }
   ],
   "entries": [
@@ -30,12 +89,22 @@
             {
               "name": "on_message",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "websocket.message"
+                }
+              ],
               "description": "Called with each message, with a table: the `message`, the `websocket` and its `kind`, \"text\" or \"binary\".",
               "optional": true
             },
             {
               "name": "on_close",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "websocket.closing"
+                }
+              ],
               "description": "Called when the server ends it, with a table: the `websocket`, the `reason` and the server's `code`.",
               "optional": true
             },

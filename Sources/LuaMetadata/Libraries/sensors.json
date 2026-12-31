@@ -9,6 +9,256 @@
       "name": "listener",
       "luaType": "table",
       "summary": "Calls a function with readings or triggers until it is stopped."
+    },
+    {
+      "name": "sensors.reading",
+      "luaType": "table",
+      "summary": "What a sensor measured.",
+      "fields": [
+        {
+          "name": "time",
+          "type": "number",
+          "description": "Seconds since the script started. From 0 in a recording."
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "description": "To the right side of the phone.",
+          "when": [
+            "acceleration",
+            "accelerometer",
+            "gravity",
+            "rotation",
+            "magnetic_field"
+          ]
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "description": "To the top of the phone.",
+          "when": [
+            "acceleration",
+            "accelerometer",
+            "gravity",
+            "rotation",
+            "magnetic_field"
+          ]
+        },
+        {
+          "name": "z",
+          "type": "number",
+          "description": "Out of the screen.",
+          "when": [
+            "acceleration",
+            "accelerometer",
+            "gravity",
+            "rotation",
+            "magnetic_field"
+          ]
+        },
+        {
+          "name": "total",
+          "type": "number",
+          "description": "The size of the three together.",
+          "when": [
+            "acceleration",
+            "accelerometer",
+            "gravity",
+            "rotation",
+            "magnetic_field"
+          ]
+        },
+        {
+          "name": "accuracy",
+          "type": "string",
+          "description": "\"high\", \"medium\", \"low\" or \"uncalibrated\".",
+          "when": [
+            "magnetic_field"
+          ]
+        },
+        {
+          "name": "pitch",
+          "type": "number",
+          "description": "Degrees that it looks up or down.",
+          "when": [
+            "tilt",
+            "head"
+          ]
+        },
+        {
+          "name": "roll",
+          "type": "number",
+          "description": "Degrees that it leans to the side.",
+          "when": [
+            "tilt",
+            "head"
+          ]
+        },
+        {
+          "name": "yaw",
+          "type": "number",
+          "description": "Degrees that it is turned.",
+          "when": [
+            "tilt",
+            "head"
+          ]
+        },
+        {
+          "name": "heading",
+          "type": "number",
+          "description": "Degrees from north: 90 is east.",
+          "when": [
+            "compass"
+          ]
+        },
+        {
+          "name": "accuracy",
+          "type": "number",
+          "description": "How many degrees it may be wrong.",
+          "when": [
+            "compass"
+          ]
+        },
+        {
+          "name": "north",
+          "type": "string",
+          "description": "\"true\", or \"magnetic\" when the location is not known.",
+          "when": [
+            "compass"
+          ]
+        },
+        {
+          "name": "magnetic",
+          "type": "number",
+          "description": "The heading from the magnetic north.",
+          "when": [
+            "compass"
+          ]
+        },
+        {
+          "name": "pressure",
+          "type": "number",
+          "description": "In hectopascals.",
+          "when": [
+            "pressure"
+          ]
+        },
+        {
+          "name": "height",
+          "type": "number",
+          "description": "Metres from the start.",
+          "when": [
+            "height"
+          ]
+        },
+        {
+          "name": "level",
+          "type": "number",
+          "description": "From 0 to 100.",
+          "optional": true,
+          "when": [
+            "battery"
+          ]
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "description": "\"unplugged\", \"charging\", \"full\" or \"unknown\".",
+          "when": [
+            "battery"
+          ]
+        },
+        {
+          "name": "low_power",
+          "type": "boolean",
+          "description": "Whether Low Power Mode is on.",
+          "when": [
+            "battery"
+          ]
+        },
+        {
+          "name": "near",
+          "type": "boolean",
+          "description": "Whether something is close to the top of the screen.",
+          "when": [
+            "proximity"
+          ]
+        },
+        {
+          "name": "activity",
+          "type": "string",
+          "description": "\"still\", \"walking\", \"running\", \"cycling\", \"driving\" or \"unknown\".",
+          "when": [
+            "activity"
+          ]
+        },
+        {
+          "name": "confidence",
+          "type": "string",
+          "description": "\"low\", \"medium\" or \"high\".",
+          "when": [
+            "activity"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sensors.event",
+      "luaType": "table",
+      "summary": "Something that happened to the phone.",
+      "fields": [
+        {
+          "name": "time",
+          "type": "number",
+          "description": "Seconds since the script started."
+        },
+        {
+          "name": "steps",
+          "type": "integer",
+          "description": "How many since you began to listen.",
+          "when": [
+            "steps"
+          ]
+        },
+        {
+          "name": "activity",
+          "type": "string",
+          "description": "What you do now, such as \"walking\".",
+          "when": [
+            "activity"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sensors.walk",
+      "luaType": "table",
+      "summary": "Steps that were counted.",
+      "fields": [
+        {
+          "name": "steps",
+          "type": "integer",
+          "description": "How many steps."
+        },
+        {
+          "name": "distance",
+          "type": "number",
+          "description": "In metres.",
+          "optional": true
+        },
+        {
+          "name": "floors_up",
+          "type": "integer",
+          "description": "How many floors you climbed.",
+          "optional": true
+        },
+        {
+          "name": "floors_down",
+          "type": "integer",
+          "description": "How many floors you went down.",
+          "optional": true
+        }
+      ]
     }
   ],
   "entries": [
@@ -96,6 +346,11 @@
             {
               "name": "on_event",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "sensors.event"
+                }
+              ],
               "description": "Called each time, with a table that has the `time`, for \"steps\" the `steps` since you began to listen, and for \"activity\" the `activity`.",
               "suggestions": [
                 {
@@ -258,7 +513,7 @@
           ],
           "returns": [
             {
-              "type": "table?",
+              "type": "sensors.event?",
               "description": "A table with the `time`, or nil when nothing happened in the time given."
             }
           ]
@@ -299,7 +554,7 @@
           ],
           "returns": [
             {
-              "type": "table",
+              "type": "sensors.walk",
               "description": "`steps`; if known also `distance` in metres, `floors_up` and `floors_down`."
             }
           ]
@@ -390,7 +645,7 @@
           ],
           "returns": [
             {
-              "type": "table",
+              "type": "sensors.reading",
               "description": "The reading, with its `time`. For most: `x`, `y`, `z` and `total`, the size of the three together; for \"magnetic_field\" also `accuracy`: high, medium, low or uncalibrated. For \"tilt\" and \"head\": `pitch`, `roll` and `yaw`. For \"compass\": `heading` (0 is north, 90 east), `accuracy` (how many degrees it may be wrong), `north` (\"true\", or \"magnetic\" when the location is not known) and `magnetic`, the heading from the magnetic north. For \"pressure\": `pressure`. For \"height\": `height`. For \"battery\": `level` from 0 to 100, `state` (unplugged, charging, full or unknown) and `low_power`. For \"proximity\": `near`. For \"activity\": `activity` (still, walking, running, cycling, driving or unknown) and `confidence` (low, medium or high)."
             }
           ]
@@ -494,6 +749,11 @@
             {
               "name": "on_event",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "sensors.reading"
+                }
+              ],
               "description": "Called with each reading, a table like that of `sensors.read`.",
               "suggestions": [
                 {
@@ -573,7 +833,7 @@
           ],
           "returns": [
             {
-              "type": "table[]",
+              "type": "sensors.reading[]",
               "description": "The readings, like those of `sensors.read`. Their `time` starts at 0."
             }
           ]

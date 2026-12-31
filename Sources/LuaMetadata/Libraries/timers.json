@@ -4,6 +4,54 @@
   "origin": "bundled",
   "summary": "Timers and alarms that ring like those of the Clock app.",
   "description": "Rings at a set time even when the phone is silent, a Focus is on or the app is closed. iOS does not let a timer start a script by itself, but its alert can have a button that does. The first timer asks for permission; if you refuse, setting one returns nil and a message.\n\nTimers need iOS 26 or later. For a quiet reminder use `notifications.schedule`, and for something to do while the script runs `ui.after`.",
+  "types": [
+    {
+      "name": "timers.tap",
+      "luaType": "table",
+      "summary": "What was tapped in a timer.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "The id of the timer."
+        },
+        {
+          "name": "button",
+          "type": "string",
+          "description": "The button's id, or its title.",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "name": "timers.waiting",
+      "luaType": "table",
+      "summary": "A timer that has not ended.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "For `timers.cancel`."
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "description": "What it shows."
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "description": "\"counting\", \"waiting\", \"paused\" or \"ringing\"."
+        },
+        {
+          "name": "at",
+          "type": "number",
+          "description": "When it rings, a time as from `os.time`.",
+          "optional": true
+        }
+      ]
+    }
+  ],
   "entries": [
     {
       "name": "timers.start",
@@ -162,7 +210,7 @@
           "parameters": [],
           "returns": [
             {
-              "type": "table?",
+              "type": "timers.tap?",
               "description": "The `id` of the timer and the `button` that was tapped (its id, or its title when it has none). Nil when something else started the script."
             }
           ]
@@ -190,7 +238,7 @@
           "parameters": [],
           "returns": [
             {
-              "type": "table[]",
+              "type": "timers.waiting[]",
               "description": "One table each, with `id`, `title`, `state` (\"counting\", \"waiting\", \"paused\" or \"ringing\") and `at` (the time it rings, when known)."
             }
           ]

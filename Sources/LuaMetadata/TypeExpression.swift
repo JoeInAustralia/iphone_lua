@@ -29,6 +29,29 @@ public indirect enum TypeExpression: Hashable, Sendable, CustomStringConvertible
     /// `latitude` and `longitude`.
     public static let shapeNames: Set<String> = ["point", "size", "rectangle", "colour", "position"]
 
+    /// The fields of the shapes, as the libraries' own values have them.
+    public static let shapeFields: [String: [Field]] = {
+        let x = Field(name: "x", type: "number", description: "From the left.")
+        let y = Field(name: "y", type: "number", description: "From the top.")
+        let width = Field(name: "width", type: "number", description: "From the left side to the right.")
+        let height = Field(name: "height", type: "number", description: "From the top to the bottom.")
+        return [
+            "point": [x, y], "size": [width, height], "rectangle": [x, y, width, height],
+            "position": [Field(name: "latitude", type: "number", description: "Degrees north of the equator."),
+                         Field(name: "longitude", type: "number", description: "Degrees east of Greenwich.")],
+        ]
+    }()
+
+    /// The kinds of value it allows, apart from `nil`.
+    public var alternatives: [TypeExpression] {
+        switch self {
+        case .named(let name): return name == "nil" ? [] : [self]
+        case .array: return [self]
+        case .optional(let wrapped): return wrapped.alternatives
+        case .union(let members): return members.flatMap(\.alternatives)
+        }
+    }
+
     public struct ParseError: Error, Equatable, CustomStringConvertible {
         public let expression: String
         public let reason: String
@@ -61,6 +84,16 @@ public indirect enum TypeExpression: Hashable, Sendable, CustomStringConvertible
         case .array(let element): return element.names
         case .optional(let wrapped): return wrapped.names
         case .union(let members): return members.reduce(into: []) { $0.formUnion($1.names) }
+        }
+    }
+
+    /// The names in the order they are written.
+    var orderedNames: [String] {
+        switch self {
+        case .named(let name): return [name]
+        case .array(let element): return element.orderedNames
+        case .optional(let wrapped): return wrapped.orderedNames
+        case .union(let members): return members.flatMap(\.orderedNames)
         }
     }
 

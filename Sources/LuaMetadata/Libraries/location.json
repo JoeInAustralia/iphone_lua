@@ -4,6 +4,130 @@
   "origin": "bundled",
   "summary": "Where the phone is, distances and directions, and addresses.",
   "description": "Places are tables with `latitude` and `longitude` in degrees; south and west are negative. Any table with these two will do.\n\nThe first use asks for access to your location. Distances and directions need neither access nor the internet; finding addresses needs the internet, and Apple allows only so many requests a minute.\n\nIn a script that a shortcut runs in the background, iOS may refuse the location. If it does, pass it from Shortcuts with Get Current Location, or use Run Lua Script on Screen.",
+  "types": [
+    {
+      "name": "location.reading",
+      "luaType": "table",
+      "summary": "Where the phone is.",
+      "fields": [
+        {
+          "name": "latitude",
+          "type": "number",
+          "description": "Degrees north of the equator."
+        },
+        {
+          "name": "longitude",
+          "type": "number",
+          "description": "Degrees east of Greenwich."
+        },
+        {
+          "name": "accuracy",
+          "type": "number",
+          "description": "The true place is probably within this many metres."
+        },
+        {
+          "name": "time",
+          "type": "number",
+          "description": "When it was measured, as from `os.time`."
+        },
+        {
+          "name": "altitude",
+          "type": "number",
+          "description": "Metres above the sea.",
+          "optional": true
+        },
+        {
+          "name": "speed",
+          "type": "number",
+          "description": "In metres per second.",
+          "optional": true
+        },
+        {
+          "name": "course",
+          "type": "number",
+          "description": "Direction of travel in degrees from north.",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "name": "location.place",
+      "luaType": "table",
+      "summary": "A place with an address.",
+      "fields": [
+        {
+          "name": "latitude",
+          "type": "number",
+          "description": "Degrees north of the equator."
+        },
+        {
+          "name": "longitude",
+          "type": "number",
+          "description": "Degrees east of Greenwich."
+        },
+        {
+          "name": "address",
+          "type": "string",
+          "description": "All of it, in one line.",
+          "optional": true
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "description": "What the place is called.",
+          "optional": true
+        },
+        {
+          "name": "street",
+          "type": "string",
+          "description": "With the number.",
+          "optional": true
+        },
+        {
+          "name": "suburb",
+          "type": "string",
+          "description": "The part of the city.",
+          "optional": true
+        },
+        {
+          "name": "city",
+          "type": "string",
+          "description": "The city or town.",
+          "optional": true
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "description": "The state or province.",
+          "optional": true
+        },
+        {
+          "name": "postcode",
+          "type": "string",
+          "description": "The postcode.",
+          "optional": true
+        },
+        {
+          "name": "country",
+          "type": "string",
+          "description": "The name of the country.",
+          "optional": true
+        },
+        {
+          "name": "country_code",
+          "type": "string",
+          "description": "Two letters, such as \"AU\".",
+          "optional": true
+        },
+        {
+          "name": "timezone",
+          "type": "string",
+          "description": "Such as \"Australia/Melbourne\".",
+          "optional": true
+        }
+      ]
+    }
+  ],
   "entries": [
     {
       "name": "location.current",
@@ -25,7 +149,7 @@
           ],
           "returns": [
             {
-              "type": "table",
+              "type": "location.reading",
               "description": "`latitude`, `longitude`, `accuracy` (the true place is probably within this many metres) and `time` (as from `os.time`); if known also `altitude` in metres, `speed` in metres per second and `course`, the direction of travel in degrees from north."
             }
           ]
@@ -54,6 +178,11 @@
             {
               "name": "on_event",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "location.reading"
+                }
+              ],
               "description": "Called with each position, a table as from `location.current`.",
               "subject": true,
               "suggestions": [
@@ -224,7 +353,7 @@
           ],
           "returns": [
             {
-              "type": "table",
+              "type": "position",
               "description": "A table with `latitude` and `longitude`."
             }
           ]
@@ -259,7 +388,7 @@
           ],
           "returns": [
             {
-              "type": "table?",
+              "type": "location.place?",
               "description": "A table with `latitude`, `longitude`, `address` (all of it, in one line), and those of these that are known: `name`, `street`, `suburb`, `city`, `state`, `postcode`, `country`, `country_code` and `timezone`. Nil when it is not found."
             }
           ]
@@ -293,7 +422,7 @@
           ],
           "returns": [
             {
-              "type": "table?",
+              "type": "location.place?",
               "description": "A table with `latitude`, `longitude`, `address` (all of it, in one line), and those of these that are known: `name`, `street`, `suburb`, `city`, `state`, `postcode`, `country`, `country_code` and `timezone`. Nil when there is no address, as at sea."
             }
           ]

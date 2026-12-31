@@ -8,17 +8,105 @@
     {
       "name": "connection",
       "luaType": "table",
-      "summary": "A TCP connection, with the `address` and `port` of the other side."
+      "summary": "A TCP connection, with the `address` and `port` of the other side.",
+      "fields": [
+        {
+          "name": "address",
+          "type": "string",
+          "description": "The address of the other side."
+        },
+        {
+          "name": "port",
+          "type": "integer",
+          "description": "The port of the other side."
+        }
+      ]
     },
     {
       "name": "tcpserver",
       "luaType": "table",
-      "summary": "What `socket.listen` returns, for the connections that others make; it has the `port`."
+      "summary": "What `socket.listen` returns, for the connections that others make; it has the `port`.",
+      "fields": [
+        {
+          "name": "port",
+          "type": "integer",
+          "description": "The port that it listens on."
+        }
+      ]
     },
     {
       "name": "udp",
       "luaType": "table",
-      "summary": "A UDP socket, which sends to anyone and hears from anyone; it has its own `port`."
+      "summary": "A UDP socket, which sends to anyone and hears from anyone; it has its own `port`.",
+      "fields": [
+        {
+          "name": "port",
+          "type": "integer",
+          "description": "Its own port."
+        }
+      ]
+    },
+    {
+      "name": "socket.arrival",
+      "luaType": "table",
+      "summary": "Something that arrived by a connection.",
+      "fields": [
+        {
+          "name": "data",
+          "type": "string",
+          "description": "The bytes that arrived."
+        },
+        {
+          "name": "connection",
+          "type": "connection",
+          "description": "The connection they came by."
+        }
+      ]
+    },
+    {
+      "name": "socket.closing",
+      "luaType": "table",
+      "summary": "The end of a connection.",
+      "fields": [
+        {
+          "name": "connection",
+          "type": "connection",
+          "description": "The connection that ended."
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "description": "What went wrong, if anything did.",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "name": "socket.datagram",
+      "luaType": "table",
+      "summary": "A UDP message.",
+      "fields": [
+        {
+          "name": "data",
+          "type": "string",
+          "description": "The bytes of the message."
+        },
+        {
+          "name": "address",
+          "type": "string",
+          "description": "The address of the sender."
+        },
+        {
+          "name": "port",
+          "type": "integer",
+          "description": "The port of the sender."
+        },
+        {
+          "name": "udp",
+          "type": "udp",
+          "description": "The socket, to answer with."
+        }
+      ]
     }
   ],
   "entries": [
@@ -65,12 +153,22 @@
             {
               "name": "on_data",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "socket.arrival"
+                }
+              ],
               "description": "Called when something arrives, with a table: the `data` and the `connection`.",
               "optional": true
             },
             {
               "name": "on_close",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "socket.closing"
+                }
+              ],
               "description": "Called when the other side ends the connection, with a table: the `connection`, and the `reason` if something went wrong.",
               "optional": true
             }
@@ -300,18 +398,33 @@
             {
               "name": "on_connect",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "connection"
+                }
+              ],
               "description": "Called with each new connection.",
               "optional": true
             },
             {
               "name": "on_data",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "socket.arrival"
+                }
+              ],
               "description": "Called when something arrives, with a table: the `data` and the `connection` it came from.",
               "optional": true
             },
             {
               "name": "on_close",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "socket.closing"
+                }
+              ],
               "description": "Called when the other side ends a connection, with a table: the `connection`, and the `reason` if something went wrong.",
               "optional": true
             }
@@ -417,6 +530,11 @@
             {
               "name": "on_message",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "socket.datagram"
+                }
+              ],
               "description": "Called with each message, with a table: the `data`, the sender's `address` and `port`, and the `udp` socket. Without it, use `udp:receive`.",
               "optional": true
             }

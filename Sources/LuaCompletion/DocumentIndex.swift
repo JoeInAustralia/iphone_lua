@@ -18,6 +18,8 @@ public struct DocumentSymbol: Hashable, Sendable {
     /// visible everywhere.
     public var visibility: Range<Int>
     public var value: ValueInfo
+    /// The code that gives it its value.
+    var origin: ValueOrigin?
 
     public var isLocal: Bool { kind != .global }
 }
@@ -32,6 +34,20 @@ public struct DocumentField: Hashable, Sendable {
     public var isMethod: Bool
     public var declaration: Int
     public var value: ValueInfo
+    /// The code that gives it its value.
+    var origin: ValueOrigin?
+}
+
+/// Where a value comes from, as places among the document's tokens without
+/// the comments. `TypeInference` finds out what it is.
+enum ValueOrigin: Hashable, Sendable {
+    /// The expression that starts at `token`; when that is a call, the
+    /// result at the place `result`, from 0.
+    case expression(token: Int, result: Int)
+    /// A variable of the `for ... in` loop over the expression at `token`.
+    case loop(token: Int, variable: Int)
+    /// A parameter of the function whose `function` is at `token`.
+    case parameter(token: Int, index: Int)
 }
 
 /// What the scanner could tell about a value from the code that makes it.
@@ -45,17 +61,13 @@ public struct ValueInfo: Hashable, Sendable {
     public var alias: String?
     /// For `local json = require("json")`: the module name.
     public var module: String?
-    /// For `local f = io.open(...)`: the function called, whose return
-    /// type is the value's type.
-    public var call: String?
 
     public init(signature: Signature? = nil, type: String? = nil, alias: String? = nil,
-                module: String? = nil, call: String? = nil) {
+                module: String? = nil) {
         self.signature = signature
         self.type = type
         self.alias = alias
         self.module = module
-        self.call = call
     }
 }
 
@@ -135,8 +147,11 @@ private struct Scanner {
     /// Indices into `symbols` of each open scope's locals.
     private var scopes: [[Int]] = [[]]
     /// Loop variables waiting for the `do` that opens their scope.
-    private var pending: [(name: String, offset: Int)] = []
+    private var pending: [(name: String, offset: Int, origin: ValueOrigin?)] = []
+    /// The open braces since the innermost block began, and those around
+    /// each block: a function in a table has statements again.
     private var braceDepth = 0
+    private var outerBraces: [Int] = []
     private var end: Int { source.count }
 
     init(tokens: [LuaToken], source: [UInt16]) {
@@ -171,15 +186,18 @@ private struct Scanner {
             case "for":
                 var j = i + 1
                 while isName(j) {
-                    pending.append((tokens[j].text, tokens[j].range.lowerBound))
+                    pending.append((tokens[j].text, tokens[j].range.lowerBound, nil))
                     j += 1
                     if isSymbol(j, ",") { j += 1 } else { break }
+                }
+                if isKeyword(j, "in") {
+                    for n in pending.indices { pending[n].origin = .loop(token: j + 1, variable: n) }
                 }
                 return j
             case "do":
                 pushScope()
-                for (name, offset) in pending {
-                    declare(name, kind: .loopVariable, at: offset, visibleFrom: token.range.upperBound)
+                for (name, offset, origin) in pending {
+                    declare(name, kind: .loopVariable, at: offset, visibleFrom: token.range.upperBound, origin: origin)
                 }
                 pending = []
             case "then", "repeat":
@@ -227,14 +245,16 @@ private struct Scanner {
         guard !names.isEmpty else { return i + 1 }
         var visibleFrom = names.last!.range.upperBound
         var values: [ValueInfo] = []
+        var starts: [Int] = []
         if isSymbol(j, "=") {
             let list = valueList(at: j + 1, owners: names.map(\.text))
             values = list.values
+            starts = list.starts
             visibleFrom = max(tokens[j].range.upperBound, list.end)
         }
         for (n, name) in names.enumerated() {
             declare(name.text, kind: .local, at: name.range.lowerBound, visibleFrom: visibleFrom,
-                    value: n < values.count ? values[n] : ValueInfo())
+                    value: n < values.count ? values[n] : ValueInfo(), origin: origin(n, of: starts))
         }
         return j
     }
@@ -276,9 +296,12 @@ private struct Scanner {
             declare("self", kind: .parameter, at: tokens[i].range.lowerBound, visibleFrom: bodyStart)
         }
         var k = j + 1
+        var index = 0
         while k < close {
             if isName(k) || isSymbol(k, "...") {
-                declare(tokens[k].text, kind: .parameter, at: tokens[k].range.lowerBound, visibleFrom: bodyStart)
+                declare(tokens[k].text, kind: .parameter, at: tokens[k].range.lowerBound, visibleFrom: bodyStart,
+                        origin: .parameter(token: i, index: index))
+                index += 1
             }
             k += 1
         }
@@ -299,28 +322,40 @@ private struct Scanner {
             j += 2
         }
         guard isSymbol(j, "=") else { return i + 1 }
-        let value = valueList(at: j + 1, owners: [path.map(\.text).joined(separator: ".")]).values.first ?? ValueInfo()
+        let list = valueList(at: j + 1, owners: [path.map(\.text).joined(separator: ".")])
+        let value = list.values.first ?? ValueInfo()
         if path.count == 1 {
-            assignGlobal(path[0], value: value)
+            assignGlobal(path[0], value: value, origin: origin(0, of: list.starts))
         } else {
             let owner = path.dropLast().map(\.text).joined(separator: ".")
-            addField(owner: owner, name: path.last!, isMethod: false, value: value)
+            addField(owner: owner, name: path.last!, isMethod: false, value: value, origin: origin(0, of: list.starts))
         }
         return j + 1
     }
 
     // MARK: Values
 
+    /// Where the value of the name at `n` in `a, b = ...` comes from, given
+    /// where the expressions begin. The last one can give several values.
+    func origin(_ n: Int, of starts: [Int]) -> ValueOrigin? {
+        guard let last = starts.last, !isKeyword(starts[min(n, starts.count - 1)], "nil") else { return nil }
+        return n < starts.count ? .expression(token: starts[n], result: 0)
+            : .expression(token: last, result: n - starts.count + 1)
+    }
+
     /// What the expressions of a list starting at `i` are, as far as can be
-    /// told, and where the list ends (a UTF-16 offset). Table constructors
+    /// told, the tokens they start with, and where the list ends (a UTF-16
+    /// offset). Table constructors
     /// give their fields to the matching owner.
-    mutating func valueList(at i: Int, owners: [String]) -> (values: [ValueInfo], end: Int) {
+    mutating func valueList(at i: Int, owners: [String]) -> (values: [ValueInfo], starts: [Int], end: Int) {
         var values: [ValueInfo] = []
+        var starts: [Int] = []
         var j = i
         var end = token(i - 1)?.range.upperBound ?? 0
         while j < tokens.count {
             let owner = values.count < owners.count ? owners[values.count] : nil
             values.append(value(at: j, owner: owner))
+            starts.append(j)
             // Find the end of this expression: a comma, or the start of the
             // next statement.
             var depth = 0
@@ -356,7 +391,7 @@ private struct Scanner {
             guard foundComma, values.count < 16 else { break }
             j = k + 1
         }
-        return (values, end)
+        return (values, starts, end)
     }
 
     /// Whether the token at `k` cannot continue the expression before it,
@@ -412,9 +447,7 @@ private struct Scanner {
                 j += 2
             }
             let joined = path.enumerated().map { $0.offset == 0 || $0.element.hasPrefix(":") ? $0.element : "." + $0.element }.joined()
-            if isSymbol(j, "(") || token(j)?.kind == .string || isSymbol(j, "{") {
-                return ValueInfo(call: joined)
-            }
+            if isSymbol(j, "(") || token(j)?.kind == .string || isSymbol(j, "{") { return ValueInfo() }
             if !joined.contains(":") { return ValueInfo(alias: joined) }
             return ValueInfo()
         case .comment:
@@ -442,7 +475,8 @@ private struct Scanner {
             }
             if depth == 0 && expectKey && t.kind == .name && isSymbol(k + 1, "=") {
                 let fieldValue = value(at: k + 2, owner: owner + "." + t.text)
-                addField(owner: owner, name: t, isMethod: false, value: fieldValue)
+                addField(owner: owner, name: t, isMethod: false, value: fieldValue,
+                         origin: .expression(token: k + 2, result: 0))
             }
             if t.kind == .keyword && t.text == "function" {
                 // Skip a function body, which can hold its own braces.
@@ -492,10 +526,13 @@ private struct Scanner {
 
     mutating func pushScope() {
         scopes.append([])
+        outerBraces.append(braceDepth)
+        braceDepth = 0
     }
 
     mutating func popScope(at offset: Int) {
         guard scopes.count > 1 else { return }
+        braceDepth = outerBraces.removeLast()
         for index in scopes.removeLast() {
             let from = symbols[index].visibility.lowerBound
             symbols[index].visibility = from..<max(from, offset)
@@ -503,10 +540,10 @@ private struct Scanner {
     }
 
     mutating func declare(_ name: String, kind: DocumentSymbol.Kind, at offset: Int, visibleFrom: Int,
-                          value: ValueInfo = ValueInfo()) {
+                          value: ValueInfo = ValueInfo(), origin: ValueOrigin? = nil) {
         let from = min(visibleFrom, end)
         symbols.append(DocumentSymbol(name: name, kind: kind, declaration: offset,
-                                      visibility: from..<max(from, end), value: value))
+                                      visibility: from..<max(from, end), value: value, origin: origin))
         scopes[scopes.count - 1].append(symbols.count - 1)
     }
 
@@ -517,30 +554,34 @@ private struct Scanner {
         return nil
     }
 
-    mutating func assignGlobal(_ name: LuaToken, value: ValueInfo) {
+    mutating func assignGlobal(_ name: LuaToken, value: ValueInfo, origin: ValueOrigin? = nil) {
         if let local = visibleLocal(named: name.text) {
             // Assigning to a local: learn about its value if nothing is known.
             if symbols[local].value == ValueInfo() { symbols[local].value = value }
+            if symbols[local].origin == nil { symbols[local].origin = origin }
             return
         }
         if let existing = symbols.firstIndex(where: { $0.kind == .global && $0.name == name.text }) {
             if symbols[existing].value == ValueInfo() { symbols[existing].value = value }
+            if symbols[existing].origin == nil { symbols[existing].origin = origin }
             return
         }
         symbols.append(DocumentSymbol(name: name.text, kind: .global, declaration: name.range.lowerBound,
-                                      visibility: 0..<end, value: value))
+                                      visibility: 0..<end, value: value, origin: origin))
     }
 
-    mutating func addField(owner: String, name: LuaToken, isMethod: Bool, value: ValueInfo) {
+    mutating func addField(owner: String, name: LuaToken, isMethod: Bool, value: ValueInfo,
+                           origin: ValueOrigin? = nil) {
         var list = fields[owner] ?? []
         if let existing = list.firstIndex(where: { $0.name == name.text }) {
             if list[existing].value == ValueInfo() || list[existing].value.signature == nil && value.signature != nil {
                 list[existing].value = value
                 list[existing].isMethod = isMethod
             }
+            if list[existing].origin == nil { list[existing].origin = origin }
         } else {
             list.append(DocumentField(owner: owner, name: name.text, isMethod: isMethod,
-                                      declaration: name.range.lowerBound, value: value))
+                                      declaration: name.range.lowerBound, value: value, origin: origin))
         }
         fields[owner] = list
     }

@@ -8,7 +8,34 @@
     {
       "name": "response",
       "luaType": "table",
-      "summary": "A server's response: `status`, `ok`, `body`, `headers` and `url`."
+      "summary": "A server's response: `status`, `ok`, `body`, `headers` and `url`.",
+      "fields": [
+        {
+          "name": "status",
+          "type": "integer",
+          "description": "The status code: 200 is success, 404 not found."
+        },
+        {
+          "name": "ok",
+          "type": "boolean",
+          "description": "Whether the status is from 200 to 299."
+        },
+        {
+          "name": "body",
+          "type": "string",
+          "description": "What the server sent."
+        },
+        {
+          "name": "headers",
+          "type": "table",
+          "description": "The headers, by their names in lower case."
+        },
+        {
+          "name": "url",
+          "type": "string",
+          "description": "Where it came from, after redirections."
+        }
+      ]
     }
   ],
   "entries": [

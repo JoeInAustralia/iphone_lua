@@ -153,6 +153,30 @@ public struct Catalog: Sendable {
         }
     }
 
+    /// The fields of a type that is a shape or that a library describes.
+    /// Those that come from the arguments of a call are not among them.
+    public func fields(ofType name: String) -> [Field] {
+        TypeExpression.shapeFields[name] ?? types[name]?.fields ?? []
+    }
+
+    /// The described types with fields that the type expressions name, and
+    /// those that their fields name in turn. Without those that mostly have
+    /// the arguments of a call as fields, such as widgets.
+    public func tables(in expressions: [String]) -> [TypeDescription] {
+        var found: [TypeDescription] = []
+        var waiting = expressions
+        while !waiting.isEmpty {
+            guard let expression = try? TypeExpression(parsing: waiting.removeFirst()) else { continue }
+            for name in expression.orderedNames {
+                guard let type = types[name], !type.fields.isEmpty, !type.fieldsFromArguments,
+                      !found.contains(where: { $0.name == name }) else { continue }
+                found.append(type)
+                waiting += type.fields.map(\.type)
+            }
+        }
+        return found
+    }
+
     /// Functions that can be called as methods of a string value.
     public var stringMethods: [Entry] { entries.filter(\.stringMethod) }
 

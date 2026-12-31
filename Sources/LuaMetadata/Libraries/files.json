@@ -4,6 +4,30 @@
   "origin": "bundled",
   "summary": "File operations in the directories the app permits.",
   "description": "Reads and writes files in the directories the app gives scripts access to, such as the project folder. Relative paths start in the first of them; `files.roots()` lists them all. Paths that lead anywhere else, including through `..` or symbolic links, are refused, and some directories may be read-only.\n\nFunctions that can fail return nil and a message, as `io.open` does, so they can be wrapped in `assert`. `files.join`, `files.basename`, `files.dirname` and `files.extension` only work on path text.\n\nA script can read other scripts and make new `.lua` files, but it cannot change, replace, move or delete a `.lua` file that is already there, nor a folder that holds one. Do that in the app. To keep data, use `storage` or another kind of file.",
+  "types": [
+    {
+      "name": "files.details",
+      "luaType": "table",
+      "summary": "What a file is like.",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string",
+          "description": "\"file\", \"directory\" or \"other\"."
+        },
+        {
+          "name": "size",
+          "type": "integer",
+          "description": "In bytes."
+        },
+        {
+          "name": "modified",
+          "type": "number",
+          "description": "When it last changed, a time as from `os.time`."
+        }
+      ]
+    }
+  ],
   "entries": [
     {
       "name": "files.read",
@@ -222,7 +246,7 @@
           ],
           "returns": [
             {
-              "type": "table?",
+              "type": "files.details?",
               "description": "`type` (`\"file\"`, `\"directory\"` or `\"other\"`), `size` in bytes and `modified` (a time, as `os.time` gives), or nil on failure."
             },
             {

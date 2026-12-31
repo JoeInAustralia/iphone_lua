@@ -4,6 +4,140 @@
   "origin": "bundled",
   "summary": "Dates in the Hebrew, Islamic, Chinese and other calendars.",
   "description": "Converts dates between calendars, without the internet. Times are numbers of seconds since 1970-01-01 00:00 UTC, as in the `date` library.\n\n- Days go from midnight to midnight here, in every calendar. A Hebrew or Islamic day begins at sunset before, so after sunset add a day: `calendar.add({\"hebrew\", time = date.now(), days = 1})`.\n- The Hebrew months are numbered from Tishri, 1, to Elul, 13. Adar I is 6, which only leap years have, and Adar (or Adar II) is always 7. Names are easier: `month = \"Nisan\"`.\n- Islamic months really begin when the new moon is seen, so calculated dates may be a day off, and the four Islamic calendars differ.\n- Before 15 October 1582 `gregorian` gives Julian dates, as history books do, and the `date` library does not.",
+  "types": [
+    {
+      "name": "calendar.date",
+      "luaType": "table",
+      "summary": "A moment as a date in a calendar.",
+      "fields": [
+        {
+          "name": "year",
+          "type": "integer",
+          "description": "The year."
+        },
+        {
+          "name": "month",
+          "type": "integer",
+          "description": "The month's number, from 1."
+        },
+        {
+          "name": "day",
+          "type": "integer",
+          "description": "The day of the month."
+        },
+        {
+          "name": "hour",
+          "type": "integer",
+          "description": "From 0 to 23."
+        },
+        {
+          "name": "min",
+          "type": "integer",
+          "description": "From 0 to 59."
+        },
+        {
+          "name": "sec",
+          "type": "integer",
+          "description": "From 0 to 59."
+        },
+        {
+          "name": "wday",
+          "type": "integer",
+          "description": "The day of the week: 1 is Sunday, 7 is Saturday."
+        },
+        {
+          "name": "yday",
+          "type": "integer",
+          "description": "The day of the year, from 1."
+        },
+        {
+          "name": "isdst",
+          "type": "boolean",
+          "description": "Whether it is summer time."
+        },
+        {
+          "name": "month_name",
+          "type": "string",
+          "description": "The name of the month."
+        },
+        {
+          "name": "weekday",
+          "type": "string",
+          "description": "The name of the day of the week."
+        },
+        {
+          "name": "leap_month",
+          "type": "boolean",
+          "description": "Whether it is a leap month."
+        },
+        {
+          "name": "era",
+          "type": "integer",
+          "description": "The number of the era."
+        },
+        {
+          "name": "era_name",
+          "type": "string",
+          "description": "The name of the era, where it has one.",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "name": "calendar.month",
+      "luaType": "table",
+      "summary": "A month of a year.",
+      "fields": [
+        {
+          "name": "month",
+          "type": "integer",
+          "description": "Its number, from 1."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "description": "Its name."
+        },
+        {
+          "name": "days",
+          "type": "integer",
+          "description": "How many days it has."
+        },
+        {
+          "name": "leap_month",
+          "type": "boolean",
+          "description": "Whether it is a leap month."
+        },
+        {
+          "name": "start",
+          "type": "number",
+          "description": "When it begins, a time as from `os.time`."
+        }
+      ]
+    },
+    {
+      "name": "calendar.span",
+      "luaType": "table",
+      "summary": "The time between two dates.",
+      "fields": [
+        {
+          "name": "years",
+          "type": "integer",
+          "description": "Whole years."
+        },
+        {
+          "name": "months",
+          "type": "integer",
+          "description": "Whole months, after the years."
+        },
+        {
+          "name": "days",
+          "type": "integer",
+          "description": "Whole days, after the months."
+        }
+      ]
+    }
+  ],
   "entries": [
     {
       "name": "calendar.convert",
@@ -232,7 +366,7 @@
           ],
           "returns": [
             {
-              "type": "table?",
+              "type": "calendar.date?",
               "description": "The date's fields, as from `calendar.components`, or nil when there is no such date."
             },
             {
@@ -360,7 +494,7 @@
           ],
           "returns": [
             {
-              "type": "table",
+              "type": "calendar.date",
               "description": "As `date.components` gives: `year`, `month`, `day`, `hour`, `min`, `sec`, `wday` (1 is Sunday), `yday` and `isdst`. Also `month_name`, `weekday` (its name), `leap_month`, `era` (a number) and, where it has one, `era_name`."
             }
           ]
@@ -826,7 +960,7 @@
           ],
           "returns": [
             {
-              "type": "table[]?",
+              "type": "calendar.month[]?",
               "description": "For each month its number `month`, `name`, number of `days`, `leap_month` and `start` (a time), or nil when there is no such year."
             },
             {
@@ -1107,7 +1241,7 @@
           ],
           "returns": [
             {
-              "type": "table",
+              "type": "calendar.span",
               "description": "`years`, `months` and `days`, which together make up the difference. Whole ones only."
             }
           ]

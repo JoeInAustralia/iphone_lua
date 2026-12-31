@@ -4,6 +4,47 @@
   "origin": "bundled",
   "summary": "The microphone: loudness, claps and recordings; and playing beeps and sound files.",
   "description": "Measures how loud it is, calls functions when it hears a clap or a loud noise, records, and plays recordings. The first use of the microphone asks for access to it. The sound stays on the phone.\n\nLevels are in decibels below the loudest sound the microphone can record: 0 is the loudest and a quiet room is somewhere around -60. They are not the decibels of a sound level meter, but differences are right: 10 more is ten times the power.\n\nA script that listens goes on after its last line. It ends when every listener is stopped, or when you tap Stop. Listening stops while the app is not on screen.",
+  "types": [
+    {
+      "name": "sound.event",
+      "luaType": "table",
+      "summary": "A sound that was heard.",
+      "fields": [
+        {
+          "name": "time",
+          "type": "number",
+          "description": "Seconds since the script started."
+        },
+        {
+          "name": "level",
+          "type": "number",
+          "description": "How loud it was, in decibels: 0 is the loudest."
+        }
+      ]
+    },
+    {
+      "name": "sound.reading",
+      "luaType": "table",
+      "summary": "How loud it is.",
+      "fields": [
+        {
+          "name": "level",
+          "type": "number",
+          "description": "How loud it is, in decibels: 0 is the loudest."
+        },
+        {
+          "name": "peak",
+          "type": "number",
+          "description": "The loudest moment since the last reading, in decibels."
+        },
+        {
+          "name": "time",
+          "type": "number",
+          "description": "Seconds since the script started."
+        }
+      ]
+    }
+  ],
   "entries": [
     {
       "name": "sound.on",
@@ -33,6 +74,11 @@
             {
               "name": "on_event",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "sound.event"
+                }
+              ],
               "description": "Called each time, with a table that has the `time` and the `level`.",
               "suggestions": [
                 {
@@ -116,7 +162,7 @@
           ],
           "returns": [
             {
-              "type": "table?",
+              "type": "sound.event?",
               "description": "A table with the `time` and `level`, or nil when there was no such sound in the time given."
             }
           ]
@@ -169,6 +215,11 @@
             {
               "name": "on_event",
               "type": "function",
+              "calledWith": [
+                {
+                  "type": "sound.reading"
+                }
+              ],
               "description": "Called with each reading: `level`, `peak` (the loudest moment) and `time`.",
               "subject": true,
               "suggestions": [
