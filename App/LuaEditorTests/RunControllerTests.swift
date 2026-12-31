@@ -167,7 +167,7 @@ final class ConsoleEntryTests: XCTestCase {
         let runner = RunController()
         runner.motion = StillMotionSource()
         for _ in 1...2 {
-            runner.enter("listener = sensors.on('shaken', print)")
+            runner.enter("listener = sensors.on({'shaken', on_event = print})")
             await runner.waitUntilFinished()
             XCTAssertTrue(runner.isRunning)
             XCTAssertTrue(runner.entries.last?.text.hasPrefix("Listening") == true)
@@ -251,7 +251,7 @@ final class RunControllerInterfaceTests: XCTestCase {
 
     func testInterfaceKeepsTheScriptRunningUntilClosed() async {
         let runner = RunController()
-        runner.run("ui.show(ui.screen{title = 'Hi', ui.label{text = 'Hello'}})")
+        runner.run("ui.show(ui.screen({title = 'Hi', ui.label({text = 'Hello'})}))")
         await runner.waitUntilFinished()
         await waitUntil { runner.isShowingInterface }
         XCTAssertTrue(runner.isRunning)
@@ -264,7 +264,7 @@ final class RunControllerInterfaceTests: XCTestCase {
 
     func testEntriesCanShowInterfaces() async {
         let runner = RunController()
-        runner.run("label = ui.label{text = 'Hello'} ui.show(ui.screen{title = 'Hi', label})")
+        runner.run("label = ui.label({text = 'Hello'}) ui.show(ui.screen({title = 'Hi', label}))")
         await runner.waitUntilFinished()
         await waitUntil { runner.isShowingInterface }
         runner.stop()
@@ -273,7 +273,7 @@ final class RunControllerInterfaceTests: XCTestCase {
         await runner.waitUntilFinished()
         XCTAssertFalse(runner.isRunning)
         XCTAssertFalse(runner.isShowingInterface)
-        runner.enter("ui.show(ui.screen{title = 'Again', label})")
+        runner.enter("ui.show(ui.screen({title = 'Again', label}))")
         await runner.waitUntilFinished()
         await waitUntil { runner.isShowingInterface }
         XCTAssertTrue(runner.isRunning)
@@ -285,7 +285,7 @@ final class RunControllerInterfaceTests: XCTestCase {
 
     func testCallbackErrorsEndTheRunWithTheirLine() async {
         let runner = RunController()
-        runner.run("ui.show(ui.screen{ui.button{title = 'x', on_tap = function()\n  error('boom')\nend}})")
+        runner.run("ui.show(ui.screen({ui.button({title = 'x', on_tap = function()\n  error('boom')\nend})}))")
         await runner.waitUntilFinished()
         await waitUntil { runner.isShowingInterface }
         let id = runner.session?.screens.first?.children.first?.id ?? 0
@@ -298,7 +298,7 @@ final class RunControllerInterfaceTests: XCTestCase {
     func testCloseInTheScriptFinishesTheRun() async {
         let runner = await {
             let runner = RunController()
-            runner.run("ui.show(ui.screen{}) ui.close() print('done')")
+            runner.run("ui.show(ui.screen()) ui.close() print('done')")
             await runner.waitUntilFinished()
             return runner
         }()

@@ -180,26 +180,26 @@ final class MusicTests: XCTestCase {
             "music.length('C4+')": "there is no note ''",
             "music.length('(Xm)')": "there is no chord 'Xm'",
             "music.length('| |')": "the tune has no notes",
-            "music.length{}": "the tune has no notes",
-            "music.length(nil)": "a tune must be a string such as \"C4 E4 G4\" or a list of notes, not nil",
-            "music.length('C4', {speed = 2})": "music.length has no option 'speed'",
-            "music.length('C4', {instrument = 'tuba'})": "there is no instrument 'tuba' (use piano, guitar",
-            "music.length('C4', {tempo = 0})": "'tempo' must be from 10 to 500, not 0",
-            "music.length('C4', {instrument = 'drums'})": "'C4' is not a drum (use kick, snare",
-            "music.length('G9', {transpose = 1})": "the note 'G9' is too high when transposed",
-            "music.length{5}": "the note '5.0' is too low",
-            "music.length{{'C4', beats = 'x'}}": "'beats' must be a number, not a string",
-            "music.length{{'C4', lenght = 2}}": "a note has no field 'lenght' (use note, beats and volume)",
-            "music.length{true}": "a note must be a name such as \"C4\" or a number such as 60, not a boolean",
-            "music.length{tracks = {}}": "'tracks' must be a list of tracks",
-            "music.length{tracks = {{tune = 'C', tempo = 3}}}": "a track has no field 'tempo'",
-            "music.length({tracks = {{tune = 'C'}}, name = 'x'})": "a song has no field 'name'",
-            "music.length({tracks = {{tune = 'C'}}}, {instrument = 'flute'})": "music.length has no option 'instrument'",
-            "music.length('C4', {repeats = 1e4})": "the music would last 83 minutes; the longest is 10",
-            "music.length('C4', {repeats = 1.5})": "'repeats' must be a whole number",
-            "music.save('C4', 'a.mp3')": "",
-            "music.save('C4', 'a.wav', {loop = true})": "music that never ends cannot be saved; use 'repeats'",
-            "music.scale('C4', 'happy')": "there is no scale 'happy' (use major, minor",
+            "music.length({tune = {}})": "the tune has no notes",
+            "music.length({})": "music.length: 'tune' is missing",
+            "music.length({'C4', speed = 2})": "music.length: unknown argument 'speed'",
+            "music.length({'C4', instrument = 'tuba'})": "there is no instrument 'tuba' (use piano, guitar",
+            "music.length({'C4', tempo = 0})": "'tempo' must be from 10 to 500, not 0",
+            "music.length({'C4', instrument = 'drums'})": "'C4' is not a drum (use kick, snare",
+            "music.length({'G9', transpose = 1})": "the note 'G9' is too high when transposed",
+            "music.length({tune = {5}})": "the note '5.0' is too low",
+            "music.length({tune = {{'C4', beats = 'x'}}})": "'beats' must be a number, not a string",
+            "music.length({tune = {{'C4', lenght = 2}}})": "a note has no field 'lenght' (use note, beats and volume)",
+            "music.length({tune = {true}})": "a note must be a name such as \"C4\" or a number such as 60, not a boolean",
+            "music.length({tracks = {}})": "'tracks' must be a list of tracks",
+            "music.length({tracks = {{tune = 'C', tempo = 3}}})": "a track has no field 'tempo'",
+            "music.length({tracks = {{tune = 'C'}}, name = 'x'})": "music.length: unknown argument 'name'",
+            "music.length({tracks = {{tune = 'C'}}, instrument = 'flute'})": "'instrument' goes in each of a song's tracks",
+            "music.length({'C4', repeats = 1e4})": "the music would last 83 minutes; the longest is 10",
+            "music.length({'C4', repeats = 1.5})": "music.length: 'repeats' must be a whole number",
+            "music.save({'C4', path = 'a.mp3'})": "",
+            "music.save({'C4', path = 'a.wav', loop = true})": "music.save: unknown argument 'loop'",
+            "music.scale({'C4', kind = 'happy'})": "there is no scale 'happy' (use major, minor",
             "music.play('C4')": "playing music is not available here",
         ]
         for (code, expected) in mistakes {
@@ -211,17 +211,17 @@ final class MusicTests: XCTestCase {
     func testListsAndSongs() throws {
         let lua = try LuaInterpreter()
         XCTAssertEqual(try lua.execute("""
-            return music.length{60, "C4 D4", {"E4", 2}, {"C4", "E4"}, {note = {60, 64}, beats = 0.5, volume = 0.2},
-                                {music.chord("Am"), 2}, music.chord("C"), {"-", 1.5}},
+            return music.length({tune = {60, "C4 D4", {"E4", 2}, {"C4", "E4"}, {note = {60, 64}, beats = 0.5, volume = 0.2},
+                                {music.chord("Am"), 2}, music.chord("C"), {"-", 1.5}}}),
                    music.length({tempo = 60, tracks = {{tune = "C4", start = 3}, {tune = {60}, repeats = 2}}}),
-                   music.length({tempo = 60, tracks = {{tune = "C4"}}}, {tempo = 120, repeats = 4})
+                   music.length({tune = {tempo = 60, tracks = {{tune = "C4"}}}, tempo = 120, repeats = 4})
             """), [.number(5.5), .integer(4), .integer(2)])
     }
 
     /// The library does without the others.
     func testWithoutOtherLibraries() throws {
         let lua = try LuaInterpreter(configuration: LuaConfiguration(libraries: .music))
-        XCTAssertEqual(try lua.execute("return music.length('C4 D4', {tempo = 60})"), [.integer(2)])
+        XCTAssertEqual(try lua.execute("return music.length({'C4 D4', tempo = 60})"), [.integer(2)])
     }
 
     // MARK: Sound
@@ -343,12 +343,12 @@ final class MusicTests: XCTestCase {
         let lua = try LuaInterpreter(configuration: LuaConfiguration(fileAccess: [LuaFileAccess(directory)]))
         XCTAssertEqual(try lua.execute("""
             local names = music.instruments("band.sf2")
-            local flute = music.instrument("band.sf2", {name = "flute"})
+            local flute = music.instrument({"band.sf2", name = "flute"})
             local first = music.instrument("band.sf2")
-            local kit = music.instrument("band.sf2", {bank = 128})
-            music.save({tempo = 120, tracks = {{tune = "A5:2", instrument = flute}}}, "a.wav")
-            music.save("A5:2", "a.mid", {instrument = flute})
-            music.save("kick C2", "b.wav", {instrument = kit})
+            local kit = music.instrument({"band.sf2", bank = 128})
+            music.save({tempo = 120, tracks = {{tune = "A5:2", instrument = flute}}, path = "a.wav"})
+            music.save({"A5:2", path = "a.mid", instrument = flute})
+            music.save({"kick C2", path = "b.wav", instrument = kit})
             return #names, flute.name, first.name, kit.name
             """), [.integer(11), .string("Flute"), .string("Piano"), .string("Drums")])
         // The same as the flute of the app.
@@ -357,10 +357,10 @@ final class MusicTests: XCTestCase {
         XCTAssertTrue(try Data(contentsOf: directory.appendingPathComponent("a.mid")).contains(73))
         XCTAssertGreaterThan(samples(try Data(contentsOf: directory.appendingPathComponent("b.wav"))).map(abs).max()!, 0.1)
         let mistakes = [
-            "music.instrument('band.sf2', {name = 'tuba'})": "band.sf2 has no such instrument (music.instruments(\"band.sf2\")",
+            "music.instrument({'band.sf2', name = 'tuba'})": "band.sf2 has no such instrument (music.instruments(\"band.sf2\")",
             "music.instrument('no.sf2')": "no.sf2: cannot be read",
             "music.instruments('a.wav')": "'a.wav' is not a SoundFont (.sf2) file",
-            "music.instrument('band.sf2', {note = 'C4'})": "music.instrument has no option 'note'",
+            "music.instrument({'band.sf2', note = 'C4'})": "music.instrument: 'note' is only for recordings",
             "music.instrument('../band.sf2')": "../band.sf2: ",
         ]
         for (code, expected) in mistakes {
@@ -420,14 +420,14 @@ final class MusicTests: XCTestCase {
             .write(to: directory.appendingPathComponent("hints.wav"))
         let lua = try LuaInterpreter(configuration: LuaConfiguration(fileAccess: [LuaFileAccess(directory)]))
         try lua.execute("""
-            local high = music.instrument("high.wav", {note = "A4"})
-            music.save("E5:4", "short.wav", {instrument = high})
-            local long = music.instrument("high.wav", {note = 69, loop = true, release = 0.1})
-            music.save("E5:4", "long.wav", {instrument = long})
-            local both = music.instrument({A4 = "high.wav", A2 = "low.wav", kick = "low.wav"}, {loop = {0.1, 0.3}})
-            music.save("E3:2 A4:2", "both.wav", {instrument = both})
-            music.save("kick", "kick.wav", {instrument = both})
-            music.save("A4:4", "hints2.wav", {instrument = music.instrument("hints.wav")})
+            local high = music.instrument({"high.wav", note = "A4"})
+            music.save({"E5:4", path = "short.wav", instrument = high})
+            local long = music.instrument({"high.wav", note = 69, loop = true, release = 0.1})
+            music.save({"E5:4", path = "long.wav", instrument = long})
+            local both = music.instrument({recordings = {A4 = "high.wav", A2 = "low.wav", kick = "low.wav"}, loop = {0.1, 0.3}})
+            music.save({"E3:2 A4:2", path = "both.wav", instrument = both})
+            music.save({"kick", path = "kick.wav", instrument = both})
+            music.save({"A4:4", path = "hints2.wav", instrument = music.instrument("hints.wav")})
             """)
         func saved(_ name: String) throws -> [Float] {
             samples(try Data(contentsOf: directory.appendingPathComponent(name)))
@@ -443,7 +443,7 @@ final class MusicTests: XCTestCase {
         XCTAssertGreaterThan(long[44_100..<66_150].map(abs).max()!, 0.2)
         // Whoever records does not start at once.
         try wav([Float](repeating: 0.001, count: 11_025) + tone(440, seconds: 0.5)).write(to: directory.appendingPathComponent("late.wav"))
-        try lua.execute("music.save('A4', 'late2.wav', {instrument = music.instrument('late.wav', {note = 'A4'})})")
+        try lua.execute("music.save({'A4', path = 'late2.wav', instrument = music.instrument({'late.wav', note = 'A4'})})")
         XCTAssertGreaterThan(try saved("late2.wav")[..<2000].map(abs).max()!, 0.1)
         let both = try saved("both.wav")
         XCTAssertGreaterThan(pitch(both[10_000..<40_000], "E3"), 3)
@@ -453,18 +453,18 @@ final class MusicTests: XCTestCase {
 
         try Data("no sound".utf8).write(to: directory.appendingPathComponent("text.wav"))
         let mistakes = [
-            "music.instrument()": "bad argument #1 to 'instrument' (a file, or files by note, expected, got no value)",
+            "music.instrument()": "music.instrument needs a 'path' or 'recordings'",
             "music.instrument('no.wav')": "no.wav: ",
             "music.instrument('text.wav')": "text.wav: it is not a",
-            "music.instrument({H4 = 'high.wav'})": "there is no note 'H4'",
-            "music.instrument({'high.wav'})": "the number of a note must be from 12 to 127, not 1",
-            "music.instrument({})": "there are no recordings",
-            "music.instrument('high.wav', {loop = {0.3, 0.1}})": "'loop' must start before it ends",
-            "music.instrument('high.wav', {loop = {0.1, 9}})": "high.wav: the loop must be within the 0.35 seconds",
-            "music.instrument('high.wav', {speed = 1})": "music.instrument has no option 'speed'",
-            "music.length('C4', {instrument = 5})": "'instrument' must be a name or what music.instrument gives, not a number",
-            "music.length('C4', {instrument = {}})": "'instrument' must be a name or what music.instrument gives, not a table",
-            "music.length('C4', {instrument = music.instrument{kick = 'low.wav'}})": "'C4' is not a drum",
+            "music.instrument({recordings = {H4 = 'high.wav'}})": "there is no note 'H4'",
+            "music.instrument({recordings = {'high.wav'}})": "'note' must be from 12 to 127, not 1",
+            "music.instrument({recordings = {}})": "there are no recordings",
+            "music.instrument({'high.wav', loop = {0.3, 0.1}})": "'loop' must start before it ends",
+            "music.instrument({'high.wav', loop = {0.1, 9}})": "high.wav: the loop must be within the 0.35 seconds",
+            "music.instrument({'high.wav', speed = 1})": "music.instrument: unknown argument 'speed'",
+            "music.length({'C4', instrument = 5})": "there is no instrument '5'",
+            "music.length({'C4', instrument = {}})": "music.length: 'instrument' must be a string or an instrument, not a table",
+            "music.length({'C4', instrument = music.instrument({recordings = {kick = 'low.wav'}})})": "'C4' is not a drum",
         ]
         for (code, expected) in mistakes {
             let message = message(lua, code)
@@ -512,13 +512,13 @@ final class MusicTests: XCTestCase {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let lua = try LuaInterpreter(configuration: LuaConfiguration(fileAccess: [LuaFileAccess(directory)]))
-        XCTAssertEqual(try lua.execute("return music.save('C4', 'a.wav'), music.save('C4', 'a.mid')"),
+        XCTAssertEqual(try lua.execute("return music.save({'C4', path = 'a.wav'}), music.save({'C4', path = 'a.mid'})"),
                        [.string("a.wav"), .string("a.mid")])
         let wav = try Data(contentsOf: directory.appendingPathComponent("a.wav"))
         XCTAssertEqual(wav.prefix(4), Data("RIFF".utf8))
         XCTAssertEqual(try Data(contentsOf: directory.appendingPathComponent("a.mid")).prefix(4), Data("MThd".utf8))
-        XCTAssertEqual(message(lua, "music.save('C4', 'a.mp3')"), "main:1: a.mp3: the name must end in .wav or .mid")
-        XCTAssertTrue(message(lua, "music.save('C4', '../a.wav')").hasPrefix("main:1: ../a.wav: "))
+        XCTAssertEqual(message(lua, "music.save({'C4', path = 'a.mp3'})"), "main:1: a.mp3: the name must end in .wav or .mid")
+        XCTAssertTrue(message(lua, "music.save({'C4', path = '../a.wav'})").hasPrefix("main:1: ../a.wav: "))
     }
 
     func testMIDI() throws {
@@ -542,10 +542,10 @@ final class MusicTests: XCTestCase {
         let lua = try LuaInterpreter(configuration: LuaConfiguration(music: player))
         let started = Date()
         XCTAssertEqual(try lua.execute("""
-            local done = music.play("C4 D4", {tempo = 500})
+            local done = music.play({"C4 D4", tempo = 500})
             assert(not done:playing() and done:beat() == nil)
-            local first = music.play("C4:8", {wait = false})
-            local endless = music.play("kick", {loop = true, wait = false})
+            local first = music.play({"C4:8", wait = false})
+            local endless = music.play({"kick", loop = true, wait = false})
             assert(first:playing() and endless:playing())
             assert(first:beat() < 4 and endless:beat() < 1)
             first:stop()
@@ -557,7 +557,7 @@ final class MusicTests: XCTestCase {
         XCTAssertGreaterThan(Date().timeIntervalSince(started), 0.24)
         XCTAssertEqual(player.log.all, ["play", "play", "play", "stop", "stop", "stop all"])
         XCTAssertEqual(player.played.map { $0.loop != nil }, [false, false, true])
-        XCTAssertTrue(message(lua, "music.play('C4', {wait = false}).stop()").hasPrefix("main:1: bad self to 'stop'"))
+        XCTAssertTrue(message(lua, "music.play({'C4', wait = false}).stop()").hasPrefix("main:1: bad self to 'stop'"))
     }
 
     /// Examples/ode-to-joy.lua: all its parts are equally long.
@@ -567,9 +567,9 @@ final class MusicTests: XCTestCase {
         let lua = try LuaInterpreter(configuration: LuaConfiguration(music: player))
         try lua.execute(source.replacingOccurrences(of: "music.play(song)", with: """
             for i, track in ipairs(song.tracks) do
-              assert(music.length{tempo = 60, tracks = {track}} == 64, "track " .. i)
+              assert(music.length({tempo = 60, tracks = {track}}) == 64, "track " .. i)
             end
-            music.play(song, {wait = false})
+            music.play({song, wait = false})
             """))
         XCTAssertEqual(player.played.first!.seconds, 64 * 60 / 125, accuracy: 0.001)
     }
@@ -577,7 +577,7 @@ final class MusicTests: XCTestCase {
     func testStoppingAScriptThatPlays() throws {
         let player = FakeMusicPlayer()
         let lua = try LuaInterpreter(configuration: LuaConfiguration(timeLimit: 0.5, music: player))
-        XCTAssertThrowsError(try lua.execute("music.play('C4', {loop = true})"))
+        XCTAssertThrowsError(try lua.execute("music.play({'C4', loop = true})"))
         XCTAssertEqual(player.log.all, ["play", "stop"])
     }
 }

@@ -337,10 +337,10 @@ final class SensingLibraryTests: XCTestCase {
         motion.movement = Self.swinging
         let (lua, _) = try make(motion)
         try lua.execute("""
-            local list = sensors.record{"acceleration", seconds = 1, rate = 20, save = "swing.csv"}
+            local list = sensors.record({"acceleration", seconds = 1, rate = 20, save = "swing.csv"})
             assert(#list == 21, #list)
             assert(list[1].time == 0 and math.abs(list[21].time - 1) < 0.001)
-            sensors.record{"tilt", seconds = 0.1, save = "tilt.csv"}
+            sensors.record({"tilt", seconds = 0.1, save = "tilt.csv"})
             """)
         let text = try String(contentsOf: directory.appendingPathComponent("swing.csv"), encoding: .utf8)
         let lines = text.split(separator: "\n")
@@ -357,9 +357,9 @@ final class SensingLibraryTests: XCTestCase {
         sensing.onEvent = { event in try? lua.send(event) }
         try lua.execute("""
             slow, fast, moved = 0, 0, 0
-            a = sensors.watch("acceleration", function() slow = slow + 1 end)
-            b = sensors.watch("tilt", function(r) fast = fast + 1; last = r end, 100)
-            c = sensors.on("moved", function(e) moved = moved + 1; when = e.time end)
+            a = sensors.watch({"acceleration", on_event = function() slow = slow + 1 end})
+            b = sensors.watch({"tilt", on_event = function(r) fast = fast + 1; last = r end, rate = 100})
+            c = sensors.on({"moved", on_event = function(e) moved = moved + 1; when = e.time end})
             """)
         XCTAssertTrue(sensing.isListening)
         XCTAssertEqual(motion.rate, 100)
@@ -387,7 +387,7 @@ final class SensingLibraryTests: XCTestCase {
         microphone.sound = Noise.make(2, Noise.clap(at: 1))
         let (lua, _) = try make(motion, microphone)
         let result = try lua.execute("""
-            return sensors.wait_for("face_down").time > 2, sensors.wait_for("shaken", 0.2),
+            return sensors.wait_for("face_down").time > 2, sensors.wait_for({"shaken", timeout = 0.2}),
               math.abs(sound.wait_for("clap").time - 1) < 0.02
             """)
         XCTAssertEqual(result, [.boolean(true), .nil, .boolean(true)])
@@ -406,8 +406,8 @@ final class SensingLibraryTests: XCTestCase {
         sensing.onEvent = { event in try? lua.send(event) }
         try lua.execute("""
             claps, levels = 0, {}
-            sound.on("clap", function(e) claps = claps + 1; level = e.level end)
-            sound.watch(function(r) levels[#levels + 1] = r end, 20)
+            sound.on({"clap", on_event = function(e) claps = claps + 1; level = e.level end})
+            sound.watch({function(r) levels[#levels + 1] = r end, rate = 20})
             """)
         XCTAssertTrue(sensing.isListening)
         microphone.hear(Noise.make(2, Noise.clap(at: 1)), from: 0)
@@ -425,10 +425,10 @@ final class SensingLibraryTests: XCTestCase {
         let (lua, _) = try make(nil, microphone)
         try Data([1]).write(to: directory.appendingPathComponent("a.m4a"))
         let result = try lua.execute("""
-            sound.play(sound.record("a.m4a", 0.1))
+            sound.play(sound.record({"a.m4a", seconds = 0.1}))
             sound.start_recording("b.WAV")
             local ok, busy = pcall(sound.start_recording, "c.wav")
-            sound.play("a.m4a", false)
+            sound.play({"a.m4a", wait = false})
             return sound.stop_recording(), busy
             """)
         XCTAssertEqual(result, [.number(1.5), .string("already recording")])
@@ -444,15 +444,15 @@ final class SensingLibraryTests: XCTestCase {
         let cases = [
             "sensors.read('heat')": "there is no sensor 'heat' (use acceleration, accelerometer, gravity, rotation, tilt, magnetic_field, compass, pressure, height, battery, proximity, activity, head)",
             "x = sensors.read('magnetic_field')": "this device cannot measure 'magnetic_field'",
-            "x = sensors.on('magnet', print)": "this device cannot feel 'magnet'",
-            "sensors.on('jumped', print)": "there is no trigger 'jumped' (use moved, picked_up, put_down, shaken, dropped, face_down, face_up, magnet, steps, covered, uncovered, plugged_in, unplugged, activity, nod, head_shake)",
-            "sensors.watch('tilt')": "bad argument #2 to 'watch' (function expected, got no value)",
-            "sensors.watch('tilt', print, 1000)": "the rate must be from 0.1 to 100, not 1000",
-            "sensors.record{'tilt', second = 1}": "sensors.record has no option 'second'",
-            "sensors.record{seconds = 1}": "sensors.record needs a sensor, as in sensors.record{\"acceleration\", seconds = 10}",
-            "sensors.record{'tilt', save = '/etc/x.csv'}": "/etc/x.csv: outside the permitted directories",
-            "sound.on('clap', print, {level = 5})": "option 'level' must be from -120 to 0, not 5",
-            "sound.on('bark', print)": "there is no sound trigger 'bark' (use clap, loud)",
+            "x = sensors.on({'magnet', on_event = print})": "this device cannot feel 'magnet'",
+            "sensors.on({'jumped', on_event = print})": "there is no trigger 'jumped' (use moved, picked_up, put_down, shaken, dropped, face_down, face_up, magnet, steps, covered, uncovered, plugged_in, unplugged, activity, nod, head_shake)",
+            "sensors.watch('tilt')": "sensors.watch: 'on_event' is missing",
+            "sensors.watch({'tilt', on_event = print, rate = 1000})": "'rate' must be from 0.1 to 100, not 1000",
+            "sensors.record({'tilt', second = 1})": "sensors.record: unknown argument 'second'. Did you mean 'seconds'?",
+            "sensors.record({seconds = 1})": "sensors.record: 'sensor' is missing",
+            "sensors.record({'tilt', save = '/etc/x.csv'})": "/etc/x.csv: outside the permitted directories",
+            "sound.on({'clap', on_event = print, level = 5})": "'level' must be from -120 to 0, not 5",
+            "sound.on({'bark', on_event = print})": "there is no sound trigger 'bark' (use clap, loud)",
             "sound.record('a.mp3')": "a.mp3: the name must end in .m4a, .wav or .caf",
             "sound.play('none.wav')": "none.wav: no such file",
             "x = sound.stop_recording()": "not recording",
@@ -480,7 +480,7 @@ final class SensingLibraryTests: XCTestCase {
                 failed.fulfill()
             }
         }
-        try lua.execute("sensors.watch('tilt', function() error('boom') end)")
+        try lua.execute("sensors.watch({'tilt', on_event = function() error('boom') end})")
         motion.send(LuaMotionSample(time: 1, gravity: LuaVector(0, 0, -9.81)))
         wait(for: [failed], timeout: 5)
     }

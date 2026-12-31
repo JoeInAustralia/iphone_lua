@@ -15,6 +15,9 @@ public struct LibraryDescription: Codable, Hashable, Sendable {
     public var description: String?
     /// Types the library defines for use in type expressions, such as `file`.
     public var types: [TypeDescription]
+    /// Lists of arguments that several functions take besides their own, such
+    /// as those of every `ui` widget. A signature names one with `shared`.
+    public var shared: [String: [Parameter]]
     public var entries: [Entry]
 
     public enum Origin: String, Codable, Hashable, Sendable {
@@ -32,18 +35,19 @@ public struct LibraryDescription: Codable, Hashable, Sendable {
 
     public init(format: Int = LibraryDescription.currentFormat, name: String, origin: Origin,
                 summary: String, description: String? = nil,
-                types: [TypeDescription] = [], entries: [Entry] = []) {
+                types: [TypeDescription] = [], shared: [String: [Parameter]] = [:], entries: [Entry] = []) {
         self.format = format
         self.name = name
         self.origin = origin
         self.summary = summary
         self.description = description
         self.types = types
+        self.shared = shared
         self.entries = entries
     }
 
     private enum CodingKeys: String, CodingKey {
-        case format, name, origin, summary, description, types, entries
+        case format, name, origin, summary, description, types, shared, entries
     }
 
     public init(from decoder: Decoder) throws {
@@ -59,6 +63,7 @@ public struct LibraryDescription: Codable, Hashable, Sendable {
         summary = try c.decode(String.self, forKey: .summary)
         description = try c.decodeIfPresent(String.self, forKey: .description)
         types = try c.decodeIfPresent([TypeDescription].self, forKey: .types) ?? []
+        shared = try c.decodeIfPresent([String: [Parameter]].self, forKey: .shared) ?? [:]
         entries = try c.decodeIfPresent([Entry].self, forKey: .entries) ?? []
     }
 
@@ -70,6 +75,7 @@ public struct LibraryDescription: Codable, Hashable, Sendable {
         try c.encode(summary, forKey: .summary)
         try c.encodeIfPresent(description, forKey: .description)
         if !types.isEmpty { try c.encode(types, forKey: .types) }
+        if !shared.isEmpty { try c.encode(shared, forKey: .shared) }
         try c.encode(entries, forKey: .entries)
     }
 }
@@ -216,24 +222,50 @@ public struct Entry: Codable, Hashable, Sendable {
     }
 }
 
+/// How a call passes its arguments, other than one after the other as the
+/// functions of standard Lua do.
+public enum ArgumentStyle: String, Codable, Hashable, Sendable {
+    /// By name in one table: `files.write({"a.txt", data = "x"})`. The
+    /// parameter marked as `subject` may go first without its name, and may
+    /// stand alone without the table: `files.read("a.txt")`.
+    case named
+    /// One value of any kind, and the others by name in a second table:
+    /// `json.encode(value, {indent = 2})`.
+    case value
+    /// Values of one kind in a list: `graphics.rgb({255, 136, 0})`.
+    case list
+    /// The fields of a new thing, or the properties to change:
+    /// `ui.label({text = "Hello"})`.
+    case fields
+}
+
 /// One way to call a function.
 public struct Signature: Codable, Hashable, Sendable {
+    /// How the arguments are passed; `nil` when they go one after the other.
+    public var arguments: ArgumentStyle?
+    /// The name of a list in the library's `shared` with more arguments.
+    public var shared: String?
     public var parameters: [Parameter]
     public var returns: [ReturnValue]
     /// What this form of the call does, when it differs from the entry's
     /// summary.
     public var summary: String?
 
-    public init(parameters: [Parameter] = [], returns: [ReturnValue] = [], summary: String? = nil) {
+    public init(arguments: ArgumentStyle? = nil, shared: String? = nil, parameters: [Parameter] = [],
+                returns: [ReturnValue] = [], summary: String? = nil) {
+        self.arguments = arguments
+        self.shared = shared
         self.parameters = parameters
         self.returns = returns
         self.summary = summary
     }
 
-    private enum CodingKeys: String, CodingKey { case parameters, returns, summary }
+    private enum CodingKeys: String, CodingKey { case arguments, shared, parameters, returns, summary }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        arguments = try c.decodeIfPresent(ArgumentStyle.self, forKey: .arguments)
+        shared = try c.decodeIfPresent(String.self, forKey: .shared)
         parameters = try c.decodeIfPresent([Parameter].self, forKey: .parameters) ?? []
         returns = try c.decodeIfPresent([ReturnValue].self, forKey: .returns) ?? []
         summary = try c.decodeIfPresent(String.self, forKey: .summary)
@@ -241,13 +273,15 @@ public struct Signature: Codable, Hashable, Sendable {
 
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(arguments, forKey: .arguments)
+        try c.encodeIfPresent(shared, forKey: .shared)
         if !parameters.isEmpty { try c.encode(parameters, forKey: .parameters) }
         if !returns.isEmpty { try c.encode(returns, forKey: .returns) }
         try c.encodeIfPresent(summary, forKey: .summary)
     }
 
     /// Parameters that must be given.
-    public var requiredCount: Int { parameters.prefix { !$0.optional && !$0.variadic }.count }
+    public var requiredCount: Int { parameters.filter { !$0.optional && !$0.variadic }.count }
 }
 
 public struct Parameter: Codable, Hashable, Sendable {
@@ -256,7 +290,14 @@ public struct Parameter: Codable, Hashable, Sendable {
     /// A type expression, such as `integer` or `string|number`.
     public var type: String
     public var description: String?
-    /// May be left out. Only trailing parameters can be optional.
+    /// The thing the function works on, which is the one argument that can go
+    /// without its name. Only the first parameter can be the subject.
+    public var subject: Bool
+    /// The name of another parameter that holds this one and others together:
+    /// `x` is part of `box`. Give either the whole or its parts.
+    public var partOf: String?
+    /// May be left out. When arguments go by position, only trailing
+    /// parameters can be optional.
     public var optional: Bool
     /// The value used when an optional parameter is left out, as Lua code.
     public var `default`: String?
@@ -265,11 +306,14 @@ public struct Parameter: Codable, Hashable, Sendable {
     /// Values to offer when the placeholder is selected.
     public var suggestions: [Suggestion]
 
-    public init(name: String, type: String, description: String? = nil, optional: Bool = false,
+    public init(name: String, type: String, description: String? = nil, subject: Bool = false,
+                partOf: String? = nil, optional: Bool = false,
                 default: String? = nil, variadic: Bool = false, suggestions: [Suggestion] = []) {
         self.name = name
         self.type = type
         self.description = description
+        self.subject = subject
+        self.partOf = partOf
         self.optional = optional
         self.default = `default`
         self.variadic = variadic
@@ -277,7 +321,7 @@ public struct Parameter: Codable, Hashable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case name, type, description, optional, `default`, variadic, suggestions
+        case name, type, description, subject, partOf, optional, `default`, variadic, suggestions
     }
 
     public init(from decoder: Decoder) throws {
@@ -285,6 +329,8 @@ public struct Parameter: Codable, Hashable, Sendable {
         name = try c.decode(String.self, forKey: .name)
         type = try c.decode(String.self, forKey: .type)
         description = try c.decodeIfPresent(String.self, forKey: .description)
+        subject = try c.decodeIfPresent(Bool.self, forKey: .subject) ?? false
+        partOf = try c.decodeIfPresent(String.self, forKey: .partOf)
         optional = try c.decodeIfPresent(Bool.self, forKey: .optional) ?? false
         `default` = try c.decodeIfPresent(String.self, forKey: .default)
         variadic = try c.decodeIfPresent(Bool.self, forKey: .variadic) ?? false
@@ -296,6 +342,8 @@ public struct Parameter: Codable, Hashable, Sendable {
         try c.encode(name, forKey: .name)
         try c.encode(type, forKey: .type)
         try c.encodeIfPresent(description, forKey: .description)
+        if subject { try c.encode(true, forKey: .subject) }
+        try c.encodeIfPresent(partOf, forKey: .partOf)
         if optional { try c.encode(true, forKey: .optional) }
         try c.encodeIfPresent(`default`, forKey: .default)
         if variadic { try c.encode(true, forKey: .variadic) }

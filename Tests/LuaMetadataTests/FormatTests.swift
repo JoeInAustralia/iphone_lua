@@ -205,7 +205,7 @@ final class CatalogFormatTests: XCTestCase {
             {"name": "demo.a", "kind": "function", "summary": "A.", "signatures": [
               {"parameters": [
                 {"name": "x", "type": "number", "optional": true},
-                {"name": "y", "type": "colour"},
+                {"name": "y", "type": "shade"},
                 {"name": "z", "type": "string|", "default": "1"}
               ]}
             ]},
@@ -220,7 +220,7 @@ final class CatalogFormatTests: XCTestCase {
         let catalog = Catalog(libraries: [try Catalog.decodeLibrary(from: Data(json.utf8))])
         let messages = catalog.validate().map(\.description)
         let expected = [
-            "demo: demo.a: signature, parameter y: unknown type colour",
+            "demo: demo.a: signature, parameter y: unknown type shade",
             "demo: demo.a: signature, parameter y: a required parameter cannot follow an optional one",
             "demo: demo.a: signature, parameter z: only optional parameters have defaults",
             "demo: demo.a: defined more than once",

@@ -84,7 +84,7 @@ final class HomeWidgetTests: XCTestCase {
         try write("tools/both.lua", "return 'beside'")
         try write("tools/beside.lua", "return 'beside'")
         try write("both.lua", "return 'top'")
-        try write("tools/main.lua", "widgets.show(ui.label{text = require('beside') .. ' ' .. require('both')})")
+        try write("tools/main.lua", "widgets.show(ui.label({text = require('beside') .. ' ' .. require('both')}))")
         try ScriptMirror.sync(from: documents, to: mirror)
         let record = await runner().record(for: "tools/main.lua")
         XCTAssertNil(record?.problem)
@@ -93,7 +93,7 @@ final class HomeWidgetTests: XCTestCase {
 
     func testScriptsKnowTheyRunForAWidgetAndCanReadSecrets() async throws {
         try write("a.lua", """
-            widgets.show(ui.label{text = app.context() .. " " .. tostring(app.on_screen()) .. " " .. secrets.get("key")})
+            widgets.show(ui.label({text = app.context() .. " " .. tostring(app.on_screen()) .. " " .. secrets.get("key")}))
             """)
         try ScriptMirror.sync(from: documents, to: mirror)
         let secrets = LuaMemorySecrets()
@@ -172,16 +172,16 @@ final class HomeWidgetTests: XCTestCase {
         let host = HomeWidgetHost(script: "a.lua", store: store, scriptsDirectory: documents)
         let lua = try LuaInterpreter(configuration: LuaConfiguration(widgets: host))
         XCTAssertFalse(host.didUpdate)
-        try lua.execute("widgets.show{ui.vstack{ui.image{file = 'dot.png'}}}")
+        try lua.execute("widgets.show({ui.vstack({ui.image({file = 'dot.png'})})})")
         XCTAssertTrue(host.didUpdate)
         let image = try XCTUnwrap(store.record(for: "a.lua")?.entries.first?.view?.children.first)
         XCTAssertEqual(image.string("data"), png.base64EncodedString())
         XCTAssertNil(image.string("file"))
-        XCTAssertThrowsError(try lua.execute("widgets.show{ui.image{file = '../secret.png'}}"))
-        XCTAssertThrowsError(try lua.execute("widgets.show{ui.image{file = 'missing.png'}}"))
-        try lua.execute("widgets.show{ui.label{text = 'x'}, script = 'other'}")
+        XCTAssertThrowsError(try lua.execute("widgets.show({ui.image({file = '../secret.png'})})"))
+        XCTAssertThrowsError(try lua.execute("widgets.show({ui.image({file = 'missing.png'})})"))
+        try lua.execute("widgets.show({ui.label({text = 'x'}), script = 'other'})")
         XCTAssertNotNil(store.record(for: "other.lua"))
-        XCTAssertThrowsError(try lua.execute("widgets.show{ui.label{text = 'x'}, script = 'nobody'}"))
+        XCTAssertThrowsError(try lua.execute("widgets.show({ui.label({text = 'x'}), script = 'nobody'})"))
     }
 
     // MARK: Sharing
@@ -219,7 +219,7 @@ final class HomeWidgetTests: XCTestCase {
         try SharedStorage.adopt(from: old, to: storage)
         let lua = try LuaInterpreter(configuration: LuaConfiguration(storageURL: storage))
         XCTAssertEqual(try lua.execute("return storage.get('city')"), ["Sydney"])
-        try lua.execute("storage.set('city', 'Perth')")
+        try lua.execute("storage.set({'city', value = 'Perth'})")
         try SharedStorage.adopt(from: old, to: storage)
         XCTAssertEqual(try LuaInterpreter(configuration: LuaConfiguration(storageURL: storage))
             .execute("return storage.get('city')"), ["Perth"])
@@ -230,9 +230,9 @@ final class HomeWidgetTests: XCTestCase {
 
     func testRunsOnlyWhenDue() async throws {
         try write("count.lua", """
-            local n = storage.get("n", 0) + 1
-            storage.set("n", n)
-            widgets.show{ui.label{text = n}, refresh = 3600}
+            local n = storage.get({"n", default = 0}) + 1
+            storage.set({"n", value = n})
+            widgets.show({ui.label({text = n}), refresh = 3600})
             """)
         try ScriptMirror.sync(from: documents, to: mirror)
         let runner = runner()
@@ -248,7 +248,7 @@ final class HomeWidgetTests: XCTestCase {
     }
 
     func testRunnerCannotChangeFiles() async throws {
-        for (name, code) in [("files.lua", "files.write('data.txt', 'new')"),
+        for (name, code) in [("files.lua", "files.write({'data.txt', data = 'new'})"),
                              ("error.lua", "error('boom')"), ("silent.lua", "local x = 1")] {
             try write(name, code)
         }

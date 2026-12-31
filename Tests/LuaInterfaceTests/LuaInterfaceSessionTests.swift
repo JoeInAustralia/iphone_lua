@@ -67,12 +67,12 @@ final class LuaInterfaceSessionTests: XCTestCase {
         let lua = try LuaInterpreter(configuration: LuaConfiguration(interface: session.host))
         try await lua.execute("""
             local n = 0
-            local label = ui.label{text = "0"}
-            ui.show(ui.screen{
+            local label = ui.label({text = "0"})
+            ui.show(ui.screen({
               label,
-              ui.button{title = "Add", on_tap = function() n = n + 1; label.text = n end},
-              ui.button{title = "Quit", on_tap = function() ui.close() end},
-            })
+              ui.button({title = "Add", on_tap = function() n = n + 1; label.text = n end}),
+              ui.button({title = "Quit", on_tap = function() ui.close() end}),
+            }))
             """)
         XCTAssertTrue(session.wasShown)
         var ended: Result<Void, Error>?
@@ -92,7 +92,7 @@ final class LuaInterfaceSessionTests: XCTestCase {
     func testCallbackErrorsEndTheSession() async throws {
         let session = LuaInterfaceSession()
         let lua = try LuaInterpreter(configuration: LuaConfiguration(interface: session.host))
-        try await lua.execute("ui.show(ui.screen{ui.button{title = 'x', on_tap = function() error('boom') end}})",
+        try await lua.execute("ui.show(ui.screen({ui.button({title = 'x', on_tap = function() error('boom') end})}))",
                               chunkName: "app.lua")
         var ended: Result<Void, Error>?
         session.start(lua) { ended = $0 }
@@ -107,7 +107,7 @@ final class LuaInterfaceSessionTests: XCTestCase {
     func testDialogsWaitForAnAnswer() async throws {
         let session = LuaInterfaceSession()
         let lua = try LuaInterpreter(configuration: LuaConfiguration(interface: session.host))
-        let task = Task { try await lua.execute("return ui.prompt('Name?', nil, 'A')") }
+        let task = Task { try await lua.execute("return ui.prompt({'Name?', text = 'A'})") }
         try await waitUntil { session.dialog != nil }
         XCTAssertEqual(session.dialog?.title, "Name?")
         XCTAssertEqual(session.dialog?.text, "A")
@@ -155,15 +155,15 @@ final class LuaInterfaceSessionTests: XCTestCase {
         let lua = try LuaInterpreter(configuration: LuaConfiguration(interface: session.host))
         try await lua.execute("""
             closed = 0
-            ui.show(ui.screen{title = "Home"})
-            ui.sheet(ui.screen{title = "One"}, {on_dismiss = function() closed = closed + 1 end})
+            ui.show(ui.screen({title = "Home"}))
+            ui.sheet({ui.screen({title = "One"}), on_dismiss = function() closed = closed + 1 end})
             """)
         session.start(lua) { _ in }
         try await waitUntil { session.layers.count == 2 }
         let one = session.layers[1].id
 
         // Replacing a sheet closes the old one before the new one opens.
-        try await lua.execute("ui.dismiss(); ui.sheet(ui.screen{title = 'Two'})")
+        try await lua.execute("ui.dismiss(); ui.sheet(ui.screen({title = 'Two'}))")
         try await waitUntil { session.layers.count == 1 }
         try await waitUntil { session.layers.count == 2 }
         XCTAssertNotEqual(session.layers[1].id, one)
@@ -182,7 +182,7 @@ final class LuaInterfaceSessionTests: XCTestCase {
     func testADialogWaitsForASheetToClose() async throws {
         let session = LuaInterfaceSession()
         let lua = try LuaInterpreter(configuration: LuaConfiguration(interface: session.host))
-        try await lua.execute("ui.show(ui.screen{}); ui.sheet(ui.screen{})")
+        try await lua.execute("ui.show(ui.screen()); ui.sheet(ui.screen())")
         session.start(lua) { _ in }
         try await waitUntil { session.layers.count == 2 }
         let task = Task { try await lua.execute("ui.dismiss(); return ui.confirm('Sure?')") }
@@ -197,7 +197,7 @@ final class LuaInterfaceSessionTests: XCTestCase {
     func testRefreshWaitsForTheScript() async throws {
         let session = LuaInterfaceSession()
         let lua = try LuaInterpreter(configuration: LuaConfiguration(interface: session.host))
-        try await lua.execute("n = 0; ui.show(ui.screen{on_refresh = function() n = n + 1 end})")
+        try await lua.execute("n = 0; ui.show(ui.screen({on_refresh = function() n = n + 1 end}))")
         session.start(lua) { _ in }
         try await waitUntil { !session.screens.isEmpty }
         await session.refresh(session.screens[0].id)
@@ -212,13 +212,13 @@ final class LuaInterfaceSessionTests: XCTestCase {
         let lua = try LuaInterpreter(configuration: LuaConfiguration(interface: session.host))
         try await lua.execute("""
             local ticks = 0
-            local label = ui.label{text = "0"}
-            ui.show(ui.screen{label})
-            ui.every(0.02, function(t)
+            local label = ui.label({text = "0"})
+            ui.show(ui.screen({label}))
+            ui.every({interval = 0.02, call = function(t)
               ticks = ticks + 1
               label.text = ticks
               if ticks == 3 then t:cancel() end
-            end)
+            end})
             """)
         session.start(lua) { _ in }
         try await waitUntil { self.find("label", in: session.screens)?.string("text") == "3" }
@@ -230,7 +230,7 @@ final class LuaInterfaceSessionTests: XCTestCase {
     func testACameraScreenIsShown() async throws {
         let session = LuaInterfaceSession()
         let lua = try LuaInterpreter(configuration: LuaConfiguration(interface: session.host))
-        try await lua.execute("camera.show('Aim'):add(ui.label{text = 'Hold still'})")
+        try await lua.execute("camera.show('Aim'):add(ui.label({text = 'Hold still'}))")
         session.start(lua) { _ in }
         try await waitUntil { session.screens.first?.children.count == 2 }
         XCTAssertEqual(session.screens.first?.string("title"), "Aim")
@@ -245,10 +245,10 @@ final class LuaInterfaceSessionTests: XCTestCase {
         try await lua.execute("""
             local n = 0
             local listener
-            listener = sensors.watch("tilt", function(r)
+            listener = sensors.watch({"tilt", on_event = function(r)
               n = n + 1
               if n == 3 then listener:stop() end
-            end)
+            end})
             """)
         XCTAssertFalse(session.wasShown)
         XCTAssertTrue(session.isActive)
@@ -265,10 +265,10 @@ final class LuaInterfaceSessionTests: XCTestCase {
         let lua = try LuaInterpreter(configuration: LuaConfiguration(interface: session.host, sensing: session.sensing))
         try await lua.execute("""
             local listener
-            listener = sensors.watch("battery", function(r)
+            listener = sensors.watch({"battery", on_event = function(r)
               level = r.level
               listener:stop()
-            end)
+            end})
             """)
         try await Task.sleep(nanoseconds: 100_000_000)
         var ended: Result<Void, Error>?
@@ -308,9 +308,9 @@ final class LuaInterfaceSessionTests: XCTestCase {
         let lua = try makeLua(session)
         try await lua.execute("""
             frames, touched = 0, nil
-            graphics.show{
+            graphics.show({
               title = "Game",
-              on_draw = function(dt)
+              on_draw = function()
                 frames = frames + 1
                 graphics.clear("blue")
               end,
@@ -318,7 +318,7 @@ final class LuaInterfaceSessionTests: XCTestCase {
                 touched = touch.x
                 if touch.phase == "ended" then graphics.close() end
               end,
-            }
+            })
             size = graphics.width() .. "x" .. graphics.height()
             """)
         let size = try await lua.execute("return size")
@@ -349,7 +349,7 @@ final class LuaInterfaceSessionTests: XCTestCase {
             """)
         try await waitUntil { session.touches.isWatching }
         XCTAssertFalse(session.isActive, "there is nothing to touch")
-        try await lua.execute("ui.show(ui.screen{close_button = false})")
+        try await lua.execute("ui.show(ui.screen({close_button = false}))")
         session.start(lua) { _ in }
         session.sensing?.touched(LuaTouchGesture(.doubleTap))
         try await waitUntil { (try? lua.execute("return source")) == [.string("double_tap")] }
@@ -361,7 +361,7 @@ final class LuaInterfaceSessionTests: XCTestCase {
         let session = LuaInterfaceSession()
         let lua = try makeLua(session)
         async let ran: [LuaValue] = lua.execute("""
-            graphics.show{on_resize = function(w, h) resized = w .. "x" .. h end}
+            graphics.show({on_resize = function(size) resized = size.width .. "x" .. size.height end})
             return graphics.width()
             """)
         try await waitUntil { session.canvas.options != nil }
@@ -384,8 +384,8 @@ final class LuaInterfaceSessionTests: XCTestCase {
         session.canvas.patience = 0.05
         let lua = try makeLua(session)
         try await lua.execute("""
-            ui.show(ui.screen{ui.label{text = "Menu"}})
-            graphics.show{on_touch = function() graphics.close() end}
+            ui.show(ui.screen({ui.label({text = "Menu"})}))
+            graphics.show({on_touch = function() graphics.close() end})
             """)
         var ended = false
         session.start(lua) { _ in ended = true }
@@ -403,12 +403,12 @@ final class LuaInterfaceSessionTests: XCTestCase {
         session.canvas.patience = 0.05
         let lua = try makeLua(session)
         try await lua.execute("""
-            ui.show(ui.screen{ui.label{text = "Menu"}})
-            ui.sheet(ui.screen{ui.label{text = "Settings"}})
+            ui.show(ui.screen({ui.label({text = "Menu"})}))
+            ui.sheet(ui.screen({ui.label({text = "Settings"})}))
             """)
         session.start(lua) { _ in }
         try await waitUntil { session.layers.count == 2 }
-        try await lua.execute("graphics.show{on_touch = function() graphics.close() end}")
+        try await lua.execute("graphics.show({on_touch = function() graphics.close() end})")
         try await waitUntil { session.canvas.options != nil && session.layers.count == 1 }
         session.canvas.touch(1, .began, x: 0, y: 0)
         try await waitUntil { session.canvas.options == nil && session.layers.count == 2 }

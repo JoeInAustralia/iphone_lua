@@ -5,12 +5,12 @@ final class GraphicsUITests: XCTestCase {
     /// A picture with most kinds of drawing, and a ball that a finger moves.
     static let demo = """
         local ball = {x = 0, y = 0}
-        local badge = graphics.new_image(64, 64, 3)
+        local badge = graphics.new_image({size = {64, 64}, scale = 3})
         badge:draw(function()
-          graphics.circle(32, 32, 32, "indigo")
-          graphics.set_text_align("center", "middle")
-          graphics.set_font(34, "system", "bold")
-          graphics.text("Lua", 32, 32, "white")
+          graphics.circle({center = {32, 32}, radius = 32, colour = "indigo"})
+          graphics.set_text_align({horizontal = "center", vertical = "middle"})
+          graphics.set_font({"system", size = 34, style = "bold"})
+          graphics.text({"Lua", at = {32, 32}, colour = "white"})
         end)
 
         local function draw(dt)
@@ -18,37 +18,37 @@ final class GraphicsUITests: XCTestCase {
           graphics.clear()
           for i = 0, 11 do
             graphics.push()
-            graphics.translate(w / 2, 130)
+            graphics.translate({w / 2, 130})
             graphics.rotate(math.rad(i * 30))
-            graphics.rounded_rect(40, -9, 60, 18, 9, graphics.hsb(i * 30, 0.8, 1))
+            graphics.rounded_rect({x = 40, y = -9, width = 60, height = 18, corner_radius = 9, colour = graphics.hsb({i * 30, 0.8, 1})})
             graphics.pop()
           end
-          graphics.draw_image(badge, w / 2 - 32, 98)
+          graphics.draw_image({badge, at = {w / 2 - 32, 98}})
 
           local wave = {}
           for x = 0, w, 4 do wave[#wave + 1] = {x, 300 + 30 * math.sin(x / 25)} end
-          graphics.polyline(wave, "blue", 4)
-          graphics.sector(80, 420, 50, math.rad(-90), math.rad(150), "orange")
-          graphics.circle(80, 420, 50, "black", 2)
-          graphics.set_dash(8, 5)
-          graphics.rect(160, 370, 90, 100, "green", 3)
+          graphics.polyline({points = wave, colour = "blue", line_width = 4})
+          graphics.sector({center = {80, 420}, radius = 50, start_angle = math.rad(-90), end_angle = math.rad(150), colour = "orange"})
+          graphics.circle({center = {80, 420}, radius = 50, colour = "black", line_width = 2})
+          graphics.set_dash({8, 5})
+          graphics.rect({x = 160, y = 370, width = 90, height = 100, colour = "green", line_width = 3})
           graphics.set_dash()
-          graphics.polygon({w - 50, 370, w - 10, 470, w - 90, 470}, "pink")
+          graphics.polygon({points = {{w - 50, 370}, {w - 10, 470}, {w - 90, 470}}, colour = "pink"})
 
-          graphics.set_text_align("center", "bottom")
-          graphics.set_font(20, "Georgia", "italic")
-          graphics.text("Drag the ball", w / 2, h - 10, "gray")
-          graphics.circle(ball.x, ball.y, 24, "red")
+          graphics.set_text_align({horizontal = "center", vertical = "bottom"})
+          graphics.set_font({"Georgia", size = 20, style = "italic"})
+          graphics.text({"Drag the ball", at = {w / 2, h - 10}, colour = "gray"})
+          graphics.circle({center = {ball.x, ball.y}, radius = 24, colour = "red"})
         end
 
-        graphics.show{
+        graphics.show({
           title = "Drawing",
           on_draw = draw,
           on_touch = function(touch)
             ball.x, ball.y = touch.x, touch.y
             if touch.phase == "ended" then print("ball at", touch.x // 1, touch.y // 1) end
           end,
-        }
+        })
         ball.x, ball.y = graphics.width() / 2, 540
         """
 
@@ -101,9 +101,9 @@ final class GraphicsUITests: XCTestCase {
             end)
             trigger.use("tap")
             trigger.use("double_tap")
-            graphics.show{fullscreen = true, on_touch = function(touch)
+            graphics.show({fullscreen = true, on_touch = function(touch)
               if touch.phase ~= "moved" then print("touch", touch.phase, touch.taps, touch.radius >= 0) end
-            end}
+            end})
             """)
         let canvas = canvas(app)
         XCTAssertTrue(canvas.waitForExistence(timeout: 10))
@@ -130,15 +130,15 @@ final class GraphicsUITests: XCTestCase {
         let app = run("""
             local function draw(w, h)
               graphics.clear("black")
-              graphics.rect(4, 4, w - 8, h - 8, "yellow", 4)
-              graphics.set_text_align("center", "middle")
-              graphics.set_font(40)
-              graphics.text(("%d x %d"):format(w, h), w / 2, h / 2, "white")
+              graphics.rect({x = 4, y = 4, width = w - 8, height = h - 8, colour = "yellow", line_width = 4})
+              graphics.set_text_align({horizontal = "center", vertical = "middle"})
+              graphics.set_font({size = 40})
+              graphics.text({("%d x %d"):format(w, h), at = {w / 2, h / 2}, colour = "white"})
             end
-            graphics.show{background = "black", fullscreen = true, on_resize = function(w, h)
-              print("resized", w > h)
-              draw(w, h)
-            end}
+            graphics.show({background = "black", fullscreen = true, on_resize = function(size)
+              print("resized", size.width > size.height)
+              draw(size.width, size.height)
+            end})
             draw(graphics.width(), graphics.height())
             """)
         XCTAssertTrue(canvas(app).waitForExistence(timeout: 10))

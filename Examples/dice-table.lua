@@ -3,8 +3,8 @@
 -- The host's phone does the rolling, so nobody can make up a six.
 
 local rolls = {}
-local list = ui.list{hidden = true}
-local nothing = ui.empty{icon = "dice", title = "No Rolls Yet", message = "Tap a die below."}
+local list = ui.list({hidden = true})
+local nothing = ui.empty({icon = "dice", title = "No Rolls Yet", message = "Tap a die below."})
 
 local function show_roll(roll)
   table.insert(rolls, 1, {
@@ -19,11 +19,11 @@ local function show_roll(roll)
 end
 
 local function show_table(title, roll)
-  local dice = ui.toolbar{place = "bottom"}
+  local dice = ui.toolbar({place = "bottom"})
   for _, sides in ipairs{4, 6, 8, 12, 20} do
-    dice:add(ui.button{title = "d" .. sides, on_tap = function() roll(sides) end})
+    dice:add(ui.button({title = "d" .. sides, on_tap = function() roll(sides) end}))
   end
-  ui.push(ui.screen{title = title, nothing, list, dice})
+  ui.push(ui.screen({title = title, nothing, list, dice}))
 end
 
 local function host()
@@ -33,10 +33,10 @@ local function host()
     show_roll(result)
     dice_table:send(result)
   end
-  dice_table = nearby.host("dice table", {
-    on_message = function(sides, phone)
-      if math.type(sides) == "integer" and sides >= 2 and sides <= 100 then
-        roll(phone.name, sides)
+  dice_table = nearby.host({"dice table",
+    on_message = function(event)
+      if math.type(event.message) == "integer" and event.message >= 2 and event.message <= 100 then
+        roll(event.phone.name, event.message)
       end
     end,
   })
@@ -45,19 +45,19 @@ local function host()
 end
 
 local function join()
-  local dice_table, problem = nearby.join("dice table", {
+  local dice_table, problem = nearby.join({"dice table",
     on_message = show_roll,
     on_leave = function()
       ui.alert("The table is closed")
       ui.pop()
     end,
   })
-  if not dice_table then return ui.alert("Could not join", problem) end
+  if not dice_table then return ui.alert({"Could not join", message = problem}) end
   show_table(dice_table.name .. "'s Table", function(sides) dice_table:send(sides) end)
 end
 
-ui.show(ui.screen{
+ui.show(ui.screen({
   title = "Dice Table",
-  ui.button{title = "Host a Table", style = "prominent", size = "large", on_tap = host},
-  ui.button{title = "Join a Table", size = "large", on_tap = join},
-})
+  ui.button({title = "Host a Table", style = "prominent", size = "large", on_tap = host}),
+  ui.button({title = "Join a Table", size = "large", on_tap = join}),
+}))

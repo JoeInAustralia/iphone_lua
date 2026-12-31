@@ -77,7 +77,7 @@ final class HomeKitTests: XCTestCase {
             let read = try await lua.execute("return homekit.find('All'):get('\(characteristic)')")
             XCTAssertEqual(read, [name], characteristic)
             // Writing the name back gives the same number.
-            _ = try await lua.execute("local a = homekit.find('All') assert(a:set('\(characteristic)', a:get('\(characteristic)')))")
+            _ = try await lua.execute("local a = homekit.find('All') assert(a:set({\(characteristic) = a:get('\(characteristic)')}))")
             let written = try await home.value(ofCharacteristic: type)
             XCTAssertEqual(written, .number(Double(value)), characteristic)
         }

@@ -74,10 +74,10 @@ final class NearbyUITests: XCTestCase {
     func testAskingAboutAPhone() {
         let room = "camera " + UUID().uuidString.prefix(4)
         let app = launch("""
-            nearby.host("\(room)", function(message, phone)
-              print(phone.name .. " says " .. message)
+            nearby.host({"\(room)", on_message = function(event)
+              print(event.phone.name .. " says " .. event.message)
               return "cheese"
-            end)
+            end})
             """)
         XCTAssertTrue(output(app, containing: "Listening").waitForExistence(timeout: 30))
         let sam = OtherPhone()

@@ -119,7 +119,8 @@ public struct CompletionEngine: Sendable {
         case .identifier:
             guard explicit || !context.prefix.isEmpty else { return result }
             let index = DocumentIndex(tokens: tokens, source: source)
-            candidates = identifierCandidates(context: context, index: index, cursor: cursor)
+            let arguments = context.call.map { argumentCandidates(for: $0, index: index, cursor: cursor) } ?? []
+            candidates = arguments + identifierCandidates(context: context, index: index, cursor: cursor)
         case .member(let receiver, let colon):
             let index = DocumentIndex(tokens: tokens, source: source)
             candidates = memberCandidates(receiver: receiver, colon: colon, index: index, cursor: cursor)
@@ -181,14 +182,14 @@ public struct CompletionEngine: Sendable {
     }
 
     /// What a dotted path can stand for.
-    private enum Target {
+    enum Target {
         case library(String)
         case type(String)
         case string
         case fields(DocumentIndex, String)
     }
 
-    private func resolve(_ path: [String], index: DocumentIndex, cursor: Int, depth: Int) -> [Target] {
+    func resolve(_ path: [String], index: DocumentIndex, cursor: Int, depth: Int) -> [Target] {
         guard let first = path.first, depth < 8 else { return [] }
         var targets: [Target] = [.fields(index, path.joined(separator: "."))]
         if let symbol = index.symbol(named: first, at: cursor) {
@@ -281,12 +282,13 @@ public struct CompletionEngine: Sendable {
             }
             if dropFirstParameter { signature.parameters = Array(signature.parameters.dropFirst()) }
             let snippet: String
-            if label == entry.name, entry.snippet != nil {
-                snippet = entry.snippet()
+            if let own = entry.snippet, entry.name.hasSuffix(label), own.hasPrefix(entry.name) {
+                // Without `ui.` when that is there already.
+                snippet = String(own.dropFirst(entry.name.count - label.count))
             } else {
                 snippet = Snippet.escape(label) + "(" + signature.argumentSnippet() + ")"
             }
-            let stops = entry.snippet != nil && label == entry.name ? [:] : signature.parameterStops()
+            let stops = entry.snippet != nil ? [:] : signature.parameterStops()
             var detail = label + "(" + signature.parameterLabel + ")"
             if !signature.returns.isEmpty { detail += " → " + signature.returnLabel }
             return CompletionItem(label: label, kind: entry.kind == .method || dropFirstParameter ? .method : .function,

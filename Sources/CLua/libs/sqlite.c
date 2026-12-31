@@ -163,8 +163,9 @@ static void bind (lua_State *L, sqlite3 *db, sqlite3_stmt *stmt, int values) {
     if (name != NULL) named = 1;
   }
   if (!named && given != count)
-    luaL_error(L, "the statement has %d parameter%s, but %d value%s given",
-               count, count == 1 ? "" : "s", given, given == 1 ? " was" : "s were");
+    luaL_error(L, "the statement has %d parameter%s, but %d value%s given%s",
+               count, count == 1 ? "" : "s", given, given == 1 ? " was" : "s were",
+               given < count && lua_istable(L, values) ? " (for NULL, give json.null)" : "");
   if (count > 0 && !lua_istable(L, values))
     luaL_error(L, "the statement needs 'values' for its parameters");
   for (i = 1; i <= count; i++) {
@@ -487,6 +488,7 @@ int luart_open_sqlite (lua_State *L) {
   };
   if (luaL_newmetatable(L, DB_META)) {
     luaL_newlib(L, methods);
+    luart_name_arguments(L, "database", ':');
     lua_setfield(L, -2, "__index");
     lua_pushcfunction(L, db_close);
     lua_setfield(L, -2, "__gc");

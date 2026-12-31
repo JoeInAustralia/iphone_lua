@@ -222,12 +222,12 @@ final class CameraLibraryTests: XCTestCase {
         let result = try lua.execute("""
             local a, b = camera.take_photo(), camera.take_photo()
             local start = date.now()
-            local c = camera.take_photo("group.jpg", {delay = 0.3})
+            local c = camera.take_photo({"group.jpg", delay = 0.3})
             assert(date.now() - start > 0.28)
             assert(files.exists(a) and files.exists(b) and a ~= b)
             assert(a:find("^Photo %d%d%d%d%-%d%d%-%d%d at .*%.jpg$"), a)
             camera.save_to_photos(c)
-            return c, camera.take_photo{delay = 0}:sub(1, 5)
+            return c, camera.take_photo({delay = 0}):sub(1, 5)
             """)
         XCTAssertEqual(result, [.string("group.jpg"), .string("Photo")])
         XCTAssertEqual(camera.log.filter { $0 == "on" }.count, 1, "switched off and on between photos")
@@ -241,11 +241,11 @@ final class CameraLibraryTests: XCTestCase {
         let camera = FakeCamera()
         let (lua, _) = try make(camera)
         let result = try lua.execute("""
-            local name = camera.record("a.mov", 0.5)
-            local other = camera.start_recording{sound = false}
+            local name = camera.record({"a.mov", seconds = 0.5})
+            local other = camera.start_recording({sound = false})
             local _, busy = pcall(camera.start_recording, "c.mov")
             local _, fixed = pcall(camera.set, {camera = "front"})
-            camera.set{zoom = 2}
+            camera.set({zoom = 2})
             camera.take_photo("still.jpg")
             return name, other:sub(1, 5), camera.stop_recording(), busy, fixed
             """)
@@ -272,36 +272,36 @@ final class CameraLibraryTests: XCTestCase {
         let camera = FakeCamera()
         let (lua, sensing) = try make(camera)
         try lua.execute("""
-            camera.set{zoom = 2, flash = "off", torch = true, focus = 0.5, iso = 100, shutter = 1/50, exposure = -1}
+            camera.set({zoom = 2, flash = "off", torch = true, focus = 0.5, iso = 100, shutter = 1/50, exposure = -1})
             """)
         XCTAssertFalse(camera.isOn)
         XCTAssertEqual(camera.settings.zoom, 2)
         XCTAssertEqual(camera.settings.torch, 1)
         XCTAssertTrue(camera.settings.isManual)
-        try lua.execute("camera.set{focus = 'auto', iso = 'auto', shutter = 'auto', torch = false}")
+        try lua.execute("camera.set({focus = 'auto', iso = 'auto', shutter = 'auto', torch = false})")
         XCTAssertFalse(camera.settings.isManual)
         XCTAssertEqual(camera.settings.exposure, -1)
-        try lua.execute("camera.set{focus = {x = 0.25, y = 1}}")
+        try lua.execute("camera.set({focus = {x = 0.25, y = 1}})")
         XCTAssertEqual(camera.settings.focusPoint, LuaPicturePoint(x: 0.25, y: 1))
         XCTAssertFalse(camera.settings.isManual)
-        try lua.execute("camera.set{zoom = 3}")
+        try lua.execute("camera.set({zoom = 3})")
         XCTAssertNotNil(camera.settings.focusPoint)
-        try lua.execute("camera.set{focus = 0.5}")
+        try lua.execute("camera.set({focus = 0.5})")
         XCTAssertNil(camera.settings.focusPoint)
-        try lua.execute("camera.set{focus = {x = 0, y = 0}} camera.set{focus = 'auto'}")
+        try lua.execute("camera.set({focus = {x = 0, y = 0}}) camera.set({focus = 'auto'})")
         XCTAssertNil(camera.settings.focusPoint)
         XCTAssertNil(camera.settings.focus)
-        XCTAssertEqual(message(lua, "camera.set{focus = {x = 0.5}}"),
-                       "main:1: a place to focus on needs an 'x' and a 'y'")
-        XCTAssertEqual(message(lua, "camera.set{focus = {x = 0.5, y = 2}}"),
-                       "main:1: 'y' of the focus must be from 0 to 1, not 2")
+        XCTAssertEqual(message(lua, "camera.set({focus = {x = 0.5}})"),
+                       "main:1: a place to focus on must be a point such as {0.5, 0.2}, as fractions from the top left")
+        XCTAssertEqual(message(lua, "camera.set({focus = {x = 0.5, y = 2}})"),
+                       "main:1: 'y' of 'focus' must be from 0 to 1, not 2")
         // The other camera starts afresh, but for the flash.
-        try lua.execute("camera.set{camera = 'front', white_balance = 5000}")
+        try lua.execute("camera.set({camera = 'front', white_balance = 5000})")
         XCTAssertEqual(camera.settings.position, .front)
         XCTAssertEqual(camera.settings.zoom, 1)
         XCTAssertEqual(camera.settings.whiteBalance, 5000)
         XCTAssertEqual(camera.settings.flash, .off)
-        XCTAssertEqual(message(lua, "camera.set{zoom = 50}"), "main:1: the zoom must be from 0.5 to 10")
+        XCTAssertEqual(message(lua, "camera.set({zoom = 50})"), "main:1: the zoom must be from 0.5 to 10")
         XCTAssertEqual(camera.settings.zoom, 1)
         sensing.stop()
         XCTAssertEqual(camera.settings, LuaCameraSettings())
@@ -313,10 +313,10 @@ final class CameraLibraryTests: XCTestCase {
         sensing.onEvent = { event in try? lua.send(event) }
         try lua.execute("""
             moved, codes, mine = 0, {}, 0
-            a = camera.on("movement", function(e) moved = moved + 1; where = e end)
-            b = camera.on("barcode", function(e) codes[#codes + 1] = e.text; kind = e.kind end)
-            c = camera.on("barcode", function() mine = mine + 1 end, {text = "door", gap = 1})
-            d = camera.on("barcode", function() error("not here") end, {area = {y = 0.5}})
+            a = camera.on({"movement", on_event = function(e) moved = moved + 1; where = e end})
+            b = camera.on({"barcode", on_event = function(e) codes[#codes + 1] = e.text; kind = e.kind end})
+            c = camera.on({"barcode", on_event = function() mine = mine + 1 end, text = "door", gap = 1})
+            d = camera.on({"barcode", on_event = function() error("not here") end, area = {y = 0.5}})
             """)
         XCTAssertTrue(sensing.isListening)
         for i in 0..<100 {
@@ -339,8 +339,8 @@ final class CameraLibraryTests: XCTestCase {
         // A code that stays in view is not returned by the next wait.
         let result = try lua.execute("""
             local first, moved = camera.wait_for("barcode"), camera.wait_for("movement")
-            local second = camera.wait_for("barcode", 10)
-            return first.text, moved.time > 3, second.text, camera.wait_for("barcode", 0.2)
+            local second = camera.wait_for({"barcode", timeout = 10})
+            return first.text, moved.time > 3, second.text, camera.wait_for({"barcode", timeout = 0.2})
             """)
         XCTAssertEqual(result, [.string("one"), .boolean(true), .string("two"), .nil])
     }
@@ -363,7 +363,7 @@ final class CameraLibraryTests: XCTestCase {
 
     func testStoppingEndsAWait() throws {
         let (lua, _) = try make(FakeCamera(), timeLimit: 0.3)
-        XCTAssertThrowsError(try lua.execute("camera.take_photo('a.jpg', {delay = 100})")) {
+        XCTAssertThrowsError(try lua.execute("camera.take_photo({'a.jpg', delay = 100})")) {
             XCTAssertEqual(($0 as? LuaError)?.kind, .timeLimit)
         }
     }
@@ -375,21 +375,21 @@ final class CameraLibraryTests: XCTestCase {
         let cases = [
             "camera.take_photo('a.png')": "a.png: the name must end in .jpg or .heic",
             "camera.take_photo('/etc/a.jpg')": "/etc/a.jpg: outside the permitted directories",
-            "camera.take_photo(5)": "bad argument #1 to 'take_photo' (string expected, got number)",
-            "camera.take_photo{dely = 1}": "camera.take_photo has no option 'dely'",
+            "camera.take_photo(5)": "5: the name must end in .jpg or .heic",
+            "camera.take_photo({dely = 1})": "camera.take_photo: unknown argument 'dely'. Did you mean 'delay'?",
             "camera.record('a.mp4')": "a.mp4: the name must end in .mov",
-            "camera.record('a.mov', 0)": "seconds must be from 0.5 to 3600, not 0",
+            "camera.record({'a.mov', seconds = 0})": "'seconds' must be from 0.5 to 3600, not 0",
             "x = camera.stop_recording()": "not recording",
-            "camera.on('smile', print)": "there is no camera trigger 'smile' (use movement, barcode)",
-            "camera.on('movement')": "bad argument #2 to 'on' (function expected, got no value)",
-            "camera.on('movement', print, {text = 'a'})": "camera.on has no option 'text'",
-            "camera.on('movement', print, {sensitivity = 5})": "option 'sensitivity' must be from 0 to 1, not 5",
-            "camera.wait_for('movement', 1, {area = {x = 2}})": "'x' of the area must be from 0 to 1, not 2",
-            "camera.wait_for('movement', 1, {area = {x = 1}})": "the area is empty",
-            "camera.set{speed = 1}": "the camera has no setting 'speed'",
-            "camera.set{flash = 'maybe'}": "there is no value for 'flash': 'maybe' (use auto, on, off)",
-            "camera.set{zoom = 'far'}": "'zoom' must be a number, not string",
-            "camera.set{focus = 7}": "'focus' must be from 0 to 1, not 7",
+            "camera.on({'smile', on_event = print})": "there is no camera trigger 'smile' (use movement, barcode)",
+            "camera.on('movement')": "camera.on: 'on_event' is missing",
+            "camera.on({'movement', on_event = print, text = 'a'})": "'text' does not go with \"movement\"",
+            "camera.on({'movement', on_event = print, sensitivity = 5})": "'sensitivity' must be from 0 to 1, not 5",
+            "camera.wait_for({'movement', timeout = 1, area = {x = 2}})": "'x' of 'area' must be from 0 to 1, not 2",
+            "camera.wait_for({'movement', timeout = 1, area = {x = 1}})": "the area is empty",
+            "camera.set({speed = 1})": "camera.set: unknown argument 'speed' (it takes camera, zoom, flash, torch, exposure, focus, shutter, iso and white_balance)",
+            "camera.set({flash = 'maybe'})": "there is no value for 'flash': 'maybe' (use auto, on, off)",
+            "camera.set({zoom = 'far'})": "camera.set: 'zoom' must be a number, not a string",
+            "camera.set({focus = 7})": "'focus' must be from 0 to 1, not 7",
             "camera.save_to_photos('none.jpg')": "none.jpg: no such file",
             "camera.show()": "the interface is not available here",
         ]

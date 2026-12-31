@@ -372,7 +372,7 @@
           "output": "16/06/2026\t1\n"
         },
         {
-          "code": "print((regex.gsub({\"hello world\", pattern = [[\\b\\w]], replacement = string.upper})))",
+          "code": "print((regex.gsub({\"hello world\", pattern = [[\\b\\w]], replacement = function(match)\n  return match.text:upper()\nend})))",
           "output": "Hello World\n"
         }
       ],

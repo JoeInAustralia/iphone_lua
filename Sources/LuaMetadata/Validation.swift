@@ -39,6 +39,17 @@ extension Catalog {
                 }
             }
 
+            for (list, parameters) in library.shared.sorted(by: { $0.key < $1.key }) {
+                for parameter in parameters {
+                    guard let expression = try? TypeExpression(parsing: parameter.type),
+                          expression.names.isSubset(of: knownTypes) else {
+                        issue(nil, "shared \(list), \(parameter.name): bad type \(parameter.type)")
+                        continue
+                    }
+                    if !parameter.optional { issue(nil, "shared \(list), \(parameter.name): must be optional") }
+                }
+            }
+
             for entry in library.entries {
                 let name = entry.name
                 func problem(_ message: String) { issue(name, message) }
@@ -94,15 +105,35 @@ extension Catalog {
                     let label = entry.signatures.count > 1 ? "signature \(s + 1)" : "signature"
                     var sawOptional = false
                     var parameterNames = Set<String>()
+                    let style = signature.arguments
+                    if library.origin == .bundled, style == nil, !signature.parameters.isEmpty {
+                        problem("\(label): says nothing of how its arguments are named")
+                    }
+                    if let shared = signature.shared, library.shared[shared] == nil {
+                        problem("\(label): there is no shared list \(shared)")
+                    }
+                    if style == .value, signature.parameters.isEmpty {
+                        problem("\(label): a value style needs a first parameter")
+                    }
+                    let allNames = Set(signature.parameters.map(\.name))
                     for (p, parameter) in signature.parameters.enumerated() {
                         let what = "\(label), parameter \(parameter.name)"
                         if parameter.name.isEmpty { problem("\(label): parameter \(p + 1) has no name") }
                         if !parameterNames.insert(parameter.name).inserted { problem("\(what): name used twice") }
                         checkType(parameter.type, what)
-                        if parameter.variadic && p != signature.parameters.count - 1 {
+                        if parameter.subject && (style != .named || p != 0) {
+                            problem("\(what): only the first of named arguments can be the subject")
+                        }
+                        if let whole = parameter.partOf, style != .named || whole == parameter.name || !allNames.contains(whole) {
+                            problem("\(what): part of \(whole), which is not another named argument")
+                        }
+                        if let style, style != .list, !parameter.variadic, !Self.isIdentifier(parameter.name) {
+                            problem("\(what): not a valid name")
+                        }
+                        if parameter.variadic && style != .fields && p != signature.parameters.count - 1 {
                             problem("\(what): only the last parameter can be variadic")
                         }
-                        if !parameter.optional && !parameter.variadic && sawOptional {
+                        if !parameter.optional && !parameter.variadic && sawOptional && (style == nil || style == .list) {
                             problem("\(what): a required parameter cannot follow an optional one")
                         }
                         sawOptional = sawOptional || parameter.optional

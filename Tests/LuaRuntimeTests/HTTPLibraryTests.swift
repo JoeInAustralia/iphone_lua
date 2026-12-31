@@ -44,7 +44,7 @@ final class HTTPLibraryTests: XCTestCase {
     func testGet() throws {
         let lua = try interpreter(echo)
         XCTAssertEqual(try lua.execute("""
-            local r = http.get('https://example.com/api', {headers = {Accept = 'application/json'}})
+            local r = http.get({'https://example.com/api', headers = {Accept = 'application/json'}})
             local data = r:json()
             return r.status, r.ok, r.headers['content-type'], r.headers['x-method'], #data.items, data.name, r.url
             """), [200, true, "application/json", "GET", 3, "lua", "https://example.com/api"])
@@ -58,8 +58,8 @@ final class HTTPLibraryTests: XCTestCase {
     func testQueryIsEncodedAndAppended() throws {
         let lua = try interpreter(echo)
         try lua.execute("""
-            http.get('https://example.com/search', {query = {q = 'lua & c', page = 2, tag = {'a', 'b'}}})
-            http.get('https://example.com/search?x=1', {query = {y = true}})
+            http.get({'https://example.com/search', query = {q = 'lua & c', page = 2, tag = {'a', 'b'}}})
+            http.get({'https://example.com/search?x=1', query = {y = true}})
             """)
         XCTAssertEqual(echo.requests.map(\.url.absoluteString), [
             "https://example.com/search?page=2&q=lua%20%26%20c&tag=a&tag=b",
@@ -70,11 +70,11 @@ final class HTTPLibraryTests: XCTestCase {
     func testPostBodies() throws {
         let lua = try interpreter(echo)
         try lua.execute("""
-            http.post('https://example.com/a', 'plain text')
-            http.post('https://example.com/b', {name = 'Ada', tags = json.array()})
-            http.request{url = 'https://example.com/c', method = 'put', form = {a = '1 2', b = 'x'}}
-            http.request{url = 'https://example.com/d', body = '<x/>', headers = {['content-type'] = 'text/xml'}}
-            http.request('https://example.com/e', {method = 'DELETE', timeout = 5})
+            http.post({'https://example.com/a', body = 'plain text'})
+            http.post({'https://example.com/b', body = {name = 'Ada', tags = json.array()}})
+            http.request({url = 'https://example.com/c', method = 'put', form = {a = '1 2', b = 'x'}})
+            http.request({url = 'https://example.com/d', body = '<x/>', headers = {['content-type'] = 'text/xml'}})
+            http.request({'https://example.com/e', method = 'DELETE', timeout = 5})
             """)
         let requests = echo.requests
         XCTAssertEqual(requests.map(\.method), ["POST", "POST", "PUT", "POST", "DELETE"])
@@ -107,7 +107,7 @@ final class HTTPLibraryTests: XCTestCase {
             local data = {}
             for i = 0, 255 do data[#data + 1] = string.char(i) end
             data = table.concat(data)
-            local r = http.post('https://example.com/echo', data)
+            local r = http.post({'https://example.com/echo', body = data})
             return #r.body, r.body == data
             """), [256, true])
         XCTAssertEqual(client.requests.first?.body, bytes)
@@ -122,9 +122,9 @@ final class HTTPLibraryTests: XCTestCase {
         XCTAssertEqual(try lua.execute("return http.get('ftp://example.com/')"),
                        [nil, "ftp://example.com/: only http and https addresses are supported"])
         XCTAssertEqual(try lua.execute("return http.get('https://')"), [nil, "https://: not a valid address"])
-        XCTAssertThrowsError(try lua.execute("http.request{}"))
-        XCTAssertThrowsError(try lua.execute("http.request{url = 'https://x.org', timeout = 0}"))
-        XCTAssertThrowsError(try lua.execute("http.request{url = 'https://x.org', body = print}"))
+        XCTAssertThrowsError(try lua.execute("http.request({})"))
+        XCTAssertThrowsError(try lua.execute("http.request({url = 'https://x.org', timeout = 0})"))
+        XCTAssertThrowsError(try lua.execute("http.request({url = 'https://x.org', body = print})"))
         let offline = try interpreter(nil)
         XCTAssertEqual(try offline.execute("return http.get('https://example.com/')"),
                        [nil, "network access is not available"])
@@ -135,16 +135,16 @@ final class HTTPLibraryTests: XCTestCase {
         let fingerprint = String(repeating: "0a", count: 32)
         let printed = Array(repeating: "0A", count: 32).joined(separator: ":")
         try lua.execute("""
-            http.get('https://192.168.1.20:8443/', {trust = '\(fingerprint)'})
-            http.post('https://192.168.1.20:8443/', 'x', {trust = '\(printed)'})
-            http.get('https://192.168.1.20:8443/', {trust = nil})
+            http.get({'https://192.168.1.20:8443/', trust = '\(fingerprint)'})
+            http.post({'https://192.168.1.20:8443/', body = 'x', trust = '\(printed)'})
+            http.get({'https://192.168.1.20:8443/', trust = nil})
             """)
         XCTAssertEqual(echo.requests.map(\.trustedFingerprint), [fingerprint, fingerprint, nil])
         // A bad fingerprint never becomes an ordinary request.
         for bad in ["''", "'0a'", "'\(fingerprint)0'", "'\(fingerprint.dropLast())g'", "true"] {
-            XCTAssertThrowsError(try lua.execute("http.get('https://192.168.1.20/', {trust = \(bad)})"), bad)
+            XCTAssertThrowsError(try lua.execute("http.get({'https://192.168.1.20/', trust = \(bad)})"), bad)
         }
-        XCTAssertThrowsError(try lua.execute("http.get('http://192.168.1.20/', {trust = '\(fingerprint)'})"))
+        XCTAssertThrowsError(try lua.execute("http.get({'http://192.168.1.20/', trust = '\(fingerprint)'})"))
         XCTAssertEqual(echo.requests.count, 3)
     }
 
@@ -152,9 +152,9 @@ final class HTTPLibraryTests: XCTestCase {
         let lua = try interpreter(echo)
         XCTAssertEqual(try lua.execute("return http.fingerprint('http://example.com/')"),
                        [nil, "http://example.com/: only https addresses have a certificate"])
-        XCTAssertEqual(try lua.execute("return http.fingerprint('https://example.com/', {timeout = 5})"),
+        XCTAssertEqual(try lua.execute("return http.fingerprint({'https://example.com/', timeout = 5})"),
                        [nil, "https://example.com/: reading certificates is not available here"])
-        XCTAssertThrowsError(try lua.execute("http.fingerprint('https://example.com/', {timeout = 0})"))
+        XCTAssertThrowsError(try lua.execute("http.fingerprint({'https://example.com/', timeout = 0})"))
         XCTAssertThrowsError(try lua.execute("http.fingerprint()"))
     }
 

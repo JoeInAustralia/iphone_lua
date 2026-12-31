@@ -22,7 +22,7 @@ final class DateLibraryTests: XCTestCase {
     }
 
     func testISOFormatting() throws {
-        XCTAssertEqual(try run("return date.iso(0, true), date.iso(1781602400, true), date.iso(1.25, true)"),
+        XCTAssertEqual(try run("return date.iso({0, utc = true}), date.iso({1781602400, utc = true}), date.iso({1.25, utc = true})"),
                        ["1970-01-01T00:00:00Z", "2026-06-16T09:33:20Z", "1970-01-01T00:00:01.250Z"])
         // Local time carries the local offset and agrees with os.date.
         XCTAssertEqual(try run("""
@@ -33,12 +33,12 @@ final class DateLibraryTests: XCTestCase {
     }
 
     func testFormat() throws {
-        XCTAssertEqual(try run("return date.format(1781602400, '%A %d %B %Y, %H:%M', true)"),
+        XCTAssertEqual(try run("return date.format({1781602400, format = '%A %d %B %Y, %H:%M', utc = true})"),
                        ["Tuesday 16 June 2026, 09:33"])
-        XCTAssertEqual(try run("return date.format(0, 'iso', true), date.format(0, '', true)"),
+        XCTAssertEqual(try run("return date.format({0, format = 'iso', utc = true}), date.format({0, format = '', utc = true})"),
                        ["1970-01-01T00:00:00Z", ""])
-        XCTAssertEqual(try run("return date.format(1781602400, '%c') == os.date('%c', 1781602400)"), [true])
-        XCTAssertThrowsError(try run("date.format(0, '%Q')")) { error in
+        XCTAssertEqual(try run("return date.format({1781602400, format = '%c'}) == os.date('%c', 1781602400)"), [true])
+        XCTAssertThrowsError(try run("date.format({0, format = '%Q'})")) { error in
             XCTAssertTrue((error as? LuaError)?.message.contains("invalid conversion '%Q'") == true, "\(error)")
         }
     }
@@ -46,8 +46,8 @@ final class DateLibraryTests: XCTestCase {
     func testParseISO() throws {
         XCTAssertEqual(try run("""
             return date.parse('2026-06-16T09:33:20Z'), date.parse('2026-06-16T19:33:20+10:00'),
-                   date.parse('2026-06-16T04:03:20-0530'), date.parse('2026-06-16', nil, true),
-                   date.parse('2026-06-16 09:33', nil, true), date.parse('2026-06-16T09:33:20.5Z')
+                   date.parse('2026-06-16T04:03:20-0530'), date.parse({'2026-06-16', utc = true}),
+                   date.parse({'2026-06-16 09:33', utc = true}), date.parse('2026-06-16T09:33:20.5Z')
             """), [1781602400, 1781602400, 1781602400, 1781568000, 1781602380, 1781602400.5])
         // Without a zone: local time, as os.time understands it.
         XCTAssertEqual(try run("""
@@ -61,22 +61,22 @@ final class DateLibraryTests: XCTestCase {
     }
 
     func testParseWithFormat() throws {
-        XCTAssertEqual(try run("return date.parse('16/06/2026 09:33', '%d/%m/%Y %H:%M', true)"), [1781602380])
-        XCTAssertEqual(try run("return date.parse('16/06/2026 x', '%d/%m/%Y', true)"),
+        XCTAssertEqual(try run("return date.parse({'16/06/2026 09:33', format = '%d/%m/%Y %H:%M', utc = true})"), [1781602380])
+        XCTAssertEqual(try run("return date.parse({'16/06/2026 x', format = '%d/%m/%Y', utc = true})"),
                        [nil, "'16/06/2026 x' does not match the format '%d/%m/%Y'"])
     }
 
     func testComponentsAndMake() throws {
         XCTAssertEqual(try run("""
-            local c = date.components(1781602400, true)
+            local c = date.components({1781602400, utc = true})
             return c.year, c.month, c.day, c.hour, c.min, c.sec, c.wday, c.yday, c.isdst
             """), [2026, 6, 16, 9, 33, 20, 3, 167, false])
         XCTAssertEqual(try run("""
-            return date.make({year = 2026, month = 6, day = 16, hour = 9, min = 33, sec = 20}, true),
-                   date.make({year = 2026}, true), date.make({year = 2026, month = 13, day = 1}, true)
+            return date.make({year = 2026, month = 6, day = 16, hour = 9, min = 33, sec = 20, utc = true}),
+                   date.make({year = 2026, utc = true}), date.make({year = 2026, month = 13, day = 1, utc = true})
             """), [1781602400, 1767225600, 1798761600])
         XCTAssertEqual(try run("""
-            local t = os.time() return date.make(date.components(t)) == t
+            local t = os.time() return date.make({date = date.components(t)}) == t
             """), [true])
         XCTAssertThrowsError(try run("date.make({month = 1})"))
     }
@@ -84,38 +84,38 @@ final class DateLibraryTests: XCTestCase {
     func testAdd() throws {
         XCTAssertEqual(try run("""
             local t = date.parse('2026-01-31T10:00:00Z')
-            return date.iso(date.add(t, {months = 1}, true), true),
-                   date.iso(date.add(t, {years = 1, days = 1}, true), true),
-                   date.iso(date.add(t, {months = -2}, true), true),
-                   date.iso(date.add(t, {weeks = 1, hours = 2, minutes = 30}, true), true),
-                   date.add(t, {seconds = 0.5}) - t
+            return date.iso({date.add({t, months = 1, utc = true}), utc = true}),
+                   date.iso({date.add({t, years = 1, days = 1, utc = true}), utc = true}),
+                   date.iso({date.add({t, months = -2, utc = true}), utc = true}),
+                   date.iso({date.add({t, weeks = 1, hours = 2, minutes = 30, utc = true}), utc = true}),
+                   date.add({t, seconds = 0.5}) - t
             """), ["2026-02-28T10:00:00Z", "2027-02-01T10:00:00Z", "2025-11-30T10:00:00Z",
                    "2026-02-07T12:30:00Z", 0.5])
         XCTAssertEqual(try run("""
             local t = date.parse('2024-02-29T00:00:00Z')
-            return date.iso(date.add(t, {years = 1}, true), true)
+            return date.iso({date.add({t, years = 1, utc = true}), utc = true})
             """), ["2025-02-28T00:00:00Z"])
         // In local time, adding days keeps the clock time across daylight saving changes.
         XCTAssertEqual(try run("""
             local t = date.make({year = 2026, month = 3, day = 1, hour = 9})
-            local c = date.components(date.add(t, {days = 60}))
+            local c = date.components(date.add({t, days = 60}))
             return c.hour, c.day, c.month
             """), [9, 30, 4])
     }
 
     func testDiffAndStartOf() throws {
         XCTAssertEqual(try run("""
-            return date.diff(86400 * 3, 0, 'days'), date.diff(90, 0, 'minutes'), date.diff(0, 60)
+            return date.diff({from = 0, to = 86400 * 3, unit = 'days'}), date.diff({from = 0, to = 90, unit = 'minutes'}), date.diff({from = 60, to = 0})
             """), [3, 1.5, -60])
         XCTAssertEqual(try run("""
             local t = date.parse('2026-06-18T09:33:20Z')   -- a Thursday
-            return date.iso(date.startof(t, 'minute', true), true), date.iso(date.startof(t, 'day', true), true),
-                   date.iso(date.startof(t, 'week', true), true), date.iso(date.startof(t, 'month', true), true),
-                   date.iso(date.startof(t, 'year', true), true)
+            return date.iso({date.startof({t, unit = 'minute', utc = true}), utc = true}), date.iso({date.startof({t, unit = 'day', utc = true}), utc = true}),
+                   date.iso({date.startof({t, unit = 'week', utc = true}), utc = true}), date.iso({date.startof({t, unit = 'month', utc = true}), utc = true}),
+                   date.iso({date.startof({t, unit = 'year', utc = true}), utc = true})
             """), ["2026-06-18T09:33:00Z", "2026-06-18T00:00:00Z", "2026-06-15T00:00:00Z",
                    "2026-06-01T00:00:00Z", "2026-01-01T00:00:00Z"])
-        XCTAssertEqual(try run("return date.components(date.startof(os.time(), 'day')).hour"), [0])
-        XCTAssertThrowsError(try run("date.startof(0, 'fortnight')"))
+        XCTAssertEqual(try run("return date.components(date.startof({os.time(), unit = 'day'})).hour"), [0])
+        XCTAssertThrowsError(try run("date.startof({0, unit = 'fortnight'})"))
     }
 
     func testOutOfRange() throws {

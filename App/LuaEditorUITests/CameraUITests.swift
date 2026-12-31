@@ -30,9 +30,9 @@ final class CameraUITests: XCTestCase {
         let app = launch("""
             local photo = camera.take_photo("test.jpg")
             print("photo", graphics.load_image(photo).width)
-            print("moved", camera.wait_for("movement", 15) ~= nil)
-            print("code", camera.wait_for("barcode", 15).text)
-            print("again", camera.wait_for("barcode", 0.5))
+            print("moved", camera.wait_for({"movement", timeout = 15}) ~= nil)
+            print("code", camera.wait_for({"barcode", timeout = 15}).text)
+            print("again", camera.wait_for({"barcode", timeout = 0.5}))
             print("done")
             """)
         let done = output(app, containing: "done")
@@ -61,7 +61,7 @@ final class CameraUITests: XCTestCase {
     func testVision() {
         let app = launch("""
             print("read", (vision.text()))
-            print("saw", vision.wait_for("text", 15, {text = "simulated"}) ~= nil)
+            print("saw", vision.wait_for({"text", timeout = 15, text = "simulated"}) ~= nil)
             print("faces", #vision.faces())
             print("done")
             """)

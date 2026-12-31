@@ -28,6 +28,8 @@ jobs:
         run: xcodebuild -version && swift --version
       - name: Embedded Lua sources up to date
         run: python3 Scripts/embed-lua.py --check
+      - name: Embedded argument descriptions up to date
+        run: python3 Scripts/embed-arguments.py --check
       - name: macOS tests
         run: swift test
       - name: iOS device build

@@ -12,30 +12,30 @@ local function round(value, places)
 end
 
 local function draw_compass(x, y, radius)
-  graphics.set_text_align("center", "middle")
-  graphics.circle(x, y, radius, faint, 2)
+  graphics.set_text_align({horizontal = "center", vertical = "middle"})
+  graphics.circle({center = {x, y}, radius = radius, colour = faint, line_width = 2})
   graphics.push()
   -- The dial turns the other way, so that N stays in the north.
-  graphics.rotate(math.rad(compass and -compass.heading or 0), x, y)
+  graphics.rotate({math.rad(compass and -compass.heading or 0), around = {x, y}})
   for angle = 0, 345, 15 do
     graphics.push()
-    graphics.rotate(math.rad(angle), x, y)
-    graphics.line(x, y - radius, x, y - radius + (angle % 90 == 0 and 14 or 7), ink, 2)
+    graphics.rotate({math.rad(angle), around = {x, y}})
+    graphics.line({from = {x, y - radius}, to = {x, y - radius + (angle % 90 == 0 and 14 or 7)}, colour = ink, line_width = 2})
     graphics.pop()
   end
-  graphics.set_font(26, "system", "bold")
+  graphics.set_font({"system", size = 26, style = "bold"})
   for i, name in ipairs{"N", "E", "S", "W"} do
     graphics.push()
-    graphics.rotate(math.rad((i - 1) * 90), x, y)
-    graphics.text(name, x, y - radius + 34, i == 1 and red or ink)
+    graphics.rotate({math.rad((i - 1) * 90), around = {x, y}})
+    graphics.text({name, at = {x, y - radius + 34}, colour = i == 1 and red or ink})
     graphics.pop()
   end
   graphics.pop()
-  graphics.polygon({{x, y - radius - 14}, {x - 8, y - radius - 2}, {x + 8, y - radius - 2}}, red)
-  graphics.set_font(44, "system", "bold")
-  graphics.text(compass and round(compass.heading, 0) .. "°" or "?", x, y, ink)
-  graphics.set_font(14)
-  graphics.text(compass and "from " .. compass.north .. " north" or "no compass", x, y + 32, faint)
+  graphics.polygon({points = {{x, y - radius - 14}, {x - 8, y - radius - 2}, {x + 8, y - radius - 2}}, colour = red})
+  graphics.set_font({"system", size = 44, style = "bold"})
+  graphics.text({compass and round(compass.heading, 0) .. "°" or "?", at = {x, y}, colour = ink})
+  graphics.set_font({size = 14})
+  graphics.text({compass and "from " .. compass.north .. " north" or "no compass", at = {x, y + 32}, colour = faint})
 end
 
 local function draw()
@@ -53,28 +53,28 @@ local function draw()
     {"Covered", covered .. " times"},
     {"Nods and shakes", nods .. " and " .. shakes},
   } do
-    graphics.set_font(18)
-    graphics.set_text_align("left", "top")
-    graphics.text(row[1], 28, y, faint)
-    graphics.set_font(20, "system", "bold")
-    graphics.set_text_align("right", "top")
-    graphics.text(row[2], w - 28, y, ink)
+    graphics.set_font({size = 18})
+    graphics.set_text_align({horizontal = "left", vertical = "top"})
+    graphics.text({row[1], at = {28, y}, colour = faint})
+    graphics.set_font({"system", size = 20, style = "bold"})
+    graphics.set_text_align({horizontal = "right", vertical = "top"})
+    graphics.text({row[2], at = {w - 28, y}, colour = ink})
     y = y + step
   end
 end
 
-graphics.show{title = "Explorer", background = "#1F3B34", on_draw = draw}
+graphics.show({title = "Explorer", background = "#1F3B34", on_draw = draw})
 
 -- Not every device has every sensor.
 local function watch(sensor, fn, rate)
   if not sensors.available(sensor) then return end
-  local ok, problem = pcall(sensors.watch, sensor, fn, rate)
+  local ok, problem = pcall(sensors.watch, {sensor, on_event = fn, rate = rate})
   if not ok then print(problem) end
 end
 
 local function on(sensor, trigger, fn)
   if not sensors.available(sensor) then return end
-  local ok, problem = pcall(sensors.on, trigger, fn)
+  local ok, problem = pcall(sensors.on, {trigger, on_event = fn})
   if not ok then print(problem) end
 end
 

@@ -283,7 +283,7 @@ enum HostBridge {
             var date: Date?
             if let at = number(request["at"]) {
                 date = Date(timeIntervalSince1970: at)
-            } else if let after = number(request["after"]) {
+            } else if let after = number(request["delay"]) {
                 date = Date().addingTimeInterval(after)
             }
             let notification = LuaNotification(id: request["id"] as? String ?? UUID().uuidString,

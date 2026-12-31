@@ -62,21 +62,21 @@ final class NotificationUITests: XCTestCase {
         let app = launch("""
             local action = notifications.action()
             if action then
-              storage.set("ui test tap", action.id .. " " .. action.button .. " " .. app.context())
+              storage.set({"ui test tap", value = action.id .. " " .. action.button .. " " .. app.context()})
               print("tapped", action.button, app.context(), app.on_screen())
             else
               print("before", storage.get("ui test tap"))
               storage.remove("ui test tap")
-              local picture = graphics.new_image(300, 200)
+              local picture = graphics.new_image({size = {300, 200}})
               picture:draw(function()
                 graphics.clear("orange")
-                graphics.circle(150, 100, 60, "white")
+                graphics.circle({center = {150, 100}, radius = 60, colour = "white"})
               end)
-              files.write("ui-test.png", picture:encode("png"))
-              print("scheduled", notifications.schedule{
-                id = "tea", title = "Tea", body = "It is ready", after = 4, image = "ui-test.png",
+              files.write({"ui-test.png", data = picture:encode("png")})
+              print("scheduled", notifications.schedule({
+                id = "tea", title = "Tea", body = "It is ready", delay = 4, image = "ui-test.png",
                 buttons = {"Poured", {title = "Show me", open = true}},
-              })
+              }))
             end
             """, until: "scheduled\ttea")
         let poured = button("Poured")
@@ -98,8 +98,8 @@ final class NotificationUITests: XCTestCase {
         let app = launch("""
             trigger.on(function(event) print("got", event.source, event.button, event.text) end)
             trigger.use("notification")
-            notifications.schedule{title = "Question", body = "How are you?", after = 4,
-                                   buttons = {{title = "Answer", reply = true, placeholder = "Your answer"}}}
+            notifications.schedule({title = "Question", body = "How are you?", delay = 4,
+                                   buttons = {{title = "Answer", reply = true, placeholder = "Your answer"}}})
             """, until: "Listening")
         button("Answer").tap()
         let field = springboard.textFields.firstMatch

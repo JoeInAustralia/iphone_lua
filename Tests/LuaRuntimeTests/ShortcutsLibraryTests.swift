@@ -67,11 +67,11 @@ final class ShortcutsLibraryTests: XCTestCase {
     func testRun() throws {
         let runner = FakeShortcuts()
         let lua = try LuaInterpreter(configuration: LuaConfiguration(shortcuts: runner))
-        XCTAssertEqual(try lua.execute("return shortcuts.run('Echo', 'hi')"), ["hi"])
+        XCTAssertEqual(try lua.execute("return shortcuts.run({'Echo', input = 'hi'})"), ["hi"])
         XCTAssertEqual(try lua.execute("return shortcuts.run('Other')"), ["ran Other"])
-        XCTAssertEqual(try lua.execute("return shortcuts.run('Nothing', 3)"), [nil])
-        XCTAssertEqual(try lua.execute("return shortcuts.run('Echo', {a = 1})"), [#"{"a":1}"#])
-        XCTAssertEqual(try lua.execute("return shortcuts.run('Echo', true)"), ["true"])
+        XCTAssertEqual(try lua.execute("return shortcuts.run({'Nothing', input = 3})"), [nil])
+        XCTAssertEqual(try lua.execute("return shortcuts.run({'Echo', input = {a = 1}})"), [#"{"a":1}"#])
+        XCTAssertEqual(try lua.execute("return shortcuts.run({'Echo', input = true})"), ["true"])
         XCTAssertEqual(try lua.execute("return shortcuts.run('Broken')"), [nil, "the shortcut 'Broken' failed"])
         let calls = runner.calls
         XCTAssertEqual(calls.map(\.0), ["Echo", "Other", "Nothing", "Echo", "Echo", "Broken"])
@@ -82,8 +82,8 @@ final class ShortcutsLibraryTests: XCTestCase {
         let lua = try LuaInterpreter(configuration: LuaConfiguration(shortcuts: FakeShortcuts()))
         for (code, message) in [
             ("shortcuts.run('')", "the shortcut's name is empty"),
-            ("shortcuts.run('Echo', print)", "string, number, boolean or table expected"),
-            ("shortcuts.run('Echo', '\\255')", "input must be valid UTF-8"),
+            ("shortcuts.run({'Echo', input = print})", "'input' must be a string, a number, true or false or a table, not a function"),
+            ("shortcuts.run({'Echo', input = '\\255'})", "input must be valid UTF-8"),
         ] {
             XCTAssertThrowsError(try lua.execute(code)) { error in
                 XCTAssertTrue((error as? LuaError)?.message.contains(message) == true, "\(code): \(error)")

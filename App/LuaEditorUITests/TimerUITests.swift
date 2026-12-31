@@ -57,7 +57,7 @@ final class TimerUITests: XCTestCase {
               print("tapped", action.id, action.button, app.context(), #timers.pending())
             else
               timers.cancel_all()
-              print("started", timers.start(15, {id = "tea", title = "Tea is ready", button = "Pour it"}))
+              print("started", timers.start({seconds = 15, id = "tea", title = "Tea is ready", button = "Pour it"}))
               local list = timers.pending()
               print("pending", #list, list[1] and list[1].id, list[1] and list[1].state)
             end
@@ -93,11 +93,11 @@ final class TimerUITests: XCTestCase {
             elseif storage.get("ui test rang") then
               storage.remove("ui test rang")
               print("left", #timers.pending())
-              timers.start(8, {id = "tea", title = "Tea again", button = "Pour it"})
+              timers.start({seconds = 8, id = "tea", title = "Tea again", button = "Pour it"})
             else
-              storage.set("ui test rang", true)
-              print("started", timers.start(12, {id = "tea", title = "Tea is ready", button = "Pour it"}))
-              graphics.show{on_draw = function() graphics.clear("orange") end}
+              storage.set({"ui test rang", value = true})
+              print("started", timers.start({seconds = 12, id = "tea", title = "Tea is ready", button = "Pour it"}))
+              graphics.show({on_draw = function() graphics.clear("orange") end})
             end
             """
         app.launch()

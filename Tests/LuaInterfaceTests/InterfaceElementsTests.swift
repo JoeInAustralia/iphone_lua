@@ -23,8 +23,8 @@ final class InterfaceElementsTests: XCTestCase {
         let session = LuaInterfaceSession()
         let lua = try LuaInterpreter(configuration: LuaConfiguration(interface: session.host))
         try await lua.execute("""
-            canvas = ui.canvas{on_draw = function() graphics.clear("red") end}
-            ui.show(ui.screen{canvas})
+            canvas = ui.canvas({on_draw = function() graphics.clear("red") end})
+            ui.show(ui.screen({canvas}))
             """)
         try await waitUntil { !session.screens.isEmpty }
         let id = try XCTUnwrap(session.screens.first?.children.first?.id)
@@ -36,7 +36,7 @@ final class InterfaceElementsTests: XCTestCase {
         XCTAssertEqual(session.picture(of: id).image?.height, 40)
         // The picture goes with the canvas.
         let picture = session.picture(of: id)
-        try await lua.execute("ui.show(ui.screen{}); ui.show(ui.screen{ui.label{}})")
+        try await lua.execute("ui.show(ui.screen()); ui.show(ui.screen({ui.label()}))")
         try await waitUntil { session.picture(of: id) !== picture }
         session.stop()
     }

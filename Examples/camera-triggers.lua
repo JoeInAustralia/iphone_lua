@@ -3,8 +3,8 @@
 
 local count = 0
 
-local status = ui.label{text = "Tap, or switch on a trigger", align = "center"}
-local last = ui.image{height = 160, hidden = true}
+local status = ui.label({text = "Tap, or switch on a trigger", align = "center"})
+local last = ui.image({height = 160, hidden = true})
 
 -- What the camera does at every trigger, whatever it was.
 trigger.on(function(event)
@@ -22,21 +22,21 @@ trigger.on(function(event)
 end)
 
 -- A switch that decides whether something counts as a trigger.
-local function choice(title, source, options)
+local function choice(title, options)
   local listener
-  return ui.switch{title = title, on_change = function(on)
-    if on then listener = trigger.use(source, options) else listener:stop() end
-  end}
+  return ui.switch({title = title, on_change = function(w)
+    if w.value then listener = trigger.use(options) else listener:stop() end
+  end})
 end
 
-ui.show(ui.screen{
+ui.show(ui.screen({
   title = "Camera",
-  ui.camera{height = 320},
+  ui.camera({height = 320}),
   status,
-  ui.button{title = "Take photo", style = "prominent", on_tap = function() trigger.fire("a tap") end},
+  ui.button({title = "Take photo", style = "prominent", on_tap = function() trigger.fire("a tap") end}),
   choice("Siri: Trigger LuaScript", "siri"),
   choice("Clap", "clap"),
-  choice("Movement", "movement", {sensitivity = 0.6, gap = 4}),
+  choice("Movement", {"movement", sensitivity = 0.6, gap = 4}),
   choice("Code", "barcode"),
   last,
-})
+}))

@@ -19,87 +19,87 @@ final class RegexLibraryTests: XCTestCase {
     }
 
     func testFind() throws {
-        XCTAssertEqual(try run(#"return regex.find('order 66 and 99', '\\d+')"#), [7, 8])
-        XCTAssertEqual(try run(#"return regex.find('order 66 and 99', '\\d+', 9)"#), [14, 15])
-        XCTAssertEqual(try run(#"return regex.find('order 66 and 99', '(\\w+) (\\d+)')"#), [1, 8, "order", "66"])
-        XCTAssertEqual(try run(#"return regex.find('abc', 'x')"#), [nil])
-        XCTAssertEqual(try run(#"return regex.find('abc', 'a', 10), regex.find('abc', 'c', -1)"#), [nil, 3, 3])
-        XCTAssertEqual(try run(#"return regex.find('abc', '')"#), [1, 0])
+        XCTAssertEqual(try run(#"return regex.find({'order 66 and 99', pattern = '\\d+'})"#), [7, 8])
+        XCTAssertEqual(try run(#"return regex.find({'order 66 and 99', pattern = '\\d+', start = 9})"#), [14, 15])
+        XCTAssertEqual(try run(#"return regex.find({'order 66 and 99', pattern = '(\\w+) (\\d+)'})"#), [1, 8, "order", "66"])
+        XCTAssertEqual(try run(#"return regex.find({'abc', pattern = 'x'})"#), [nil])
+        XCTAssertEqual(try run(#"return regex.find({'abc', pattern = 'a', start = 10}), regex.find({'abc', pattern = 'c', start = -1})"#), [nil, 3, 3])
+        XCTAssertEqual(try run(#"return regex.find({'abc', pattern = ''})"#), [1, 0])
     }
 
     func testPositionsAreBytesWithUnicode() throws {
         // é is 2 bytes, 😀 is 4 bytes and 2 UTF-16 units.
-        XCTAssertEqual(try run(#"return regex.find('é😀x', 'x')"#), [7, 7])
-        XCTAssertEqual(try run(#"return regex.find('é😀x', '😀')"#), [3, 6])
-        XCTAssertEqual(try run(#"return regex.match('é😀x', '.', 3)"#), ["😀"])
+        XCTAssertEqual(try run(#"return regex.find({'é😀x', pattern = 'x'})"#), [7, 7])
+        XCTAssertEqual(try run(#"return regex.find({'é😀x', pattern = '😀'})"#), [3, 6])
+        XCTAssertEqual(try run(#"return regex.match({'é😀x', pattern = '.', start = 3})"#), ["😀"])
         // A start inside a character moves to the next character.
-        XCTAssertEqual(try run(#"return regex.find('é😀x', '.', 2)"#), [3, 6])
+        XCTAssertEqual(try run(#"return regex.find({'é😀x', pattern = '.', start = 2})"#), [3, 6])
     }
 
     func testMatch() throws {
-        XCTAssertEqual(try run(#"return regex.match('2026-06-16', '(\\d+)-(\\d+)-(\\d+)')"#), ["2026", "06", "16"])
-        XCTAssertEqual(try run(#"return regex.match('Hello World', 'w\\w+', 1, 'i')"#), ["World"])
-        XCTAssertEqual(try run(#"return regex.match('ab', '(x)?b')"#), [nil])
-        XCTAssertEqual(try run(#"return select('#', regex.match('ab', '(x)?b')), regex.match('ab', '(x)?(b)')"#),
+        XCTAssertEqual(try run(#"return regex.match({'2026-06-16', pattern = '(\\d+)-(\\d+)-(\\d+)'})"#), ["2026", "06", "16"])
+        XCTAssertEqual(try run(#"return regex.match({'Hello World', pattern = 'w\\w+', ignore_case = true})"#), ["World"])
+        XCTAssertEqual(try run(#"return regex.match({'ab', pattern = '(x)?b'})"#), [nil])
+        XCTAssertEqual(try run(#"return select('#', regex.match({'ab', pattern = '(x)?b'})), regex.match({'ab', pattern = '(x)?(b)'})"#),
                        [1, nil, "b"])
     }
 
     func testFlags() throws {
-        XCTAssertEqual(try run(#"return regex.test('ABC', 'abc'), regex.test('ABC', 'abc', 'i')"#), [false, true])
-        XCTAssertEqual(try run(#"return regex.match('a\nb', '^b$'), regex.match('a\nb', '^b$', 1, 'm')"#), [nil, "b"])
-        XCTAssertEqual(try run(#"return regex.match('a\nb', 'a.b'), regex.match('a\nb', 'a.b', 1, 's')"#), [nil, "a\nb"])
-        XCTAssertEqual(try run(#"return regex.match('ab', 'a b # comment', 1, 'x')"#), ["ab"])
-        assertError("regex.test('a', 'a', 'q')", contains: "unknown flag 'q'")
+        XCTAssertEqual(try run(#"return regex.test({'ABC', pattern = 'abc'}), regex.test({'ABC', pattern = 'abc', ignore_case = true})"#), [false, true])
+        XCTAssertEqual(try run(#"return regex.match({'a\nb', pattern = '^b$'}), regex.match({'a\nb', pattern = '^b$', multiline = true})"#), [nil, "b"])
+        XCTAssertEqual(try run(#"return regex.match({'a\nb', pattern = 'a.b'}), regex.match({'a\nb', pattern = 'a.b', dot_all = true})"#), [nil, "a\nb"])
+        XCTAssertEqual(try run(#"return regex.match({'ab', pattern = 'a b # comment', free_spacing = true})"#), ["ab"])
+        assertError("regex.test({'a', pattern = 'a', flags = 'i'})", contains: "unknown argument 'flags'")
     }
 
     func testGmatch() throws {
         XCTAssertEqual(try run(#"""
             local out = {}
-            for word in regex.gmatch('one two  three', '\\w+') do out[#out + 1] = word end
+            for word in regex.gmatch({'one two  three', pattern = '\\w+'}) do out[#out + 1] = word end
             return table.concat(out, ',')
             """#), ["one,two,three"])
         XCTAssertEqual(try run(#"""
             local out = {}
-            for k, v in regex.gmatch('a=1, b=22', '(\\w)=(\\d+)') do out[#out + 1] = k .. v end
+            for k, v in regex.gmatch({'a=1, b=22', pattern = '(\\w)=(\\d+)'}) do out[#out + 1] = k .. v end
             return table.concat(out, ',')
             """#), ["a1,b22"])
         XCTAssertEqual(try run(#"""
-            local n = 0 for _ in regex.gmatch('abc', '') do n = n + 1 end return n
+            local n = 0 for _ in regex.gmatch({'abc', pattern = ''}) do n = n + 1 end return n
             """#), [4])
     }
 
     func testGsub() throws {
-        XCTAssertEqual(try run(#"return regex.gsub('2026-06-16', '(\\d+)-(\\d+)-(\\d+)', '$3/$2/$1')"#), ["16/06/2026", 1])
-        XCTAssertEqual(try run(#"return regex.gsub('a b c', '\\s', '_', 1)"#), ["a_b c", 1])
-        XCTAssertEqual(try run(#"return regex.gsub('a b c', '\\s', '_', 0)"#), ["a b c", 0])
-        XCTAssertEqual(try run(#"return regex.gsub('cost 5', '\\d', '$$$0')"#), ["cost $5", 1])
-        XCTAssertEqual(try run(#"return regex.gsub('abcdefghijk', '(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)', '${11}$1')"#), ["ka", 1])
-        XCTAssertEqual(try run(#"return regex.gsub('hello world', '\\w+', string.upper)"#), ["HELLO WORLD", 2])
-        XCTAssertEqual(try run(#"return regex.gsub('x=1 y=2', '(\\w)=(\\d)', function(k, v) return v .. k end)"#), ["1x 2y", 2])
-        XCTAssertEqual(try run(#"return regex.gsub('$a $b', '\\$(\\w)', {a = 'A'})"#), ["A $b", 2])
-        XCTAssertEqual(try run(#"return regex.gsub('abc', '', '-')"#), ["-a-b-c-", 4])
-        XCTAssertEqual(try run(#"return regex.gsub('é😀', '😀', 'x')"#), ["éx", 1])
-        assertError(#"regex.gsub('a', 'a', '$2')"#, contains: "invalid capture $2")
-        assertError(#"regex.gsub('a', 'a', '$x')"#, contains: "invalid use of '$'")
-        assertError(#"regex.gsub('a', 'a', function() return {} end)"#, contains: "invalid replacement value")
+        XCTAssertEqual(try run(#"return regex.gsub({'2026-06-16', pattern = '(\\d+)-(\\d+)-(\\d+)', replacement = '$3/$2/$1'})"#), ["16/06/2026", 1])
+        XCTAssertEqual(try run(#"return regex.gsub({'a b c', pattern = '\\s', replacement = '_', limit = 1})"#), ["a_b c", 1])
+        XCTAssertEqual(try run(#"return regex.gsub({'a b c', pattern = '\\s', replacement = '_', limit = 0})"#), ["a b c", 0])
+        XCTAssertEqual(try run(#"return regex.gsub({'cost 5', pattern = '\\d', replacement = '$$$0'})"#), ["cost $5", 1])
+        XCTAssertEqual(try run(#"return regex.gsub({'abcdefghijk', pattern = '(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)', replacement = '${11}$1'})"#), ["ka", 1])
+        XCTAssertEqual(try run(#"return regex.gsub({'hello world', pattern = '\\w+', replacement = function(m) return m.text:upper() end})"#), ["HELLO WORLD", 2])
+        XCTAssertEqual(try run(#"return regex.gsub({'x=1 y=2', pattern = '(\\w)=(\\d)', replacement = function(m) return m[2] .. m[1] end})"#), ["1x 2y", 2])
+        XCTAssertEqual(try run(#"return regex.gsub({'$a $b', pattern = '\\$(\\w)', replacement = {a = 'A'}})"#), ["A $b", 2])
+        XCTAssertEqual(try run(#"return regex.gsub({'abc', pattern = '', replacement = '-'})"#), ["-a-b-c-", 4])
+        XCTAssertEqual(try run(#"return regex.gsub({'é😀', pattern = '😀', replacement = 'x'})"#), ["éx", 1])
+        assertError(#"regex.gsub({'a', pattern = 'a', replacement = '$2'})"#, contains: "invalid capture $2")
+        assertError(#"regex.gsub({'a', pattern = 'a', replacement = '$x'})"#, contains: "invalid use of '$'")
+        assertError(#"regex.gsub({'a', pattern = 'a', replacement = function() return {} end})"#, contains: "invalid replacement value")
     }
 
     func testSplit() throws {
-        XCTAssertEqual(try run(#"return table.concat(regex.split('a, b,c ,d', '\\s*,\\s*'), '|')"#), ["a|b|c|d"])
-        XCTAssertEqual(try run(#"return table.concat(regex.split('a,b,c', ',', 2), '|')"#), ["a|b,c"])
-        XCTAssertEqual(try run(#"return #regex.split('', ','), #regex.split(',', ',')"#), [1, 2])
+        XCTAssertEqual(try run(#"return table.concat(regex.split({'a, b,c ,d', separator = '\\s*,\\s*'}), '|')"#), ["a|b|c|d"])
+        XCTAssertEqual(try run(#"return table.concat(regex.split({'a,b,c', separator = ',', limit = 2}), '|')"#), ["a|b,c"])
+        XCTAssertEqual(try run(#"return #regex.split({'', separator = ','}), #regex.split({',', separator = ','})"#), [1, 2])
     }
 
     func testEscape() throws {
         XCTAssertEqual(try run(#"return regex.escape('1+1=2? (yes) [a] $5.00 é')"#),
                        [.string(#"1\+1\=2\? \(yes\) \[a\] \$5\.00 é"#)])
-        XCTAssertEqual(try run(#"return regex.test('price: $5.00', regex.escape('$5.00')), regex.test('$5x00', regex.escape('$5.00'))"#),
+        XCTAssertEqual(try run(#"return regex.test({'price: $5.00', pattern = regex.escape('$5.00')}), regex.test({'$5x00', pattern = regex.escape('$5.00')})"#),
                        [true, false])
     }
 
     func testErrors() throws {
-        assertError("regex.find('a', '(')", contains: "invalid pattern '('")
-        assertError("regex.find('\\255', 'a')", contains: "not valid UTF-8")
+        assertError("regex.find({'a', pattern = '('})", contains: "invalid pattern '('")
+        assertError("regex.find({'\\255', pattern = 'a'})", contains: "not valid UTF-8")
     }
 
     func testCompiledPatternsAreSharedSafely() throws {
@@ -108,8 +108,8 @@ final class RegexLibraryTests: XCTestCase {
             let result = try? interpreters[i].execute(#"""
                 local n = 0
                 for k = 1, 200 do
-                  n = n + select(2, regex.gsub('a1b2c3', '\\d', '#'))
-                  regex.test('x' .. k, 'x' .. k)
+                  n = n + select(2, regex.gsub({'a1b2c3', pattern = '\\d', replacement = '#'}))
+                  regex.test({'x' .. k, pattern = 'x' .. k})
                 end
                 return n
                 """#)

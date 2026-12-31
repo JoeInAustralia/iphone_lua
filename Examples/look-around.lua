@@ -1,7 +1,7 @@
 -- Shows live what the phone recognises in the camera's view. Choose what to
 -- look for, and point the camera at it.
 
-local status = ui.label{text = "Getting ready", align = "center"}
+local status = ui.label({text = "Getting ready", align = "center"})
 local sights = {"text", "classify", "faces", "animals", "bodies", "hands"}
 local listener
 
@@ -20,18 +20,18 @@ end
 
 local function look_for(sight)
   if listener then listener:stop() end
-  listener = vision.watch(sight, function(found)
+  listener = vision.watch({sight, on_event = function(found)
     local lines = {}
     for i = 1, math.min(#found, 6) do lines[i] = describe(found[i]) end
     status.text = #lines > 0 and table.concat(lines, "\n") or "Nothing found"
-  end, {rate = 4})
+  end, rate = 4})
 end
 
-ui.show(ui.screen{
+ui.show(ui.screen({
   title = "Look Around",
-  ui.camera{height = 380},
-  ui.picker{title = "Look for", items = {"Text", "Things", "Faces", "Animals", "People", "Hands"}, value = 1,
-            on_change = function(index) look_for(sights[index]) end},
+  ui.camera({height = 380}),
+  ui.picker({title = "Look for", items = {"Text", "Things", "Faces", "Animals", "People", "Hands"}, value = 1,
+            on_change = function(w) look_for(sights[w.value]) end}),
   status,
-})
+}))
 look_for("text")

@@ -111,9 +111,9 @@ final class DeviceTrustTests: XCTestCase {
         XCTAssertEqual(try lua.execute("""
             local hub, impostor = '\(hub.address())', '\(impostor.address())'
             local trust = assert(http.fingerprint(hub))
-            local r = assert(http.get(hub, {trust = trust}))
+            local r = assert(http.get({hub, trust = trust}))
             local plain, plain_err = http.get(hub)
-            local wrong, wrong_err = http.get(impostor, {trust = trust})
+            local wrong, wrong_err = http.get({impostor, trust = trust})
             return r.status, r.body, plain, type(plain_err), wrong, wrong_err
             """), [200, "hello", nil, "string", nil,
                    .string("\(impostor.address()): the server's certificate is not the one given in 'trust'")])

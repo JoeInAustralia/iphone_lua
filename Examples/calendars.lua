@@ -19,37 +19,37 @@ local days = {
 
 local function in_calendar(name, time)
   local pattern = name == "japanese" and "d MMMM G y" or name == "chinese" and "d MMMM" or "d MMMM y"
-  return calendar.format(name, time, pattern)
+  return calendar.format({name, time = time, style = pattern})
 end
 
-local today = ui.section{title = "The same day", footer = "Until sunset, for the Hebrew and Islamic dates."}
-local coming = ui.section{title = "Coming up"}
+local today = ui.section({title = "The same day", footer = "Until sunset, for the Hebrew and Islamic dates."})
+local coming = ui.section({title = "Coming up"})
 
 local function show(time)
   today:clear()
   for _, entry in ipairs(shown) do
-    today:add(ui.row{title = entry[2], detail = in_calendar(entry[1], time)})
+    today:add(ui.row({title = entry[2], detail = in_calendar(entry[1], time)}))
   end
 
   local found = {}
   for _, entry in ipairs(days) do
     local name, id, month, day = table.unpack(entry)
-    found[#found + 1] = {name = name, time = calendar.next(id, {month = month, day = day}, time)}
+    found[#found + 1] = {name = name, time = calendar.next({id, month = month, day = day, after = time})}
   end
   table.sort(found, function(a, b) return a.time < b.time end)
   coming:clear()
   for _, entry in ipairs(found) do
-    coming:add(ui.row{title = entry.name, detail = calendar.format("gregorian", entry.time, "EEE d MMM y")})
+    coming:add(ui.row({title = entry.name, detail = calendar.format({"gregorian", time = entry.time, style = "EEE d MMM y"})}))
   end
 end
 
 show(date.now())
-ui.show(ui.screen{
+ui.show(ui.screen({
   title = "Calendars",
-  ui.form{
-    ui.section{ui.datepicker{title = "Day", mode = "date", value = date.now(),
-                             on_change = function(time) show(time) end}},
+  ui.form({
+    ui.section({ui.datepicker({title = "Day", mode = "date", value = date.now(),
+                             on_change = function(w) show(w.value) end})}),
     today,
     coming,
-  },
-})
+  }),
+}))

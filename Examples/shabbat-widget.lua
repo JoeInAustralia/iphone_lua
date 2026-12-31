@@ -29,18 +29,18 @@ if type(input) == "table" then
       place[name] = value
     end
   end
-  storage.set("shabbat place", place)
+  storage.set({"shabbat place", value = place})
 end
 
 local now = date.now()
 
 local function day(time)
-  return date.format(time, "%Y-%m-%d")
+  return date.format({time, format = "%Y-%m-%d"})
 end
 
 -- Candle lighting, havdalah, holidays and Torah portions. Starting three
 -- days back finds a Shabbat or holiday that has already begun.
-local response, err = http.get("https://www.hebcal.com/hebcal", {
+local response, err = http.get({"https://www.hebcal.com/hebcal",
   timeout = 10,
   query = {
     v = 1, cfg = "json", c = "on", M = "on", maj = "on", s = "on",
@@ -48,8 +48,8 @@ local response, err = http.get("https://www.hebcal.com/hebcal", {
     latitude = place.latitude,
     longitude = place.longitude,
     tzid = place.timezone,
-    start = day(date.add(now, {days = -3})),
-    ["end"] = day(date.add(now, {weeks = weeks})),
+    start = day(date.add({now, days = -3})),
+    ["end"] = day(date.add({now, weeks = weeks})),
   },
 })
 if not response then error("Could not reach Hebcal: " .. err, 0) end
@@ -77,27 +77,27 @@ for _, item in ipairs(data.items) do
 end
 
 local function clock(time)
-  return (date.format(time, "%a %I:%M %p"):gsub(" 0", " "))
+  return (date.format({time, format = "%a %I:%M %p"}):gsub(" 0", " "))
 end
 
 local function contents(rest, resting)
   -- Named after its last day, which is Shabbat in most weeks.
   local name = names[day(rest.havdalah)] or "Shabbat"
-  return ui.vstack{
+  return ui.vstack({
     spacing = 6,
-    ui.label{text = name, style = "headline", lines = 2},
-    ui.label{text = (date.format(rest.havdalah, "%d %B"):gsub("^0", "")),
-             style = "caption", colour = "secondary"},
-    ui.spacer{},
-    ui.hstack{
-      ui.image{symbol = "flame.fill", colour = "orange", width = 16, height = 16},
-      ui.label{text = clock(rest.candles), style = "subheadline", bold = not resting},
-    },
-    ui.hstack{
-      ui.image{symbol = "moon.stars.fill", colour = "indigo", width = 16, height = 16},
-      ui.label{text = clock(rest.havdalah), style = "subheadline", bold = resting},
-    },
-  }
+    ui.label({text = name, style = "headline", lines = 2}),
+    ui.label({text = (date.format({rest.havdalah, format = "%d %B"}):gsub("^0", "")),
+             style = "caption", colour = "secondary"}),
+    ui.spacer(),
+    ui.hstack({
+      ui.image({symbol = "flame.fill", colour = "orange", width = 16, height = 16}),
+      ui.label({text = clock(rest.candles), style = "subheadline", bold = not resting}),
+    }),
+    ui.hstack({
+      ui.image({symbol = "moon.stars.fill", colour = "indigo", width = 16, height = 16}),
+      ui.label({text = clock(rest.havdalah), style = "subheadline", bold = resting}),
+    }),
+  })
 end
 
 -- Each time of rest shows from the end of the one before it, and again
@@ -115,9 +115,9 @@ end
 -- Only seen when nothing has refreshed the widget for weeks.
 entries[#entries + 1] = {
   at = from,
-  ui.label{text = "Tap to update the Shabbat times", style = "caption"},
+  ui.label({text = "Tap to update the Shabbat times", style = "caption"}),
   tap = "shabbat-widget.lua",
 }
 
-widgets.timeline(entries, {refresh = 24 * 3600})
-print("The widget has times until " .. date.format(from, "%d %B %Y"))
+widgets.timeline({entries = entries, refresh = 24 * 3600})
+print("The widget has times until " .. date.format({from, format = "%d %B %Y"}))

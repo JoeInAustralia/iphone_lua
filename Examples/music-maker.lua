@@ -6,7 +6,7 @@ local steps = 8
 local seconds = 0.25   -- from one column to the next
 
 local rows = {}
-for _, note in ipairs(music.scale("A3", "minor_pentatonic")) do
+for _, note in ipairs(music.scale({"A3", kind = "minor_pentatonic"})) do
   table.insert(rows, 1, {name = note, colour = "#257DE0"})
 end
 for _, drum in ipairs{"hat", "snare", "kick"} do
@@ -29,7 +29,7 @@ local function play_column(column)
     if on[row][column] then notes[#notes + 1] = item.name end
   end
   if #notes > 0 then
-    music.play({{note = notes}}, {instrument = "marimba", tempo = 60 / seconds, wait = false})
+    music.play({tune = {{note = notes}}, instrument = "marimba", tempo = 60 / seconds, wait = false})
   end
 end
 
@@ -39,28 +39,28 @@ local function layout()
   return left, top, (w - left - 12) / steps, (h - top - 24) / #rows
 end
 
-graphics.show{
+graphics.show({
   title = "Music maker",
   background = "#16202C",
-  on_draw = function(dt)
-    clock = clock + dt
+  on_draw = function(frame)
+    clock = clock + frame.dt
     if clock >= seconds then
       clock = clock % seconds
       step = step % steps + 1
       play_column(step)
     end
     graphics.clear("#16202C")
-    graphics.set_font(14)
-    graphics.set_text_align("right", "middle")
+    graphics.set_font({size = 14})
+    graphics.set_text_align({horizontal = "right", vertical = "middle"})
     local left, top, wide, high = layout()
     for row, item in ipairs(rows) do
       local y = top + (row - 1) * high
-      graphics.text(item.name, left - 10, y + high / 2, "#FFFFFFAA")
+      graphics.text({item.name, at = {left - 10, y + high / 2}, colour = "#FFFFFFAA"})
       for column = 1, steps do
         local x = left + (column - 1) * wide
         local colour = on[row][column] and (column == step and "white" or item.colour)
           or column == step and "#FFFFFF33" or "#FFFFFF14"
-        graphics.rounded_rect(x + 2, y + 2, wide - 4, high - 4, 8, colour)
+        graphics.rounded_rect({x = x + 2, y = y + 2, width = wide - 4, height = high - 4, corner_radius = 8, colour = colour})
       end
     end
   end,
@@ -71,4 +71,4 @@ graphics.show{
     local row = (touch.y - top) // high + 1
     if on[row] and column >= 1 and column <= steps then on[row][column] = not on[row][column] end
   end,
-}
+})

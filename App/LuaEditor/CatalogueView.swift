@@ -273,31 +273,8 @@ struct EntryDetailView: View {
             if let summary = signature.summary {
                 Text(summary).font(.callout)
             }
-            if !signature.parameters.isEmpty {
-                heading("Arguments")
-                ForEach(signature.parameters.indices, id: \.self) { i in
-                    let parameter = signature.parameters[i]
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(parameter.name).font(.callout.monospaced().weight(.semibold))
-                            Text(parameter.type).font(.caption.monospaced()).foregroundStyle(.secondary)
-                            if parameter.optional {
-                                Text(parameter.default.map { "optional, default \($0)" } ?? "optional")
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }
-                        }
-                        if let description = parameter.description {
-                            Text(markdown(description)).font(.callout)
-                        }
-                        if !parameter.suggestions.isEmpty {
-                            Text(parameter.suggestions.map { $0.label ?? CompletionEngine.outline(of: $0.insert) }
-                                    .joined(separator: "  "))
-                                .font(.caption.monospaced())
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            }
+            parameters(signature.parameters, title: "Arguments")
+            parameters(catalog.sharedParameters(of: signature, in: entry), title: "As every widget")
             if !signature.returns.isEmpty {
                 heading("Returns")
                 ForEach(signature.returns.indices, id: \.self) { i in
@@ -307,6 +284,35 @@ struct EntryDetailView: View {
                         if let description = value.description {
                             Text(markdown(description)).font(.callout)
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func parameters(_ list: [Parameter], title: String) -> some View {
+        if !list.isEmpty {
+            heading(title)
+            ForEach(list.indices, id: \.self) { i in
+                let parameter = list[i]
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(parameter.name).font(.callout.monospaced().weight(.semibold))
+                        Text(parameter.type).font(.caption.monospaced()).foregroundStyle(.secondary)
+                        if parameter.optional {
+                            Text(parameter.default.map { "optional, default \($0)" } ?? "optional")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    if let description = parameter.description {
+                        Text(markdown(description)).font(.callout)
+                    }
+                    if !parameter.suggestions.isEmpty {
+                        Text(parameter.suggestions.map { $0.label ?? CompletionEngine.outline(of: $0.insert) }
+                                .joined(separator: "  "))
+                            .font(.caption.monospaced())
+                            .foregroundStyle(.secondary)
                     }
                 }
             }

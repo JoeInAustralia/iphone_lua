@@ -494,8 +494,32 @@ static void take (call *c, int i) {
     lua_pushfstring(L, "'%s' is given twice, by name and without it", a->name);
     fail(c);
   }
-  check_type(c, a, lua_gettop(L));
   lua_replace(L, c->values + 1 + i);
+}
+
+
+/* Pushes the unknown name to complain about, given that the key below the top
+   is unknown: of several names always the same one, whatever the order of the
+   table is. */
+static void first_unknown (call *c, int index, int from) {
+  lua_State *L = c->L;
+  const luart_function *f = c->f;
+  lua_pushvalue(L, -2);
+  if (lua_type(L, -1) != LUA_TSTRING) return;
+  lua_pushnil(L);
+  while (lua_next(L, index)) {
+    lua_pop(L, 1);
+    if (lua_type(L, -1) == LUA_TSTRING) {
+      const char *key = lua_tostring(L, -1);
+      int i;
+      for (i = from; i < f->count; i++)
+        if (strcmp(key, f->args[i].name) == 0) break;
+      if (i == f->count && strcmp(key, lua_tostring(L, -2)) < 0) {
+        lua_pushvalue(L, -1);
+        lua_replace(L, -3);
+      }
+    }
+  }
 }
 
 
@@ -541,7 +565,10 @@ static void take_table (call *c, int index, int unnamed, int from) {
       for (i = from; i < f->count; i++)
         if (strcmp(key, f->args[i].name) == 0) break;
     }
-    if (i == f->count) unknown(c, lua_gettop(L) - 1);
+    if (i == f->count) {
+      first_unknown(c, index, from);
+      unknown(c, lua_gettop(L));
+    }
     take(c, i);
   }
 }
@@ -659,6 +686,10 @@ static int prepare (lua_State *L, const luart_function *f, int level) {
     }
   }
 
+  /* only now, in their order, so that it is always the same one that is wrong */
+  for (i = 0; i < f->count; i++)
+    if (!lua_isnil(L, c.values + 1 + i)) check_type(&c, &f->args[i], c.values + 1 + i);
+
   /* the parts of an argument go together, and not with the whole */
   for (i = 0; i < f->count; i++) {
     const luart_argument *a = &f->args[i];
@@ -755,13 +786,13 @@ int luart_argerror (lua_State *L, int arg, const char *message) {
     if (other->slot >= 0 && other->slot <= arg && (a == NULL || other->slot >= a->slot)) a = other;
   }
   if (a == NULL) return luaL_error(L, "%s: %s", w->f->name, message);
-  /* a side of a rectangle */
-  if (a->types & ARG_RECTANGLE)
-    return luaL_error(L, "%s: '%s' %s", w->f->name, rectangle_names[(arg - a->slot) & 3], message);
+  if (a->whole >= 0 && w->f->args[a->whole].types & ARG_POINT) a = &w->f->args[a->whole];
   if (a->types & ARG_SIZE)
     return luaL_error(L, "%s: the %s %s", w->f->name, size_names[(arg - a->slot) & 1], message);
   return luaL_error(L, strncmp(message, "must", 4) == 0 ? "%s: '%s' %s" : "%s: '%s': %s",
-                    w->f->name, a->name, message);
+                    w->f->name,
+                    a->types & ARG_RECTANGLE ? rectangle_names[(arg - a->slot) & 3] : a->name,
+                    message);
 }
 
 

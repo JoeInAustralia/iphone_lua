@@ -572,10 +572,8 @@ final class VisionService: @unchecked Sendable {
         if let box = seen.box {
             fields["x"] = rounded(box.x)
             fields["y"] = rounded(box.y)
-            fields["left"] = rounded(box.left)
-            fields["top"] = rounded(box.top)
-            fields["width"] = rounded(box.width)
-            fields["height"] = rounded(box.height)
+            fields["box"] = ["x": rounded(box.left), "y": rounded(box.top),
+                             "width": rounded(box.width), "height": rounded(box.height)]
         }
         fields["text"] = seen.text
         fields["name"] = seen.name

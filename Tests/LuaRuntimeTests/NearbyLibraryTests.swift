@@ -198,12 +198,12 @@ final class NearbyLibraryTests: XCTestCase {
     }
 
     private let echo = """
-        host = nearby.host("game", {
+        host = nearby.host({"game",
           on_join = function(phone) print("join " .. phone.name) end,
           on_leave = function(phone) print("leave " .. phone.name) end,
-          on_message = function(message, phone)
-            print("got " .. tostring(message) .. " from " .. phone.name)
-            return message
+          on_message = function(event)
+            print("got " .. tostring(event.message) .. " from " .. event.phone.name)
+            return event.message
           end,
         })
         """
@@ -305,12 +305,12 @@ final class NearbyLibraryTests: XCTestCase {
         let sams = try LuaNearby.id(ofIdentity: sam.memory.identity())
         try alex.run("""
             local players = {["\(sams)"] = "Gandalf"}
-            nearby.host("game", {
+            nearby.host({"game",
               allow = function(phone) return players[phone.id] ~= nil end,
               on_join = function(phone) print(players[phone.id]) end,
             })
             """)
-        let trusting = "print(nearby.join('game', {allow = function(phone) return phone.name == 'Alex' end}))"
+        let trusting = "print(nearby.join({'game', allow = function(phone) return phone.name == 'Alex' end}))"
         try sam.run(trusting)
         try kim.run(trusting)
         waitFor("player") { alex.text == "Gandalf\n" }
@@ -325,7 +325,7 @@ final class NearbyLibraryTests: XCTestCase {
         let alex = try TestPhone("Alex", on: air), sam = try TestPhone("Sam", on: air)
         try alex.run("""
             local known = {}
-            nearby.host("game", {
+            nearby.host({"game",
               allow = function(phone) return known[phone.id] or "ask" end,
               on_join = function(phone) known[phone.id] = true print("join") end,
             })
@@ -340,10 +340,10 @@ final class NearbyLibraryTests: XCTestCase {
     func testNobodyThere() throws {
         let air = FakeAir()
         let sam = try TestPhone("Sam", on: air)
-        try sam.run("print(nearby.join('game', {timeout = 0.1}))")
+        try sam.run("print(nearby.join({'game', timeout = 0.1}))")
         XCTAssertEqual(sam.text, "nil\tno phone nearby hosts 'game'\n")
         air.isDenied = true
-        try sam.then("print(nearby.join('game', {timeout = 0.1}))")
+        try sam.then("print(nearby.join({'game', timeout = 0.1}))")
         XCTAssertTrue(sam.text.contains("may not use the local network"))
         XCTAssertFalse(sam.nearby.isListening)
     }
@@ -399,8 +399,8 @@ final class NearbyLibraryTests: XCTestCase {
         for (code, message) in [
             ("nearby.host(1)", "bad argument #1 to 'host' (string expected, got number)"),
             ("nearby.host('')", "the name must have 1 to 60 bytes"),
-            ("nearby.host('a', {on_mesage = print})", "nearby.host has no option 'on_mesage'"),
-            ("nearby.join('a', {timeout = 'x'})", "option 'timeout' must be a number, not string"),
+            ("nearby.host({'a', on_mesage = print})", "nearby.host has no option 'on_mesage'"),
+            ("nearby.join({'a', timeout = 'x'})", "option 'timeout' must be a number, not string"),
             ("p.send('a')", "bad self to 'send' (a phone expected; call it with a colon, as in phone:send())"),
             ("p:send()", "bad argument #1 to 'send' (value expected, got no value)"),
             ("p:send(print)", "this value cannot be sent: "),
@@ -419,15 +419,15 @@ final class NearbyLibraryTests: XCTestCase {
         let alex = try TestPhone("Alex", on: air), sam = try TestPhone("Sam", on: air), kim = try TestPhone("Kim", on: air)
         try alex.run("""
             total = 0
-            host = nearby.host("game", function(n, phone)
-              assert(n == (phone.last or 0) + 1, "out of order")
-              phone.last = n
-              if n == 500 then phone:send("done") end
-            end)
+            host = nearby.host({"game", on_message = function(event)
+              assert(event.message == (event.phone.last or 0) + 1, "out of order")
+              event.phone.last = event.message
+              if event.message == 500 then event.phone:send("done") end
+            end})
             """)
         for phone in [sam, kim] {
             try phone.run("""
-                local p = assert(nearby.join("game", function(message) print(message) end))
+                local p = assert(nearby.join({"game", on_message = function(event) print(event.message) end}))
                 for i = 1, 500 do assert(p:send(i)) end
                 """)
         }
@@ -451,8 +451,8 @@ final class NearbyLibraryTests: XCTestCase {
     func testAnswersThatNeverCome() throws {
         let air = FakeAir()
         let alex = try TestPhone("Alex", on: air), sam = try TestPhone("Sam", on: air)
-        try alex.run("nearby.host('game', function() while not stop do end end)")
-        try sam.run("p = assert(nearby.join('game')) print(p:ask(1, 0.2))")
+        try alex.run("nearby.host({'game', on_message = function() while not stop do end end})")
+        try sam.run("p = assert(nearby.join('game')) print(p:ask(1, {timeout = 0.2}))")
         XCTAssertEqual(sam.text, "nil\tno answer from Alex\n")
         alex.lua.cancel()
         alex.nearby.stop()
@@ -466,7 +466,7 @@ final class NearbyLibraryTests: XCTestCase {
         let air = FakeAir()
         let alex = try TestPhone("Alex", on: air), sam = try TestPhone("Sam", on: air)
         try alex.run(echo)
-        try sam.run("nearby.join('game', {on_leave = function() print('gone') end}):send('last words')")
+        try sam.run("nearby.join({'game', on_leave = function() print('gone') end}):send('last words')")
         XCTAssertTrue(sam.nearby.isListening)
         // What was sent just before the end still arrives.
         sam.nearby.stop()
@@ -474,7 +474,7 @@ final class NearbyLibraryTests: XCTestCase {
         waitFor("leaving") { alex.text.contains("leave Sam") }
         XCTAssertEqual(alex.text, "join Sam\ngot last words from Sam\nleave Sam\n")
 
-        try sam.then("nearby.join('game', {on_leave = function(p) print(p.name .. ' gone') end})")
+        try sam.then("nearby.join({'game', on_leave = function(p) print(p.name .. ' gone') end})")
         try alex.then("host:close() host:close()")
         waitFor("leaving") { sam.text == "Alex gone\n" }
         XCTAssertFalse(sam.nearby.isListening)
@@ -486,7 +486,7 @@ final class NearbyLibraryTests: XCTestCase {
         let sam = try TestPhone("Sam", on: FakeAir())
         let started = Date()
         DispatchQueue.global().asyncAfter(deadline: .now() + 0.2) { sam.lua.cancel() }
-        XCTAssertThrowsError(try sam.run("nearby.join('game', {timeout = 60})")) {
+        XCTAssertThrowsError(try sam.run("nearby.join({'game', timeout = 60})")) {
             XCTAssertEqual(($0 as? LuaError)?.kind, .cancelled)
         }
         XCTAssertLessThan(Date().timeIntervalSince(started), 3)

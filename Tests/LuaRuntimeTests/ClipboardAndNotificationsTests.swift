@@ -91,7 +91,7 @@ final class NotificationsLibraryTests: XCTestCase {
     func testSchedule() throws {
         let before = Date()
         XCTAssertEqual(try lua.execute("""
-            return notifications.schedule{id = 'tea', title = 'Tea', body = 'It is ready', after = 180, sound = false}
+            return notifications.schedule({id = 'tea', title = 'Tea', body = 'It is ready', delay = 180, sound = false})
             """), ["tea"])
         let tea = try XCTUnwrap(scheduler.pendingList.first)
         XCTAssertEqual(tea.title, "Tea")
@@ -102,11 +102,11 @@ final class NotificationsLibraryTests: XCTestCase {
         XCTAssertGreaterThan(delay, 179)
         XCTAssertLessThan(delay, 182)
 
-        try lua.execute("notifications.schedule{id = 'later', body = 'At a time', at = 2000000000}")
+        try lua.execute("notifications.schedule({id = 'later', body = 'At a time', at = 2000000000})")
         XCTAssertEqual(scheduler.pendingList.last?.date, Date(timeIntervalSince1970: 2_000_000_000))
         XCTAssertEqual(scheduler.pendingList.last?.sound, true)
 
-        let id = try lua.execute("return notifications.notify('Done', 'The script finished')")
+        let id = try lua.execute("return notifications.notify({'Done', body = 'The script finished'})")
         guard case .string(let generated)? = id.first else { return XCTFail("no id") }
         XCTAssertEqual(generated.count, 36)
         XCTAssertNil(scheduler.pendingList.last?.date)
@@ -115,8 +115,8 @@ final class NotificationsLibraryTests: XCTestCase {
 
     func testPendingAndCancel() throws {
         XCTAssertEqual(try lua.execute("""
-            notifications.schedule{id = 'a', title = 'A', at = 2000000000}
-            notifications.schedule{id = 'b', title = 'B', subtitle = 'b', after = 60}
+            notifications.schedule({id = 'a', title = 'A', at = 2000000000})
+            notifications.schedule({id = 'b', title = 'B', subtitle = 'b', delay = 60})
             local list = notifications.pending()
             local first = list[1]
             notifications.cancel('a')
@@ -135,8 +135,8 @@ final class NotificationsLibraryTests: XCTestCase {
     }
 
     func testInvalidOptions() throws {
-        for code in ["notifications.schedule{}", "notifications.schedule{title = 'x', at = 1, after = 2}",
-                     "notifications.schedule{title = 'x', after = -1}", "notifications.schedule{title = {}}",
+        for code in ["notifications.schedule({})", "notifications.schedule({title = 'x', at = 1, delay = 2})",
+                     "notifications.schedule({title = 'x', delay = -1})", "notifications.schedule({title = {}})",
                      "notifications.notify()"] {
             XCTAssertThrowsError(try lua.execute(code), code)
         }
