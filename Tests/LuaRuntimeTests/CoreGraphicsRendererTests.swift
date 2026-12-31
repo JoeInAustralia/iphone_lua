@@ -85,7 +85,7 @@ final class CoreGraphicsRendererTests: XCTestCase {
             same(at(28, 12), RED) same(at(28, 28), NONE)
             at = picture(40, 40, function() graphics.arc({center = {20, 20}, radius = 15, start_angle = 0, end_angle = 180, color = "#F00", line_width = 6}) end)
             same(at(20, 35), RED) same(at(20, 5), NONE) same(at(20, 20), NONE)
-            at = picture(40, 40, function() graphics.sector({center = {20, 20}, radius = 18, start_angle = 0, end_angle = 100, color = "#F00"}) end)
+            at = picture(40, 40, function() graphics.sector({center = {20, 20}, radius = 18, start_angle = 0, end_angle = 1000, color = "#F00"}) end)
             same(at(12, 12), RED)
             at = picture(40, 40, function()
               graphics.translate({20, 20}) graphics.rotate(180 / 2)

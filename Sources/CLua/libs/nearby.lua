@@ -171,7 +171,9 @@ function host_methods:send(value)
   local mine = own(self, "host", "send")
   check_value(2, value, "host:send")
   local format, bytes = pack(2, value)
-  return app(1, "send", {room = mine.number, format = format}, bytes)
+  local count, reason, code = app(2, "send", {room = mine.number, format = format}, bytes)
+  if not count then return nil, reason, code end
+  return count
 end
 
 function host_methods:phones()
@@ -214,7 +216,9 @@ function nearby.join(name, options)
 end
 
 function nearby.me()
-  return app(1, "me")
+  local me, reason, code = app(2, "me")
+  if not me then return nil, reason, code end
+  return me
 end
 
 -- }======================================================
