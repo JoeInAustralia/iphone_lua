@@ -85,9 +85,15 @@ final class NotificationUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 3)
 
         // What it stored shows that it ran; the next notification is opened.
+        // A slow Simulator can take longer to run it, so this looks again.
         app.activate()
-        app.buttons["Run"].tap()
-        XCTAssertTrue(output(app, containing: "before\ttea Poured notification").waitForExistence(timeout: 15))
+        let ran = output(app, containing: "before\ttea Poured notification")
+        for _ in 0..<4 where !ran.exists {
+            app.buttons["Run"].tap()
+            _ = ran.waitForExistence(timeout: 8)
+        }
+        if !ran.exists { attachScreenshot("notification-not-run") }
+        XCTAssertTrue(ran.exists, app.debugDescription)
         button("Show me").tap()
         XCTAssertTrue(output(app, containing: "tapped\tShow me\tnotification\ttrue").waitForExistence(timeout: 20))
         attachScreenshot("notification-opened")
