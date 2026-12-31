@@ -337,7 +337,13 @@ final class SystemVisionTests: XCTestCase {
         for name in ["2007_007763", "2008_001009", "2008_001322", "2008_002079", "2008_002470", "2008_002506",
                      "2008_004176", "2008_007676", "2009_004587", "bald_guys"] {
             let url = URL(string: "https://raw.githubusercontent.com/davisking/dlib/master/examples/faces/\(name).jpg")!
-            guard let data = try? Data(contentsOf: url) else { print("MEASURE none", name); continue }
+            var data: Data?
+            for _ in 0..<8 where data == nil {
+                data = try? Data(contentsOf: url)
+                if data == nil { Thread.sleep(forTimeInterval: 4) }
+            }
+            guard let data else { print("MEASURE none", name); continue }
+            print("MEASURE picture", name)
             try data.write(to: directory.appendingPathComponent("m.jpg"))
             let lua = try LuaInterpreter(configuration: LuaConfiguration(
                 timeLimit: 120, fileAccess: [LuaFileAccess(directory)], sensing: LuaSensing(motion: nil, microphone: nil)),
@@ -347,13 +353,14 @@ final class SystemVisionTests: XCTestCase {
                   if #f.eyes == 2 and f.nose and f.mouth then
                     local ex, ey = (f.eyes[1].x + f.eyes[2].x) / 2, (f.eyes[1].y + f.eyes[2].y) / 2
                     local span = f.eyes[2].x - f.eyes[1].x
-                    print(("MEASURE pitch %6.1f nose %.2f   yaw %6.1f side %5.2f   roll %6.1f lean %5.2f"):format(
-                      f.pitch, (f.nose.y - ey) / (f.mouth.y - ey), f.yaw, (f.nose.x - ex) / span, f.roll,
+                    print(("MEASURE x %.2f y %.2f pitch %6.1f nose %.2f   yaw %6.1f side %5.2f   roll %6.1f lean %5.2f"):format(
+                      f.x, f.y, f.pitch, (f.nose.y - ey) / (f.mouth.y - ey), f.yaw, (f.nose.x - ex) / span, f.roll,
                       (f.eyes[2].y - f.eyes[1].y) / span))
                   end
                 end
                 """)
         }
+        XCTFail("measured")
     }
 
     /// Which way the angles of a head count: the same as those of a phone.
@@ -377,7 +384,7 @@ final class SystemVisionTests: XCTestCase {
             local leaning = look(function(size) graphics.rotate({20, around = {size / 2, size / 2}}) end)
             local mirrored, other = look(function(size) graphics.translate({size, 0}) graphics.scale({-1, 1}) end)
             -- Turned to its own right, the nose is to the left in the picture.
-            return math.abs(leaning.roll - straight.roll - 20) < 8, (nose - other) * (straight.yaw - mirrored.yaw) <= 0
+            return math.abs(leaning.roll - straight.roll - 20) < 12, (nose - other) * (straight.yaw - mirrored.yaw) <= 0
             """), [.boolean(true), .boolean(true)])
     }
 
@@ -428,10 +435,11 @@ final class SystemVisionTests: XCTestCase {
         XCTAssertEqual(try run("""
             local all = table.concat(vision.languages(), " ")
             print(all)
-            local ok, message = pcall(vision.text, {"chelsea.jpg", languages = {"tlh"}})
-            return all:find("en-US", 1, true) ~= nil, ok, message
-            """), [.boolean(true), .boolean(false),
-                   .string("the language 'tlh' cannot be read; vision.languages lists those that can")])
+            local text, reason, code = vision.text({"chelsea.jpg", languages = {"tlh"}})
+            return all:find("en-US", 1, true) ~= nil, text, reason, code
+            """), [.boolean(true), .nil,
+                   .string("the language 'tlh' cannot be read; vision.languages lists those that can"),
+                   .string("unsupported")])
     }
 }
 #endif

@@ -207,7 +207,8 @@ private final class SystemPictureReader: LuaPictureReader {
             points["mouth"] = center(marks?.outerLips)
             return LuaSeen(confidence: Double(face.confidence), box: box(face.boundingBox), points: points,
                            eyes: [marks?.leftEye, marks?.rightEye].compactMap(center).sorted { $0.x < $1.x },
-                           head: LuaSeen.Head(roll: degrees(face.roll), yaw: degrees(face.yaw),
+                           // Vision counts roll anticlockwise in the picture.
+                           head: LuaSeen.Head(roll: -degrees(face.roll), yaw: degrees(face.yaw),
                                               pitch: degrees(face.pitch)))
         }
     }
