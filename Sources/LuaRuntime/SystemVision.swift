@@ -198,7 +198,7 @@ private final class SystemPictureReader: LuaPictureReader {
             let sum = points.reduce(CGPoint.zero) { CGPoint(x: $0.x + $1.x, y: $0.y + $1.y) }
             return point(CGPoint(x: sum.x / CGFloat(points.count), y: sum.y / CGFloat(points.count)))
         }
-        func degrees(_ angle: NSNumber?) -> Double { (angle?.doubleValue ?? 0) * 180 / .pi }
+        func reversed(_ angle: NSNumber?) -> Double { 0 - (angle?.doubleValue ?? 0) * 180 / .pi }
         return found.enumerated().map { index, face in
             let marks = (detailed.first { $0.uuid == face.uuid }
                 ?? (detailed.count == found.count ? detailed[index] : nil))?.landmarks
@@ -209,8 +209,8 @@ private final class SystemPictureReader: LuaPictureReader {
                            eyes: [marks?.leftEye, marks?.rightEye].compactMap(center).sorted { $0.x < $1.x },
                            // Vision counts the other way round, as photos of turned heads show:
                            // anticlockwise in the picture, to the person's left, and downwards.
-                           head: LuaSeen.Head(roll: -degrees(face.roll), yaw: -degrees(face.yaw),
-                                              pitch: -degrees(face.pitch)))
+                           head: LuaSeen.Head(roll: reversed(face.roll), yaw: reversed(face.yaw),
+                                              pitch: reversed(face.pitch)))
         }
     }
 

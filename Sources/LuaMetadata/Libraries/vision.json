@@ -635,7 +635,7 @@
       "kind": "function",
       "category": "Looking",
       "summary": "Finds the faces in a picture.",
-      "description": "Finds faces, but does not know whose they are. Each thing has `x` and `y`, its middle, and `box`, the rectangle around it: `x` and `y` of its top left corner, `width` and `height`. `graphics.from_fractions` turns it into points for drawing. A face also has its `eyes` (a list, from left to right in the picture), `nose` and `mouth`, each with `x` and `y`, and how the head is held, in degrees: `yaw` (turned to the side), `pitch` (looking up or down) and `roll` (leaning). All three are near 0 when it looks straight at the camera.",
+      "description": "Finds faces, but does not know whose they are. Each thing has `x` and `y`, its middle, and `box`, the rectangle around it: `x` and `y` of its top left corner, `width` and `height`. `graphics.from_fractions` turns it into points for drawing. A face also has its `eyes` (a list, from left to right in the picture), `nose` and `mouth`, each with `x` and `y`, and how the head is held, in degrees: `yaw` (positive when turned to the person's own right), `pitch` (positive when looking up) and `roll` (positive when leaning clockwise in the picture). All three are near 0 when it looks straight at the camera.",
       "signatures": [
         {
           "arguments": "named",
