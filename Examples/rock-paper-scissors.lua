@@ -19,7 +19,7 @@ end
 local function play()
   speech.say("Rock, paper, scissors, shoot!")
   local mine = math.random(3)
-  local yours = choice(vision.hands()[1])
+  local yours = choice(assert(vision.hands())[1])
   if not yours then
     status.text = "I can't see your hand. Try again."
     return

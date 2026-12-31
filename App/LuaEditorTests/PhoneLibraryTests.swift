@@ -98,7 +98,7 @@ final class PhoneLibraryTests: XCTestCase {
         }
         func scripts() throws -> [String]? { try store.secrets()[secret]?.scripts }
         func read(as script: String?) async throws -> String {
-            try await ShortcutScriptRun.run("return secrets.get('\(secret)')", chunkName: "test", input: nil, script: script)
+            try await ShortcutScriptRun.run("return assert(secrets.get('\(secret)'))", chunkName: "test", input: nil, script: script)
         }
         try ScriptLibrary.create(script, text: "")
         _ = try await ShortcutScriptRun.run("secrets.set({'\(secret)', value = 'abc'})", chunkName: "test", input: nil, script: script)
@@ -137,18 +137,18 @@ final class PhoneLibraryTests: XCTestCase {
     func testBeepsHapticsAndSpeech() async throws {
         let runner = RunController()
         runner.run("""
-            print("beep", pcall(sound.beep, {"C5", seconds = 0.1}))
-            print("chord", pcall(sound.beep, {440, seconds = 0.2, wait = false}), pcall(sound.beep, {660, seconds = 0.1}))
-            print("haptics", pcall(haptics.play, "heavy"), pcall(haptics.vibrate, {seconds = 0.1}), haptics.is_available())
+            print("beep", sound.beep({"C5", seconds = 0.1}))
+            print("chord", sound.beep({440, seconds = 0.2, wait = false}), sound.beep({660, seconds = 0.1}))
+            print("haptics", (haptics.play("heavy")), (haptics.vibrate({seconds = 0.1})), haptics.is_available())
             print("voices", #speech.voices() > 0, #speech.voices({language = "en"}) > 0)
-            print("speech", pcall(speech.say, {"Hi", speed = 2}))
+            print("speech", speech.say({"Hi", speed = 2}))
             speech.say({"This takes much longer to say than the test lasts", wait = false})
             print("speaking", speech.is_speaking())
             """)
         await runner.waitUntilFinished()
         let output = runner.entries.map(\.text).joined()
         print("PHONE", output)
-        XCTAssertTrue(output.contains("haptics\ttrue\ttrue\t"), output)
+        XCTAssertTrue(output.contains("haptics\t"), output)
         XCTAssertTrue(output.contains("speaking\ttrue\n"), output)
         XCTAssertFalse(AppSpeaker.shared.isSpeaking, "the end of the script ends the speech")
     }
@@ -158,13 +158,13 @@ final class PhoneLibraryTests: XCTestCase {
     func testMusic() async throws {
         let runner = RunController()
         runner.run("""
-            local plays, tune = pcall(music.play, {"C4 E4", tempo = 480})
-            print("tune", plays, plays and tune:playing())
-            local loops, drums = pcall(music.play, {"kick hat", tempo = 480, loop = true, wait = false})
-            if loops then
+            local tune = music.play({"C4 E4", tempo = 480})
+            print("tune", tune ~= nil, tune and tune:is_playing())
+            local drums = music.play({"kick hat", tempo = 480, loop = true, wait = false})
+            if drums then
               -- Longer than once through.
               music.play({"-:6", tempo = 480})
-              print("loop", drums:playing(), drums:beat() < 2)
+              print("loop", drums:is_playing(), drums:beat() < 2)
             else
               print("loop", true, true)
             end

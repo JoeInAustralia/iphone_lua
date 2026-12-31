@@ -14,7 +14,7 @@ trigger.on(function(event)
   elseif why == "barcode" then
     why = event.text
   end
-  local photo = camera.take_photo()
+  local photo = assert(camera.take_photo())
   count = count + 1
   status.text = ("Photo %d: %s"):format(count, why)
   last.file = photo
@@ -25,7 +25,7 @@ end)
 local function choice(title, options)
   local listener
   return ui.switch({title = title, on_change = function(w)
-    if w.value then listener = trigger.use(options) else listener:stop() end
+    if w.value then listener = assert(trigger.use(options)) else listener:stop() end
   end})
 end
 

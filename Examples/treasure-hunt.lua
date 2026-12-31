@@ -12,7 +12,7 @@ local status = ui.label({text = "Finding out where you are...", style = "title",
 local detail = ui.label({text = "", color = "secondary", align = "center"})
 ui.show(ui.screen({title = "Treasure Hunt", ui.spacer(), status, detail, ui.spacer()}))
 
-local here = location.current({timeout = 30})
+local here = assert(location.current({timeout = 30}))
 local treasure = location.destination({from = here, bearing = math.random(0, 359), meters = math.random(40, 80)})
 local distance = location.distance({from = here, to = treasure})
 local best = distance
@@ -48,8 +48,7 @@ watching = location.watch(function(position)
 end)
 
 -- Not every device counts steps, and you may say no.
-local ok, listener = pcall(sensors.on, {"steps", on_event = function(event) steps = event.steps end})
-if ok then counting = listener end
+counting = sensors.on({"steps", on_event = function(event) steps = event.steps end})
 
 local function beep()
   if found then return end

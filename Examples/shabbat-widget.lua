@@ -40,7 +40,7 @@ end
 
 -- Candle lighting, havdalah, holidays and Torah portions. Starting three
 -- days back finds a Shabbat or holiday that has already begun.
-local response, err = http.get({"https://www.hebcal.com/hebcal",
+local response, reason = http.get({"https://www.hebcal.com/hebcal",
   timeout = 10,
   query = {
     v = 1, cfg = "json", c = "on", M = "on", maj = "on", s = "on",
@@ -52,7 +52,7 @@ local response, err = http.get({"https://www.hebcal.com/hebcal",
     ["end"] = day(date.add({now, weeks = weeks})),
   },
 })
-if not response then error("Could not reach Hebcal: " .. err, 0) end
+if not response then error("Could not reach Hebcal: " .. reason, 0) end
 if not response.ok then error("Hebcal gave status " .. response.status, 0) end
 local data = assert(response:json())
 

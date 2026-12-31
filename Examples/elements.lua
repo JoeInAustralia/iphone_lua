@@ -36,7 +36,7 @@ local drawing = ui.screen({
     ui.button({title = "Clear", on_tap = function() pad:draw(function() graphics.clear() end) end}),
     ui.spacer(),
     ui.canvas({width = 60, height = 60, frame_rate = 30, on_draw = function(frame)
-      angle = angle + frame.dt * 2
+      angle = angle + frame.dt * 120
       graphics.clear()
       graphics.translate({30, 30})
       graphics.rotate(angle)

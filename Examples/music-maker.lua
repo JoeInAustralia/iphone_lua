@@ -6,7 +6,7 @@ local steps = 8
 local seconds = 0.25   -- from one column to the next
 
 local rows = {}
-for _, note in ipairs(music.scale({"A3", kind = "minor_pentatonic"})) do
+for _, note in ipairs(music.scale({"A3", type = "minor_pentatonic"})) do
   table.insert(rows, 1, {name = note, color = "#257DE0"})
 end
 for _, drum in ipairs{"hat", "snare", "kick"} do

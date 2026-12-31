@@ -16,17 +16,17 @@ local function draw_compass(x, y, radius)
   graphics.circle({center = {x, y}, radius = radius, color = faint, line_width = 2})
   graphics.push()
   -- The dial turns the other way, so that N stays in the north.
-  graphics.rotate({math.rad(compass and -compass.heading or 0), around = {x, y}})
+  graphics.rotate({compass and -compass.heading or 0, around = {x, y}})
   for angle = 0, 345, 15 do
     graphics.push()
-    graphics.rotate({math.rad(angle), around = {x, y}})
+    graphics.rotate({angle, around = {x, y}})
     graphics.line({from = {x, y - radius}, to = {x, y - radius + (angle % 90 == 0 and 14 or 7)}, color = ink, line_width = 2})
     graphics.pop()
   end
   graphics.set_font({"system", size = 26, style = "bold"})
   for i, name in ipairs{"N", "E", "S", "W"} do
     graphics.push()
-    graphics.rotate({math.rad((i - 1) * 90), around = {x, y}})
+    graphics.rotate({(i - 1) * 90, around = {x, y}})
     graphics.text({name, at = {x, y - radius + 34}, color = i == 1 and red or ink})
     graphics.pop()
   end
@@ -68,14 +68,14 @@ graphics.show({title = "Explorer", background = "#1F3B34", on_draw = draw})
 -- Not every device has every sensor.
 local function watch(sensor, fn, rate)
   if not sensors.is_available(sensor) then return end
-  local ok, problem = pcall(sensors.watch, {sensor, on_event = fn, rate = rate})
-  if not ok then print(problem) end
+  local listener, reason = sensors.watch({sensor, on_event = fn, rate = rate})
+  if not listener then print(reason) end
 end
 
 local function on(sensor, trigger, fn)
   if not sensors.is_available(sensor) then return end
-  local ok, problem = pcall(sensors.on, {trigger, on_event = fn})
-  if not ok then print(problem) end
+  local listener, reason = sensors.on({trigger, on_event = fn})
+  if not listener then print(reason) end
 end
 
 watch("compass", function(reading) compass = reading end, 30)

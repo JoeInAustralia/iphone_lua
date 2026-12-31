@@ -25,10 +25,10 @@ end
 local latest = ui.label({text = "No changes yet", color = "secondary"})
 
 local function note(event)
-  latest.text = ("%s  %s: %s is %s"):format(os.date("%H:%M:%S"), event.accessory, event.name, tostring(event.value))
+  latest.text = ("%s  %s: %s is %s"):format(os.date("%H:%M:%S"), event.accessory.name, event.name, tostring(event.value))
 end
 
-for _, accessory in ipairs(homekit.accessories()) do
+for _, accessory in ipairs(assert(homekit.accessories())) do
   for _, part in ipairs(accessory.services) do
     for _, about in ipairs(part:characteristics()) do
       local name, say = about.name, sensors[about.name]

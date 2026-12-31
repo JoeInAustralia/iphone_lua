@@ -49,7 +49,7 @@ graphics.show({title = "Don't wake the dragon", background = "#16324F", on_draw 
 
 sound.on({"clap", on_event = function(clap)
   if state ~= "carrying" then
-    awake, started, state = 0, clap.time, "carrying"
+    awake, started, state = 0, clap.elapsed, "carrying"
   end
 end})
 
@@ -59,10 +59,10 @@ sensors.watch({"acceleration", on_event = function(reading)
   awake = math.max(0, awake + math.max(0, reading.total - 1.5) * 2 - 0.3)
   if awake >= 100 then
     awake = 100
-    finish("lost", reading.time)
+    finish("lost", reading.elapsed)
   end
 end, rate = 30})
 
 sensors.on({"put_down", on_event = function(event)
-  if state == "carrying" then finish("won", event.time) end
+  if state == "carrying" then finish("won", event.elapsed) end
 end})
