@@ -112,7 +112,7 @@ static int open_library (lua_State *L, const char *name, const char *chunk,
   /* the library's own part */
   if (luaL_loadbufferx(L, script, length, chunk, "t") != LUA_OK)
     return lua_error(L);
-  /* core = sensing(name, request, decode, graphics) */
+  /* core = sensing(name, request, decode, graphics, name_arguments) */
   if (luaL_loadbufferx(L, sensing_script, sizeof(sensing_script) - 1,
                        "=sensing", "t") != LUA_OK)
     return lua_error(L);
@@ -123,7 +123,8 @@ static int open_library (lua_State *L, const char *name, const char *chunk,
   luaL_getsubtable(L, LUA_REGISTRYINDEX, LUA_LOADED_TABLE);
   lua_getfield(L, -1, "graphics");  /* nil when not open */
   lua_remove(L, -2);
-  lua_call(L, 4, 1);
+  lua_pushcfunction(L, luart_script_name_arguments);
+  lua_call(L, 5, 1);
   lua_pushcfunction(L, luart_script_resolve);
   lua_pushcfunction(L, s_write);
   luaL_getsubtable(L, LUA_REGISTRYINDEX, LUA_LOADED_TABLE);

@@ -63,25 +63,25 @@ final class InterfaceElementsUITests: XCTestCase {
     /// a chart, a picture and a colour take part in the script.
     func testCanvasAndPictureCallbacks() {
         let app = run("""
-            local size = ui.label{text = "Size: none"}
-            local touched = ui.label{text = "Touched: none"}
-            local frames = ui.label{text = "Frames: few"}
+            local size = ui.label({text = "Size: none"})
+            local touched = ui.label({text = "Touched: none"})
+            local frames = ui.label({text = "Frames: few"})
             local n = 0
-            ui.show(ui.screen{title = "Canvas", size, touched, frames,
-              ui.canvas{width = 200, height = 100, background = "yellow", on_draw = function()
-                graphics.circle(100, 50, 40, "red")
+            ui.show(ui.screen({title = "Canvas", size, touched, frames,
+              ui.canvas({width = 200, height = 100, background = "yellow", on_draw = function()
+                graphics.circle({center = {100, 50}, radius = 40, colour = "red"})
                 size.text = ("Size: %d x %d"):format(graphics.width(), graphics.height())
               end, on_touch = function(touch)
                 if touch.phase == "began" then touched.text = ("Touched: %d"):format(touch.x // 50) end
-              end},
-              ui.canvas{width = 40, height = 40, frame_rate = 20, on_draw = function(dt)
+              end}),
+              ui.canvas({width = 40, height = 40, frame_rate = 20, on_draw = function()
                 n = n + 1
                 if n == 10 then frames.text = "Frames: many" end
-              end},
-              ui.image{symbol = "star.fill", width = 60, height = 60, on_tap = function()
+              end}),
+              ui.image({symbol = "star.fill", width = 60, height = 60, on_tap = function()
                 touched.text = "Touched: star"
-              end},
-            })
+              end}),
+            }))
             """)
         XCTAssertTrue(app.staticTexts["Size: 200 x 100"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Frames: many"].waitForExistence(timeout: 10))
@@ -104,16 +104,16 @@ final class InterfaceElementsUITests: XCTestCase {
 
     /// The script waits for the panels, and goes on when they are closed.
     private static let panels = """
-        local result = ui.label{text = "Result: none"}
+        local result = ui.label({text = "Result: none"})
         local function show(value) result.text = "Result: " .. tostring(value) end
-        ui.show(ui.screen{title = "Panels", result,
-          ui.button{title = "Share it", on_tap = function() show(ui.share("Hello from Lua")) end},
-          ui.button{title = "File", on_tap = function() show(ui.filepicker{types = {"txt"}}) end},
-          ui.button{title = "Photo", on_tap = function()
+        ui.show(ui.screen({title = "Panels", result,
+          ui.button({title = "Share it", on_tap = function() show(ui.share("Hello from Lua")) end}),
+          ui.button({title = "File", on_tap = function() show(ui.filepicker({types = {"txt"}})) end}),
+          ui.button({title = "Photo", on_tap = function()
             local path = ui.photopicker()
             show(path and path:match("^Picked/") and files.info(path).size > 0)
-          end},
-        })
+          end}),
+        }))
         """
 
     func testChoosingAPhoto() {
@@ -157,10 +157,10 @@ final class InterfaceElementsUITests: XCTestCase {
     /// A video that is not there says so, beside a colour well.
     func testMissingVideo() {
         let app = run("""
-            ui.show(ui.screen{title = "Video",
-              ui.video{file = "missing.mov"},
-              ui.colourpicker{title = "Paint", value = "red"},
-            })
+            ui.show(ui.screen({title = "Video",
+              ui.video({file = "missing.mov"}),
+              ui.colourpicker({title = "Paint", value = "red"}),
+            }))
             """)
         XCTAssertTrue(app.staticTexts["No Video"].waitForExistence(timeout: 10))
         attachScreenshot("video-missing")

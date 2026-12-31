@@ -30,7 +30,7 @@ final class PhoneLibraryTests: XCTestCase {
     func testScriptsShareSecretsWithShortcuts() async throws {
         let name = "test-\(UUID().uuidString)"
         let runner = await RunController()
-        await runner.run("secrets.set('\(name)', 'abc') print(app.context(), app.on_screen())")
+        await runner.run("secrets.set({'\(name)', value = 'abc'}) print(app.context(), app.on_screen())")
         await runner.waitUntilFinished()
         let output = await runner.entries.map(\.text).joined()
         XCTAssertTrue(output.contains("editor\ttrue\n"), output)
@@ -80,7 +80,7 @@ final class PhoneLibraryTests: XCTestCase {
         try ScriptLibrary.create(name, text: "return 1")
         defer { try? ScriptLibrary.delete(name) }
         let text = try await ShortcutScriptRun.run("""
-            local problem = select(2, files.write("\(name)", ""))
+            local problem = select(2, files.write({"\(name)", data = ""}))
             assert(not io.open("\(name)", "w") and not os.remove("\(name)"))
             return problem
             """, chunkName: "test", input: nil)
@@ -101,7 +101,7 @@ final class PhoneLibraryTests: XCTestCase {
             try await ShortcutScriptRun.run("return secrets.get('\(secret)')", chunkName: "test", input: nil, script: script)
         }
         try ScriptLibrary.create(script, text: "")
-        _ = try await ShortcutScriptRun.run("secrets.set('\(secret)', 'abc')", chunkName: "test", input: nil, script: script)
+        _ = try await ShortcutScriptRun.run("secrets.set({'\(secret)', value = 'abc'})", chunkName: "test", input: nil, script: script)
         for other in ["other.lua", nil] {
             do {
                 _ = try await read(as: other)
@@ -126,7 +126,7 @@ final class PhoneLibraryTests: XCTestCase {
     }
 
     func testStepsInTheBackground() async throws {
-        let text = try await ShortcutScriptRun.run("return sensors.steps(os.time() - 3600).steps > 0",
+        let text = try await ShortcutScriptRun.run("return sensors.steps({from = os.time() - 3600}).steps > 0",
                                                    chunkName: "test", input: nil)
         XCTAssertEqual(text, "true")
     }
@@ -137,12 +137,12 @@ final class PhoneLibraryTests: XCTestCase {
     func testBeepsHapticsAndSpeech() async throws {
         let runner = RunController()
         runner.run("""
-            print("beep", pcall(sound.beep, "C5", 0.1))
-            print("chord", pcall(sound.beep, 440, 0.2, {wait = false}), pcall(sound.beep, 660, 0.1))
-            print("haptics", pcall(haptics.play, "heavy"), pcall(haptics.vibrate, 0.1), haptics.available())
-            print("voices", #speech.voices() > 0, #speech.voices("en") > 0)
-            print("speech", pcall(speech.say, "Hi", {speed = 2}))
-            speech.say("This takes much longer to say than the test lasts", {wait = false})
+            print("beep", pcall(sound.beep, {"C5", seconds = 0.1}))
+            print("chord", pcall(sound.beep, {440, seconds = 0.2, wait = false}), pcall(sound.beep, {660, seconds = 0.1}))
+            print("haptics", pcall(haptics.play, "heavy"), pcall(haptics.vibrate, {seconds = 0.1}), haptics.available())
+            print("voices", #speech.voices() > 0, #speech.voices({language = "en"}) > 0)
+            print("speech", pcall(speech.say, {"Hi", speed = 2}))
+            speech.say({"This takes much longer to say than the test lasts", wait = false})
             print("speaking", speech.speaking())
             """)
         await runner.waitUntilFinished()
@@ -158,12 +158,12 @@ final class PhoneLibraryTests: XCTestCase {
     func testMusic() async throws {
         let runner = RunController()
         runner.run("""
-            local plays, tune = pcall(music.play, "C4 E4", {tempo = 480})
+            local plays, tune = pcall(music.play, {"C4 E4", tempo = 480})
             print("tune", plays, plays and tune:playing())
-            local loops, drums = pcall(music.play, "kick hat", {tempo = 480, loop = true, wait = false})
+            local loops, drums = pcall(music.play, {"kick hat", tempo = 480, loop = true, wait = false})
             if loops then
               -- Longer than once through.
-              music.play("-:6", {tempo = 480})
+              music.play({"-:6", tempo = 480})
               print("loop", drums:playing(), drums:beat() < 2)
             else
               print("loop", true, true)
@@ -203,7 +203,7 @@ final class PhoneLibraryTests: XCTestCase {
         let lua = try LuaInterpreter(configuration: LuaConfiguration(fileAccess: [LuaFileAccess(folder)]))
         try lua.execute("""
             for _, name in ipairs{"a.m4a", "a.caf"} do
-              music.save("A4 E5", name .. ".wav", {instrument = music.instrument(name, {note = "A4", loop = true})})
+              music.save({"A4 E5", path = name .. ".wav", instrument = music.instrument({name, note = "A4", loop = true})})
             end
             """)
         for name in ["a.m4a.wav", "a.caf.wav"] {

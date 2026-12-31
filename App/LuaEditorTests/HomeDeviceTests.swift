@@ -35,7 +35,7 @@ final class HomeDeviceTests: XCTestCase {
         let text = await output("""
             local hub = "\(address)"
             local trust = assert(http.fingerprint(hub))
-            local r, err = http.get(hub, {trust = trust})
+            local r, err = http.get({hub, trust = trust})
             print("trusted", r and r.body or err)
             print("ordinary", http.get(hub))
             """)
@@ -60,11 +60,11 @@ final class HomeDeviceTests: XCTestCase {
         let name = "test " + UUID().uuidString.prefix(8)
         let server = RunController()
         server.run("""
-            local server = assert(webserver.start(0, function(request)
+            local server = assert(webserver.start({port = 0, on_request = function(request)
               print("asked for", request.path)
               return "<h1>" .. request.query.name .. "</h1>"
-            end))
-            assert(bonjour.advertise("\(name)", "_http._tcp", server.port, {path = "/scores"}))
+            end}))
+            assert(bonjour.advertise({"\(name)", type = "_http._tcp", port = server.port, details = {path = "/scores"}}))
             print("serving")
             """)
         let deadline = Date().addingTimeInterval(30)
@@ -77,7 +77,7 @@ final class HomeDeviceTests: XCTestCase {
         let text = await output("""
             local mine
             for _ = 1, 10 do
-              for _, service in ipairs(assert(bonjour.find("_http._tcp", 1))) do
+              for _, service in ipairs(assert(bonjour.find({"_http._tcp", seconds = 1}))) do
                 if service.name == "\(name)" then mine = service end
               end
               if mine then break end

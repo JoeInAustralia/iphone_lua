@@ -13,6 +13,7 @@
       "description": "Raises an error for values JSON cannot hold: functions, tables that contain themselves, keys that are not strings or integers, NaN, infinities and strings that are not valid UTF-8. Integer keys of objects become strings.",
       "signatures": [
         {
+          "arguments": "value",
           "parameters": [
             {
               "name": "value",
@@ -20,16 +21,10 @@
               "description": "A table, string, number, boolean, nil or json.null."
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`indent`: a number of spaces (0 to 16), a string such as `\"\\t\"`, or `true` for two spaces. Without it the text is compact.",
-              "optional": true,
-              "suggestions": [
-                {
-                  "insert": "{indent = 2}",
-                  "description": "Readable, two-space indent."
-                }
-              ]
+              "name": "indent",
+              "type": "integer|string|boolean",
+              "description": "A number of spaces (0 to 16), a string such as `\"\\t\"`, or true for two spaces. Without it the text is compact.",
+              "optional": true
             }
           ],
           "returns": [
@@ -63,11 +58,13 @@
       "description": "Numbers without a fraction or exponent become integers when they fit. `null` becomes `json.null`.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "text",
               "type": "string",
-              "description": "The JSON text to read. It must hold a single value, with nothing after it."
+              "description": "The JSON text to read. It must hold a single value, with nothing after it.",
+              "subject": true
             }
           ],
           "returns": [
@@ -118,9 +115,10 @@
       "description": "Sets the table's metatable.",
       "signatures": [
         {
+          "arguments": "value",
           "parameters": [
             {
-              "name": "t",
+              "name": "table",
               "type": "table",
               "description": "The table to mark. A new table when omitted.",
               "optional": true
@@ -152,9 +150,10 @@
       "description": "Sets the table's metatable.",
       "signatures": [
         {
+          "arguments": "value",
           "parameters": [
             {
-              "name": "t",
+              "name": "table",
               "type": "table",
               "description": "The table to mark. A new table when omitted.",
               "optional": true

@@ -130,6 +130,33 @@ int luart_script_resolve (lua_State *L);
 int luart_json_encode (lua_State *L);
 int luart_json_decode (lua_State *L);
 
+/*
+** Named arguments (arguments.c). luart_name_arguments wraps the functions in
+** the table on top of the stack, so that scripts call them with one table of
+** named arguments, while they still get these one after another. 'owner' and
+** 'mark' are how their names start: "files" and '.', or "image" and ':'.
+** luart_script_name_arguments(methods, kind) does the same for the methods of
+** libraries written in Lua.
+*/
+void luart_name_arguments (lua_State *L, const char *owner, char mark);
+int luart_script_name_arguments (lua_State *L);
+
+/* Raises an error about an argument, by its name in functions that were
+   wrapped. Stands in for luaL_argerror in the libraries. */
+int luart_argerror (lua_State *L, int arg, const char *message);
+#define luaL_argerror luart_argerror
+
+/* How far a misspelt name is from a known one: 3 is too far to suggest. */
+int luart_close_name (const char *given, const char *known);
+
+/* Pushes the text of a colour given as {255, 136, 0} or {red = 255, ...} and
+   returns 1, or returns 0 when the value is no such table. */
+int luart_push_colour (lua_State *L, int index);
+
+/* The same two for the parts in Lua: colour(value) and closest(name, ...). */
+int luart_script_colour (lua_State *L);
+int luart_script_closest (lua_State *L);
+
 /* Returns 1 if s[0..len) is valid UTF-8. */
 int luart_valid_utf8 (const char *s, size_t len);
 

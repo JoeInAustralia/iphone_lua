@@ -9,13 +9,15 @@
 --   methods    the methods of images
 --   native     functions for this file
 --   decode     decodes JSON
+--   name_arguments(methods, kind)   has the methods of a kind of object take
+--              their arguments by name
 -- It returns the library table, the event dispatcher and the idle function.
 -- Only the base library may be relied on: scripts can run without the
 -- others.
 
-local graphics, methods, native, decode = ...
+local graphics, methods, native, decode, name_arguments = ...
 
-local type, pairs, error, tostring = type, pairs, error, tostring
+local error = error
 
 -- The callbacks and settings given to graphics.show, or nil when no canvas
 -- is shown.
@@ -33,50 +35,18 @@ local last_frame
 -- The canvas
 -- =======================================================
 
--- What each option of graphics.show must be.
-local options = {
-  title = "string",
-  background = "colour",
-  fullscreen = "boolean",
-  frame_rate = "number",
-  on_draw = "function",
-  on_touch = "function",
-  on_key = "function",
-  on_resize = "function",
-}
-
--- Checks the options and returns a copy; errors point at the script.
-local function checked(given)
-  local copy = {}
-  if given == nil then return copy end
-  if type(given) ~= "table" then
-    error("bad argument #1 to 'show' (table expected, got " .. type(given) .. ")", 3)
-  end
-  for name, value in pairs(given) do
-    local expected = options[name]
-    if expected == nil then
-      error("graphics.show has no option '" .. tostring(name) .. "'", 3)
-    end
-    if expected == "colour" then
-      if native.colour(value) == nil then
-        error("graphics.show: background must be a colour name such as 'red' or a hex colour such as '#FF8800'", 3)
-      end
-    elseif type(value) ~= expected then
-      error("graphics.show: " .. name .. " must be a " .. expected .. ", got " .. type(value), 3)
-    end
-    copy[name] = value
-  end
-  local rate = copy.frame_rate
+-- graphics.show: fills the screen with an empty canvas. Shown again, it
+-- starts afresh with the new options.
+function graphics.show(options)
+  local new = options
+  local rate = new.frame_rate
   if rate and not (rate >= 1 and rate <= 120) then
-    error("graphics.show: frame_rate must be between 1 and 120", 3)
+    error("graphics.show: 'frame_rate' must be from 1 to 120, not " .. rate, 2)
   end
-  return copy
-end
-
--- graphics.show{...}: fills the screen with an empty canvas. Shown again,
--- it starts afresh with the new options.
-function graphics.show(given)
-  local new = checked(given)
+  if new.background and native.colour(new.background) == nil then
+    error("graphics.show: '" .. new.background .. "' is not a colour: use a name such as 'red', a hex colour " ..
+          "such as '#FF8800', or {255, 136, 0}", 2)
+  end
   if not native.is_canvas_target() then
     error("graphics.show cannot be called while drawing into an image", 2)
   end
@@ -124,11 +94,7 @@ function graphics.touches()
   return list
 end
 
--- graphics.is_key_down(key)
 function graphics.is_key_down(key)
-  if type(key) ~= "string" then
-    error("bad argument #1 to 'is_key_down' (string expected, got " .. type(key) .. ")", 2)
-  end
   return keys[key] == true
 end
 
@@ -139,35 +105,32 @@ end
 -- Drawing into images and documents
 -- =======================================================
 
--- image:draw(fn): graphics functions draw into the image while fn runs.
-function methods.draw(image, fn)
-  if type(fn) ~= "function" then
-    error("bad argument #1 to 'draw' (function expected, got " .. type(fn) .. ")", 2)
-  end
+-- image:draw: graphics functions draw into the image while 'draw' runs.
+function methods.draw(image, draw)
   local target <close> = native.enter(image)
   if target == nil then error("the image is already being drawn into", 2) end
-  fn(image)
+  draw(image)
   return image
 end
 
--- graphics.save_pdf(path, width, height, draw, pages): draw(page) is
--- called for each page.
-function graphics.save_pdf(path, width, height, draw, pages)
-  if type(path) ~= "string" then
-    error("bad argument #1 to 'save_pdf' (string expected, got " .. type(path) .. ")", 2)
+-- Turns a rectangle or a point in fractions of a picture, as 'vision' gives,
+-- into one in points of a picture drawn with this size.
+function graphics.from_fractions(place, size)
+  local width, height = size.width or size[1], size.height or size[2]
+  if place.width then
+    return {x = place.x * width, y = place.y * height, width = place.width * width, height = place.height * height}
   end
-  for i, size in pairs{[2] = width or false, [3] = height or false} do
-    if type(size) ~= "number" or not (size > 0 and size <= 14400) then
-      error("bad argument #" .. i .. " to 'save_pdf' (a number of points expected)", 2)
-    end
+  return {x = (place.x or place[1]) * width, y = (place.y or place[2]) * height}
+end
+
+-- graphics.save_pdf: draw(page) is called for each page.
+function graphics.save_pdf(path, size, draw, pages)
+  local width, height = size.width or size[1], size.height or size[2]
+  if not (width > 0 and width <= 14400 and height > 0 and height <= 14400) then
+    error("graphics.save_pdf: the width and height of 'size' must be more than 0 and at most 14400 points", 2)
   end
-  if type(draw) ~= "function" then
-    error("bad argument #4 to 'save_pdf' (function expected, got " .. type(draw) .. ")", 2)
-  end
-  if pages == nil then pages = 1 end
-  if type(pages) ~= "number" or pages % 1 ~= 0 or pages < 1 then
-    error("bad argument #5 to 'save_pdf' (a number of pages expected)", 2)
-  end
+  pages = pages or 1
+  if pages < 1 then error("graphics.save_pdf: 'pages' must be at least 1, not " .. pages, 2) end
   local document = native.new_pdf(width, height)
   do
     local target <close> = native.enter(document)
@@ -237,14 +200,14 @@ local function dispatch(text)
     local dt = last_frame and time - last_frame or 0
     if dt < 0 then dt = 0 elseif dt > 0.25 then dt = 0.25 end
     last_frame = time
-    if canvas.on_draw then return canvas.on_draw(dt) end
+    if canvas.on_draw then return canvas.on_draw({dt = dt}) end
   elseif name == "touch" then
     return touch(event)
   elseif name == "key" then
     return key(event)
   elseif name == "resize" then
     native.resize_canvas(event.width, event.height, event.scale)
-    if canvas.on_resize then return canvas.on_resize(graphics.width(), graphics.height()) end
+    if canvas.on_resize then return canvas.on_resize({width = graphics.width(), height = graphics.height()}) end
   end
 end
 
@@ -256,5 +219,7 @@ local function idle()
 end
 
 -- }======================================================
+
+name_arguments(methods, "image")
 
 return graphics, dispatch, idle

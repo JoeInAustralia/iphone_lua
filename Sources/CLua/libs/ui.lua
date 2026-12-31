@@ -19,12 +19,17 @@
 --   drawing()                       the 'graphics' library and a function that
 --                                   shows an image in a canvas widget, or nil
 --                                   when that library is not open
+--   colour(value)                   the text of a colour, or nil
+--   closest(name, ...)              the key in one of the tables that is most
+--                                   like the name, or nil
+--   name_arguments(methods, kind)   has the methods of a kind of object take
+--                                   their arguments by name
 -- It returns the library table, the event dispatcher, the idle function and
 -- the function that describes a widget tree for the 'widgets' library.
 -- Only the base library may be relied on: scripts can run without the
 -- others.
 
-local request, encode, decode, now, base64, resolve, drawing = ...
+local request, encode, decode, now, base64, resolve, drawing, colour_text, closest, name_arguments = ...
 
 local type, pairs, ipairs, next, error, tostring, select, setmetatable, rawequal =
       type, pairs, ipairs, next, error, tostring, select, setmetatable, rawequal
@@ -88,11 +93,18 @@ for _, name in ipairs{"red", "orange", "yellow", "green", "mint", "teal", "cyan"
 end
 
 local function is_colour(v)
-  if type(v) ~= "string" then return false end
   if colours[v] then return true end
   if find == nil then return true end   -- the app checks it
   return find(v, "^#%x%x%x$") ~= nil or find(v, "^#%x%x%x%x$") ~= nil
       or find(v, "^#%x%x%x%x%x%x$") ~= nil or find(v, "^#%x%x%x%x%x%x%x%x$") ~= nil
+end
+
+-- A colour as the app gets it, for one written as a name, "#FF8800" or
+-- {255, 136, 0}; or nil.
+local function as_colour(v)
+  if type(v) ~= "string" and type(v) ~= "table" then return nil end
+  v = colour_text(v)
+  return v and is_colour(v) and v or nil
 end
 
 local function is_finite(v)
@@ -159,10 +171,10 @@ local function chart_series(v)
     if values == nil then return nil, "a list of tables whose 'values' are " .. problem end
     local series = {values = values, style = given.style}
     if copy_texts(given, series, "title") then return nil, "a list of tables whose 'title' is a string" end
-    if given.colour ~= nil and not is_colour(given.colour) then
+    series.colour = as_colour(given.colour)
+    if given.colour ~= nil and series.colour == nil then
       return nil, "a list of tables whose 'colour' is a colour"
     end
-    series.colour = given.colour
     if given.style ~= nil and not chart_styles.enum[given.style] then
       return nil, "a list of tables whose 'style' is one of " .. chart_styles.names
     end
@@ -180,10 +192,10 @@ local function map_markers(v)
     if marker == nil then return nil, expected end
     local wrong = copy_texts(given, marker, "title", "icon")
     if wrong then return nil, "a list of tables whose '" .. wrong .. "' is a string" end
-    if given.colour ~= nil and not is_colour(given.colour) then
+    marker.colour = as_colour(given.colour)
+    if given.colour ~= nil and marker.colour == nil then
       return nil, "a list of tables whose 'colour' is a colour"
     end
-    marker.colour = given.colour
     copy[i] = marker
   end
   return copy
@@ -212,8 +224,9 @@ local function convert(t, v)
     if type(v) == "function" then return v end
     return nil, "a function"
   elseif t == "colour" then
-    if is_colour(v) then return v end
-    return nil, "a colour name such as 'red' or a hex colour such as '#FF8800'"
+    v = as_colour(v)
+    if v then return v end
+    return nil, "a colour: a name such as 'red', a hex colour such as '#FF8800', or {255, 136, 0}"
   elseif t == "items" then
     if type(v) ~= "table" then return nil, "a table of items" end
     local copy = {}
@@ -225,6 +238,7 @@ local function convert(t, v)
           local field = item[key]
           if field ~= nil then
             if type(field) == "number" then field = tostring(field) end
+            if key == "colour" then field = as_colour(field) end
             if type(field) ~= "string" then
               return nil, "items whose '" .. key .. "' is a string"
             end
@@ -417,7 +431,9 @@ local function set_property(w, r, key, value, level)
     if type(key) == "string" and methods[key] then
       error("'" .. key .. "' is a method of widgets, not a property", level + 1)
     end
-    error(r.type .. " has no property '" .. tostring(key) .. "'", level + 1)
+    local other = closest(key, kind.props, common)
+    error(r.type .. " has no property '" .. tostring(key) .. "'" ..
+          (other and ". Did you mean '" .. other .. "'?" or ""), level + 1)
   end
   if value ~= nil then
     local converted, expected = convert(t, value)
@@ -545,11 +561,16 @@ local function attach(parent, child, index, level)
   dirty = true
 end
 
+-- What a constructor's single value would be, to show how to give it.
+local function example(kind_name)
+  local props = kinds[kind_name].props
+  if kinds[kind_name].container then return "...widgets..." end
+  return (props.title and "title" or props.text and "text" or props.symbol and "symbol" or
+          props.value and "value" or "width") .. " = ..."
+end
+
 local function new_widget(kind_name, props, level)
   local kind = kinds[kind_name]
-  if props ~= nil and type(props) ~= "table" then
-    error("ui." .. kind_name .. " expects a table of properties, got " .. type(props), level + 1)
-  end
   next_id = next_id + 1
   local w = setmetatable({}, widget_mt)
   local r = {id = next_id, type = kind_name, props = {}, children = {}, rev = 0}
@@ -578,13 +599,16 @@ local function new_widget(kind_name, props, level)
 end
 
 for name in pairs(kinds) do
-  ui[name] = function(props)
+  ui[name] = function(props, ...)
+    if props ~= nil and (type(props) ~= "table" or records[props]) or ... ~= nil then
+      error("ui." .. name .. " takes its values in one table: ui." .. name .. "({" .. example(name) .. "})", 2)
+    end
     local w = new_widget(name, props, 2)
     return w   -- not a tail call, which would hide this frame from 'level'
   end
 end
 
--- widget:add(child, ...): adds widgets at the end.
+-- widget:add({child, ...}): adds widgets at the end.
 function methods.add(w, ...)
   for i = 1, select("#", ...) do
     attach(w, (select(i, ...)), nil, 2)
@@ -592,24 +616,20 @@ function methods.add(w, ...)
   return w
 end
 
--- widget:insert(index, child)
-function methods.insert(w, index, child)
-  if not is_integer(index) then
-    error("bad argument #1 to 'insert' (integer expected, got " .. type(index) .. ")", 2)
-  end
-  attach(w, child, index, 2)
+function methods.insert(w, widget, index)
+  attach(w, widget, index, 2)
   return w
 end
 
 -- widget:remove(child or index): takes a widget out; returns it.
-function methods.remove(w, which)
+function methods.remove(w, widget)
   local r = record_of(w, 2)
-  local child = which
-  if is_integer(which) then
-    child = r.children[which]
+  local child = widget
+  if is_integer(widget) then
+    child = r.children[widget]
     if child == nil then return nil end
   else
-    local cr = record_of(which, 2)
+    local cr = record_of(widget, 2)
     if not rawequal(cr.parent, w) then return nil end
   end
   detach(child)
@@ -631,11 +651,11 @@ function methods.children(w)
   return copy
 end
 
--- widget:set{...}: changes several properties.
-function methods.set(w, props)
+-- widget:set({...}): changes several properties.
+function methods.set(w, props, ...)
   local r = record_of(w, 2)
-  if type(props) ~= "table" then
-    error("bad argument #1 to 'set' (table expected, got " .. type(props) .. ")", 2)
+  if type(props) ~= "table" or records[props] or ... ~= nil then
+    error("widget:set takes the properties by name: widget:set({" .. example(r.type) .. "})", 2)
   end
   for k, v in pairs(props) do set_property(w, r, k, v, 2) end
   return w
@@ -691,7 +711,7 @@ end
 -- returns nil and why it cannot go on the Home Screen.
 local function describe(w)
   if records[w] == nil then
-    return nil, "expected something made with ui, such as ui.vstack{...}, got "
+    return nil, "expected something made with ui, such as ui.vstack({...}), got "
         .. (type(w) == "table" and "a plain table" or type(w))
   end
   local problem = check_home(w)
@@ -770,9 +790,6 @@ end
 
 local function as_screen(w, name)
   local r = records[w]
-  if r == nil then
-    error("bad argument #1 to '" .. name .. "' (widget expected, got " .. type(w) .. ")", 3)
-  end
   if r.type == "tabs" and name ~= "show" then
     error("tabs can only be shown with ui.show", 3)
   end
@@ -781,8 +798,8 @@ local function as_screen(w, name)
 end
 
 -- ui.show(screen or tabs): shows a screen in place of every other.
-function ui.show(w)
-  w = as_screen(w, "show")
+function ui.show(screen)
+  local w = as_screen(screen, "show")
   layers = {new_layer(0, w)}
   shown = true
   dirty = true
@@ -791,9 +808,9 @@ function ui.show(w)
 end
 
 -- ui.push(screen): shows a screen on top, with a back button.
-function ui.push(w)
+function ui.push(screen)
   if not shown then error("call ui.show before ui.push", 2) end
-  w = as_screen(w, "push")
+  local w = as_screen(screen, "push")
   if is_shown(w) then error("the screen is already shown", 2) end
   local root, above = current_stack()
   if root == nil then error("the tabs have no screens", 2) end
@@ -822,33 +839,16 @@ end
 
 -- ui.sheet(screen, options): slides a screen up over the current one, with
 -- its own navigation stack.
-function ui.sheet(w, options)
+function ui.sheet(screen, options)
   if not shown then error("call ui.show before ui.sheet", 2) end
-  w = as_screen(w, "sheet")
+  local w = as_screen(screen, "sheet")
   if is_shown(w) then error("the screen is already shown", 2) end
-  if options ~= nil and type(options) ~= "table" then
-    error("bad argument #2 to 'sheet' (table expected, got " .. type(options) .. ")", 2)
+  if options.size and options.size ~= "medium" and options.size ~= "large" then
+    error("ui.sheet: 'size' must be 'medium' or 'large'", 2)
   end
   next_layer = next_layer + 1
   local layer = new_layer(next_layer, w)
-  for key, value in pairs(options or {}) do
-    if key == "size" then
-      if value ~= "medium" and value ~= "large" then
-        error("sheet option 'size' must be 'medium' or 'large'", 2)
-      end
-    elseif key == "locked" then
-      if type(value) ~= "boolean" then
-        error("sheet option 'locked' must be a boolean, got " .. type(value), 2)
-      end
-    elseif key == "on_dismiss" then
-      if type(value) ~= "function" then
-        error("sheet option 'on_dismiss' must be a function, got " .. type(value), 2)
-      end
-    else
-      error("sheets have no option '" .. tostring(key) .. "'", 2)
-    end
-    layer[key] = value
-  end
+  for key, value in pairs(options) do layer[key] = value end
   layers[#layers + 1] = layer
   dirty = true
   return w
@@ -886,58 +886,38 @@ function ui.find(id)
   return by_id[id]
 end
 
-local function text_arg(v, n, name, optional)
-  if v == nil and optional then return nil end
-  if type(v) == "number" then return tostring(v) end
-  if type(v) ~= "string" then
-    error("bad argument #" .. n .. " to '" .. name .. "' (string expected, got " ..
-          type(v) .. ")", 3)
-  end
-  return v
-end
-
 local function dialog(fields)
   flush(3)
   return app(3, "dialog", fields)
 end
 
--- ui.alert(title, message, buttons): shows a message and waits for a
--- button; returns the button's text.
+-- ui.alert: shows a message and waits for a button; returns the button's
+-- text.
 function ui.alert(title, message, buttons)
-  title = text_arg(title, 1, "alert")
-  message = text_arg(message, 2, "alert", true)
   local names = {}
-  if buttons == nil then
-    names[1] = "OK"
-  elseif type(buttons) == "table" then
-    for i, b in ipairs(buttons) do names[i] = text_arg(b, 3, "alert") end
-    if names[1] == nil then names[1] = "OK" end
-  else
-    names[1] = text_arg(buttons, 3, "alert")
+  if type(buttons) == "string" then buttons = {buttons} end
+  for i, button in ipairs(buttons or {}) do
+    if type(button) ~= "string" and type(button) ~= "number" then
+      error("ui.alert: 'buttons' must be a list of strings", 2)
+    end
+    names[i] = tostring(button)
   end
+  if names[1] == nil then names[1] = "OK" end
   local index = dialog({kind = "alert", title = title, message = message, buttons = names})
   return names[index] or names[#names]
 end
 
--- ui.confirm(title, message, action): asks a yes-or-no question.
+-- ui.confirm: asks a yes-or-no question.
 function ui.confirm(title, message, action)
-  title = text_arg(title, 1, "confirm")
-  message = text_arg(message, 2, "confirm", true)
-  action = text_arg(action, 3, "confirm", true) or "OK"
   local index = dialog({kind = "confirm", title = title, message = message,
-                        buttons = {"Cancel", action}})
+                        buttons = {"Cancel", action or "OK"}})
   return index == 2
 end
 
--- ui.prompt(title, message, text, placeholder): asks for text; returns it,
--- or nil when cancelled.
+-- ui.prompt: asks for text; returns it, or nil when cancelled.
 function ui.prompt(title, message, text, placeholder)
-  title = text_arg(title, 1, "prompt")
-  message = text_arg(message, 2, "prompt", true)
-  text = text_arg(text, 3, "prompt", true) or ""
-  placeholder = text_arg(placeholder, 4, "prompt", true) or ""
-  local answer = dialog({kind = "prompt", title = title, message = message, text = text,
-                         placeholder = placeholder, buttons = {"Cancel", "OK"}})
+  local answer = dialog({kind = "prompt", title = title, message = message, text = text or "",
+                         placeholder = placeholder or "", buttons = {"Cancel", "OK"}})
   if type(answer) == "string" then return answer end
   return nil
 end
@@ -953,26 +933,21 @@ function timer_mt.__index.cancel(t)
   end
 end
 
-local function start_timer(seconds, fn, repeating, name)
-  if type(seconds) ~= "number" or seconds ~= seconds or seconds < 0 then
-    error("bad argument #1 to '" .. name .. "' (number of seconds expected)", 3)
-  end
-  if type(fn) ~= "function" then
-    error("bad argument #2 to '" .. name .. "' (function expected, got " .. type(fn) .. ")", 3)
-  end
+local function start_timer(seconds, call, repeating, name)
+  if not (seconds >= 0) then error("'" .. name .. "' must not be negative", 3) end
   if repeating and seconds < 0.01 then seconds = 0.01 end
   next_timer = next_timer + 1
   local t = setmetatable({}, timer_mt)
-  timers[next_timer] = {fn = fn, repeating = repeating, object = t}
+  timers[next_timer] = {fn = call, repeating = repeating, object = t}
   app(3, "timer", {id = next_timer, seconds = seconds, repeats = repeating})
   return t
 end
 
--- ui.after(seconds, fn): calls fn once, later, while the interface is open.
-function ui.after(seconds, fn) return start_timer(seconds, fn, false, "after") end
+-- ui.after: calls 'call' once, later, while the interface is open.
+function ui.after(delay, call) return (start_timer(delay, call, false, "delay")) end
 
--- ui.every(seconds, fn): calls fn repeatedly while the interface is open.
-function ui.every(seconds, fn) return start_timer(seconds, fn, true, "every") end
+-- ui.every: calls 'call' repeatedly while the interface is open.
+function ui.every(interval, call) return (start_timer(interval, call, true, "interval")) end
 
 -- }======================================================
 
@@ -981,21 +956,12 @@ function ui.every(seconds, fn) return start_timer(seconds, fn, true, "every") en
 -- Sharing and choosing
 -- =======================================================
 
--- Checks the options of a function; returns them, or an empty table.
-local function check_options(options, allowed, name)
-  if options == nil then return {} end
-  if type(options) ~= "table" then
-    error("bad argument #1 to '" .. name .. "' (table expected, got " .. type(options) .. ")", 3)
-  end
-  for key, value in pairs(options) do
-    local expected = allowed[key]
-    if expected == nil then error("ui." .. name .. " has no option '" .. tostring(key) .. "'", 3) end
-    local converted, message = convert(expected, value)
-    if converted == nil then
-      error("ui." .. name .. ": '" .. key .. "' must be " .. message .. ", got " .. type(value), 3)
-    end
-  end
-  return options
+-- A list of strings among the arguments of a function, or nothing.
+local function check_strings(value, name)
+  if value == nil then return {} end
+  local strings, expected = convert("strings", value)
+  if strings == nil then error("'" .. name .. "' must be " .. expected, 3) end
+  return strings
 end
 
 -- The full path of a file to share; errors point at the script.
@@ -1005,23 +971,18 @@ local function shared_file(path)
   return full
 end
 
--- ui.share(text) or ui.share{text =, url =, file =, files =, image =}:
--- offers things to other apps. Returns whether the person shared them.
-function ui.share(what)
-  if type(what) == "string" or type(what) == "number" then what = {text = tostring(what)} end
-  if what == nil then
-    error("bad argument #1 to 'share' (string or table expected, got nil)", 2)
-  end
-  check_options(what, {text = "text", url = "text", file = "text", files = "strings", image = "bytes"}, "share")
+-- ui.share: offers things to other apps. Returns whether the person shared
+-- them.
+function ui.share(text, options)
   local files = {}
-  if what.file then files[1] = shared_file(what.file) end
-  for _, path in ipairs(what.files or {}) do files[#files + 1] = shared_file(path) end
-  if what.text == nil and what.url == nil and what.image == nil and files[1] == nil then
+  if options.file then files[1] = shared_file(options.file) end
+  for _, path in ipairs(check_strings(options.files, "files")) do files[#files + 1] = shared_file(path) end
+  if text == nil and options.url == nil and options.image == nil and files[1] == nil then
     error("ui.share needs a text, a url, a file or an image", 2)
   end
   flush(2)
-  return app(2, "share", {text = what.text, url = what.url, files = files, has_image = what.image ~= nil},
-             what.image) == true
+  return app(2, "share", {text = text, url = options.url, files = files, has_image = options.image ~= nil},
+             options.image) == true
 end
 
 -- Lets the person choose files, which are copied to a folder of the
@@ -1046,16 +1007,14 @@ end
 
 local photo_kinds = list("photo", "video", "any")
 
--- ui.photopicker{kind =, multiple =, folder =}
 function ui.photopicker(options)
-  options = check_options(options, {kind = photo_kinds, multiple = "boolean", folder = "text"}, "photopicker")
-  return (pick("pick_photos", options, {kind = options.kind or "photo"}))
+  local kind = options.kind or "photo"
+  if not photo_kinds.enum[kind] then error("ui.photopicker: 'kind' must be one of " .. photo_kinds.names, 2) end
+  return (pick("pick_photos", options, {kind = kind}))
 end
 
--- ui.filepicker{types =, multiple =, folder =}
 function ui.filepicker(options)
-  options = check_options(options, {types = "strings", multiple = "boolean", folder = "text"}, "filepicker")
-  return (pick("pick_files", options, {types = options.types or {}}))
+  return (pick("pick_files", options, {types = check_strings(options.types, "types")}))
 end
 
 -- }======================================================
@@ -1090,7 +1049,7 @@ end
 local function draw_frame(r, dt)
   if r.image == nil or r.props.on_draw == nil then return end
   local fn, w = r.props.on_draw, by_id[r.id]
-  r.image:draw(function() fn(dt, w) end)
+  r.image:draw(function() fn({dt = dt, widget = w}) end)
   show_picture(r)
 end
 
@@ -1101,17 +1060,14 @@ local function canvas_record(w, name)
   return r
 end
 
--- canvas:draw(fn): graphics functions draw on the canvas while fn runs.
-function methods.draw(w, fn)
+-- canvas:draw: graphics functions draw on the canvas while 'draw' runs.
+function methods.draw(w, draw)
   local r = canvas_record(w, "draw")
-  if type(fn) ~= "function" then
-    error("bad argument #1 to 'draw' (function expected, got " .. type(fn) .. ")", 2)
-  end
   if r.image == nil then
     r.waiting = r.waiting or {}
-    r.waiting[#r.waiting + 1] = fn
+    r.waiting[#r.waiting + 1] = draw
   else
-    r.image:draw(function() fn(w) end)
+    r.image:draw(function() draw(w) end)
     show_picture(r)
   end
   return w
@@ -1132,10 +1088,10 @@ local function resize_canvas(w, r, width, height, scale)
     show_picture(r)   -- it was off the screen meanwhile
     return
   end
-  r.image = graphics.new_image(width, height, scale)
+  r.image = graphics.new_image({size = {width, height}, scale = scale})
   r.size = {width, height, scale}
   if old and r.props.on_draw == nil then
-    r.image:draw(function() graphics.draw_image(old, 0, 0) end)
+    r.image:draw(function() graphics.draw_image({old, at = {0, 0}}) end)
   end
   if r.props.on_draw then
     draw_frame(r, 0)
@@ -1165,7 +1121,7 @@ local function event_value(r, v)
   elseif t == "boolean" then
     return v == true
   elseif t == "colour" then
-    return is_colour(v) and v or r.props.value
+    return as_colour(v) or r.props.value
   end
   return v
 end
@@ -1182,7 +1138,7 @@ local function touch(w, fn, event)
   return fn({id = id, phase = event.phase, x = x, y = y,
              dx = known and x - known.x or 0, dy = known and y - known.y or 0,
              picture_x = event.picture_x, picture_y = event.picture_y,
-             taps = event.taps, time = event.time, radius = event.radius}, w)
+             taps = event.taps, time = event.time, radius = event.radius, widget = w})
 end
 
 local function item_at(r, index)
@@ -1229,7 +1185,7 @@ local function dispatch(text)
     if p.on_tap then return p.on_tap(w) end
   elseif name == "place" then
     local place = position(event)
-    if place and p.on_tap then return p.on_tap(place, w) end
+    if place and p.on_tap then return p.on_tap({place = place, widget = w}) end
   elseif name == "size" then
     return resize_canvas(w, r, event.width, event.height, event.scale)
   elseif name == "draw" then
@@ -1254,22 +1210,24 @@ local function dispatch(text)
       dirty = true
     end
     local fn = name == "change" and p.on_change or p.on_submit
-    if fn then return fn(v, w) end
+    if fn then return fn(w) end
   elseif name == "search" then
-    if p.on_search then return p.on_search(type(event.value) == "string" and event.value or "", w) end
+    if p.on_search then
+      return p.on_search({text = type(event.value) == "string" and event.value or "", widget = w})
+    end
   elseif name == "refresh" then
     if p.on_refresh then return p.on_refresh(w) end
   elseif name == "select" or name == "delete" then
     local fn = name == "select" and p.on_select or p.on_delete
     local index = event.index
     if fn and is_integer(index) then
-      local item
-      if r.type == "map" then
-        item = deep_copy((p.markers or {})[index])
+      local details, what = {index = index, widget = w}, r.type == "map" and "marker" or "item"
+      if what == "marker" then
+        details.marker = deep_copy((p.markers or {})[index])
       else
-        item = item_at(r, index)
+        details.item = item_at(r, index)
       end
-      if item ~= nil then return fn(index, item, w) end
+      if details[what] ~= nil then return fn(details) end
     end
   end
 end
@@ -1280,5 +1238,7 @@ local function idle()
 end
 
 -- }======================================================
+
+name_arguments(methods, "widget")
 
 return ui, dispatch, idle, describe

@@ -27,11 +27,11 @@ final class FilesLibraryTests: XCTestCase {
     }
 
     func testWriteReadAppend() throws {
-        XCTAssertEqual(try run("return files.write('notes.txt', 'one\\n')"), [true])
-        XCTAssertEqual(try run("return files.append('notes.txt', 'two\\n')"), [true])
+        XCTAssertEqual(try run("return files.write({'notes.txt', data = 'one\\n'})"), [true])
+        XCTAssertEqual(try run("return files.append({'notes.txt', data = 'two\\n'})"), [true])
         XCTAssertEqual(try run("return files.read('notes.txt')"), ["one\ntwo\n"])
         XCTAssertEqual(try String(contentsOf: home.url.appendingPathComponent("notes.txt"), encoding: .utf8), "one\ntwo\n")
-        XCTAssertEqual(try run("return files.write('notes.txt', 'x')"), [true])
+        XCTAssertEqual(try run("return files.write({'notes.txt', data = 'x'})"), [true])
         XCTAssertEqual(try run("return files.read('notes.txt')"), ["x"])
     }
 
@@ -48,16 +48,16 @@ final class FilesLibraryTests: XCTestCase {
         let file = "a script cannot change, move or delete a script that is already there"
         let folder = "a script cannot move or delete a folder that holds scripts"
         for (call, problem) in [
-            "files.write('a.lua', '')": "a.lua: " + file,
-            "files.write('./tools/../a.lua', '')": "./tools/../a.lua: " + file,
-            "files.write('link.txt', '')": "link.txt: " + file,
-            "files.append('B.LUA', '')": "B.LUA: " + file,
-            "files.copy('notes.txt', 'a.lua')": "a.lua: " + file,
-            "files.move('notes.txt', 'a.lua')": "a.lua: " + file,
-            "files.move('a.lua', 'z.lua')": "a.lua: " + file,
-            "files.move('tools', 'other')": "tools: " + folder,
+            "files.write({'a.lua', data = ''})": "a.lua: " + file,
+            "files.write({'./tools/../a.lua', data = ''})": "./tools/../a.lua: " + file,
+            "files.write({'link.txt', data = ''})": "link.txt: " + file,
+            "files.append({'B.LUA', data = ''})": "B.LUA: " + file,
+            "files.copy({from = 'notes.txt', to = 'a.lua'})": "a.lua: " + file,
+            "files.move({from = 'notes.txt', to = 'a.lua'})": "a.lua: " + file,
+            "files.move({from = 'a.lua', to = 'z.lua'})": "a.lua: " + file,
+            "files.move({from = 'tools', to = 'other'})": "tools: " + folder,
             "files.remove('a.lua')": "a.lua: " + file,
-            "files.remove('tools', true)": "tools: " + folder,
+            "files.remove({'tools', recursive = true})": "tools: " + folder,
             "sqlite.open('a.lua')": "a.lua: " + file,
         ] {
             XCTAssertEqual(try run("return \(call)"), [.nil, .string(problem)], call)
@@ -93,12 +93,12 @@ final class FilesLibraryTests: XCTestCase {
         }
         // Reading them, making new ones and all other files are fine.
         XCTAssertEqual(try run("""
-            assert(files.copy('a.lua', 'copy.lua'))
-            assert(files.write('new.lua', 'return 1'))
+            assert(files.copy({from = 'a.lua', to = 'copy.lua'}))
+            assert(files.write({'new.lua', data = 'return 1'}))
             local f = assert(io.open('newer.lua', 'w')) f:write('return 2') f:close()
             assert(files.mkdir('tools/more'))
-            assert(files.mkdir('data/x') and files.write('data/x/y.txt', '') and files.move('data', 'moved'))
-            assert(files.remove('moved', true) and os.rename('notes.txt', 'n.txt') and os.remove('n.txt'))
+            assert(files.mkdir('data/x') and files.write({'data/x/y.txt', data = ''}) and files.move({from = 'data', to = 'moved'}))
+            assert(files.remove({'moved', recursive = true}) and os.rename('notes.txt', 'n.txt') and os.remove('n.txt'))
             local out = io.output()
             io.output('out.txt') io.write('x') io.close() io.output(out)
             return files.read('a.lua'), io.open('a.lua'):read('a'), dofile('new.lua') + dofile('newer.lua')
@@ -108,7 +108,7 @@ final class FilesLibraryTests: XCTestCase {
     func testBinaryAndLargeFiles() throws {
         XCTAssertEqual(try run("""
             local data = string.rep('\\0\\1\\255', 100000)
-            files.write('blob', data)
+            files.write({'blob', data = data})
             return files.read('blob') == data, files.info('blob').size
             """), [true, 300_000])
     }
@@ -143,13 +143,13 @@ final class FilesLibraryTests: XCTestCase {
         XCTAssertEqual(try run("return math.abs(files.info('a/z.txt').modified - os.time()) < 60"), [true])
         XCTAssertEqual(try run("return #files.list()"), [1])
         XCTAssertEqual(try run("return files.remove('a')").first, .nil)
-        XCTAssertEqual(try run("return files.remove('a', true)"), [true])
+        XCTAssertEqual(try run("return files.remove({'a', recursive = true})"), [true])
         XCTAssertEqual(try run("return files.exists('a')"), [false])
     }
 
     func testMoveAndCopy() throws {
         try write("data", to: home.url.appendingPathComponent("x.txt"))
-        XCTAssertEqual(try run("return files.copy('x.txt', 'y.txt'), files.move('x.txt', 'z.txt')"), [true, true])
+        XCTAssertEqual(try run("return files.copy({from = 'x.txt', to = 'y.txt'}), files.move({from = 'x.txt', to = 'z.txt'})"), [true, true])
         XCTAssertEqual(try run("return files.exists('x.txt'), files.read('y.txt'), files.read('z.txt')"),
                        [false, "data", "data"])
     }
@@ -161,7 +161,7 @@ final class FilesLibraryTests: XCTestCase {
             "return files.read('\(outsidePath)')",
             "return files.read('../\(outside.url.lastPathComponent)/secret.txt')",
             "return files.read('a/../../\(outside.url.lastPathComponent)/secret.txt')",
-            "return files.write('/tmp/luart-escape.txt', 'x')",
+            "return files.write({'/tmp/luart-escape.txt', data = 'x'})",
         ] {
             let values = try run(code)
             XCTAssertEqual(values.first, .nil, code)
@@ -178,7 +178,7 @@ final class FilesLibraryTests: XCTestCase {
         let values = try run("return files.read('link/secret.txt')")
         XCTAssertEqual(values.first, .nil)
         XCTAssertTrue(values.last?.description.hasSuffix("outside the permitted directories") == true, "\(values)")
-        XCTAssertEqual(try run("return files.write('link/new.txt', 'x')").first, .nil)
+        XCTAssertEqual(try run("return files.write({'link/new.txt', data = 'x'})").first, .nil)
         XCTAssertFalse(FileManager.default.fileExists(atPath: outside.url.appendingPathComponent("new.txt").path))
 
         // A link that stays inside is followed.
@@ -192,8 +192,8 @@ final class FilesLibraryTests: XCTestCase {
         try write("shared", to: other.url.appendingPathComponent("r.txt"))
         let path = other.url.appendingPathComponent("r.txt").path
         XCTAssertEqual(try run("return files.read('\(path)')"), ["shared"])
-        for code in ["files.write('\(path)', 'x')", "files.remove('\(path)')", "files.mkdir('\(other.url.path)/d')",
-                     "files.move('\(path)', 'moved.txt')", "files.copy('notes', '\(other.url.path)/c.txt')"] {
+        for code in ["files.write({'\(path)', data = 'x'})", "files.remove('\(path)')", "files.mkdir('\(other.url.path)/d')",
+                     "files.move({from = '\(path)', to = 'moved.txt'})", "files.copy({from = 'notes', to = '\(other.url.path)/c.txt'})"] {
             let values = try run("return " + code)
             XCTAssertEqual(values.first, .nil, code)
             XCTAssertTrue(values.last?.description.hasSuffix("the directory is read-only") == true, "\(code): \(values)")
@@ -202,7 +202,7 @@ final class FilesLibraryTests: XCTestCase {
     }
 
     func testPermittedDirectoriesThemselvesCannotBeRemoved() throws {
-        let values = try run("return files.remove('.', true)")
+        let values = try run("return files.remove({'.', recursive = true})")
         XCTAssertEqual(values.first, .nil)
         XCTAssertTrue(FileManager.default.fileExists(atPath: home.url.path))
     }
@@ -219,12 +219,12 @@ final class FilesLibraryTests: XCTestCase {
         let values = try lua.execute("return files.read('x')")
         XCTAssertEqual(values.first, .nil)
         XCTAssertEqual(values.last, "x: file access is not available (no permitted directories)")
-        XCTAssertEqual(try lua.execute("return files.join('a', 'b')"), ["a/b"])
+        XCTAssertEqual(try lua.execute("return files.join({'a', 'b'})"), ["a/b"])
     }
 
     func testPathNames() throws {
         XCTAssertEqual(try run("""
-            return files.join('a', 'b/', 'c.txt'), files.join('a', '/b'), files.join('', 'a'),
+            return files.join({'a', 'b/', 'c.txt'}), files.join({'a', '/b'}), files.join({'', 'a'}),
                    files.basename('/x/y/z.txt'), files.basename('z/'), files.basename('/'),
                    files.dirname('/x/y/z.txt'), files.dirname('z.txt'), files.dirname('/z'),
                    files.extension('a/b.tar.gz'), files.extension('.profile'), files.extension('a.b/c'),
@@ -236,7 +236,7 @@ final class FilesLibraryTests: XCTestCase {
         lua.configuration.fileAccess = []
         XCTAssertEqual(try run("return files.exists('.')"), [false])
         lua.configuration.fileAccess = [LuaFileAccess(outside.url)]
-        XCTAssertEqual(try run("return files.write('o.txt', '1')"), [true])
+        XCTAssertEqual(try run("return files.write({'o.txt', data = '1'})"), [true])
         XCTAssertTrue(FileManager.default.fileExists(atPath: outside.url.appendingPathComponent("o.txt").path))
     }
 }

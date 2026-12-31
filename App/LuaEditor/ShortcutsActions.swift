@@ -306,7 +306,11 @@ struct SetLuaValueIntent: AppIntent {
         let input = String(decoding: try JSONSerialization.data(withJSONObject: arguments), as: UTF8.self)
         _ = try await ShortcutScriptRun.run("""
             local arguments = shortcuts.input_json()
-            storage.set(arguments.key, arguments.value)
+            if arguments.value == nil then
+              storage.remove(arguments.key)
+            else
+              storage.set({arguments.key, value = arguments.value})
+            end
             """, chunkName: "Set Lua Value", input: input)
         return .result()
     }

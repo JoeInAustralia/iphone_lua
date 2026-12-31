@@ -37,7 +37,7 @@ final class PhoneLibraryUITests: XCTestCase {
     func testAskingForASecret() {
         let app = launch("""
             secrets.remove("weather key")
-            local key = secrets.ask("weather key", "It is on your account page.")
+            local key = secrets.ask({"weather key", message = "It is on your account page."})
             print("length", #key, secrets.ask("weather key") == key)
             secrets.remove("weather key")
             """)
@@ -53,7 +53,7 @@ final class PhoneLibraryUITests: XCTestCase {
     func testUsingASecretOfAnotherScript() {
         let owner = "owner-\(Int.random(in: 1000...9999)).lua"
         var app = XCUIApplication()
-        app.launchEnvironment["LUA_EDITOR_IMPORT"] = "secrets.set('test key', 'abc') print('saved')"
+        app.launchEnvironment["LUA_EDITOR_IMPORT"] = "secrets.set({'test key', value = 'abc'}) print('saved')"
         app.launchEnvironment["LUA_EDITOR_IMPORT_NAME"] = owner
         app.launch()
         XCTAssertTrue(app.navigationBars[owner].waitForExistence(timeout: 15))
@@ -91,7 +91,7 @@ final class PhoneLibraryUITests: XCTestCase {
     /// iOS asks for the passcode, where there is one.
     func testSecretThatNeedsConfirmation() {
         let app = launch("""
-            print(pcall(secrets.set, "locked key", "abc", {confirm = true}))
+            print(pcall(secrets.set, {"locked key", value = "abc", confirm = true}))
             print("read", pcall(secrets.get, "locked key"))
             """)
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
@@ -110,7 +110,7 @@ final class PhoneLibraryUITests: XCTestCase {
     func testLocation() {
         XCUIDevice.shared.location = XCUILocation(location: CLLocation(latitude: -33.8568, longitude: 151.2153))
         let app = launch("""
-            local here = location.current(60)
+            local here = location.current({timeout = 60})
             print(("at %.3f %.3f"):format(here.latitude, here.longitude))
             print("address", pcall(location.address))
             """)

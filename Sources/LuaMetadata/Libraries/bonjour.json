@@ -19,11 +19,13 @@
       "summary": "Looks for services and returns those that answered.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "type",
               "type": "string",
               "description": "What kind, such as \"_http._tcp\".",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"_http._tcp\"",
@@ -90,14 +92,16 @@
       "description": "The script goes on after its last line, until you tap Stop.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "type",
               "type": "string",
-              "description": "What kind, such as \"_http._tcp\"."
+              "description": "What kind, such as \"_http._tcp\".",
+              "subject": true
             },
             {
-              "name": "fn",
+              "name": "on_event",
               "type": "function",
               "description": "Called with a list of all there are, as `bonjour.find` returns it.",
               "suggestions": [
@@ -123,7 +127,7 @@
       ],
       "examples": [
         {
-          "code": "bonjour.watch(\"_lua._tcp\", function(services)\n  for _, service in ipairs(services) do print(service.name, service.host) end\nend)"
+          "code": "bonjour.watch({\"_lua._tcp\", on_event = function(services)\n  for _, service in ipairs(services) do print(service.name, service.host) end\nend})"
         }
       ],
       "seeAlso": [
@@ -139,11 +143,13 @@
       "description": "It does not keep the script running: something must listen at the port, such as `webserver.start`.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "name",
               "type": "string",
-              "description": "What they see, at most 63 bytes. If it is taken, the system adds a number."
+              "description": "What they see, at most 63 bytes. If it is taken, the system adds a number.",
+              "subject": true
             },
             {
               "name": "type",
@@ -188,7 +194,7 @@
       ],
       "examples": [
         {
-          "code": "local server = assert(webserver.start(8080, function() return \"<h1>Scores</h1>\" end))\nassert(bonjour.advertise(\"Score Board\", \"_http._tcp\", server.port))"
+          "code": "local server = assert(webserver.start({port = 8080, on_request = function() return \"<h1>Scores</h1>\" end}))\nassert(bonjour.advertise({\"Score Board\", type = \"_http._tcp\", port = server.port}))"
         }
       ],
       "seeAlso": [
@@ -210,7 +216,7 @@
       ],
       "examples": [
         {
-          "code": "local service = assert(bonjour.advertise(\"Game\", \"_lua._tcp\", 7000))\nui.after(60, function() service:stop() end)"
+          "code": "local service = assert(bonjour.advertise({\"Game\", type = \"_lua._tcp\", port = 7000}))\nui.after({delay = 60, call = function() service:stop() end})"
         }
       ],
       "seeAlso": [
@@ -236,7 +242,7 @@
       ],
       "examples": [
         {
-          "code": "for _, kind in ipairs(bonjour.types() or {}) do\n  for _, service in ipairs(bonjour.find(kind, 0.5) or {}) do print(kind, service.name) end\nend"
+          "code": "for _, kind in ipairs(bonjour.types() or {}) do\n  for _, service in ipairs(bonjour.find({kind, seconds = 0.5}) or {}) do print(kind, service.name) end\nend"
         }
       ],
       "seeAlso": [

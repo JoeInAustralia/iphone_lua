@@ -142,30 +142,40 @@ static void bind_value (lua_State *L, sqlite3 *db, sqlite3_stmt *stmt,
 
 
 /*
-** Binds the parameters: the 'n' arguments from 'first' in order, or, when
-** they are one table, its array items for '?' parameters and its fields
-** for named ones (':name', '@name', '$name').
+** Binds the parameters to the table at 'values', if there is one: its array
+** items to '?' parameters and its fields to named ones (':name', '@name',
+** '$name').
 */
-static void bind (lua_State *L, sqlite3 *db, sqlite3_stmt *stmt, int first,
-                  int n) {
-  int count = sqlite3_bind_parameter_count(stmt);
-  int i;
-  if (n == 1 && lua_type(L, first) == LUA_TTABLE && !is_json_null(L, first)) {
-    lua_Integer next = 1;
-    for (i = 1; i <= count; i++) {
-      const char *name = sqlite3_bind_parameter_name(stmt, i);
-      if (name == NULL) lua_geti(L, first, next++);
-      else if (name[0] == '?') lua_geti(L, first, (lua_Integer)strtol(name + 1, NULL, 10));
-      else lua_getfield(L, first, name + 1);
-      bind_value(L, db, stmt, i, lua_gettop(L));
+static void bind (lua_State *L, sqlite3 *db, sqlite3_stmt *stmt, int values) {
+  int count = sqlite3_bind_parameter_count(stmt), i, named = 0, given = 0;
+  lua_Integer next = 1;
+  if (lua_istable(L, values)) {
+    lua_pushnil(L);
+    while (lua_next(L, values)) {
+      if (lua_isinteger(L, -2) && lua_tointeger(L, -2) > given &&
+          lua_tointeger(L, -2) < 100000)
+        given = (int)lua_tointeger(L, -2);
       lua_pop(L, 1);
     }
-    return;
   }
-  if (n != count)
-    luaL_error(L, "the statement has %d parameter%s, but %d value%s given",
-               count, count == 1 ? "" : "s", n, n == 1 ? " was" : "s were");
-  for (i = 1; i <= count; i++) bind_value(L, db, stmt, i, first + i - 1);
+  for (i = 1; i <= count; i++) {
+    const char *name = sqlite3_bind_parameter_name(stmt, i);
+    if (name != NULL) named = 1;
+  }
+  if (!named && given != count)
+    luaL_error(L, "the statement has %d parameter%s, but %d value%s given%s",
+               count, count == 1 ? "" : "s", given, given == 1 ? " was" : "s were",
+               given < count && lua_istable(L, values) ? " (for NULL, give json.null)" : "");
+  if (count > 0 && !lua_istable(L, values))
+    luaL_error(L, "the statement needs 'values' for its parameters");
+  for (i = 1; i <= count; i++) {
+    const char *name = sqlite3_bind_parameter_name(stmt, i);
+    if (name == NULL) lua_geti(L, values, next++);
+    else if (name[0] == '?') lua_geti(L, values, (lua_Integer)strtol(name + 1, NULL, 10));
+    else lua_getfield(L, values, name + 1);
+    bind_value(L, db, stmt, i, lua_gettop(L));
+    lua_pop(L, 1);
+  }
 }
 
 
@@ -234,20 +244,21 @@ static int only_spaces (const char *p) {
 
 
 /*
-** Compiles the one statement in the argument at 2 and binds the arguments
-** after it. Pushes and returns the statement object.
+** Compiles the one statement in the argument at 2 and binds the table of
+** values at 3. Pushes and returns the statement object.
 */
 static sbox *single (lua_State *L, sqlite3 *db) {
   size_t len;
   const char *sql = luaL_checklstring(L, 2, &len);
   const char *tail;
-  int n = lua_gettop(L) - 2;
-  sbox *s = prepare(L, db, sql, len, &tail);
+  sbox *s;
+  lua_settop(L, 3);
+  s = prepare(L, db, sql, len, &tail);
   if (s == NULL) luaL_error(L, "no SQL statement given");
   if (!only_spaces(tail))
     luaL_error(L, "only one statement can be run at a time with %s; use db:exec for several",
                "parameters or results");
-  bind(L, db, s->stmt, 3, n);
+  bind(L, db, s->stmt, 3);
   return s;
 }
 
@@ -260,15 +271,14 @@ static sbox *single (lua_State *L, sqlite3 *db) {
 ** =======================================================
 */
 
-/* db:exec(sql, ...) */
+/* db:exec(sql, values) */
 static int db_exec (lua_State *L) {
   sqlite3 *db = checkdb(L, 1);
   size_t len;
   const char *sql = luaL_checklstring(L, 2, &len);
   const char *end = sql + len;
-  int n = lua_gettop(L) - 2;
   sqlite3_int64 before = sqlite3_total_changes64(db);
-  if (n > 0) {
+  if (lua_istable(L, 3)) {
     sbox *s = single(L, db);
     while (step(L, db, s->stmt)) {}
     finalize(s);
@@ -291,7 +301,7 @@ static int db_exec (lua_State *L) {
 }
 
 
-/* db:query(sql, ...) */
+/* db:query(sql, values) */
 static int db_query (lua_State *L) {
   sqlite3 *db = checkdb(L, 1);
   sbox *s = single(L, db);
@@ -306,7 +316,7 @@ static int db_query (lua_State *L) {
 }
 
 
-/* db:first(sql, ...) */
+/* db:first(sql, values) */
 static int db_first (lua_State *L) {
   sqlite3 *db = checkdb(L, 1);
   sbox *s = single(L, db);
@@ -317,7 +327,7 @@ static int db_first (lua_State *L) {
 }
 
 
-/* db:value(sql, ...) */
+/* db:value(sql, values) */
 static int db_value (lua_State *L) {
   sqlite3 *db = checkdb(L, 1);
   sbox *s = single(L, db);
@@ -343,7 +353,7 @@ static int rows_next (lua_State *L) {
 }
 
 
-/* db:rows(sql, ...) */
+/* db:rows(sql, values) */
 static int db_rows (lua_State *L) {
   sqlite3 *db = checkdb(L, 1);
   single(L, db);
@@ -363,17 +373,15 @@ static int run_simple (lua_State *L, sqlite3 *db, const char *sql) {
 }
 
 
-/* db:transaction(fn, ...) */
+/* db:transaction(run) */
 static int db_transaction (lua_State *L) {
   sqlite3 *db = checkdb(L, 1);
-  int n, status;
-  luaL_checktype(L, 2, LUA_TFUNCTION);
+  int status;
+  lua_settop(L, 2);
   run_simple(L, db, "SAVEPOINT lua_transaction");
   lua_pushvalue(L, 2);
   lua_pushvalue(L, 1);
-  lua_rotate(L, 3, 2);  /* fn, db, then the extra arguments */
-  n = lua_gettop(L) - 3;
-  status = lua_pcall(L, n, LUA_MULTRET, 0);
+  status = lua_pcall(L, 1, LUA_MULTRET, 0);
   if (status != LUA_OK) {
     /* roll back even when the script is being stopped */
     dbox *d = (dbox *)lua_touserdata(L, 1);
@@ -419,17 +427,11 @@ static int db_tostring (lua_State *L) {
 /* }====================================================== */
 
 
-/* sqlite.open([path [, options]]) */
+/* sqlite.open(path, readonly) */
 static int sqlite_open (lua_State *L) {
   const char *path = luaL_optstring(L, 1, ":memory:");
-  int readonly = 0, flags;
+  int readonly = lua_toboolean(L, 2), flags;
   dbox *d;
-  if (!lua_isnoneornil(L, 2)) {
-    luaL_checktype(L, 2, LUA_TTABLE);
-    lua_getfield(L, 2, "readonly");
-    readonly = lua_toboolean(L, -1);
-    lua_pop(L, 1);
-  }
   lua_settop(L, 1);
   if (strcmp(path, ":memory:") == 0) {
     lua_pushstring(L, path);
@@ -486,6 +488,7 @@ int luart_open_sqlite (lua_State *L) {
   };
   if (luaL_newmetatable(L, DB_META)) {
     luaL_newlib(L, methods);
+    luart_name_arguments(L, "database", ':');
     lua_setfield(L, -2, "__index");
     lua_pushcfunction(L, db_close);
     lua_setfield(L, -2, "__gc");

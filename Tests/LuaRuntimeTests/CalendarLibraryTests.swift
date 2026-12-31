@@ -27,10 +27,9 @@ final class CalendarLibraryTests: XCTestCase {
         lua = try LuaInterpreter()
         // Days as text, all in UTC.
         try lua.execute("""
-            utc = {timezone = "UTC"}
-            function day(text) return assert(date.parse(text, nil, true)) end
-            function text(time) return time and date.iso(time, true):sub(1, 10) end
-            function make(id, y, m, d) return text(assert(calendar.make(id, {year = y, month = m, day = d}, utc))) end
+            function day(text) return assert(date.parse({text, utc = true})) end
+            function text(time) return time and date.iso({time, utc = true}):sub(1, 10) end
+            function make(id, y, m, d) return text(assert(calendar.make({id, year = y, month = m, day = d, timezone = "UTC"}))) end
             """)
     }
 
@@ -53,7 +52,7 @@ final class CalendarLibraryTests: XCTestCase {
         XCTAssertEqual(try run("""
             for _, name in ipairs(calendar.names()) do
               local now = calendar.components(name)
-              assert(calendar.make(name, now) == math.floor(date.now()) or calendar.make(name, now) == math.floor(date.now()) - 1, name)
+              assert(calendar.make({name, date = now}) == math.floor(date.now()) or calendar.make({name, date = now}) == math.floor(date.now()) - 1, name)
               assert(#calendar.months(name) >= 12, name)
             end
             """), [])
@@ -72,24 +71,24 @@ final class CalendarLibraryTests: XCTestCase {
 
     func testComponents() throws {
         XCTAssertEqual(try run("""
-            local c = calendar.components("hebrew", day("2027-03-23") + 3723.5, utc)
+            local c = calendar.components({"hebrew", time = day("2027-03-23") + 3723.5, timezone = "UTC"})
             return c.year, c.month, c.month_name, c.day, c.hour, c.min, c.sec, c.weekday, c.wday, c.yday, c.isdst, c.leap_month
             """), [5787, 7, "Adar II", 14, 1, 2, 3, "Tuesday", 3, 193, false, false])
         XCTAssertEqual(try run("""
-            local c = calendar.components("hebrew", day("2027-03-23"), {timezone = "UTC", language = "he"})
-            local j = calendar.components("japanese", day("2027-03-23"), utc)
+            local c = calendar.components({"hebrew", time = day("2027-03-23"), timezone = "UTC", language = "he"})
+            local j = calendar.components({"japanese", time = day("2027-03-23"), timezone = "UTC"})
             return c.month_name, j.era_name, j.year, calendar.components("coptic").era_name
             """), ["אדר ב׳", "Reiwa", 9, nil])
         // The same moment is another day elsewhere.
         XCTAssertEqual(try run("""
             local t = day("2026-12-30") + 20 * 3600
-            return calendar.components("hebrew", t, utc).day,
-                   calendar.components("hebrew", t, {timezone = "Australia/Sydney"}).day
+            return calendar.components({"hebrew", time = t, timezone = "UTC"}).day,
+                   calendar.components({"hebrew", time = t, timezone = "Australia/Sydney"}).day
             """), [20, 21])
         // As the date library has it.
         XCTAssertEqual(try run("""
             local t = date.now()
-            local a, b = date.components(t), calendar.components("gregorian", t)
+            local a, b = date.components(t), calendar.components({"gregorian", time = t})
             for key, value in pairs(a) do assert(b[key] == value, key) end
             return b.era_name
             """), ["AD"])
@@ -99,8 +98,8 @@ final class CalendarLibraryTests: XCTestCase {
         XCTAssertEqual(try run("""
             for _, name in ipairs(calendar.names()) do
               for t = day("2025-01-01"), day("2028-12-31"), 13 * 86400 do
-                local c = calendar.components(name, t, utc)
-                assert(calendar.make(name, c, utc) == t, name)
+                local c = calendar.components({name, time = t, timezone = "UTC"})
+                assert(calendar.make({name, date = c, timezone = "UTC"}) == t, name)
               end
             end
             """), [])
@@ -108,48 +107,48 @@ final class CalendarLibraryTests: XCTestCase {
 
     func testMonthNames() throws {
         XCTAssertEqual(try run("""
-            local function month(id, year, name, options)
-              local c, why = calendar.convert(id, {year = year, month = name}, id, options or utc)
+            local function month(id, year, name, language)
+              local c, why = calendar.convert({from = id, year = year, month = name, to = id, timezone = "UTC", language = language})
               return c and c.month or why
             end
             return month("hebrew", 5787, "tishrei"), month("hebrew", 5787, "Cheshvan"), month("hebrew", 5787, "Sh'vat"),
                    month("hebrew", 5787, "Adar I"), month("hebrew", 5787, "Adar 1"), month("hebrew", 5787, "Adar II"),
                    month("hebrew", 5787, "ADAR"), month("hebrew", 5786, "Adar"), month("hebrew", 5786, "Adar II"),
                    month("hebrew", 5786, "Adar I"),
-                   month("hebrew", 5787, "ניסן", {language = "he"}), month("islamic_civil", 1448, "Shaaban"),
+                   month("hebrew", 5787, "ניסן", "he"), month("islamic_civil", 1448, "Shaaban"),
                    month("islamic_civil", 1448, "Rabi I"), month("gregorian", 2026, "Dec")
             """), [1, 2, 5, 6, 6, 7, 7, 7, 7, "the hebrew year 5786 has no day 1 in month Adar I", 8, 8, 3, 12])
-        XCTAssertEqual(message("calendar.make('hebrew', {year = 5787, month = 'March'})"),
+        XCTAssertEqual(message("calendar.make({'hebrew', year = 5787, month = 'March'})"),
                        "main:1: there is no month 'March' in the hebrew calendar (use Tishri, Heshvan, Kislev, Tevet, "
                        + "Shevat, Adar I, Adar, Adar II, Nisan, Iyar, Sivan, Tamuz, Av, Elul)")
     }
 
     func testDatesThatAreNot() throws {
-        XCTAssertEqual(try run("return calendar.make('hebrew', {year = 5786, month = 6})"),
+        XCTAssertEqual(try run("return calendar.make({'hebrew', year = 5786, month = 6})"),
                        [nil, "the hebrew year 5786 has no day 1 in month 6"])
-        XCTAssertEqual(try run("return calendar.make('gregorian', {year = 2027, month = 2, day = 29})"),
+        XCTAssertEqual(try run("return calendar.make({'gregorian', year = 2027, month = 2, day = 29})"),
                        [nil, "the gregorian year 2027 has no day 29 in month 2"])
-        XCTAssertEqual(try run("return calendar.convert('chinese', {year = 43, month = 6, leap_month = true}, 'gregorian')"),
+        XCTAssertEqual(try run("return calendar.convert({from = 'chinese', year = 43, month = 6, leap_month = true, to = 'gregorian'})"),
                        [nil, "the chinese year 43 has no day 1 in leap month 6"])
     }
 
     func testLeapMonths() throws {
         XCTAssertEqual(try run("""
             local names = {}
-            for i, month in ipairs(calendar.months("chinese", 42, utc)) do
+            for i, month in ipairs(calendar.months({"chinese", year = 42, timezone = "UTC"})) do
               names[i] = month.month .. (month.leap_month and "+" or "")
             end
             return table.concat(names, " "),
-                   text(calendar.make("chinese", {year = 42, month = 6, leap_month = true}, utc)),
-                   calendar.components("chinese", day("2025-08-01"), utc).leap_month,
-                   text(calendar.next("chinese", {month = 6, leap_month = true}, day("2025-01-01"), utc))
+                   text(calendar.make({"chinese", year = 42, month = 6, leap_month = true, timezone = "UTC"})),
+                   calendar.components({"chinese", time = day("2025-08-01"), timezone = "UTC"}).leap_month,
+                   text(calendar.next({"chinese", month = 6, leap_month = true, after = day("2025-01-01"), timezone = "UTC"}))
             """), ["1 2 3 4 5 6 6+ 7 8 9 10 11 12", "2025-07-25", true, "2025-07-25"])
     }
 
     func testMonths() throws {
         XCTAssertEqual(try run("""
             local lines = {}
-            for i, m in ipairs(calendar.months("hebrew", 5787, utc)) do
+            for i, m in ipairs(calendar.months({"hebrew", year = 5787, timezone = "UTC"})) do
               lines[i] = m.month .. " " .. m.name .. " " .. m.days .. " " .. text(m.start)
             end
             return table.concat(lines, "\\n")
@@ -170,16 +169,16 @@ final class CalendarLibraryTests: XCTestCase {
             """])
         // Reiwa began on 1 May 2019.
         XCTAssertEqual(try run("""
-            local list = calendar.months("japanese", 1, utc)
-            return #list, list[1].month, text(list[1].start), calendar.months("japanese", 1, utc)[8].days
+            local list = calendar.months({"japanese", year = 1, timezone = "UTC"})
+            return #list, list[1].month, text(list[1].start), calendar.months({"japanese", year = 1, timezone = "UTC"})[8].days
             """), [8, 5, "2019-05-01", 31])
-        XCTAssertEqual(try run("return calendar.months('chinese', 99)"), [nil, "the chinese calendar has no year 99"])
+        XCTAssertEqual(try run("return calendar.months({'chinese', year = 99})"), [nil, "the chinese calendar has no year 99"])
     }
 
     func testNext() throws {
         XCTAssertEqual(try run("""
             local function next_day(id, month, d, after)
-              return text(calendar.next(id, {month = month, day = d}, day(after), utc))
+              return text(calendar.next({id, month = month, day = d, after = day(after), timezone = "UTC"}))
             end
             return next_day("hebrew", "Adar", 14, "2026-12-30"), next_day("hebrew", "Adar", 14, "2027-03-23"),
                    next_day("hebrew", "Adar", 14, "2027-03-24"), next_day("hebrew", "Adar I", 1, "2027-06-01"),
@@ -188,15 +187,15 @@ final class CalendarLibraryTests: XCTestCase {
                    next_day("islamic_umm_al_qura", "Ramadan", 1, "2025-12-30")
             """), ["2027-03-23", "2027-03-23", "2028-03-12", "2030-02-04", "2028-02-29", "2027-02-06", "2019-05-03",
                    "2019-04-03", "2026-02-18"])
-        XCTAssertEqual(try run("return calendar.next('gregorian', {month = 2, day = 30})"),
+        XCTAssertEqual(try run("return calendar.next({'gregorian', month = 2, day = 30})"),
                        [nil, "the gregorian calendar has no such day in the next 200 years"])
         // Every year in its turn, in calendars whose years are not equally long.
         XCTAssertEqual(try run("""
             for _, id in ipairs{"hebrew", "chinese", "islamic_civil"} do
               local t = day("2000-01-01")
               for _ = 1, 60 do
-                local after = calendar.next(id, {month = 1, day = 1}, t + 86400, utc)
-                assert(t == day("2000-01-01") or date.diff(after, t, "days") < 386, id)
+                local after = calendar.next({id, month = 1, day = 1, after = t + 86400, timezone = "UTC"})
+                assert(t == day("2000-01-01") or date.diff({from = t, to = after, unit = "days"}) < 386, id)
                 t = after
               end
             end
@@ -205,16 +204,19 @@ final class CalendarLibraryTests: XCTestCase {
 
     func testAddAndDifference() throws {
         XCTAssertEqual(try run("""
-            local function add(id, from, amounts) return text(calendar.add(id, day(from), amounts, utc)) end
+            local function add(id, from, amounts)
+              amounts[1], amounts.time, amounts.timezone = id, day(from), "UTC"
+              return text(calendar.add(amounts))
+            end
             return add("hebrew", "2014-05-04", {years = 13}),
                    add("hebrew", "2026-12-30", {months = 3}), add("hebrew", "2026-12-30", {months = -3}),
                    add("persian", "2026-12-30", {weeks = 1, days = 1}), add("gregorian", "2027-01-31", {months = 1}),
-                   calendar.add("hebrew", 0.25, {hours = 1, minutes = -1, seconds = 0.5}), calendar.add("hebrew", 5, {})
+                   calendar.add({"hebrew", time = 0.25, hours = 1, minutes = -1, seconds = 0.5}), calendar.add({"hebrew", time = 5})
             """), ["2027-05-11", "2027-03-29", "2026-10-01", "2027-01-07", "2027-02-28", 3540.75, 5])
         // 20 Tevet and three months is 20 Adar II, as Adar I is one of them.
         XCTAssertEqual(try run("""
-            local d = calendar.difference("hebrew", day("2014-05-04"), day("2027-05-13"), utc)
-            local back = calendar.difference("gregorian", day("2027-05-13"), day("2027-04-10"), utc)
+            local d = calendar.difference({"hebrew", from = day("2014-05-04"), to = day("2027-05-13"), timezone = "UTC"})
+            local back = calendar.difference({"gregorian", from = day("2027-05-13"), to = day("2027-04-10"), timezone = "UTC"})
             return d.years, d.months, d.days, back.years, back.months, back.days
             """), [13, 0, 2, 0, -1, -3])
     }
@@ -222,36 +224,36 @@ final class CalendarLibraryTests: XCTestCase {
     func testFormat() throws {
         XCTAssertEqual(try run("""
             local t = day("2026-12-30")
-            return calendar.format("hebrew", t, "long", utc), calendar.format("hebrew", t, "EEEE d 'of' MMMM", utc),
-                   calendar.format("hebrew", t, "", utc),
-                   calendar.format("hebrew", t, "long", {timezone = "UTC", language = "he"})
+            return calendar.format({"hebrew", time = t, style = "long", timezone = "UTC"}), calendar.format({"hebrew", time = t, style = "EEEE d 'of' MMMM", timezone = "UTC"}),
+                   calendar.format({"hebrew", time = t, style = "", timezone = "UTC"}),
+                   calendar.format({"hebrew", time = t, style = "long", timezone = "UTC", language = "he"})
             """), ["20 Tevet 5787", "Wednesday 20 of Tevet", "", "כ׳ בטבת תשפ״ז"])
-        XCTAssertEqual(try run("return calendar.format('hebrew') == calendar.format('hebrew', date.now(), 'long')"), [true])
+        XCTAssertEqual(try run("return calendar.format('hebrew') == calendar.format({'hebrew', time = date.now(), style = 'long'})"), [true])
     }
 
     func testMistakes() {
         for (code, expected) in [
             "calendar.format('jewish')": "there is no calendar 'jewish' (use buddhist, ",
-            "calendar.format()": "bad argument #1 to 'format' (string expected, got no value)",
-            "calendar.format('hebrew', '5')": "bad argument #2 to 'format' (number expected, got string)",
-            "calendar.components('hebrew', 1e300)": "bad argument #2 to 'components' (time out of range (years 1 to 9999))",
-            "calendar.components('hebrew', 0/0)": "bad argument #2 to 'components' (time out of range (years 1 to 9999))",
-            "calendar.components('hebrew', 0, {zone = 'UTC'})": "calendar.components has no option 'zone'",
-            "calendar.components('hebrew', 0, {timezone = 'Mars'})":
+            "calendar.format()": "calendar.format: 'calendar' is missing",
+            "calendar.format({'hebrew', time = '5'})": "calendar.format: 'time' must be a number, not a string",
+            "calendar.components({'hebrew', time = 1e300})": "'time' is out of range (years 1 to 9999)",
+            "calendar.components({'hebrew', time = 0/0})": "'time' is out of range (years 1 to 9999)",
+            "calendar.components({'hebrew', time = 0, zone = 'UTC'})": "calendar.components: unknown argument 'zone'",
+            "calendar.components({'hebrew', time = 0, timezone = 'Mars'})":
                 "there is no time zone 'Mars' (use a name such as Australia/Sydney or UTC)",
-            "calendar.format('hebrew', 0, 'long', {language = 'klingonese'})":
+            "calendar.format({'hebrew', time = 0, style = 'long', language = 'klingonese'})":
                 "there is no language 'klingonese' (use a code such as en, he or zh-Hans)",
-            "calendar.make('hebrew', {month = 1})": "field 'year' missing in the date",
-            "calendar.make('hebrew', {year = 5787.5})": "field 'year' must be a whole number, not 5787.5",
-            "calendar.make('hebrew', {year = 5787, moon = 1})": "a date has no field 'moon'",
-            "calendar.make('hebrew', {year = 5787, hour = 24})": "field 'hour' must be from 0 to 23, not 24",
-            "calendar.make('hebrew', {year = 50000})": "the date is out of range (years 1 to 9999)",
-            "calendar.next('hebrew', {day = 1})": "field 'month' missing in the date",
-            "calendar.next('hebrew', {year = 1, month = 1})":
-                "calendar.next takes a day of any year; for one year use calendar.make",
-            "calendar.add('hebrew', 0, {years = 9000})": "the date is out of range (years 1 to 9999)",
-            "calendar.add('hebrew', 0, {fortnights = 1})": "calendar.add has no option 'fortnights'",
-            "calendar.add('hebrew', 0, {months = 0.5})": "field 'months' must be a whole number, not 0.5",
+            "calendar.make({'hebrew', month = 1})": "calendar.make: 'year' is missing",
+            "calendar.make({'hebrew', year = 5787.5})": "calendar.make: 'year' must be a whole number, not 5787.5",
+            "calendar.make({'hebrew', year = 5787, moon = 1})": "calendar.make: unknown argument 'moon'",
+            "calendar.make({'hebrew', year = 5787, hour = 24})": "field 'hour' must be from 0 to 23, not 24",
+            "calendar.make({'hebrew', year = 50000})": "the date is out of range (years 1 to 9999)",
+            "calendar.next({'hebrew', day = 1})": "calendar.next: 'month' is missing",
+            "calendar.next({'hebrew', year = 1, month = 1})":
+                "calendar.next: unknown argument 'year'",
+            "calendar.add({'hebrew', time = 0, years = 9000})": "the date is out of range (years 1 to 9999)",
+            "calendar.add({'hebrew', time = 0, fortnights = 1})": "calendar.add: unknown argument 'fortnights'",
+            "calendar.add({'hebrew', time = 0, months = 0.5})": "calendar.add: 'months' must be a whole number, not 0.5",
         ] {
             let found = message(code)
             XCTAssertTrue(found.hasPrefix("main:1: " + expected), "\(code): \(found)")
@@ -261,7 +263,7 @@ final class CalendarLibraryTests: XCTestCase {
     /// Works without anything else, as in widgets.
     func testAlone() throws {
         let alone = try LuaInterpreter(configuration: LuaConfiguration(libraries: [.calendar]))
-        XCTAssertEqual(try alone.execute("return calendar.format('hebrew', 0, 'long', {timezone = 'UTC'})"),
+        XCTAssertEqual(try alone.execute("return calendar.format({'hebrew', time = 0, style = 'long', timezone = 'UTC'})"),
                        ["23 Tevet 5730"])
     }
 

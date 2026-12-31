@@ -98,7 +98,7 @@ final class InterfaceElementsTests: XCTestCase {
     func testShare() throws {
         try write("a,b", to: "table.csv")
         XCTAssertEqual(try lua.execute("""
-            return ui.share("Hello"), ui.share{url = "https://example.com", file = "table.csv", image = "\\0png"}
+            return ui.share("Hello"), ui.share({url = "https://example.com", file = "table.csv", image = "\\0png"})
             """), [.boolean(true), .boolean(true)])
         XCTAssertEqual(host.shared, [
             LuaSharedItems(text: "Hello"),
@@ -111,12 +111,12 @@ final class InterfaceElementsTests: XCTestCase {
     }
 
     func testShareChecksWhatItIsGiven() throws {
-        assertError("ui.share()", "t:1: bad argument #1 to 'share' (string or table expected, got nil)")
-        assertError("ui.share{}", "t:1: ui.share needs a text, a url, a file or an image")
-        assertError("ui.share{txt = 'a'}", "t:1: ui.share has no option 'txt'")
-        assertError("ui.share{url = 'nowhere'}", "t:1: nowhere: not a valid address")
-        assertError("ui.share{file = 'none.txt'}", "t:1: none.txt: no such file")
-        assertError("ui.share{file = '../../etc/passwd'}",
+        assertError("ui.share()", "t:1: ui.share needs a text, a url, a file or an image")
+        assertError("ui.share({})", "t:1: ui.share needs a text, a url, a file or an image")
+        assertError("ui.share({txt = 'a'})", "t:1: ui.share: unknown argument 'txt'. Did you mean 'text'?")
+        assertError("ui.share({url = 'nowhere'})", "t:1: nowhere: not a valid address")
+        assertError("ui.share({file = 'none.txt'})", "t:1: none.txt: no such file")
+        assertError("ui.share({file = '../../etc/passwd'})",
                     "t:1: ../../etc/passwd: outside the permitted directories")
         XCTAssertTrue(host.shared.isEmpty)
     }
@@ -132,7 +132,7 @@ final class InterfaceElementsTests: XCTestCase {
         XCTAssertEqual(try lua.execute("return ui.photopicker()"), [.string("Picked/IMG_1.jpg")])
         host.chosen = [("IMG_1.jpg", "two"), ("IMG_1.jpg", "one"), (".hidden", "three")]
         XCTAssertEqual(try lua.execute("""
-            return table.concat(ui.photopicker{multiple = true, kind = "any"}, " ")
+            return table.concat(ui.photopicker({multiple = true, kind = "any"}), " ")
             """), [.string("Picked/IMG_1 2.jpg Picked/IMG_1.jpg Picked/hidden")])
         XCTAssertEqual(read("Picked/IMG_1 2.jpg"), "two")
         XCTAssertEqual(host.requests, [.photos(.photo, multiple: false), .photos(.photo, multiple: false),
@@ -142,21 +142,21 @@ final class InterfaceElementsTests: XCTestCase {
     func testPickedFiles() throws {
         try write("print('mine')", to: "main.lua")
         host.chosen = [("main.lua", "print('other')")]
-        XCTAssertEqual(try lua.execute("return ui.filepicker{types = {'lua', '.txt'}, folder = '.'}"),
+        XCTAssertEqual(try lua.execute("return ui.filepicker({types = {'lua', '.txt'}, folder = '.'})"),
                        [.string("main 2.lua")])
         XCTAssertEqual(read("main.lua"), "print('mine')")
         XCTAssertEqual(host.requests, [.files(extensions: ["lua", "txt"], multiple: false)])
-        XCTAssertEqual(try lua.execute("return ui.filepicker{folder = 'a/b'}"), [.string("a/b/main.lua")])
+        XCTAssertEqual(try lua.execute("return ui.filepicker({folder = 'a/b'})"), [.string("a/b/main.lua")])
         host.chosen = []
-        XCTAssertEqual(try lua.execute("return ui.filepicker{multiple = true} == nil"), [.boolean(true)])
+        XCTAssertEqual(try lua.execute("return ui.filepicker({multiple = true}) == nil"), [.boolean(true)])
     }
 
     func testPickersStayInThePermittedFolder() throws {
-        assertError("ui.filepicker{folder = '..'}", "t:1: ../file: outside the permitted directories")
-        assertError("ui.photopicker{kind = 'cat'}",
-                    "t:1: ui.photopicker: 'kind' must be one of 'photo', 'video', 'any', got string")
+        assertError("ui.filepicker({folder = '..'})", "t:1: ../file: outside the permitted directories")
+        assertError("ui.photopicker({kind = 'cat'})",
+                    "t:1: ui.photopicker: 'kind' must be one of 'photo', 'video', 'any'")
         lua = try makeLua(writable: false)
-        assertError("ui.filepicker{folder = '.'}", "t:1: ./file: the directory is read-only")
+        assertError("ui.filepicker({folder = '.'})", "t:1: ./file: the directory is read-only")
         XCTAssertTrue(host.requests.isEmpty)
     }
 
@@ -177,42 +177,42 @@ final class InterfaceElementsTests: XCTestCase {
 
     /// Shows one widget and returns it as the app gets it.
     private func show(_ code: String) throws -> LuaWidget {
-        try lua.execute("w = \(code) ui.show(ui.screen{w})")
+        try lua.execute("w = \(code) ui.show(ui.screen({w}))")
         return try XCTUnwrap(host.screen?.children.first)
     }
 
     func testColourPicker() throws {
         let picker = try show("""
-            ui.colourpicker{title = "Paint", value = "red", opacity = true, on_change = function(c) print(c) end}
+            ui.colourpicker({title = "Paint", value = "red", opacity = true, on_change = function(w) print(w.value) end})
             """)
         XCTAssertEqual(picker.string("value"), "red")
         try lua.send(.change(picker.id, .string("#11223344")))
         try lua.send(.change(picker.id, .string("nonsense")))
         XCTAssertEqual(output.text, "#11223344\n#11223344\n")
         XCTAssertEqual(host.screen?.children.first?.revision, picker.revision)
-        assertError("w.value = 'reddish'", "t:1: colourpicker.value must be a colour name such as 'red' "
-                    + "or a hex colour such as '#FF8800', got string")
+        assertError("w.value = 'reddish'", "t:1: colourpicker.value must be a colour: a name such as 'red', "
+                    + "a hex colour such as '#FF8800', or {255, 136, 0}, got string")
     }
 
     func testGridHoldsWidgets() throws {
-        let grid = try show("ui.grid{columns = 3, spacing = 4, ui.button{title = '1'}, ui.button{title = '2'}}")
+        let grid = try show("ui.grid({columns = 3, spacing = 4, ui.button({title = '1'}), ui.button({title = '2'})})")
         XCTAssertEqual(grid.number("columns"), 3)
         XCTAssertEqual(grid.children.count, 2)
-        assertError("ui.grid{columns = 0}", "t:1: grid.columns must be between 1 and 50")
+        assertError("ui.grid({columns = 0})", "t:1: grid.columns must be between 1 and 50")
     }
 
     func testImagesCanBeTapped() throws {
-        let image = try show("ui.image{symbol = 'star', on_tap = function(i) print(i.symbol) end}")
+        let image = try show("ui.image({symbol = 'star', on_tap = function(i) print(i.symbol) end})")
         try lua.send(.tap(image.id))
         XCTAssertEqual(output.text, "star\n")
     }
 
     func testChart() throws {
         let chart = try show("""
-            ui.chart{style = "bar", values = {3, 5.5}, labels = {"Mon", "Tue"}, series = {
+            ui.chart({style = "bar", values = {3, 5.5}, labels = {"Mon", "Tue"}, series = {
               {title = "Max", colour = "red", style = "line", values = {{1, 2}, {"x", 4}}},
               {values = {}},
-            }}
+            }})
             """)
         XCTAssertEqual(chart.chartSeries, [
             LuaChartSeries(style: "bar", points: [.init(x: .name("Mon"), y: 3), .init(x: .name("Tue"), y: 5.5)]),
@@ -237,12 +237,12 @@ final class InterfaceElementsTests: XCTestCase {
 
     func testMap() throws {
         let map = try show("""
-            ui.map{
+            ui.map({
               center = {latitude = -37.8, longitude = 145, accuracy = 5}, distance = 2000,
               markers = {{latitude = -37.81, longitude = 144.96, title = "Library", icon = "book", colour = "red"}},
-              on_select = function(i, marker, m) print(i, marker.title, m.type) end,
-              on_tap = function(place) print(place.latitude, place.longitude) end,
-            }
+              on_select = function(event) print(event.index, event.marker.title, event.widget.type) end,
+              on_tap = function(event) print(event.place.latitude, event.place.longitude) end,
+            })
             """)
         XCTAssertEqual(map.center?.latitude, -37.8)
         XCTAssertEqual(map.markers, [LuaMapMarker(latitude: -37.81, longitude: 144.96, title: "Library",
@@ -256,7 +256,7 @@ final class InterfaceElementsTests: XCTestCase {
     }
 
     func testVideo() throws {
-        let video = try show("ui.video{file = 'a.mov', playing = true, on_end = function(v) print(v.playing) end}")
+        let video = try show("ui.video({file = 'a.mov', playing = true, on_end = function(v) print(v.playing) end})")
         XCTAssertEqual(video.boolean("playing"), true)
         // The person's pause is known to the script, but is not its doing.
         try lua.send(.playing(video.id, false))
@@ -268,8 +268,8 @@ final class InterfaceElementsTests: XCTestCase {
     }
 
     func testWebviewAndQRCode() throws {
-        XCTAssertEqual(try show("ui.webview{html = '<b>Hi</b>'}").string("html"), "<b>Hi</b>")
-        XCTAssertEqual(try show("ui.qrcode{text = 'Hi', correction = 'high'}").string("correction"), "high")
+        XCTAssertEqual(try show("ui.webview({html = '<b>Hi</b>'})").string("html"), "<b>Hi</b>")
+        XCTAssertEqual(try show("ui.qrcode({text = 'Hi', correction = 'high'})").string("correction"), "high")
     }
 
     /// The tour in Examples, which the app's interface tests look at.
@@ -289,10 +289,10 @@ final class InterfaceElementsTests: XCTestCase {
 
     func testCanvasDrawsWhenItsSizeIsKnown() throws {
         let canvas = try show("""
-            ui.canvas{on_draw = function(dt, c)
-              graphics.circle(10, 10, 5)
-              print(dt, c.type, graphics.width(), graphics.height())
-            end}
+            ui.canvas({on_draw = function(frame)
+              graphics.circle({center = {10, 10}, radius = 5})
+              print(frame.dt, frame.widget.type, graphics.width(), graphics.height())
+            end})
             """)
         XCTAssertEqual(output.text, "")
         XCTAssertEqual(host.pictures, [])
@@ -309,7 +309,7 @@ final class InterfaceElementsTests: XCTestCase {
     }
 
     func testCanvasFramesTellTheTimeBetweenThem() throws {
-        let canvas = try show("ui.canvas{frame_rate = 30, on_draw = function(dt) print(dt) end}")
+        let canvas = try show("ui.canvas({frame_rate = 30, on_draw = function(frame) print(frame.dt) end})")
         try lua.send(.canvasWidgetFrame(canvas.id, time: 1))  // too early to draw
         try lua.send(.canvasWidgetSized(canvas.id, size))
         try lua.send(.canvasWidgetFrame(canvas.id, time: 1.125))
@@ -319,7 +319,7 @@ final class InterfaceElementsTests: XCTestCase {
     }
 
     func testDrawingOnACanvasBeforeItIsShown() throws {
-        let canvas = try show("ui.canvas{}:draw(function() print('drawn', graphics.width()) end)")
+        let canvas = try show("ui.canvas():draw(function() print('drawn', graphics.width()) end)")
         XCTAssertEqual(output.text, "")
         try lua.send(.canvasWidgetSized(canvas.id, size))
         XCTAssertEqual(output.text, "drawn\t100\n")
@@ -331,17 +331,17 @@ final class InterfaceElementsTests: XCTestCase {
     }
 
     func testCanvasErrors() throws {
-        assertError("ui.label{}:redraw()", "t:1: only a canvas has 'redraw'")
-        assertError("ui.canvas{}:draw(5)", "t:1: bad argument #1 to 'draw' (function expected, got number)")
-        let canvas = try show("ui.canvas{on_draw = function() error('oops') end}")
+        assertError("ui.label():redraw()", "t:1: only a canvas has 'redraw'")
+        assertError("ui.canvas():draw(5)", "t:1: widget:draw: 'draw' must be a function, not 5")
+        let canvas = try show("ui.canvas({on_draw = function() error('oops') end})")
         XCTAssertThrowsError(try lua.send(.canvasWidgetSized(canvas.id, size)))
         lua = try makeLua(libraries: [.standard, .ui])
-        assertError("ui.canvas{}:redraw()", "t:1: ui.canvas needs the 'graphics' library")
+        assertError("ui.canvas():redraw()", "t:1: ui.canvas needs the 'graphics' library")
     }
 
     func testTheHomeScreenRefusesThem() throws {
         lua = try LuaInterpreter(configuration: LuaConfiguration(interface: host, widgets: NoWidgets()))
-        XCTAssertThrowsError(try lua.execute("widgets.show(ui.chart{values = {1}})"))
+        XCTAssertThrowsError(try lua.execute("widgets.show(ui.chart({values = {1}}))"))
     }
 }
 

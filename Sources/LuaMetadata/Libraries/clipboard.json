@@ -38,11 +38,13 @@
       "summary": "Puts text on the clipboard, replacing what was there.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "text",
               "type": "string",
-              "description": "The text, which must be valid UTF-8. Numbers are converted."
+              "description": "The text, which must be valid UTF-8. Numbers are converted.",
+              "subject": true
             }
           ],
           "returns": []

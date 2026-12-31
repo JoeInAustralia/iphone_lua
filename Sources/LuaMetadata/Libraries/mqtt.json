@@ -19,24 +19,63 @@
       "summary": "Connects to a broker.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "address",
               "type": "string",
-              "description": "Where the broker is, such as \"192.168.1.5\", \"mqtt://192.168.1.5:1883\" or, encrypted, \"mqtts://example.com\"."
+              "description": "Where the broker is, such as \"192.168.1.5\", \"mqtt://192.168.1.5:1883\" or, encrypted, \"mqtts://example.com\".",
+              "subject": true
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`username` and `password`, if the broker wants them.\n`on_close`: a function called with the client, and with what went wrong if something did, when the connection ends; the place to connect again.\n`will`: a table with `topic`, `message` and `retain`, which the broker publishes when this phone disappears.\n`client_id`: a name of your own; brokers allow each only once. Made up if left out.\n`keep_alive`: after how many seconds without a sign of life the connection counts as lost; 30 if left out.\n`trust`: the fingerprint of the only certificate to accept, for mqtts, as `http.fingerprint` returns.\n`timeout`: how many seconds to try; 10 if left out.",
-              "suggestions": [
-                {
-                  "insert": "{username = ${1:\"me\"}, password = ${2:secrets.ask(\"mqtt password\")}}",
-                  "label": "{username = ..., password = ...}",
-                  "description": "For a broker that wants them."
-                }
-              ],
+              "name": "username",
+              "type": "string",
+              "description": "Your name, if the broker wants one.",
               "optional": true
+            },
+            {
+              "name": "password",
+              "type": "string",
+              "description": "Your password, if the broker wants one.",
+              "optional": true
+            },
+            {
+              "name": "on_close",
+              "type": "function",
+              "description": "Called when the connection ends, with a table: the `client`, and the `reason` if something went wrong. The place to connect again.",
+              "optional": true
+            },
+            {
+              "name": "will",
+              "type": "table",
+              "description": "What the broker publishes when this phone disappears: a table with `topic`, `message` and `retain`.",
+              "optional": true
+            },
+            {
+              "name": "client_id",
+              "type": "string",
+              "description": "A name of your own; brokers allow each only once. Made up when left out.",
+              "optional": true
+            },
+            {
+              "name": "keep_alive",
+              "type": "number",
+              "description": "After how many seconds without a sign of life the connection counts as lost.",
+              "optional": true,
+              "default": "30"
+            },
+            {
+              "name": "trust",
+              "type": "string",
+              "description": "The fingerprint of the only certificate to accept, as `http.fingerprint` returns, for a device that made its own.",
+              "optional": true
+            },
+            {
+              "name": "timeout",
+              "type": "number",
+              "description": "How many seconds to try. 10 when left out.",
+              "optional": true,
+              "default": "10"
             }
           ],
           "returns": [
@@ -53,7 +92,7 @@
       ],
       "examples": [
         {
-          "code": "local client = assert(mqtt.connect(\"192.168.1.5\"))\nclient:publish(\"home/lamp/set\", \"ON\")\nclient:close()"
+          "code": "local client = assert(mqtt.connect(\"192.168.1.5\"))\nclient:publish({\"home/lamp/set\", message = \"ON\"})\nclient:close()"
         }
       ],
       "seeAlso": [
@@ -68,11 +107,13 @@
       "summary": "Publishes a message under a topic.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "topic",
               "type": "string",
-              "description": "What the message is about, such as \"home/lamp/set\"."
+              "description": "What the message is about, such as \"home/lamp/set\".",
+              "subject": true
             },
             {
               "name": "message",
@@ -80,22 +121,18 @@
               "description": "What to send. Numbers and booleans are sent as text and tables as JSON."
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`retain`: true for the broker to keep the message for those who subscribe later.\n`qos`: 1 to wait until the broker says that it has the message; 0 if left out.",
-              "suggestions": [
-                {
-                  "insert": "{retain = true}",
-                  "label": "{retain = true}",
-                  "description": "The broker keeps it."
-                },
-                {
-                  "insert": "{qos = 1}",
-                  "label": "{qos = 1}",
-                  "description": "Waits for the broker's answer."
-                }
-              ],
-              "optional": true
+              "name": "retain",
+              "type": "boolean",
+              "description": "True for the broker to keep the message for those who subscribe later.",
+              "optional": true,
+              "default": "false"
+            },
+            {
+              "name": "qos",
+              "type": "integer",
+              "description": "1 to wait until the broker says that it has the message.",
+              "optional": true,
+              "default": "0"
             }
           ],
           "returns": [
@@ -112,7 +149,7 @@
       ],
       "examples": [
         {
-          "code": "local client = assert(mqtt.connect(\"192.168.1.5\"))\nassert(client:publish(\"phone/position\", location.current(), {retain = true, qos = 1}))"
+          "code": "local client = assert(mqtt.connect(\"192.168.1.5\"))\nassert(client:publish({\"phone/position\", message = location.current(), retain = true, qos = 1}))"
         }
       ],
       "seeAlso": [
@@ -126,30 +163,33 @@
       "summary": "Asks for the messages under a topic.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "topic",
               "type": "string",
-              "description": "Which messages. \"+\" stands for any one part, as in \"home/+/temperature\", and \"#\" at the end for all the rest, as in \"home/#\"."
+              "description": "Which messages. \"+\" stands for any one part, as in \"home/+/temperature\", and \"#\" at the end for all the rest, as in \"home/#\".",
+              "subject": true
             },
             {
-              "name": "fn",
+              "name": "on_message",
               "type": "function",
-              "description": "Called with each message, its topic, and whether the broker had kept it from before. Without it, use `client:receive`.",
+              "description": "Called with each message, with a table: the `message`, its `topic`, and `retained`, whether the broker had kept it from before. Without it, use `client:receive`.",
+              "optional": true,
               "suggestions": [
                 {
-                  "insert": "function(message, topic)\n  ${1:print(topic, message)}\nend",
-                  "label": "function(message, topic) ... end",
+                  "insert": "function(event)\n  ${1:print(event.topic, event.message)}\nend",
+                  "label": "function(event) ... end",
                   "description": "Called with each message."
                 }
-              ],
-              "optional": true
+              ]
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`qos`: 1 for the broker to send each message until this phone has it; 0 if left out.",
-              "optional": true
+              "name": "qos",
+              "type": "integer",
+              "description": "1 for the broker to send each message until this phone has it.",
+              "optional": true,
+              "default": "0"
             }
           ],
           "returns": [
@@ -166,7 +206,7 @@
       ],
       "examples": [
         {
-          "code": "local client = assert(mqtt.connect(\"192.168.1.5\"))\nassert(client:subscribe(\"home/+/temperature\", function(message, topic)\n  print(topic, tonumber(message))\nend))"
+          "code": "local client = assert(mqtt.connect(\"192.168.1.5\"))\nassert(client:subscribe({\"home/+/temperature\", on_message = function(event)\n  print(event.topic, tonumber(event.message))\nend}))"
         }
       ],
       "seeAlso": [
@@ -181,11 +221,13 @@
       "summary": "Asks for no more messages under a topic.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "topic",
               "type": "string",
-              "description": "The topic, as it was given to `client:subscribe`."
+              "description": "The topic, as it was given to `client:subscribe`.",
+              "subject": true
             }
           ],
           "returns": [
@@ -202,7 +244,7 @@
       ],
       "examples": [
         {
-          "code": "local client = assert(mqtt.connect(\"192.168.1.5\"))\nclient:subscribe(\"home/#\", print)\nui.after(60, function() client:unsubscribe(\"home/#\") end)"
+          "code": "local client = assert(mqtt.connect(\"192.168.1.5\"))\nclient:subscribe({\"home/#\", on_message = function(event) print(event.topic, event.message) end})\nui.after({delay = 60, call = function() client:unsubscribe(\"home/#\") end})"
         }
       ],
       "seeAlso": [
@@ -216,9 +258,10 @@
       "summary": "Waits for the next message of the subscriptions.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "seconds",
+              "name": "timeout",
               "type": "number",
               "description": "How long to wait for one.",
               "optional": true,
@@ -243,7 +286,7 @@
       ],
       "examples": [
         {
-          "code": "local client = assert(mqtt.connect(\"192.168.1.5\"))\nassert(client:subscribe(\"home/hall/temperature\"))\nlocal message = client:receive(5)\nclient:close()\nreturn message",
+          "code": "local client = assert(mqtt.connect(\"192.168.1.5\"))\nassert(client:subscribe(\"home/hall/temperature\"))\nlocal message = client:receive({timeout = 5})\nclient:close()\nreturn message",
           "description": "Works in a shortcut, when the device publishes with `retain`."
         }
       ],
@@ -265,7 +308,7 @@
       ],
       "examples": [
         {
-          "code": "local client = assert(mqtt.connect(\"192.168.1.5\"))\nclient:publish(\"home/lamp/set\", \"OFF\")\nclient:close()"
+          "code": "local client = assert(mqtt.connect(\"192.168.1.5\"))\nclient:publish({\"home/lamp/set\", message = \"OFF\"})\nclient:close()"
         }
       ],
       "seeAlso": [

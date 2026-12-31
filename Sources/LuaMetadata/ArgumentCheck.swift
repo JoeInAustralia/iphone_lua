@@ -65,6 +65,9 @@ extension Entry {
 extension Signature {
     func check(_ arguments: [ArgumentValue], types: [String: TypeDescription],
                functionName: String) -> ArgumentProblem? {
+        if let style = self.arguments {
+            return check(arguments, style: style, types: types, functionName: functionName)
+        }
         for (offset, parameter) in parameters.enumerated() {
             guard let expression = try? TypeExpression(parsing: parameter.type) else { continue }
             let values = parameter.variadic ? Array(arguments.dropFirst(offset)) : (offset < arguments.count ? [arguments[offset]] : [])
@@ -82,6 +85,39 @@ extension Signature {
             }
         }
         return nil
+    }
+}
+
+extension Signature {
+    /// Checks a call that names its arguments, as far as the types of the
+    /// values say: what is inside the table is for the interpreter to check.
+    private func check(_ arguments: [ArgumentValue], style: ArgumentStyle, types: [String: TypeDescription],
+                       functionName: String) -> ArgumentProblem? {
+        func problem(_ position: Int, _ expected: String) -> ArgumentProblem {
+            ArgumentProblem(position: position, expected: expected,
+                            got: position <= arguments.count ? arguments[position - 1].luaTypeName : "no value",
+                            functionName: functionName)
+        }
+        let most = style == .value && parameters.count > 1 ? 2 : (parameters.isEmpty && shared == nil && style != .fields ? 0 : 1)
+        if arguments.count > most { return problem(most + 1, "no value") }
+        let first = arguments.first ?? .nil
+        if style == .value {
+            guard let subject = parameters.first else { return nil }
+            if arguments.isEmpty && !subject.optional { return problem(1, subject.type) }
+            let expression = (try? TypeExpression(parsing: subject.type)) ?? .named("any")
+            if !(first == .nil && subject.optional) && !expression.accepts(first, types: types) {
+                return problem(1, expression.description)
+            }
+            return arguments.count < 2 || arguments[1] == .table || arguments[1] == .nil ? nil : problem(2, "table")
+        }
+        if first == .table { return nil }
+        let subject = parameters.first { $0.subject }
+        let others = parameters.contains { !$0.subject && !$0.optional && !$0.variadic }
+        if first == .nil { return parameters.contains { !$0.optional && !$0.variadic } ? problem(1, "table") : nil }
+        guard let subject, !others, let expression = try? TypeExpression(parsing: subject.type) else {
+            return problem(1, "table")
+        }
+        return expression.accepts(first, types: types) ? nil : problem(1, expression.description)
     }
 }
 
@@ -109,7 +145,9 @@ extension TypeExpression {
             case ("integer", .string(let text)):
                 guard let number = Self.numericValue(text) else { return false }
                 return number.rounded() == number
-            case ("string", .string), ("string", .integer), ("string", .float):
+            case ("string", .string), ("string", .integer), ("string", .float), ("colour", .string):
+                return true
+            case (_, .table) where Self.shapeNames.contains(name):
                 return true
             case (_, .userdata(let typeName)):
                 if let typeName { return typeName == name }

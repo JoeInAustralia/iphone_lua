@@ -139,9 +139,9 @@ final class PhoneLibraryTests: XCTestCase {
         let configuration = LuaConfiguration(secrets: LuaSecrets(script: "a.lua", store: store))
         let lua = try LuaInterpreter(configuration: configuration)
         XCTAssertEqual(try lua.execute("""
-            secrets.set("key", "pässword\\n")
-            secrets.set("a", "1")
-            secrets.set("a", "2")
+            secrets.set({"key", value = "pässword\\n"})
+            secrets.set({"a", value = "1"})
+            secrets.set({"a", value = "2"})
             return secrets.get("key"), secrets.get("a"), secrets.get("none"), table.concat(secrets.names(), ",")
             """), [.string("pässword\n"), .string("2"), .nil, .string("a,key")])
         // So does the next run.
@@ -149,9 +149,9 @@ final class PhoneLibraryTests: XCTestCase {
             .execute("return secrets.remove('a'), secrets.remove('a'), secrets.get('a'), #secrets.names()"),
                        [.boolean(true), .boolean(false), .nil, .integer(1)])
         for (code, expected) in [
-            "secrets.get()": "bad argument #1 to 'get' (string expected, got no value)",
+            "secrets.get()": "secrets.get: 'name' is missing",
             "secrets.get('')": "the name of a secret must not be empty",
-            "secrets.set('a')": "bad argument #2 to 'set' (string expected, got no value)",
+            "secrets.set('a')": "secrets.set: 'value' is missing",
             "secrets.ask('b')": "there is no secret 'b' yet, and it can only be asked for on screen; run the script in the app once",
         ] {
             XCTAssertEqual(message(lua, "\n" + code), "main:2: " + expected)
@@ -172,7 +172,7 @@ final class PhoneLibraryTests: XCTestCase {
         (values, _) = try ask(LuaDialogResponse(button: 2, text: "  "), "return secrets.ask('key')")
         XCTAssertEqual(values, [.nil])
         XCTAssertEqual(scripts(store), [:])
-        (values, asked) = try ask(LuaDialogResponse(button: 2, text: " abc\n"), "return secrets.ask('key', 'Please')")
+        (values, asked) = try ask(LuaDialogResponse(button: 2, text: " abc\n"), "return secrets.ask({'key', message = 'Please'})")
         XCTAssertEqual(values, [.string("abc")])
         XCTAssertEqual(asked, ["key Please true"])
         (values, asked) = try ask(LuaDialogResponse(button: 1), "return secrets.ask('key')")
@@ -192,7 +192,7 @@ final class PhoneLibraryTests: XCTestCase {
             return (try lua.execute(code, chunkName: "main"), interface?.log.all ?? [])
         }
         let refusal = LuaValue.string("main:1: you did not allow b.lua to use the secret 'key'")
-        for call in ["get('key')", "ask('key')", "set('key', 'mine')", "remove('key')"] {
+        for call in ["get('key')", "ask('key')", "set({'key', value = 'mine'})", "remove('key')"] {
             let (values, asked) = try run("b.lua", """
                 local function try() secrets.\(call) end local _, e = pcall(try) local _, again = pcall(try) return e, again, #secrets.names()
                 """, answer: 1)
@@ -210,7 +210,7 @@ final class PhoneLibraryTests: XCTestCase {
 
         // Allowed once, in all later runs.
         XCTAssertEqual(try run("b.lua", "return secrets.get('key')", answer: 2).0, [.string("abc")])
-        XCTAssertEqual(try run("b.lua", "secrets.set('key', 'new') return secrets.get('key'), secrets.names()[1]", answer: nil).0,
+        XCTAssertEqual(try run("b.lua", "secrets.set({'key', value = 'new'}) return secrets.get('key'), secrets.names()[1]", answer: nil).0,
                        [.string("new"), .string("key")])
         XCTAssertEqual(scripts(store)["key"], ["a.lua", "b.lua"])
         XCTAssertEqual(try run("a.lua", "return secrets.get('key')", answer: nil).0, [.string("new")])
@@ -232,19 +232,19 @@ final class PhoneLibraryTests: XCTestCase {
         }
         // Typing or setting it is no use; every other touch is.
         XCTAssertEqual(try run("a.lua", """
-            secrets.set("set", "1", {confirm = true})
-            return secrets.ask("asked", nil, {confirm = true}), secrets.names()[2]
+            secrets.set({"set", value = "1", confirm = true})
+            return secrets.ask({"asked", confirm = true}), secrets.names()[2]
             """), [.string("typed"), .string("set")])
         XCTAssertEqual(log.all, [])
         XCTAssertEqual(try run("a.lua", """
             local both = secrets.get("set") .. secrets.ask("set")
-            secrets.set("set", "2")
+            secrets.set({"set", value = "2"})
             return both, secrets.get("set"), secrets.remove("set")
             """), [.string("11"), .string("2"), .boolean(true)])
         XCTAssertEqual(log.all, Array(repeating: "a.lua wants to use the secret “set”.", count: 5))
 
         // One that is there already gets the protection too, and keeps it.
-        XCTAssertEqual(try run("a.lua", "secrets.set('old', 'x') secrets.ask('old', nil, {confirm = true}) secrets.ask('old')"), [])
+        XCTAssertEqual(try run("a.lua", "secrets.set({'old', value = 'x'}) secrets.ask({'old', confirm = true}) secrets.ask('old')"), [])
         XCTAssertEqual(store.secrets()["old"], LuaSecretInfo(scripts: ["a.lua"], needsConfirmation: true))
         XCTAssertEqual(log.all.count, 6)
 
@@ -256,7 +256,7 @@ final class PhoneLibraryTests: XCTestCase {
                            "main:1: the secret 'old' needs your confirmation, which works only on screen")
         }
         XCTAssertNotNil(store.secrets()["old"])
-        XCTAssertThrowsError(try run("a.lua", "secrets.set('a', 'b', {confrim = true})"))
+        XCTAssertThrowsError(try run("a.lua", "secrets.set({'a', value = 'b', confrim = true})"))
     }
 
     func testSecretsFollowScripts() throws {
@@ -283,8 +283,8 @@ final class PhoneLibraryTests: XCTestCase {
             haptics.play()
             haptics.play("heavy")
             haptics.vibrate()
-            haptics.vibrate(2, {strength = 0.5, sharpness = 0})
-            haptics.pattern{{}, {at = 0.5, seconds = 1, strength = 0.25}}
+            haptics.vibrate({seconds = 2, strength = 0.5, sharpness = 0})
+            haptics.pattern({events = {{}, {at = 0.5, seconds = 1, strength = 0.25}}})
             haptics.stop()
             """)
         XCTAssertEqual(player.log.all, ["success", "heavy", "0.0 0.4 1.0 0.5", "0.0 2.0 0.5 0.0", "0.0 tap 1.0 0.5",
@@ -292,10 +292,10 @@ final class PhoneLibraryTests: XCTestCase {
         for name in LuaHaptic.allCases { try lua.execute("haptics.play('\(name.rawValue)')") }
         for (code, expected) in [
             "haptics.play('boom')": "there is no haptic 'boom' (use success, warning, error, selection, light, medium, heavy, soft, rigid)",
-            "haptics.vibrate(60)": "seconds must be from 0.01 to 30, not 60",
-            "haptics.vibrate(1, {loud = 1})": "haptics.vibrate has no option 'loud'",
-            "haptics.pattern{}": "haptics.pattern needs a list of taps, as in haptics.pattern{{at = 0}, {at = 0.2}}",
-            "haptics.pattern{{at = -1}}": "'at' must be from 0 to 30, not -1",
+            "haptics.vibrate({seconds = 60})": "'seconds' must be from 0.01 to 30, not 60",
+            "haptics.vibrate({seconds = 1, loud = 1})": "haptics.vibrate: unknown argument 'loud' (it takes seconds, strength and sharpness)",
+            "haptics.pattern({events = {}})": "haptics.pattern needs a list of taps, as in haptics.pattern({events = {{at = 0}, {at = 0.2}}})",
+            "haptics.pattern({events = {{at = -1}}})": "'at' must be from 0 to 30, not -1",
         ] {
             XCTAssertEqual(message(lua, "\n" + code), "main:2: " + expected)
         }
@@ -310,25 +310,25 @@ final class PhoneLibraryTests: XCTestCase {
         try lua.execute("""
             speech.say("hi")
             speech.say("  ")
-            speech.say("a", {language = "en-au"})
-            speech.say("b", {language = "en"})
-            speech.say("c", {language = "he", speed = 2, pitch = 0.5, volume = 0.25, wait = false})
-            speech.say("d", {voice = "daniel"})
-            speech.say("e", {voice = "k"})
+            speech.say({"a", language = "en-au"})
+            speech.say({"b", language = "en"})
+            speech.say({"c", language = "he", speed = 2, pitch = 0.5, volume = 0.25, wait = false})
+            speech.say({"d", voice = "daniel"})
+            speech.say({"e", voice = "k"})
             assert(speech.speaking())
             speech.stop()
             """)
         XCTAssertEqual(speaker.log.all, ["hi - 1.0 1.0 1.0 true", "a k2 1.0 1.0 1.0 true", "b k2 1.0 1.0 1.0 true",
                                          "c c 2.0 0.5 0.25 false", "d d 1.0 1.0 1.0 true", "e k 1.0 1.0 1.0 true", "stop"])
         XCTAssertEqual(try lua.execute("""
-            local v = speech.voices("en")
+            local v = speech.voices({language = "en"})
             return #speech.voices(), #v, v[1].name, v[2].quality, v[3].language
             """), [.integer(4), .integer(3), .string("Karen"), .string("premium"), .string("en-GB")])
         for (code, expected) in [
-            "speech.say()": "bad argument #1 to 'say' (string expected, got no value)",
-            "speech.say('a', {language = 'e'})": "there is no voice for the language 'e' (see speech.voices)",
-            "speech.say('a', {voice = 'Karen', language = 'he'})": "there is no voice 'Karen' for 'he' (see speech.voices)",
-            "speech.say('a', {speed = 9})": "option 'speed' must be from 0.25 to 4, not 9",
+            "speech.say()": "speech.say: 'text' is missing",
+            "speech.say({'a', language = 'e'})": "there is no voice for the language 'e' (see speech.voices)",
+            "speech.say({'a', voice = 'Karen', language = 'he'})": "there is no voice 'Karen' for 'he' (see speech.voices)",
+            "speech.say({'a', speed = 9})": "'speed' must be from 0.25 to 4, not 9",
         ] {
             XCTAssertEqual(message(lua, "\n" + code), "main:2: " + expected)
         }
@@ -392,18 +392,17 @@ final class PhoneLibraryTests: XCTestCase {
             sensing: LuaSensing(motion: nil, microphone: microphone)))
         try lua.execute("""
             sound.beep()
-            sound.beep("C5", 0.1)
-            sound.beep(300, 1, {tone = "square", volume = 0.5, wait = false})
+            sound.beep({"C5", seconds = 0.1})
+            sound.beep({300, seconds = 1, tone = "square", volume = 0.5, wait = false})
             """)
         XCTAssertEqual(microphone.log, ["sound \(44 + 11_025 * 2) true", "sound \(44 + 4410 * 2) true",
                                         "sound \(44 + 44_100 * 2) false"])
-        for tone in LuaTone.Timbre.allCases { try lua.execute("sound.beep(nil, nil, {tone = '\(tone.rawValue)'})") }
+        for tone in LuaTone.Timbre.allCases { try lua.execute("sound.beep({tone = '\(tone.rawValue)'})") }
         for (code, expected) in [
             "sound.beep('H')": "there is no note 'H' (use a letter from A to G, # or b if need be, and an octave from 0 to 9, as in \"C5\" or \"F#4\")",
-            "sound.beep({})": "bad argument #1 to 'beep' (a note such as \"C5\" or a number expected, got table)",
-            "sound.beep(5)": "the pitch must be from 20 to 20000, not 5",
-            "sound.beep(440, 100)": "seconds must be from 0.01 to 30, not 100",
-            "sound.beep(440, 1, {tone = 'x'})": "there is no tone 'x' (use soft, pure, triangle, square, sawtooth)",
+            "sound.beep(5)": "'pitch' must be from 20 to 20000, not 5",
+            "sound.beep({440, seconds = 100})": "'seconds' must be from 0.01 to 30, not 100",
+            "sound.beep({440, seconds = 1, tone = 'x'})": "there is no tone 'x' (use soft, pure, triangle, square, sawtooth)",
         ] {
             XCTAssertEqual(message(lua, "\n" + code), "main:2: " + expected)
         }
@@ -425,8 +424,8 @@ final class PhoneLibraryTests: XCTestCase {
         let (lua, _) = try make(pedometer, isOnScreen: false)
         XCTAssertEqual(try lua.execute("""
             local today = sensors.steps()
-            sensors.steps(1000, 2000)
-            sensors.steps(1000)
+            sensors.steps({from = 1000, to = 2000})
+            sensors.steps({from = 1000})
             return today.steps, today.distance, today.floors_up, today.floors_down
             """), [.integer(1234), .integer(900), .integer(3), .nil])
         let asked = pedometer.asked
@@ -435,8 +434,8 @@ final class PhoneLibraryTests: XCTestCase {
         XCTAssertEqual(asked[1].0.timeIntervalSince1970, 1000)
         XCTAssertEqual(asked[1].1.timeIntervalSince1970, 2000)
         XCTAssertEqual(asked[2].1.timeIntervalSinceNow, 0, accuracy: 10)
-        XCTAssertEqual(message(lua, "sensors.steps(2, 1)"), "main:1: the steps must be from an earlier time to a later one")
-        XCTAssertEqual(message(lua, "sensors.on('steps', print)"), "main:1: the trigger 'steps' only works in a script on screen")
+        XCTAssertEqual(message(lua, "sensors.steps({from = 2, to = 1})"), "main:1: 'from' must be an earlier time than 'to'")
+        XCTAssertEqual(message(lua, "sensors.on({'steps', on_event = print})"), "main:1: the trigger 'steps' only works in a script on screen")
         XCTAssertEqual(message(lua, "sensors.read('tilt')"), "main:1: the sensors are not available here")
         XCTAssertEqual(message(lua, "trigger.use('siri')"), "main:1: signals from outside the script are not available here")
         pedometer.refusal = "not allowed"
@@ -452,8 +451,8 @@ final class PhoneLibraryTests: XCTestCase {
         try lua.execute("""
             seen = {}
             local function note(name) return function(e) seen[#seen + 1] = name .. e.steps end end
-            each = sensors.on("steps", note("e"))
-            tens = sensors.on("steps", note("t"), {every = 10})
+            each = sensors.on({"steps", on_event = note("e")})
+            tens = sensors.on({"steps", on_event = note("t"), every = 10})
             """)
         XCTAssertTrue(sensing.isListening)
         func seen() throws -> LuaValue? {
@@ -469,7 +468,7 @@ final class PhoneLibraryTests: XCTestCase {
         try lua.execute("""
             each:stop()
             trigger.on(function(e) seen[#seen + 1] = e.source .. e.steps end)
-            trigger.use("steps", {every = 5})
+            trigger.use({"steps", every = 5})
             """)
         pedometer.walk(to: 16)
         XCTAssertEqual(try seen(), .string(""))
@@ -479,21 +478,21 @@ final class PhoneLibraryTests: XCTestCase {
         sensing.stop()
         XCTAssertFalse(pedometer.isOn)
         XCTAssertFalse(sensing.isListening)
-        XCTAssertEqual(message(lua, "sensors.on('steps', print, {every = 0})"), "main:1: option 'every' must be from 1 to 1000000, not 0")
-        XCTAssertEqual(message(lua, "sensors.on('shaken', print, {every = 2})"), "main:1: sensors.on(\"shaken\") has no option 'every'")
+        XCTAssertEqual(message(lua, "sensors.on({'steps', on_event = print, every = 0})"), "main:1: 'every' must be from 1 to 1000000, not 0")
+        XCTAssertEqual(message(lua, "sensors.on({'shaken', on_event = print, every = 2})"), "main:1: 'every' does not go with \"shaken\"")
     }
 
     func testWaitingForSteps() throws {
         let pedometer = FakePedometer()
         let (lua, sensing) = try make(pedometer)
-        XCTAssertEqual(try lua.execute("return sensors.wait_for('steps', 0.1)"), [.nil])
+        XCTAssertEqual(try lua.execute("return sensors.wait_for({'steps', timeout = 0.1})"), [.nil])
         XCTAssertFalse(pedometer.isOn)
         DispatchQueue.global().async {
             while !pedometer.isOn { usleep(2000) }
             pedometer.walk(to: 7)
             pedometer.walk(to: 25)
         }
-        XCTAssertEqual(try lua.execute("return sensors.wait_for('steps', 10, {every = 20}).steps"), [.integer(25)])
+        XCTAssertEqual(try lua.execute("return sensors.wait_for({'steps', timeout = 10, every = 20}).steps"), [.integer(25)])
         XCTAssertFalse(pedometer.isOn)
         XCTAssertFalse(sensing.isListening)
     }
@@ -514,11 +513,11 @@ final class PhoneLibraryTests: XCTestCase {
 
         // A rough one is better than none.
         source.first = [LuaPosition(latitude: 2, longitude: 2, accuracy: 900), LuaPosition(latitude: 3, longitude: 3, accuracy: 950)]
-        XCTAssertEqual(try lua.execute("return location.current(1).latitude"), [.integer(2)])
+        XCTAssertEqual(try lua.execute("return location.current({timeout = 1}).latitude"), [.integer(2)])
         source.first = []
-        XCTAssertEqual(message(lua, "location.current(1)"), "main:1: the location could not be found within 1 seconds")
+        XCTAssertEqual(message(lua, "location.current({timeout = 1})"), "main:1: the location could not be found within 1 seconds")
         source.problem = "because"
-        XCTAssertEqual(message(lua, "location.current(1)"), "main:1: because")
+        XCTAssertEqual(message(lua, "location.current({timeout = 1})"), "main:1: because")
         XCTAssertEqual(message(lua, "location.watch(print)"),
                        "main:1: location.watch only works in a script on screen; use location.current here")
         source.isAllowed = false
@@ -533,7 +532,7 @@ final class PhoneLibraryTests: XCTestCase {
         try lua.execute("""
             all, far = 0, 0
             a = location.watch(function(p) all = all + 1; speed = p.speed end)
-            b = location.watch(function(p) far = far + 1 end, 100)
+            b = location.watch({function(p) far = far + 1 end, metres = 100})
             """)
         XCTAssertTrue(sensing.isListening)
         source.move(10, 20)
@@ -555,7 +554,7 @@ final class PhoneLibraryTests: XCTestCase {
             local place = location.find("12 King St")
             local here = location.address()
             return place.city, place.address, place.latitude, location.find("nowhere"), location.find(" "),
-              here.latitude, here.country_code, location.address{latitude = 0, longitude = 0}
+              here.latitude, here.country_code, location.address({position = {latitude = 0, longitude = 0}})
             """), [.string("Sydney"), .string("12 King St"), .number(-33.86), .nil, .nil, .integer(5), .string("AU"), .nil])
     }
 
@@ -583,9 +582,9 @@ final class PhoneLibraryTests: XCTestCase {
 
         let lua = try LuaInterpreter()
         for (code, expected) in [
-            "location.distance({}, {})": "bad argument #1 to 'distance' (a table with the numbers latitude and longitude expected)",
-            "location.bearing({latitude = 1, longitude = 1})": "bad argument #2 to 'bearing' (table expected, got no value)",
-            "location.address{latitude = 91, longitude = 1}": "the latitude must be from -90 to 90, not 91",
+            "location.distance({from = {}, to = {}})": "location.distance: 'from' must be a table with a latitude (-90 to 90) and a longitude (-180 to 180), not a table",
+            "location.bearing({latitude = 1, longitude = 1})": "location.bearing: unknown argument 'latitude' (it takes from and to)",
+            "location.address({position = {latitude = 91, longitude = 1}})": "location.address: 'position' must be a table with a latitude (-90 to 90) and a longitude (-180 to 180), not a table",
         ] {
             XCTAssertEqual(message(lua, "\n" + code), "main:2: " + expected)
         }
@@ -607,7 +606,7 @@ final class PhoneLibraryTests: XCTestCase {
         // The script keeps the treasure to itself, so this listens in.
         try lua.execute("""
             local distance = location.distance
-            function location.distance(a, b) treasure = b return distance(a, b) end
+            function location.distance(call) treasure = call.to return distance(call) end
             """)
         try lua.execute(try String(contentsOf: url, encoding: .utf8), chunkName: "treasure-hunt.lua")
         XCTAssertTrue(sensing.isListening)

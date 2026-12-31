@@ -237,6 +237,8 @@ final class CompletionTests: XCTestCase {
                     let parameter = try XCTUnwrap(stops[stop.index], "\(entry.name) stop \(stop.index)")
                     let range = stop.ranges[0]
                     let text = (expansion.text as NSString).substring(with: NSRange(location: range.lowerBound, length: range.count))
+                    // A point is written with its parts, as in {x, y}.
+                    if ["x", "y", "width", "height"].contains(text) { continue }
                     XCTAssertTrue(text.hasSuffix(signature.parameters[parameter].name) || text.contains(signature.parameters[parameter].name),
                                   "\(entry.name): stop \(stop.index) is \(text)")
                 }

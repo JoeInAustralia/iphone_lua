@@ -115,7 +115,7 @@ final class ShortcutsTests: XCTestCase {
     func testOpenActionRunsTheScriptOnScreen() async throws {
         let id = UUID().uuidString
         let name = "ShortcutsTests-\(id).lua"
-        try ScriptLibrary.create(name, text: "storage.set('\(id)', shortcuts.input() .. ' ' .. app.context() .. ' ' .. tostring(app.on_screen()))")
+        try ScriptLibrary.create(name, text: "storage.set({'\(id)', value = shortcuts.input() .. ' ' .. app.context() .. ' ' .. tostring(app.on_screen())})")
         defer { try? ScriptLibrary.delete(name) }
         let open = OpenLuaScriptIntent()
         open.script = LuaScriptEntity(id: name)
@@ -137,7 +137,7 @@ final class ShortcutsTests: XCTestCase {
     func testOpenThenRunTheOpenScript() async throws {
         let id = UUID().uuidString
         let name = "ShortcutsTests-\(id).lua"
-        try ScriptLibrary.create(name, text: "storage.set('\(id)', 'ran')")
+        try ScriptLibrary.create(name, text: "storage.set({'\(id)', value = 'ran'})")
         defer { try? ScriptLibrary.delete(name) }
         func stored() async throws -> String {
             try await ShortcutScriptRun.run("return storage.get('\(id)')", chunkName: "code", input: nil)
@@ -169,7 +169,7 @@ final class ShortcutsTests: XCTestCase {
         let id = UUID().uuidString
         let name = "ShortcutsTests-\(id).lua"
         try ScriptLibrary.create(name, text: """
-            trigger.on(function(event) storage.set('\(id)', event.source) end)
+            trigger.on(function(event) storage.set({'\(id)', value = event.source}) end)
             trigger.use("siri")
             """)
         defer { try? ScriptLibrary.delete(name) }

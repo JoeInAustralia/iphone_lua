@@ -16,14 +16,14 @@ final class HomeWidgetTests: XCTestCase {
     }
 
     private let counter = """
-        local count = storage.get("widget test", 0)
+        local count = storage.get({"widget test", default = 0})
         if widgets.action() == "add" then count = count + 1 end
         if widgets.action() == "fail" then error("boom") end
-        storage.set("widget test", count)
-        widgets.show{ui.vstack{
-          ui.label{text = "Count " .. count},
-          ui.button{title = "Add", action = "add"},
-        }}
+        storage.set({"widget test", value = count})
+        widgets.show({ui.vstack({
+          ui.label({text = "Count " .. count}),
+          ui.button({title = "Add", action = "add"}),
+        })})
         """
 
     private func text(_ script: String) -> String? {
@@ -56,7 +56,7 @@ final class HomeWidgetTests: XCTestCase {
         let script = "\(folder)/hello.lua"
         try ScriptLibrary.create(script, text: "")
         let runner = RunController()
-        runner.run("widgets.show(ui.label{text = 'Hello'})", chunkName: script)
+        runner.run("widgets.show(ui.label({text = 'Hello'}))", chunkName: script)
         await runner.waitUntilFinished()
         XCTAssertTrue(runner.entries.contains { $0.text.contains("Updated the Home Screen widget") })
         XCTAssertEqual(SharedFolder.widgets.record(for: script)?.entries.first?.view?.string("text"), "Hello")
@@ -67,20 +67,20 @@ final class HomeWidgetTests: XCTestCase {
         let host = Collector()
         let lua = try LuaInterpreter(configuration: LuaConfiguration(widgets: host))
         try lua.execute("""
-            local picture = graphics.new_image(40, 40)
-            picture:draw(function() graphics.circle(20, 20, 18, "orange") end)
-            widgets.show{
-              ui.vstack{
+            local picture = graphics.new_image({size = {40, 40}})
+            picture:draw(function() graphics.circle({center = {20, 20}, radius = 18, colour = "orange"}) end)
+            widgets.show({
+              ui.vstack({
                 spacing = 6,
-                ui.hstack{ui.image{data = picture:encode("png"), width = 24, height = 24},
-                          ui.label{text = "Shabbat", style = "headline"}},
-                ui.label{text = "Candles 7:49 PM"},
-                ui.label{text = "Havdalah 8:51 PM", colour = "secondary"},
-                ui.progress{value = 0.6},
-                ui.hstack{ui.button{title = "Done", action = "done", style = "prominent", size = "small"},
-                          ui.spacer{}, ui.image{symbol = "flame.fill", colour = "red", width = 16, height = 16}},
-              },
-            }
+                ui.hstack({ui.image({data = picture:encode("png"), width = 24, height = 24}),
+                          ui.label({text = "Shabbat", style = "headline"})}),
+                ui.label({text = "Candles 7:49 PM"}),
+                ui.label({text = "Havdalah 8:51 PM", colour = "secondary"}),
+                ui.progress({value = 0.6}),
+                ui.hstack({ui.button({title = "Done", action = "done", style = "prominent", size = "small"}),
+                          ui.spacer(), ui.image({symbol = "flame.fill", colour = "red", width = 16, height = 16})}),
+              }),
+            })
             """)
         let contents = try XCTUnwrap(host.updates.first?.entries.first?.view)
         let view = LuaHomeWidgetView(contents) { _, label in Button {} label: { label } }

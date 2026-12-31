@@ -43,9 +43,69 @@ extension Entry {
     }
 }
 
+extension Parameter {
+    /// The value as an LSP snippet, with placeholders numbered from `first`,
+    /// and how many there are. A point gives `{${1:x}, ${2:y}}`.
+    public func valueSnippet(from first: Int = 1) -> (text: String, count: Int) {
+        func list(_ names: [String], named: Bool = false) -> (String, Int) {
+            let fields = names.enumerated().map { (named ? "\($1) = " : "") + "${\(first + $0):\($1)}" }
+            return ("{" + fields.joined(separator: ", ") + "}", names.count)
+        }
+        switch type {
+        case "point": return list(["x", "y"])
+        case "size": return list(["width", "height"])
+        case "rectangle": return list(["x", "y", "width", "height"], named: true)
+        default: return ("${\(first):\(Snippet.escape(name))}", 1)
+        }
+    }
+}
+
 extension Signature {
+    /// The snippet of a call that names its arguments, and the parameter
+    /// that each of its placeholders stands for. Optional ones are left out,
+    /// since completion offers them, unless there is nothing else to give.
+    private func namedTemplate(_ style: ArgumentStyle, all: Bool) -> (text: String, stops: [Int: Int]) {
+        var next = 1
+        var stops: [Int: Int] = [:]
+        func value(_ index: Int) -> String {
+            let (text, count) = parameters[index].valueSnippet(from: next)
+            for stop in next..<(next + count) { stops[stop] = index }
+            next += count
+            return text
+        }
+        func field(_ index: Int) -> String {
+            let parameter = parameters[index]
+            return parameter.subject || parameter.variadic ? value(index) : parameter.name + " = " + value(index)
+        }
+        let wholes = Set(parameters.compactMap(\.partOf))
+        let chosen = parameters.indices.filter {
+            let parameter = parameters[$0]
+            return all ? !wholes.contains(parameter.name) : !parameter.optional
+        }
+        switch style {
+        case .fields:
+            if all && !chosen.isEmpty { return ("{" + chosen.map(field).joined(separator: ", ") + "}", stops) }
+            return ("{$0}", [:])
+        case .list:
+            let shown = chosen.isEmpty ? Array(parameters.indices.prefix(1)) : chosen
+            return ("{" + shown.map(value).joined(separator: ", ") + "}", stops)
+        case .value:
+            guard !parameters.isEmpty else { return ("", [:]) }
+            let first = value(0)
+            let others = chosen.filter { $0 != 0 }.map(field)
+            return (first + (others.isEmpty ? "" : ", {" + others.joined(separator: ", ") + "}"), stops)
+        case .named:
+            if chosen.isEmpty {
+                return parameters.first?.subject == true ? (value(0), stops) : ("", [:])
+            }
+            if chosen == [0], parameters[0].subject { return (value(0), stops) }
+            return ("{" + chosen.map(field).joined(separator: ", ") + "}", stops)
+        }
+    }
+
     /// The argument list as an LSP snippet, numbering placeholders from 1.
     public func argumentSnippet(optionalArguments: OptionalArguments = .nested) -> String {
+        if let arguments { return namedTemplate(arguments, all: optionalArguments == .all).text }
         var next = 1
         func take() -> Int { defer { next += 1 }; return next }
         let required = parameters.prefix { !$0.optional && !$0.variadic }
@@ -83,6 +143,7 @@ extension Signature {
     /// the placeholder that wraps an optional argument and its comma maps to
     /// that argument too.
     public func parameterStops(optionalArguments: OptionalArguments = .nested) -> [Int: Int] {
+        if let arguments { return namedTemplate(arguments, all: optionalArguments == .all).stops }
         var next = 1
         func take() -> Int { defer { next += 1 }; return next }
         let requiredCount = parameters.prefix { !$0.optional && !$0.variadic }.count
@@ -106,8 +167,10 @@ extension Signature {
         return stops
     }
 
-    /// The parameters as the Lua manual writes them: `s, pattern [, init [, plain]]`.
+    /// The parameters as the Lua manual writes them: `s, pattern [, init [, plain]]`,
+    /// or as a call that names them: `{path, data = …}`.
     public var parameterLabel: String {
+        if let arguments { return namedLabel(arguments) }
         var result = ""
         var open = 0
         for (offset, parameter) in parameters.enumerated() {
@@ -122,6 +185,33 @@ extension Signature {
         return result + String(repeating: "]", count: open)
     }
 
+    private func namedLabel(_ style: ArgumentStyle) -> String {
+        guard !parameters.isEmpty else { return style == .fields ? "{…}" : "" }
+        func field(_ parameter: Parameter) -> String {
+            parameter.subject || parameter.variadic || style == .list ? parameter.name : parameter.name + " = …"
+        }
+        /// Required ones, then the others in brackets.
+        func fields(_ parameters: ArraySlice<Parameter>) -> String {
+            let required = parameters.filter { !$0.optional }.map(field).joined(separator: ", ")
+            let optional = parameters.filter(\.optional).map(field).joined(separator: ", ")
+            if optional.isEmpty { return "{" + required + "}" }
+            return "{" + required + (required.isEmpty ? "[" : " [, ") + optional + "]}"
+        }
+        switch style {
+        case .fields:
+            return "{" + parameters.map(field).joined(separator: ", ") + "}"
+        case .value:
+            let rest = parameters.dropFirst()
+            let first = parameters[0].name
+            if rest.isEmpty { return parameters[0].optional ? "[" + first + "]" : first }
+            return rest.contains { !$0.optional } ? first + ", " + fields(rest) : first + " [, " + fields(rest).replacingBraces() + "]"
+        case .named where parameters.count == 1 && parameters[0].subject:
+            return parameters[0].optional ? "[" + parameters[0].name + "]" : parameters[0].name
+        case .named, .list:
+            return fields(parameters[...])
+        }
+    }
+
     /// The return values as one line: `integer?, integer?`.
     public var returnLabel: String {
         returns.map { ($0.name.map { "\($0): " } ?? "") + $0.type + ($0.variadic ? "..." : "") }
@@ -130,6 +220,11 @@ extension Signature {
 }
 
 private extension String {
+    /// `{[a = …]}` as `{a = …}`, inside brackets of its own.
+    func replacingBraces() -> String {
+        hasPrefix("{[") && hasSuffix("]}") ? "{" + dropFirst(2).dropLast(2) + "}" : self
+    }
+
     /// For a method snippet written with its type name, puts the receiver
     /// in place of the type name at the start.
     func replacingReceiver(of entry: Entry, with receiver: String?) -> String {

@@ -67,11 +67,13 @@
       "description": "The Shortcuts app opens to run the shortcut, then comes back to this app with the result, so this only works while the app is on screen, not from a script that a shortcut is running. The script waits meanwhile.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "name",
               "type": "string",
-              "description": "The shortcut's name, as in the Shortcuts app."
+              "description": "The shortcut's name, as in the Shortcuts app.",
+              "subject": true
             },
             {
               "name": "input",

@@ -41,8 +41,8 @@ local song = {
   },
 }
 
-print(("%.0f seconds"):format(music.length(song)))
-music.play(song)
+print(("%.0f seconds"):format(music.length({tune = song})))
+music.play({tune = song})
 
 -- To keep it, as a sound file or as notes for GarageBand:
 -- ui.share{file = music.save(song, "ode-to-joy.wav")}

@@ -22,7 +22,7 @@ local function page()
     .. "<h1>Score Board</h1>" .. table.concat(parts)
 end
 
-local server = assert(webserver.start(8080, function(request)
+local server = assert(webserver.start({port = 8080, on_request = function(request)
   if request.path == "/" then return page() end
   if request.path == "/scores" then return {body = teams} end
   if request.path == "/add" and request.method == "POST" then
@@ -31,15 +31,15 @@ local server = assert(webserver.start(8080, function(request)
     if teams[team] then add(team) end
     return {redirect = "/"}
   end
-end))
-bonjour.advertise("Score Board", "_http._tcp", server.port)
+end}))
+bonjour.advertise({"Score Board", type = "_http._tcp", port = server.port})
 
-local screen = ui.screen{title = "Score Board"}
+local screen = ui.screen({title = "Score Board"})
 for i, team in ipairs(teams) do
-  labels[i] = ui.label{text = team.points, style = "title"}
-  screen:add(ui.hstack{ui.label{text = team.name, style = "headline"}, ui.spacer(), labels[i],
-                       ui.button{title = "+1", on_tap = function() add(i) end}})
+  labels[i] = ui.label({text = team.points, style = "title"})
+  screen:add(ui.hstack({ui.label({text = team.name, style = "headline"}), ui.spacer(), labels[i],
+                       ui.button({title = "+1", on_tap = function() add(i) end})}))
 end
-screen:add(ui.qrcode{text = server.url})
-screen:add(ui.label{text = server.url})
+screen:add(ui.qrcode({text = server.url}))
+screen:add(ui.label({text = server.url}))
 ui.show(screen)

@@ -67,10 +67,10 @@ final class NearbyTests: XCTestCase {
         let room = "test " + UUID().uuidString.prefix(8)
 
         host.run("""
-            nearby.host("\(room)", {
+            nearby.host({"\(room)",
               on_join = function(phone) print("join", phone.name) end,
               on_leave = function(phone) print("leave", phone.name) end,
-              on_message = function(message, phone) return #message end,
+              on_message = function(event) return #event.message end,
             })
             print("hosting")
             """)
@@ -92,7 +92,7 @@ final class NearbyTests: XCTestCase {
     func testNobodyThere() async {
         let runner = RunController()
         runner.nearbyPhones = store("Sam")
-        runner.run("print(nearby.join('nobody hosts this', {timeout = 0.5}))")
+        runner.run("print(nearby.join({'nobody hosts this', timeout = 0.5}))")
         await waitFor("nil\tno phone nearby hosts 'nobody hosts this'", in: runner)
     }
 

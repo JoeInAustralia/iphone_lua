@@ -3,7 +3,7 @@
   "name": "music",
   "origin": "bundled",
   "summary": "Tunes and songs: write them as text or make them up, play them on several instruments, or save them.",
-  "description": "A tune is text, with spaces between the notes:\n\n`\"C4 D4 E4:2 - G4:1/2 C4+E4+G4 (Am7):4\"`\n\n- `C4` is middle C, `F#4` and `Bb3` have a sharp and a flat. Without a number a note is in octave 4, or in the option `octave`.\n- `:2` makes it two beats long, `:1/2` half a beat. Without it a note lasts one beat, or the option `length`.\n- `-` is a rest, `+` joins notes that sound together, and brackets make a chord from its name.\n- `kick`, `snare`, `hat`, `open_hat`, `clap`, `high_tom`, `tom`, `low_tom`, `crash`, `ride`, `cowbell`, `rim` and `shaker` are drums. They can be in any tune.\n- `|` does nothing; use it to mark the bars.\n\nA tune can also be a list, which is easier for a script to make: names, numbers (60 is middle C, 61 the C# after it), `{\"C4\", 2}` for a note and its beats, `{\"C4\", \"E4\"}` for a chord, and `{note = \"C4\", beats = 2, volume = 0.5}`.\n\nA song is a table with `tracks` that sound together: `{tempo = 100, tracks = {{tune = \"C4 E4\", instrument = \"flute\"}, {tune = \"kick snare\"}}}`. A track takes the options `instrument`, `volume`, `length`, `octave`, `transpose`, `start` and `repeats`; the song `tempo`, `volume`, `repeats` and `loop`.\n\nThe instruments are \"piano\", \"guitar\", \"bass\", \"organ\", \"strings\", \"flute\", \"brass\", \"bells\", \"music_box\", \"marimba\" and \"synth\". They are recordings of real ones, apart from \"synth\". `music.instrument` makes one from your own recordings or a SoundFont file. Playing needs the app on screen. Everything else also works in a shortcut and a widget, though widgets have simpler sounds. Music lasts at most 10 minutes.",
+  "description": "A tune is text, with spaces between the notes:\n\n`\"C4 D4 E4:2 - G4:1/2 C4+E4+G4 (Am7):4\"`\n\n- `C4` is middle C, `F#4` and `Bb3` have a sharp and a flat. Without a number a note is in octave 4, or in the given `octave`.\n- `:2` makes it two beats long, `:1/2` half a beat. Without it a note lasts one beat, or the given `length`.\n- `-` is a rest, `+` joins notes that sound together, and brackets make a chord from its name.\n- `kick`, `snare`, `hat`, `open_hat`, `clap`, `high_tom`, `tom`, `low_tom`, `crash`, `ride`, `cowbell`, `rim` and `shaker` are drums. They can be in any tune.\n- `|` does nothing; use it to mark the bars.\n\nA tune can also be a list, which is easier for a script to make: names, numbers (60 is middle C, 61 the C# after it), `{\"C4\", 2}` for a note and its beats, `{\"C4\", \"E4\"}` for a chord, and `{note = \"C4\", beats = 2, volume = 0.5}`.\n\nA song is a table with `tracks` that sound together: `{tempo = 100, tracks = {{tune = \"C4 E4\", instrument = \"flute\"}, {tune = \"kick snare\"}}}`. A track takes `instrument`, `volume`, `length`, `octave`, `transpose`, `start` and `repeats`; the song `tempo`, `volume`, `repeats` and `loop`.\n\nThe instruments are \"piano\", \"guitar\", \"bass\", \"organ\", \"strings\", \"flute\", \"brass\", \"bells\", \"music_box\", \"marimba\" and \"synth\". They are recordings of real ones, apart from \"synth\". `music.instrument` makes one from your own recordings or a SoundFont file. Playing needs the app on screen. Everything else also works in a shortcut and a widget, though widgets have simpler sounds. Music lasts at most 10 minutes.",
   "types": [
     {
       "name": "playback",
@@ -25,11 +25,14 @@
       "description": "The script waits until the last note ends, unless you say `wait = false`. The end of the script ends the music. Music sounds over other music of the script, also when the phone is set to silent; that of other apps stops.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "tune",
               "type": "string|table",
               "description": "What to play: a tune as text, a list of notes, or a song with `tracks`.",
+              "subject": true,
+              "optional": true,
               "suggestions": [
                 {
                   "insert": "\"${1:C4 D4 E4:2}\"",
@@ -46,10 +49,72 @@
               ]
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`instrument` (a name, or what `music.instrument` gives), `tempo` (beats a minute, 120), `volume` (0 to 1), `length` (beats of notes that do not say, 1), `octave` (of notes that do not say, 4; 2 for the bass), `transpose` (semitones), `start` (beats to wait first), `repeats`, `loop = true` to go on until stopped, and `wait = false` to go on with the script at once. With a song only `tempo`, `volume`, `repeats`, `loop` and `wait`, which replace the song's own.",
+              "name": "tracks",
+              "type": "table[]",
+              "description": "The tracks of a song, played at once: a list of tables with a `tune` and, if you like, `instrument`, `volume`, `length`, `octave`, `transpose`, `start` and `repeats`.",
+              "partOf": "tune"
+            },
+            {
+              "name": "instrument",
+              "type": "string|instrument",
+              "description": "What plays it: a name such as \"flute\", or what `music.instrument` gives. Not with a song, whose tracks have their own.",
               "optional": true
+            },
+            {
+              "name": "tempo",
+              "type": "number",
+              "description": "Beats a minute. 120, or the song's own, when left out.",
+              "optional": true
+            },
+            {
+              "name": "volume",
+              "type": "number",
+              "description": "How loud, from 0 to 1.",
+              "optional": true
+            },
+            {
+              "name": "length",
+              "type": "number",
+              "description": "Beats of the notes that do not say. 1 when left out.",
+              "optional": true
+            },
+            {
+              "name": "octave",
+              "type": "integer",
+              "description": "Octave of the notes that do not say. 4 when left out; 2 suits the bass.",
+              "optional": true
+            },
+            {
+              "name": "transpose",
+              "type": "number",
+              "description": "Semitones to shift every note by. 12 is an octave up.",
+              "optional": true
+            },
+            {
+              "name": "start",
+              "type": "number",
+              "description": "Beats to wait before the first note.",
+              "optional": true
+            },
+            {
+              "name": "repeats",
+              "type": "integer",
+              "description": "How many times to play it.",
+              "optional": true
+            },
+            {
+              "name": "loop",
+              "type": "boolean",
+              "description": "True to go on until stopped.",
+              "optional": true,
+              "default": "false"
+            },
+            {
+              "name": "wait",
+              "type": "boolean",
+              "description": "False to go on with the script at once.",
+              "optional": true,
+              "default": "true"
             }
           ],
           "returns": [
@@ -65,19 +130,19 @@
           "code": "music.play(\"E4 E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | E4:1.5 D4:1/2 D4:2\")"
         },
         {
-          "code": "music.play(\"(C):4 (Am):4 (F):4 (G):4\", {instrument = \"guitar\", tempo = 160})",
+          "code": "music.play({\"(C):4 (Am):4 (F):4 (G):4\", instrument = \"guitar\", tempo = 160})",
           "description": "Chords by name."
         },
         {
-          "code": "music.play{\n  tempo = 110,\n  tracks = {\n    {tune = \"C5 G4 A4 E4 F4 C4 F4 G4\", instrument = \"flute\"},\n    {tune = \"C:2 A1:2 F1:2 G1:2\", instrument = \"bass\"},\n    {tune = \"kick hat snare hat\", length = 1/2, repeats = 4},\n  },\n}",
+          "code": "music.play({\n  tempo = 110,\n  tracks = {\n    {tune = \"C5 G4 A4 E4 F4 C4 F4 G4\", instrument = \"flute\"},\n    {tune = \"C:2 A1:2 F1:2 G1:2\", instrument = \"bass\"},\n    {tune = \"kick hat snare hat\", length = 1/2, repeats = 4},\n  },\n})",
           "description": "Three instruments at once."
         },
         {
-          "code": "local notes = music.scale(\"A3\", \"minor_pentatonic\", 2)\nlocal tune = {}\nfor i = 1, 24 do\n  tune[i] = {notes[math.random(#notes)], math.random(2) / 2}\nend\nmusic.play(tune, {instrument = \"marimba\"})",
+          "code": "local notes = music.scale({\"A3\", kind = \"minor_pentatonic\", octaves = 2})\nlocal tune = {}\nfor i = 1, 24 do\n  tune[i] = {notes[math.random(#notes)], math.random(2) / 2}\nend\nmusic.play({tune = tune, instrument = \"marimba\"})",
           "description": "A tune made up by the script."
         },
         {
-          "code": "music.play(\"kick hat snare hat\", {length = 1/2, loop = true, wait = false})\nui.alert(\"Drums\", \"Tap OK to stop them\")\nmusic.stop()",
+          "code": "music.play({\"kick hat snare hat\", length = 1/2, loop = true, wait = false})\nui.alert({\"Drums\", message = \"Tap OK to stop them\"})\nmusic.stop()",
           "description": "Goes on while the script does something else."
         }
       ],
@@ -104,7 +169,7 @@
       ],
       "examples": [
         {
-          "code": "music.play(\"(Am):4 (F):4 (C):4 (G):4\", {loop = true, wait = false})\nsound.wait_for(\"clap\")\nmusic.stop()"
+          "code": "music.play({\"(Am):4 (F):4 (C):4 (G):4\", loop = true, wait = false})\nsound.wait_for(\"clap\")\nmusic.stop()"
         }
       ],
       "seeAlso": [
@@ -120,11 +185,14 @@
       "description": "A file with that name is replaced. A MIDI file has no sound of its own: the app that opens it chooses the instruments' sounds.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "tune",
               "type": "string|table",
               "description": "What to play: a tune as text, a list of notes, or a song with `tracks`.",
+              "subject": true,
+              "optional": true,
               "suggestions": [
                 {
                   "insert": "\"${1:C4 D4 E4:2}\"",
@@ -141,14 +209,62 @@
               ]
             },
             {
+              "name": "tracks",
+              "type": "table[]",
+              "description": "The tracks of a song, played at once: a list of tables with a `tune` and, if you like, `instrument`, `volume`, `length`, `octave`, `transpose`, `start` and `repeats`.",
+              "partOf": "tune"
+            },
+            {
               "name": "path",
               "type": "string",
               "description": "The file. A name that ends in .wav makes a sound file, and .mid a MIDI file with the notes, for apps such as GarageBand."
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "As for `music.play`, without `loop` and `wait`.",
+              "name": "instrument",
+              "type": "string|instrument",
+              "description": "What plays it: a name such as \"flute\", or what `music.instrument` gives. Not with a song, whose tracks have their own.",
+              "optional": true
+            },
+            {
+              "name": "tempo",
+              "type": "number",
+              "description": "Beats a minute. 120, or the song's own, when left out.",
+              "optional": true
+            },
+            {
+              "name": "volume",
+              "type": "number",
+              "description": "How loud, from 0 to 1.",
+              "optional": true
+            },
+            {
+              "name": "length",
+              "type": "number",
+              "description": "Beats of the notes that do not say. 1 when left out.",
+              "optional": true
+            },
+            {
+              "name": "octave",
+              "type": "integer",
+              "description": "Octave of the notes that do not say. 4 when left out; 2 suits the bass.",
+              "optional": true
+            },
+            {
+              "name": "transpose",
+              "type": "number",
+              "description": "Semitones to shift every note by. 12 is an octave up.",
+              "optional": true
+            },
+            {
+              "name": "start",
+              "type": "number",
+              "description": "Beats to wait before the first note.",
+              "optional": true
+            },
+            {
+              "name": "repeats",
+              "type": "integer",
+              "description": "How many times to play it.",
               "optional": true
             }
           ],
@@ -162,10 +278,10 @@
       ],
       "examples": [
         {
-          "code": "music.save(\"C5 E5 G5 C6:2\", \"done.wav\", {instrument = \"bells\", tempo = 240})\nsound.play(\"done.wav\")"
+          "code": "music.save({\"C5 E5 G5 C6:2\", path = \"done.wav\", instrument = \"bells\", tempo = 240})\nsound.play(\"done.wav\")"
         },
         {
-          "code": "local song = {tempo = 90, tracks = {\n  {tune = \"E4 G4 B4 D5\", instrument = \"piano\"},\n  {tune = \"E2:4\", instrument = \"bass\"},\n}}\nui.share{file = music.save(song, \"sketch.mid\")}",
+          "code": "local song = {tempo = 90, tracks = {\n  {tune = \"E4 G4 B4 D5\", instrument = \"piano\"},\n  {tune = \"E2:4\", instrument = \"bass\"},\n}}\nui.share({file = music.save({tune = song, path = \"sketch.mid\"})})",
           "description": "Sends the notes to another app."
         }
       ],
@@ -182,11 +298,14 @@
       "summary": "Says how long a tune or a song lasts, without playing it.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "tune",
               "type": "string|table",
               "description": "What to play: a tune as text, a list of notes, or a song with `tracks`.",
+              "subject": true,
+              "optional": true,
               "suggestions": [
                 {
                   "insert": "\"${1:C4 D4 E4:2}\"",
@@ -203,9 +322,57 @@
               ]
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "As for `music.play`. The `tempo` and `repeats` count.",
+              "name": "tracks",
+              "type": "table[]",
+              "description": "The tracks of a song, played at once: a list of tables with a `tune` and, if you like, `instrument`, `volume`, `length`, `octave`, `transpose`, `start` and `repeats`.",
+              "partOf": "tune"
+            },
+            {
+              "name": "instrument",
+              "type": "string|instrument",
+              "description": "What plays it: a name such as \"flute\", or what `music.instrument` gives. Not with a song, whose tracks have their own.",
+              "optional": true
+            },
+            {
+              "name": "tempo",
+              "type": "number",
+              "description": "Beats a minute. 120, or the song's own, when left out.",
+              "optional": true
+            },
+            {
+              "name": "volume",
+              "type": "number",
+              "description": "How loud, from 0 to 1.",
+              "optional": true
+            },
+            {
+              "name": "length",
+              "type": "number",
+              "description": "Beats of the notes that do not say. 1 when left out.",
+              "optional": true
+            },
+            {
+              "name": "octave",
+              "type": "integer",
+              "description": "Octave of the notes that do not say. 4 when left out; 2 suits the bass.",
+              "optional": true
+            },
+            {
+              "name": "transpose",
+              "type": "number",
+              "description": "Semitones to shift every note by. 12 is an octave up.",
+              "optional": true
+            },
+            {
+              "name": "start",
+              "type": "number",
+              "description": "Beats to wait before the first note.",
+              "optional": true
+            },
+            {
+              "name": "repeats",
+              "type": "integer",
+              "description": "How many times to play it.",
               "optional": true
             }
           ],
@@ -219,7 +386,7 @@
       ],
       "examples": [
         {
-          "code": "print(music.length(\"C4 D4 E4:2\", {tempo = 60}))",
+          "code": "print(music.length({\"C4 D4 E4:2\", tempo = 60}))",
           "output": "4\n"
         }
       ],
@@ -235,11 +402,13 @@
       "description": "In a tune, brackets do the same: `\"(Am7)\"`.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "name",
               "type": "string",
               "description": "The chord, such as \"C\", \"F#m\" or \"Bb7\".",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"C\"",
@@ -285,7 +454,7 @@
           "output": "A4 C5 E5 G5\n"
         },
         {
-          "code": "music.play(music.chord(\"C\", 3), {length = 1/2})\nmusic.play{music.chord(\"C\", 3)}",
+          "code": "music.play({tune = music.chord({\"C\", octave = 3}), length = 1/2})\nmusic.play({tune = {music.chord({\"C\", octave = 3})}})",
           "description": "One after the other, and then together."
         }
       ],
@@ -301,16 +470,20 @@
       "summary": "Gives the notes of a scale.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "root",
               "type": "string",
-              "description": "The first note, such as \"C4\". Without a number it is in octave 4."
+              "description": "The first note, such as \"C4\". Without a number it is in octave 4.",
+              "subject": true
             },
             {
               "name": "kind",
               "type": "string",
               "description": "Which scale.",
+              "optional": true,
+              "default": "\"major\"",
               "suggestions": [
                 {
                   "insert": "\"major\"",
@@ -340,9 +513,7 @@
                   "insert": "\"chromatic\"",
                   "description": "All twelve notes."
                 }
-              ],
-              "optional": true,
-              "default": "\"major\""
+              ]
             },
             {
               "name": "octaves",
@@ -366,7 +537,7 @@
           "output": "F4 G4 A4 Bb4 C5 D5 E5 F5\n"
         },
         {
-          "code": "music.play(music.scale(\"A3\", \"blues\", 2), {instrument = \"guitar\", length = 1/3})"
+          "code": "music.play({tune = music.scale({\"A3\", kind = \"blues\", octaves = 2}), instrument = \"guitar\", length = 1/3})"
         }
       ],
       "seeAlso": [
@@ -381,11 +552,13 @@
       "summary": "Gives the number of a note, to calculate with.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "note",
               "type": "string",
-              "description": "The note, such as \"C4\" or \"Bb3\"."
+              "description": "The note, such as \"C4\" or \"Bb3\".",
+              "subject": true
             }
           ],
           "returns": [
@@ -402,7 +575,7 @@
           "output": "60\t69\n"
         },
         {
-          "code": "local low = music.number(\"C3\")\nlocal tune = {}\nfor i = 0, 12 do tune[#tune + 1] = low + i * 2 end\nmusic.play(tune, {length = 1/4})"
+          "code": "local low = music.number(\"C3\")\nlocal tune = {}\nfor i = 0, 12 do tune[#tune + 1] = low + i * 2 end\nmusic.play({tune = tune, length = 1/4})"
         }
       ],
       "seeAlso": [
@@ -417,11 +590,13 @@
       "summary": "Gives the name of a note's number.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "number",
               "type": "number",
-              "description": "From 12 (C0) to 127 (G9). 60 is middle C."
+              "description": "From 12 (C0) to 127 (G9). 60 is middle C.",
+              "subject": true
             }
           ],
           "returns": [
@@ -449,11 +624,13 @@
       "summary": "Gives the pitch of a note in hertz.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "note",
               "type": "string|number",
-              "description": "The name of the note, or its number."
+              "description": "The name of the note, or its number.",
+              "subject": true
             }
           ],
           "returns": [
@@ -470,7 +647,7 @@
           "output": "440\t220\n"
         },
         {
-          "code": "sound.beep(music.pitch(\"C5\"), 0.3, {tone = \"square\"})"
+          "code": "sound.beep({music.pitch(\"C5\"), seconds = 0.3, tone = \"square\"})"
         }
       ],
       "seeAlso": [
@@ -483,55 +660,81 @@
       "kind": "function",
       "category": "Playing",
       "summary": "Makes an instrument from your own recordings, or from a SoundFont file.",
-      "description": "Give it to `music.play` or `music.save` as the option `instrument`, or to a track.\n\nOne recording is enough: it is played faster for higher notes and slower for lower ones. The further from the recorded note, the less natural that sounds, so several recordings are better: each then plays the notes nearest to it. Recordings can be WAV, M4A, CAF, MP3 or AIFF files of at most two minutes, such as those of `sound.record`. They are made equally loud, and silence at the start is left out. A WAV file can say itself which note it is and which part to repeat.\n\nSoundFonts (.sf2) are files with many recorded instruments; the internet has free ones. Put them in the app's folder with the Files app. Compressed ones (.sf3) do not work.",
+      "description": "Give it to `music.play` or `music.save` as `instrument`, or to a track.\n\nOne recording is enough: it is played faster for higher notes and slower for lower ones. The further from the recorded note, the less natural that sounds, so several recordings are better: each then plays the notes nearest to it. Recordings can be WAV, M4A, CAF, MP3 or AIFF files of at most two minutes, such as those of `sound.record`. They are made equally loud, and silence at the start is left out. A WAV file can say itself which note it is and which part to repeat.\n\nSoundFonts (.sf2) are files with many recorded instruments; the internet has free ones. Put them in the app's folder with the Files app. Compressed ones (.sf3) do not work.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "source",
-              "type": "string|table",
-              "description": "A sound file, a SoundFont (.sf2) file, or a table of sound files by their notes or drums, as in `{C3 = \"low.wav\", C5 = \"high.wav\", kick = \"thump.wav\"}`.",
-              "suggestions": [
-                {
-                  "insert": "\"${1:recording.m4a}\"",
-                  "description": "One recording."
-                },
-                {
-                  "insert": "{${1:C3} = \"${2:low.wav}\", ${3:C5} = \"${4:high.wav}\"}",
-                  "description": "Several recordings, by note."
-                },
-                {
-                  "insert": "\"${1:orchestra.sf2}\"",
-                  "description": "A SoundFont."
-                }
-              ]
+              "name": "path",
+              "type": "string",
+              "description": "A sound file with one recording, or a SoundFont (.sf2) file.",
+              "subject": true,
+              "optional": true
             },
             {
-              "name": "options",
+              "name": "recordings",
               "type": "table",
+              "description": "Several sound files by their notes or drums, instead of a `path`, as in `{C3 = \"low.wav\", C5 = \"high.wav\", kick = \"thump.wav\"}`.",
+              "optional": true
+            },
+            {
+              "name": "note",
+              "type": "string|number",
+              "description": "The note of a single recording, such as \"C4\".",
+              "optional": true
+            },
+            {
+              "name": "loop",
+              "type": "boolean|table",
+              "description": "To let notes last longer than the recording: true, or the part to repeat in seconds, as in `{0.5, 1.2}`.",
+              "optional": true
+            },
+            {
+              "name": "release",
+              "type": "number",
+              "description": "How many seconds a note takes to fade once it ends, for recordings.",
               "optional": true,
-              "description": "For recordings: `note`, the note of a single one (\"C4\"); `loop`, to let notes last longer than the recording: `true`, or the part to repeat in seconds, as in `{0.5, 1.2}`; and `release`, how many seconds a note takes to fade once it ends (0.3). For a SoundFont: `name`, or a part of it, or the numbers `program` and `bank` (128 for drums); without them you get the first instrument."
+              "default": "0.3"
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Which instrument of a SoundFont: its name, or a part of it. The first when left out.",
+              "optional": true
+            },
+            {
+              "name": "program",
+              "type": "integer",
+              "description": "Which instrument of a SoundFont, by number.",
+              "optional": true
+            },
+            {
+              "name": "bank",
+              "type": "integer",
+              "description": "Which bank of a SoundFont the `program` is in; 128 for drums.",
+              "optional": true
             }
           ],
           "returns": [
             {
               "type": "instrument",
-              "description": "The instrument, for the option `instrument`. Its field `name` has the name from the SoundFont."
+              "description": "The instrument, to give as `instrument`. Its field `name` has the name from the SoundFont."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "print(\"Sing one long note\")\nsound.record(\"me.m4a\", 2)\nlocal choir = music.instrument(\"me.m4a\", {note = \"A3\", loop = true})\nmusic.play(\"(C):2 (F):2 (G):2 (C):4\", {instrument = choir, octave = 3})",
+          "code": "print(\"Sing one long note\")\nsound.record({\"me.m4a\", seconds = 2})\nlocal choir = music.instrument({\"me.m4a\", note = \"A3\", loop = true})\nmusic.play({\"(C):2 (F):2 (G):2 (C):4\", instrument = choir, octave = 3})",
           "description": "A choir of your own voice."
         },
         {
-          "code": "local kit = music.instrument{kick = \"table.wav\", snare = \"keys.wav\"}\nmusic.play(\"kick snare kick+kick snare\", {instrument = kit, repeats = 4})",
+          "code": "local kit = music.instrument({recordings = {kick = \"table.wav\", snare = \"keys.wav\"}})\nmusic.play({\"kick snare kick+kick snare\", instrument = kit, repeats = 4})",
           "description": "Drums of your own."
         },
         {
-          "code": "local harp = music.instrument(\"orchestra.sf2\", {name = \"harp\"})\nmusic.play(\"C4 E4 G4 C5 E5 G5 C6:4\", {instrument = harp, length = 1/4})",
+          "code": "local harp = music.instrument({\"orchestra.sf2\", name = \"harp\"})\nmusic.play({\"C4 E4 G4 C5 E5 G5 C6:4\", instrument = harp, length = 1/4})",
           "description": "From a SoundFont."
         }
       ],
@@ -548,25 +751,27 @@
       "summary": "Lists the instruments, or those in a SoundFont file.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "path",
               "type": "string",
               "description": "A SoundFont (.sf2) file, to list what is in it. Without it you get the instruments of the library.",
+              "subject": true,
               "optional": true
             }
           ],
           "returns": [
             {
               "type": "string[]",
-              "description": "The names, for the option `instrument`; \"drums\" is for tunes of nothing but drums. Those from a file are for the option `name` of `music.instrument`."
+              "description": "The names, to give as `instrument`; \"drums\" is for tunes of nothing but drums. Those from a file are to give as `name` to `music.instrument`."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "for _, name in ipairs(music.instruments()) do\n  if name ~= \"drums\" then\n    print(name)\n    music.play(\"C4 E4 G4 C5\", {instrument = name, length = 1/2})\n  end\nend"
+          "code": "for _, name in ipairs(music.instruments()) do\n  if name ~= \"drums\" then\n    print(name)\n    music.play({\"C4 E4 G4 C5\", instrument = name, length = 1/2})\n  end\nend"
         },
         {
           "code": "for _, name in ipairs(music.instruments(\"orchestra.sf2\")) do print(name) end",
@@ -597,7 +802,7 @@
       ],
       "examples": [
         {
-          "code": "for _, name in ipairs(music.drums()) do\n  print(name)\n  music.play(name)\nend"
+          "code": "for _, name in ipairs(music.drums()) do\n  print(name)\n  music.play({tune = name})\nend"
         }
       ],
       "seeAlso": [
@@ -619,7 +824,7 @@
       ],
       "examples": [
         {
-          "code": "local rain = music.play(\"hat shaker\", {length = 1/4, loop = true, wait = false})\nmusic.play(\"C4 E4 G4 B4\", {instrument = \"music_box\"})\nrain:stop()"
+          "code": "local rain = music.play({\"hat shaker\", length = 1/4, loop = true, wait = false})\nmusic.play({\"C4 E4 G4 B4\", instrument = \"music_box\"})\nrain:stop()"
         }
       ],
       "seeAlso": [
@@ -644,7 +849,7 @@
       ],
       "examples": [
         {
-          "code": "local tune = music.play(\"C4 D4 E4 F4 G4:4\", {wait = false})\nui.every(0.5, function()\n  if not tune:playing() then ui.close() end\nend)\nui.show{ui.label{text = \"Listen\"}}"
+          "code": "local tune = music.play({\"C4 D4 E4 F4 G4:4\", wait = false})\nui.every({interval = 0.5, call = function()\n  if not tune:playing() then ui.close() end\nend})\nui.show({ui.label({text = \"Listen\"})})"
         }
       ],
       "seeAlso": [
@@ -669,7 +874,7 @@
       ],
       "examples": [
         {
-          "code": "local drums = music.play(\"kick snare\", {loop = true, wait = false})\ngraphics.show{on_draw = function()\n  local beat = drums:beat() or 0\n  graphics.clear(beat < 1 and \"navy\" or \"maroon\")\nend}",
+          "code": "local drums = music.play({\"kick snare\", loop = true, wait = false})\ngraphics.show({on_draw = function()\n  local beat = drums:beat() or 0\n  graphics.clear(beat < 1 and \"navy\" or \"maroon\")\nend})",
           "description": "The colour changes with the drums."
         }
       ],

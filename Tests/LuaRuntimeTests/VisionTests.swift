@@ -75,9 +75,9 @@ final class VisionLibraryTests: XCTestCase {
         reader.show(.text, [line("Shabbat"), line("shalom", top: 0.5)])
         let (lua, sensing) = try make(reader, camera)
         XCTAssertEqual(try lua.execute("""
-            local text, lines = vision.text("a.jpg", {languages = {"fr", "en"}, fast = true})
+            local text, lines = vision.text({"a.jpg", languages = {"fr", "en"}, fast = true})
             local l = lines[2]
-            return text, #lines, l.text, l.confidence, l.x, l.y, l.left, l.top, l.width, l.height
+            return text, #lines, l.text, l.confidence, l.x, l.y, l.box.x, l.box.y, l.box.width, l.box.height
             """), [.string("Shabbat\nshalom"), .integer(2), .string("shalom"), .number(0.5), .number(0.5),
                    .number(0.5625), .number(0.25), .number(0.5), .number(0.5), .number(0.125)])
         XCTAssertFalse(camera.isOn)
@@ -85,7 +85,7 @@ final class VisionLibraryTests: XCTestCase {
         XCTAssertEqual(try lua.execute("local text, lines = vision.text() return text, #lines"),
                        [.string(""), .integer(0)])
         XCTAssertTrue(camera.log.contains("settled picture"))
-        try lua.execute("vision.text{fast = true}")
+        try lua.execute("vision.text({fast = true})")
         XCTAssertEqual(reader.log, ["text a.jpg fr en fast", "text 0 bytes", "text 0 bytes fast"])
         sensing.stop()
         XCTAssertFalse(camera.isOn)
@@ -96,7 +96,7 @@ final class VisionLibraryTests: XCTestCase {
         let (lua, _) = try make(reader)
         reader.show(.classify, [LuaSeen(confidence: 0.9, name: "cat"), LuaSeen(confidence: 0.2, name: "sofa")])
         XCTAssertEqual(try lua.execute("""
-            local few, all = vision.classify("a.jpg"), vision.classify("a.jpg", {confidence = 0.1})
+            local few, all = vision.classify("a.jpg"), vision.classify({"a.jpg", confidence = 0.1})
             return #few, few[1].name, few[1].x, #all
             """), [.integer(1), .string("cat"), .nil, .integer(2)])
         let box = LuaPictureBox(left: 0, top: 0, width: 0.5, height: 0.5)
@@ -122,10 +122,10 @@ final class VisionLibraryTests: XCTestCase {
         let (lua, sensing) = try make(reader, camera)
         try lua.execute("""
             any, door, two, low = {}, 0, 0, 0
-            a = vision.on("text", function(e) any[#any + 1] = e.text; last = e end)
-            b = vision.on("text", function(e) door = door + 1; found = e end, {text = "OPEN  sesame", gap = 0.5})
-            c = vision.on("hand", function(e) two = two + 1; hand = e end, {count = 2, side = "right"})
-            d = vision.on("face", function() low = low + 1 end, {area = {y = 0.5}})
+            a = vision.on({"text", on_event = function(e) any[#any + 1] = e.text; last = e end})
+            b = vision.on({"text", on_event = function(e) door = door + 1; found = e end, text = "OPEN  sesame", gap = 0.5})
+            c = vision.on({"hand", on_event = function(e) two = two + 1; hand = e end, count = 2, side = "right"})
+            d = vision.on({"face", on_event = function() low = low + 1 end, area = {y = 0.5}})
             """)
         XCTAssertTrue(sensing.isListening)
         XCTAssertTrue(camera.isOn)
@@ -138,7 +138,7 @@ final class VisionLibraryTests: XCTestCase {
         reader.show(.text, [line("Password:"), line("Open Sésame!", top: 0.5)])
         try waitUntil(lua, "door == 1 and two == 1 and #any == 1")
         XCTAssertEqual(try lua.execute("""
-            return any[1], last.top, last.height, found.text, found.count == 1, hand.count == 2, hand.x, last.time > 0
+            return any[1], last.box.y, last.box.height, found.text, found.count == 1, hand.count == 2, hand.x, last.time > 0
             """), [.string("Password:\nOpen Sésame!"), .number(0.25), .number(0.375), .string("Open Sésame!"),
                    .boolean(true), .boolean(true), .number(0.75), .boolean(true)])
         // While it stays in view it is not new; later it is.
@@ -158,9 +158,9 @@ final class VisionLibraryTests: XCTestCase {
         try lua.execute("""
             seen = {}
             trigger.on(function(e) seen[e.source] = e.name or e.text end)
-            trigger.use("object", {name = "Wine_Glass"})
+            trigger.use({"object", name = "Wine_Glass"})
             trigger.use("text")
-            trigger.use("animal", {name = "dog"})
+            trigger.use({"animal", name = "dog"})
             """)
         reader.show(.classify, [LuaSeen(confidence: 0.6, name: "wine glass")])
         reader.show(.animals, [LuaSeen(confidence: 0.9, box: LuaPictureBox(left: 0, top: 0, width: 1, height: 1),
@@ -178,7 +178,7 @@ final class VisionLibraryTests: XCTestCase {
         let (lua, sensing) = try make(reader, camera)
         try lua.execute("""
             looks = 0
-            w = vision.watch("text", function(lines) looks = looks + 1; count = #lines; second = lines[2] end, {rate = 30})
+            w = vision.watch({"text", on_event = function(lines) looks = looks + 1; count = #lines; second = lines[2] end, rate = 30})
             """)
         try waitUntil(lua, "looks > 3")
         XCTAssertEqual(try lua.execute("return count, second.text"), [.integer(2), .string("two")])
@@ -194,16 +194,16 @@ final class VisionLibraryTests: XCTestCase {
         reader.show(.bodies, [LuaSeen(confidence: 1, box: LuaPictureBox(left: 0, top: 0, width: 1, height: 1),
                                       points: ["nose": LuaPicturePoint(x: 0.5, y: 0.25)])])
         XCTAssertEqual(try lua.execute("""
-            local body = vision.wait_for("body", 10)
+            local body = vision.wait_for({"body", timeout = 10})
             -- One that stays in view is returned once.
-            return body.joints.nose.y, vision.wait_for("body", 0.6), vision.wait_for("hand", 0.3)
+            return body.joints.nose.y, vision.wait_for({"body", timeout = 0.6}), vision.wait_for({"hand", timeout = 0.3})
             """), [.number(0.25), .nil, .nil])
     }
 
     func testOutOfSight() throws {
         let (lua, _) = try make(FakeReader(), listens: false)
         XCTAssertEqual(try lua.execute("return #vision.faces('a.jpg')"), [.integer(0)])
-        XCTAssertEqual(message(lua, "vision.on('face', print)"), "main:1: vision.on only works in a script on screen")
+        XCTAssertEqual(message(lua, "vision.on({'face', on_event = print})"), "main:1: vision.on only works in a script on screen")
         XCTAssertEqual(message(lua, "vision.faces()"), "main:1: the camera is not available here; give a picture")
     }
 
@@ -211,34 +211,34 @@ final class VisionLibraryTests: XCTestCase {
         let camera = FakeCamera()
         let (lua, _) = try make(FakeReader(), camera)
         for (code, expected) in [
-            "vision.text(5)": "bad argument #1 to 'text' (path or image expected, got number)",
+            "vision.text(5)": "5: no such file",
             "vision.text('none.jpg')": "none.jpg: no such file",
             "x = vision.faces('bad.jpg')": "bad.jpg: not a picture",
             "vision.text('/etc/a.jpg')": "/etc/a.jpg: outside the permitted directories",
-            "vision.text('a.jpg', {speed = 1})": "vision.text has no option 'speed'",
-            "vision.text('a.jpg', {languages = {5}})":
-                "option 'languages' must hold strings, such as \"fr\", not number",
-            "vision.classify{confidence = 5}": "option 'confidence' must be from 0 to 1, not 5",
-            "vision.on('smile', print)": "there is no vision trigger 'smile' (use text, object, face, animal, body, hand)",
-            "vision.on('text')": "bad argument #2 to 'on' (function expected, got no value)",
-            "vision.on('object', print)": "the trigger 'object' needs a name, as in {name = \"cup\"}",
-            "vision.on('object', print, {name = 'unicorn'})":
+            "vision.text({'a.jpg', speed = 1})": "vision.text: unknown argument 'speed' (it takes picture, languages and fast)",
+            "vision.text({'a.jpg', languages = {5}})":
+                "'languages' must hold strings, such as \"fr\", not number",
+            "vision.classify({confidence = 5})": "'confidence' must be from 0 to 1, not 5",
+            "vision.on({'smile', on_event = print})": "there is no vision trigger 'smile' (use text, object, face, animal, body, hand)",
+            "vision.on('text')": "vision.on: 'on_event' is missing",
+            "vision.on({'object', on_event = print})": "the trigger 'object' needs a 'name', such as \"cup\"",
+            "vision.on({'object', on_event = print, name = 'unicorn'})":
                 "there is no object 'unicorn'; vision.names lists those there are",
-            "vision.on('hand', print, {fingers = 1.5})": "option 'fingers' must be a whole number, not 1.5",
-            "vision.on('hand', print, {fingers = 6})": "option 'fingers' must be from 0 to 5, not 6",
-            "vision.on('animal', print, {name = 'cow'})": "there is no animal 'cow' (use cat, dog)",
-            "vision.on('face', print, {area = {x = 2}})": "'x' of the area must be from 0 to 1, not 2",
-            "vision.wait_for('text', 'long')": "bad argument #2 to 'wait_for' (number expected, got string)",
-            "vision.watch('birds', print)":
+            "vision.on({'hand', on_event = print, fingers = 1.5})": "vision.on: 'fingers' must be a whole number, not 1.5",
+            "vision.on({'hand', on_event = print, fingers = 6})": "'fingers' must be from 0 to 5, not 6",
+            "vision.on({'animal', on_event = print, name = 'cow'})": "there is no animal 'cow' (use cat, dog)",
+            "vision.on({'face', on_event = print, area = {x = 2}})": "'x' of 'area' must be from 0 to 1, not 2",
+            "vision.wait_for({'text', timeout = 'long'})": "vision.wait_for: 'timeout' must be a number, not a string",
+            "vision.watch({'birds', on_event = print})":
                 "there is no way to look: 'birds' (use text, classify, faces, animals, bodies, hands)",
-            "vision.watch('text', print, {rate = 100})": "the rate must be from 0.1 to 30, not 100",
-            "vision.watch('classify', print, {confidence = 2})": "option 'confidence' must be from 0 to 1, not 2",
-            "trigger.use('hand', {fingers = 9})": "option 'fingers' must be from 0 to 5, not 9",
+            "vision.watch({'text', on_event = print, rate = 100})": "'rate' must be from 0.1 to 30, not 100",
+            "vision.watch({'classify', on_event = print, confidence = 2})": "'confidence' must be from 0 to 1, not 2",
+            "trigger.use({'hand', fingers = 9})": "'fingers' must be from 0 to 5, not 9",
         ] {
             XCTAssertEqual(message(lua, "\n" + code), "main:2: " + expected, code)
         }
         camera.isAllowed = false
-        XCTAssertTrue(message(lua, "vision.on('text', print)").hasPrefix("main:1: this app may not use the camera"))
+        XCTAssertTrue(message(lua, "vision.on({'text', on_event = print})").hasPrefix("main:1: this app may not use the camera"))
         XCTAssertEqual(message(try LuaInterpreter(), "vision.text()"), "main:1: vision is not available here")
         let (blind, _) = try make(nil)
         XCTAssertEqual(message(blind, "vision.text('a.jpg')"), "main:1: vision is not available here")
@@ -306,17 +306,17 @@ final class SystemVisionTests: XCTestCase {
 
     func testText() throws {
         XCTAssertEqual(try run("""
-            local picture = graphics.new_image(600, 300)
+            local picture = graphics.new_image({size = {600, 300}})
             picture:draw(function()
               graphics.clear("white")
-              graphics.set_font(48)
-              graphics.text("Hello from Lua", 40, 30, "black")
-              graphics.text("Platform 42", 40, 200, "black")
+              graphics.set_font({size = 48})
+              graphics.text({"Hello from Lua", at = {40, 30}, colour = "black"})
+              graphics.text({"Platform 42", at = {40, 200}, colour = "black"})
             end)
             local text, lines = vision.text(picture)
             print(text)
-            local quick = vision.text(picture, {fast = true, languages = {"en"}})
-            return text, #lines, lines[1].y < 0.4, lines[2].y > 0.6, lines[1].left < 0.15, quick:find("42") ~= nil
+            local quick = vision.text({picture, fast = true, languages = {"en"}})
+            return text, #lines, lines[1].y < 0.4, lines[2].y > 0.6, lines[1].box.x < 0.15, quick:find("42") ~= nil
             """), [.string("Hello from Lua\nPlatform 42"), .integer(2), .boolean(true), .boolean(true),
                    .boolean(true), .boolean(true)])
     }
@@ -325,7 +325,7 @@ final class SystemVisionTests: XCTestCase {
         XCTAssertEqual(try run("""
             local faces = vision.faces("astronaut.jpg")
             local f = faces[1]
-            print(f.x, f.y, f.width, f.yaw, f.pitch, f.roll, f.nose.x, f.mouth.y)
+            print(f.x, f.y, f.box.width, f.yaw, f.pitch, f.roll, f.nose.x, f.mouth.y)
             return #faces, math.abs(f.x - 0.44) < 0.05, math.abs(f.y - 0.24) < 0.08, #f.eyes,
               f.eyes[1].x < f.eyes[2].x, f.eyes[1].y < f.nose.y, f.nose.y < f.mouth.y
             """), [.integer(1), .boolean(true), .boolean(true), .integer(2), .boolean(true), .boolean(true),
@@ -379,7 +379,7 @@ final class SystemVisionTests: XCTestCase {
         XCTAssertEqual(try run("""
             local all = table.concat(vision.languages(), " ")
             print(all)
-            local ok, message = pcall(vision.text, "chelsea.jpg", {languages = {"tlh"}})
+            local ok, message = pcall(vision.text, {"chelsea.jpg", languages = {"tlh"}})
             return all:find("en-US", 1, true) ~= nil, ok, message
             """), [.boolean(true), .boolean(false),
                    .string("the language 'tlh' cannot be read; vision.languages lists those that can")])

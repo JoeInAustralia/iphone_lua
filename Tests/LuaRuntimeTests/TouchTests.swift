@@ -137,7 +137,7 @@ final class TouchLibraryTests: XCTestCase {
             seen = {}
             trigger.on(function(event) seen[#seen + 1] = event.source .. " " .. event.fingers end)
             double = trigger.use("double_tap")
-            trigger.use("tap", {fingers = 2})
+            trigger.use({"tap", fingers = 2})
             """)
         XCTAssertEqual(sensing.touchGestures, [LuaTouchGesture(.doubleTap), LuaTouchGesture(.tap, fingers: 2)])
         XCTAssertEqual(changes.count, 2)
@@ -152,9 +152,9 @@ final class TouchLibraryTests: XCTestCase {
         sensing.stop()
         XCTAssertEqual(sensing.touchGestures, [])
         for (code, expected) in [
-            "trigger.use('tap', {finger = 2})": "trigger.use(\"tap\") has no option 'finger'",
-            "trigger.use('tap', {fingers = 6})": "option 'fingers' must be from 1 to 5, not 6",
-            "trigger.use('tap', {fingers = 1.5})": "option 'fingers' must be a whole number, not 1.5",
+            "trigger.use({'tap', finger = 2})": "trigger.use: unknown argument 'finger'. Did you mean 'fingers'?",
+            "trigger.use({'tap', fingers = 6})": "'fingers' must be from 1 to 5, not 6",
+            "trigger.use({'tap', fingers = 1.5})": "trigger.use: 'fingers' must be a whole number, not 1.5",
         ] {
             XCTAssertThrowsError(try lua.execute(code, chunkName: "main")) {
                 XCTAssertEqual(($0 as? LuaError)?.message, "main:1: " + expected)
@@ -167,12 +167,13 @@ final class TouchLibraryTests: XCTestCase {
         let lua = try LuaInterpreter(configuration: LuaConfiguration(interface: host))
         let result = try lua.execute("""
             seen = {}
-            local function note(t, w)
+            local function note(t)
+              local w = t.widget
               seen[#seen + 1] = table.concat({w.type, t.id, t.phase, t.x, t.y, t.dx, t.dy, tostring(t.picture_x),
                                               tostring(t.picture_y), t.taps, t.time, t.radius}, " ")
             end
-            local live, still = ui.camera{on_touch = note}, ui.image{symbol = "star", on_touch = note}
-            ui.show(ui.screen{live, still})
+            local live, still = ui.camera({on_touch = note}), ui.image({symbol = "star", on_touch = note})
+            ui.show(ui.screen({live, still}))
             return live.id, still.id
             """)
         guard case .integer(let live) = result[0], case .integer(let still) = result[1] else { return XCTFail() }

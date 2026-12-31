@@ -329,7 +329,7 @@ static uint32_t colour_arg (lua_State *L, int arg) {
   if (!parse_colour(s, &c))
     luaL_argerror(L, arg, lua_pushfstring(L,
       "'%s' is not a colour: use a name such as 'red', a hex colour such as "
-      "'#FF8800', or graphics.rgb", s));
+      "'#FF8800', or {255, 136, 0}", s));
   return c;
 }
 
@@ -419,38 +419,35 @@ static int g_line (lua_State *L) {
 
 
 /*
-** Reads a list of points: {x1, y1, x2, y2, ...} or {{x1, y1}, {x2, y2}, ...}.
+** Reads a list of points: {{x, y}, {x = 1, y = 2}, ...}.
 ** Leaves a buffer with the coordinates on the stack.
 */
 static double *points_arg (lua_State *L, int arg, int least, size_t *count) {
   lua_Integer n, i;
   double *v;
-  int pairs;
   luaL_checktype(L, arg, LUA_TTABLE);
   n = luaL_len(L, arg);
-  pairs = lua_geti(L, arg, 1) == LUA_TTABLE;
-  lua_pop(L, 1);
-  if (!pairs && n % 2 != 0)
-    luaL_argerror(L, arg, "the list of points has an x without a y");
-  if (!pairs) n /= 2;
   if (n < least)
     luaL_argerror(L, arg, lua_pushfstring(L, "at least %d points expected", least));
   if (n > 10000000) luaL_argerror(L, arg, "too many points");
   v = (double *)lua_newuserdatauv(L, (size_t)n * 2 * sizeof(double), 0);
-  for (i = 0; i < n * 2; i++) {
-    int ok;
-    if (pairs) {
-      if (lua_geti(L, arg, i / 2 + 1) != LUA_TTABLE)
-        luaL_argerror(L, arg, lua_pushfstring(L, "point %I is not a table {x, y}",
-                                              (LUAI_UACINT)(i / 2 + 1)));
-      lua_geti(L, -1, i % 2 + 1);
-      lua_remove(L, -2);
+  for (i = 0; i < n; i++) {
+    int k;
+    if (lua_geti(L, arg, i + 1) != LUA_TTABLE)
+      luaL_argerror(L, arg, lua_pushfstring(L, "point %I must be a table such as {10, 20}",
+                                            (LUAI_UACINT)(i + 1)));
+    for (k = 0; k < 2; k++) {
+      int ok;
+      if (lua_geti(L, -1, k + 1) == LUA_TNIL) {
+        lua_pop(L, 1);
+        lua_getfield(L, -1, k ? "y" : "x");
+      }
+      v[i * 2 + k] = lua_tonumberx(L, -1, &ok);
+      if (!ok || !isfinite(v[i * 2 + k]))
+        luaL_argerror(L, arg, lua_pushfstring(L, "point %I has %s that is not a number",
+                                              (LUAI_UACINT)(i + 1), k ? "a y" : "an x"));
+      lua_pop(L, 1);
     }
-    else lua_geti(L, arg, i + 1);
-    v[i] = lua_tonumberx(L, -1, &ok);
-    if (!ok || !isfinite(v[i]))
-      luaL_argerror(L, arg, lua_pushfstring(L, "point %I has %s that is not a number",
-                                            (LUAI_UACINT)(i / 2 + 1), i % 2 ? "a y" : "an x"));
     lua_pop(L, 1);
   }
   *count = (size_t)n;
@@ -568,7 +565,7 @@ static int g_text (lua_State *L) {
 }
 
 
-/* text_size(text): its width and height in the current font */
+/* text_size(text): {width, height} in the current font */
 static int g_text_size (lua_State *L) {
   gfx *g = getgfx(L);
   size_t len;
@@ -579,9 +576,12 @@ static int g_text_size (lua_State *L) {
   ask(L, text, len);
   lua_pop(L, 1);
   luaL_checktype(L, -1, LUA_TTABLE);
-  lua_getfield(L, -1, "width");
+  lua_createtable(L, 0, 2);
+  lua_getfield(L, -2, "width");
+  lua_setfield(L, -2, "width");
   lua_getfield(L, -2, "height");
-  return 2;
+  lua_setfield(L, -2, "height");
+  return 1;
 }
 
 /* }====================================================== */
@@ -1108,41 +1108,49 @@ static int alpha_component (lua_State *L, int arg) {
 
 
 static unsigned char *pixel_at (lua_State *L, image *im) {
-  lua_Integer x = luaL_checkinteger(L, 2), y = luaL_checkinteger(L, 3);
+  double x = number(L, 2), y = number(L, 3);
+  luaL_argcheck(L, x == floor(x) && y == floor(y), 2, "must be whole numbers, as pixels are");
   luaL_argcheck(L, x >= 0 && x < im->pixel_width, 2, "outside the image");
   luaL_argcheck(L, y >= 0 && y < im->pixel_height, 3, "outside the image");
   return pixels(L, im, 1) + ((size_t)y * (size_t)im->pixel_width + (size_t)x) * 4;
 }
 
 
-/* image:pixel(x, y): red, green, blue (0 to 255) and alpha (0 to 1) */
-static int image_pixel (lua_State *L) {
-  int v[4], i;
-  get_pixel(pixel_at(L, image_arg(L, 1)), v);
-  for (i = 0; i < 3; i++) lua_pushinteger(L, v[i]);
+static const char *const channels[] = {"red", "green", "blue"};
+
+/* Sets the fields of the pixel at 'index': red, green and blue (0 to 255),
+   and alpha (0 to 1). */
+static void set_channels (lua_State *L, int index, const int v[4]) {
+  int i;
+  for (i = 0; i < 3; i++) {
+    lua_pushinteger(L, v[i]);
+    lua_setfield(L, index, channels[i]);
+  }
   lua_pushnumber(L, v[3] / 255.0);
-  return 4;
+  lua_setfield(L, index, "alpha");
 }
 
 
-/* image:set_pixel(x, y, colour) or (x, y, red, green, blue [, alpha]) */
+/* image:pixel(x, y): {red, green, blue, alpha} */
+static int image_pixel (lua_State *L) {
+  int v[4];
+  get_pixel(pixel_at(L, image_arg(L, 1)), v);
+  lua_createtable(L, 0, 4);
+  set_channels(L, lua_gettop(L), v);
+  return 1;
+}
+
+
+/* image:set_pixel(x, y, colour) */
 static int image_set_pixel (lua_State *L) {
   image *im = image_arg(L, 1);
   int v[4];
   unsigned char *p;
-  if (lua_type(L, 4) == LUA_TSTRING) {
-    uint32_t c = colour_arg(L, 4);
-    v[0] = (int)(c >> 24);
-    v[1] = (int)(c >> 16) & 0xFF;
-    v[2] = (int)(c >> 8) & 0xFF;
-    v[3] = (int)c & 0xFF;
-  }
-  else {
-    v[0] = component(L, 4);
-    v[1] = component(L, 5);
-    v[2] = component(L, 6);
-    v[3] = alpha_component(L, 7);
-  }
+  uint32_t c = colour_arg(L, 4);
+  v[0] = (int)(c >> 24);
+  v[1] = (int)(c >> 16) & 0xFF;
+  v[2] = (int)(c >> 8) & 0xFF;
+  v[3] = (int)c & 0xFF;
   p = pixel_at(L, im);
   put_pixel(p, v);
   im->pixels_changed = 1;
@@ -1150,40 +1158,56 @@ static int image_set_pixel (lua_State *L) {
 }
 
 
-/* image:map_pixels(fn): replaces each pixel by fn(r, g, b, a, x, y) */
+/* A field of the pixel at 'index' as a script may have changed it. */
+static double channel (lua_State *L, int index, const char *name) {
+  int ok;
+  double v;
+  lua_getfield(L, index, name);
+  v = lua_tonumberx(L, -1, &ok);
+  if (!ok || isnan(v))
+    luaL_error(L, "image:map_pixels: '%s' of the pixel must be a number, not %s", name,
+               luaL_tolstring(L, -1, NULL));
+  lua_pop(L, 1);
+  return v;
+}
+
+
+/*
+** image:map_pixels(change): calls change(pixel) for each, with one table that
+** is used again for the next. What it changes in it changes in the image.
+*/
 static int image_map_pixels (lua_State *L) {
   image *im = image_arg(L, 1);
   unsigned char *p, *all;
   int x, y;
-  luaL_checktype(L, 2, LUA_TFUNCTION);
   lua_settop(L, 2);
   p = all = pixels(L, im, 1);
+  lua_createtable(L, 0, 6);  /* at 3 */
   for (y = 0; y < im->pixel_height; y++) {
     for (x = 0; x < im->pixel_width; x++, p += 4) {
-      int v[4], i;
+      int v[4], new[4], i;
+      double c;
       get_pixel(p, v);
-      lua_pushvalue(L, 2);
-      for (i = 0; i < 3; i++) lua_pushinteger(L, v[i]);
-      lua_pushnumber(L, v[3] / 255.0);
+      set_channels(L, 3, v);
       lua_pushinteger(L, x);
+      lua_setfield(L, 3, "x");
       lua_pushinteger(L, y);
-      lua_call(L, 6, 4);
+      lua_setfield(L, 3, "y");
+      lua_pushvalue(L, 2);
+      lua_pushvalue(L, 3);
+      lua_call(L, 1, 0);
       if (im->pixels != all)  /* the function drew into it */
         return luaL_error(L, "the image was drawn into while 'map_pixels' was running");
-      if (!lua_isnil(L, 3)) {  /* nil leaves the pixel alone */
-        for (i = 0; i < 3; i++) {
-          int ok;
-          double c = lua_tonumberx(L, 3 + i, &ok);
-          if (!ok || isnan(c))
-            return luaL_error(L, "the function given to 'map_pixels' must "
-                                 "return red, green and blue numbers");
-          v[i] = c <= 0 ? 0 : c >= 255 ? 255 : (int)(c + 0.5);
-        }
-        if (!lua_isnil(L, 6)) v[3] = alpha_component(L, 6);
-        put_pixel(p, v);
+      for (i = 0; i < 3; i++) {
+        c = channel(L, 3, channels[i]);
+        new[i] = c <= 0 ? 0 : c >= 255 ? 255 : (int)(c + 0.5);
+      }
+      c = channel(L, 3, "alpha");
+      new[3] = c <= 0 ? 0 : c >= 1 ? 255 : (int)(c * 255 + 0.5);
+      if (memcmp(v, new, sizeof(v)) != 0) {
+        put_pixel(p, new);
         im->pixels_changed = 1;
       }
-      lua_settop(L, 2);
     }
   }
   lua_settop(L, 1);
@@ -1776,7 +1800,8 @@ int luart_open_graphics (lua_State *L) {
   lua_setfield(L, LUA_REGISTRYINDEX, LUART_SHOW_IMAGE_KEY);
 
   lua_pushcfunction(L, luart_json_decode);
-  lua_call(L, 4, 3);  /* graphics, dispatch, idle */
+  lua_pushcfunction(L, luart_script_name_arguments);
+  lua_call(L, 5, 3);  /* graphics, dispatch, idle */
   luart_set_events(L, "graphics");
   return 1;
 }

@@ -65,11 +65,13 @@
       "summary": "Formats a time as ISO 8601 text.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "time",
               "type": "number",
-              "description": "Seconds since 1970-01-01 UTC, as from `date.now` or `os.time`."
+              "description": "Seconds since 1970-01-01 UTC, as from `date.now` or `os.time`.",
+              "subject": true
             },
             {
               "name": "utc",
@@ -89,7 +91,7 @@
       ],
       "examples": [
         {
-          "code": "print(date.iso(1781602400, true))",
+          "code": "print(date.iso({1781602400, utc = true}))",
           "output": "2026-06-16T09:33:20Z\n"
         }
       ],
@@ -106,11 +108,13 @@
       "description": "The conversions are those of C `strftime`. Names of days and months are in English.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "time",
               "type": "number",
-              "description": "Seconds since 1970-01-01 UTC, as from `date.now` or `os.time`."
+              "description": "Seconds since 1970-01-01 UTC, as from `date.now` or `os.time`.",
+              "subject": true
             },
             {
               "name": "format",
@@ -156,7 +160,7 @@
       ],
       "examples": [
         {
-          "code": "print(date.format(1781602400, \"%A %d %B %Y, %H:%M\", true))",
+          "code": "print(date.format({1781602400, format = \"%A %d %B %Y, %H:%M\", utc = true}))",
           "output": "Tuesday 16 June 2026, 09:33\n"
         }
       ],
@@ -173,11 +177,13 @@
       "description": "ISO 8601 text is a date (`2026-06-16`), optionally followed by `T` or a space and a time (`09:33`, `09:33:20` or `09:33:20.250`), optionally followed by `Z` or an offset such as `+10:00`.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "text",
               "type": "string",
-              "description": "The text to read."
+              "description": "The text to read.",
+              "subject": true
             },
             {
               "name": "format",
@@ -212,7 +218,7 @@
           "output": "1781602400\n"
         },
         {
-          "code": "print(date.parse(\"16/06/2026\", \"%d/%m/%Y\", true))",
+          "code": "print(date.parse({\"16/06/2026\", format = \"%d/%m/%Y\", utc = true}))",
           "output": "1781568000\n"
         }
       ],
@@ -228,11 +234,13 @@
       "summary": "Splits a time into year, month, day and so on.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "time",
               "type": "number",
-              "description": "Seconds since 1970-01-01 UTC, as from `date.now` or `os.time`."
+              "description": "Seconds since 1970-01-01 UTC, as from `date.now` or `os.time`.",
+              "subject": true
             },
             {
               "name": "utc",
@@ -252,7 +260,7 @@
       ],
       "examples": [
         {
-          "code": "local c = date.components(1781602400, true)\nprint(c.year, c.month, c.day, c.hour)",
+          "code": "local c = date.components({1781602400, utc = true})\nprint(c.year, c.month, c.day, c.hour)",
           "output": "2026\t6\t16\t9\n"
         }
       ],
@@ -267,21 +275,59 @@
       "summary": "Makes a time from year, month, day and so on.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "components",
+              "name": "date",
               "type": "table",
-              "description": "`year` (required), `month`, `day` (default 1), `hour`, `min`, `sec` (default 0). Values out of range carry over, so month 13 is January of the next year.",
-              "suggestions": [
-                {
-                  "insert": "{year = ${1:2026}, month = ${2:1}, day = ${3:1}}",
-                  "description": "A date."
-                },
-                {
-                  "insert": "{year = ${1:2026}, month = ${2:1}, day = ${3:1}, hour = ${4:9}, min = ${5:0}}",
-                  "description": "A date and time."
-                }
-              ]
+              "description": "The whole date in a table, such as one from `date.components`, instead of its fields one by one.",
+              "optional": true
+            },
+            {
+              "name": "year",
+              "type": "integer",
+              "description": "The year, such as 2026.",
+              "partOf": "date"
+            },
+            {
+              "name": "month",
+              "type": "integer",
+              "description": "The month's number. Values out of range carry over, so 13 is January of the next year.",
+              "partOf": "date",
+              "optional": true,
+              "default": "1"
+            },
+            {
+              "name": "day",
+              "type": "integer",
+              "description": "The day of the month.",
+              "partOf": "date",
+              "optional": true,
+              "default": "1"
+            },
+            {
+              "name": "hour",
+              "type": "integer",
+              "description": "The hour, from 0 to 23.",
+              "partOf": "date",
+              "optional": true,
+              "default": "0"
+            },
+            {
+              "name": "min",
+              "type": "integer",
+              "description": "The minute.",
+              "partOf": "date",
+              "optional": true,
+              "default": "0"
+            },
+            {
+              "name": "sec",
+              "type": "number",
+              "description": "The second.",
+              "partOf": "date",
+              "optional": true,
+              "default": "0"
             },
             {
               "name": "utc",
@@ -301,7 +347,7 @@
       ],
       "examples": [
         {
-          "code": "print(date.make({year = 2026, month = 6, day = 16}, true))",
+          "code": "print(date.make({year = 2026, month = 6, day = 16, utc = true}))",
           "output": "1781568000\n"
         }
       ],
@@ -317,30 +363,55 @@
       "description": "Years, months, weeks and days change the date and keep the clock time, even across daylight saving changes; a month after January 31 is the last day of February. Hours, minutes and seconds are exact durations.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "time",
               "type": "number",
-              "description": "Seconds since 1970-01-01 UTC, as from `date.now` or `os.time`."
+              "description": "Seconds since 1970-01-01 UTC, as from `date.now` or `os.time`.",
+              "subject": true
             },
             {
-              "name": "amounts",
-              "type": "table",
-              "description": "Any of `years`, `months`, `weeks`, `days`, `hours`, `minutes` and `seconds`; negative to go back.",
-              "suggestions": [
-                {
-                  "insert": "{days = ${1:1}}",
-                  "description": "Days."
-                },
-                {
-                  "insert": "{months = ${1:1}}",
-                  "description": "Months."
-                },
-                {
-                  "insert": "{hours = ${1:1}}",
-                  "description": "Hours."
-                }
-              ]
+              "name": "years",
+              "type": "integer",
+              "description": "How many years to add. Negative numbers go back.",
+              "optional": true
+            },
+            {
+              "name": "months",
+              "type": "integer",
+              "description": "How many months to add.",
+              "optional": true
+            },
+            {
+              "name": "weeks",
+              "type": "integer",
+              "description": "How many weeks to add.",
+              "optional": true
+            },
+            {
+              "name": "days",
+              "type": "integer",
+              "description": "How many days to add.",
+              "optional": true
+            },
+            {
+              "name": "hours",
+              "type": "number",
+              "description": "How many hours to add.",
+              "optional": true
+            },
+            {
+              "name": "minutes",
+              "type": "number",
+              "description": "How many minutes to add.",
+              "optional": true
+            },
+            {
+              "name": "seconds",
+              "type": "number",
+              "description": "How many seconds to add.",
+              "optional": true
             },
             {
               "name": "utc",
@@ -360,7 +431,7 @@
       ],
       "examples": [
         {
-          "code": "local t = date.parse(\"2026-01-31T10:00:00Z\")\nprint(date.iso(date.add(t, {months = 1}, true), true))",
+          "code": "local t = date.parse(\"2026-01-31T10:00:00Z\")\nprint(date.iso({date.add({t, months = 1, utc = true}), utc = true}))",
           "output": "2026-02-28T10:00:00Z\n"
         }
       ],
@@ -375,16 +446,17 @@
       "summary": "Returns the time between two times in a unit.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "a",
+              "name": "from",
               "type": "number",
-              "description": "The later time."
+              "description": "The earlier time, in seconds since 1970-01-01 UTC."
             },
             {
-              "name": "b",
+              "name": "to",
               "type": "number",
-              "description": "The earlier time."
+              "description": "The later time. When it is before the first, the result is negative."
             },
             {
               "name": "unit",
@@ -419,14 +491,14 @@
           "returns": [
             {
               "type": "number",
-              "description": "a - b in the unit; negative when a is earlier."
+              "description": "From `from` to `to` in the unit; negative when `to` is earlier."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "print(date.diff(date.make({year = 2026, month = 12, day = 25}, true), date.make({year = 2026, month = 12, day = 1}, true), \"days\"))",
+          "code": "print(date.diff({from = date.make({year = 2026, month = 12, day = 1, utc = true}), to = date.make({year = 2026, month = 12, day = 25, utc = true}), unit = \"days\"}))",
           "output": "24\n"
         }
       ],
@@ -441,11 +513,13 @@
       "summary": "Returns the start of the minute, hour, day, week, month or year containing a time.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "time",
               "type": "number",
-              "description": "Seconds since 1970-01-01 UTC, as from `date.now` or `os.time`."
+              "description": "Seconds since 1970-01-01 UTC, as from `date.now` or `os.time`.",
+              "subject": true
             },
             {
               "name": "unit",
@@ -488,7 +562,7 @@
       ],
       "examples": [
         {
-          "code": "print(date.iso(date.startof(1781602400, \"month\", true), true))",
+          "code": "print(date.iso({date.startof({1781602400, unit = \"month\", utc = true}), utc = true}))",
           "output": "2026-06-01T00:00:00Z\n"
         }
       ]

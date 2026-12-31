@@ -269,13 +269,12 @@ local function record_named(level, device, name, uses, doing)
         (names ~= "" and " (it has: " .. names .. ")" or ""), level + 1)
 end
 
-local function check_format(level, format, index, name)
-  core.check(level + 1, format, "string", index, name, true)
+local function check_format(level, format)
   if format then pack_format(level + 1, format) end
 end
 
-local function check_seconds(level, seconds)
-  core.check_range(level + 1, seconds, 0, 3600, "the seconds")
+local function check_seconds(level, seconds, name)
+  core.check_range(level + 1, seconds, 0, 3600, name or "timeout")
 end
 
 -- What a script gets for the bytes of an answer.
@@ -289,12 +288,10 @@ local function result(record, answer, format)
   return value
 end
 
--- device:connect([seconds])
-function methods:connect(seconds)
+function methods:connect(timeout)
   local id = own(self, "connect")
-  core.check(2, seconds, "number", 1, "connect", true)
-  check_seconds(2, seconds)
-  local answer, message = ask_app(2, "connect", {device = id, seconds = seconds})
+  check_seconds(2, timeout)
+  local answer, message = ask_app(2, "connect", {device = id, seconds = timeout})
   if not answer then return nil, message end
   records[id] = answer.characteristics
   return true
@@ -334,11 +331,9 @@ function methods:characteristics()
   return list
 end
 
--- device:read(name [, format])
 function methods:read(name, format)
   local id = own(self, "read")
-  core.check(2, name, "string", 1, "read")
-  check_format(2, format, 2, "read")
+  check_format(2, format)
   local record = record_named(2, self, name, {"readable", "watchable"}, "cannot be read")
   -- Some values are only sent, such as a heart rate: waits for the next.
   local answer, message = ask_app(2, record.readable and "read" or "next",
@@ -349,11 +344,9 @@ function methods:read(name, format)
   return value
 end
 
--- device:write(name, value [, format])
 function methods:write(name, value, format)
   local id = own(self, "write")
-  core.check(2, name, "string", 1, "write")
-  check_format(2, format, 3, "write")
+  check_format(2, format)
   local record = record_named(2, self, name, {"writable"}, "cannot be written")
   local data = encoded(2, record, value, format)
   local answer, message = ask_app(2, "write", {device = id, characteristic = record.id, data = hex(data)})
@@ -361,21 +354,16 @@ function methods:write(name, value, format)
   return true
 end
 
--- device:ask(name, value [, options])
 function methods:ask(name, value, options)
   local id = own(self, "ask")
-  core.check(2, name, "string", 1, "ask")
-  core.check(2, options, "table", 3, "ask", true)
-  options = options or {}
-  core.check_options(2, options, {answer = "string", format = "string", seconds = "number"}, "ask")
-  check_seconds(2, options.seconds)
-  if options.format then pack_format(2, options.format) end
+  check_seconds(2, options.timeout)
+  check_format(2, options.format)
   local question = record_named(2, self, name, {"writable"}, "cannot be written")
   local record = record_named(2, self, options.answer or name, {"watchable"},
-                              "does not send values (name the one that does with the option 'answer')")
+                              "does not send values (name the one that does with 'answer')")
   local data = encoded(2, question, value, options.format)
   local answer, message = ask_app(2, "next", {
-    device = id, characteristic = record.id, question = question.id, data = hex(data), seconds = options.seconds,
+    device = id, characteristic = record.id, question = question.id, data = hex(data), seconds = options.timeout,
   })
   if not answer then return nil, message end
   local reply, wrong = result(record, answer, options.format)
@@ -383,32 +371,16 @@ function methods:ask(name, value, options)
   return reply
 end
 
--- device:on_value(name, fn [, options])
-function methods:on_value(name, fn, options)
+function methods:on_value(name, on_event, format, value)
   local id = own(self, "on_value")
-  core.check(2, name, "string", 1, "on_value")
-  core.check(2, fn, "function", 2, "on_value")
-  core.check(2, options, "table", 3, "on_value", true)
-  local format, wanted
-  for key, option in pairs(options or {}) do
-    if key == "format" then
-      if type(option) ~= "string" then
-        error("option 'format' must be a string, not " .. type(option), 2)
-      end
-      pack_format(2, option)
-      format = option
-    elseif key == "value" then
-      wanted = option
-    else
-      error("device:on_value has no option '" .. tostring(key) .. "' (use format or value)", 2)
-    end
-  end
+  local wanted = value
+  check_format(2, format)
   local record = record_named(2, self, name, {"watchable"}, "does not send values (use device:read)")
   local listener, answer = core.listen(2, "watch", {device = id, characteristic = record.id}, function(event)
     local data = unhex(event.data)
     local value = decoded(record, data, format)
     if wanted ~= nil and value ~= wanted then return end
-    fn({device = self.name, name = name, value = value, data = data, time = event.time})
+    on_event({device = self.name, name = name, value = value, data = data, time = event.time})
   end)
   if answer.failed then
     listener:stop()
@@ -417,12 +389,10 @@ function methods:on_value(name, fn, options)
   return listener
 end
 
--- device:on_connection(fn)
-function methods:on_connection(fn)
+function methods:on_connection(on_event)
   local id = own(self, "on_connection")
-  core.check(2, fn, "function", 1, "on_connection")
   local listener, answer = core.listen(2, "on_connection", {device = id}, function(event)
-    fn({device = self.name, connected = event.connected, reason = event.reason, time = event.time})
+    on_event({device = self.name, connected = event.connected, reason = event.reason, time = event.time})
   end)
   if answer.failed then
     listener:stop()
@@ -438,36 +408,18 @@ end
 -- Finding devices
 -- =======================================================
 
--- The UUIDs for a list of services, or a single one.
+-- The UUIDs for a list of services.
 local function check_services(level, given)
   if given == nil then return nil end
-  if type(given) == "string" then given = {given} end
-  if type(given) ~= "table" then
-    error("option 'services' must be a list of services, not " .. type(given), level + 1)
-  end
   local ids = {}
   for i, service in ipairs(given) do
     if type(service) ~= "string" then
-      error("option 'services' must be a list of strings", level + 1)
+      error("'services' must be a list of strings, such as {\"heart_rate\"}", level + 1)
     end
     ids[i] = service_ids[service] or plain_id(service)
   end
   if #ids == 0 then return nil end  -- any
   return ids
-end
-
--- Takes the option 'services' out of a copy of the options, and checks the
--- others.
-local function check_options(level, options, allowed, index, name)
-  core.check(level + 1, options, "table", index, name, true)
-  local copy = {}
-  for key, value in pairs(options or {}) do
-    if key ~= "services" then copy[key] = value end
-  end
-  core.check_options(level + 1, copy, allowed, name)
-  check_seconds(level + 1, copy.seconds)
-  copy.services = check_services(level + 1, options and options.services)
-  return copy
 end
 
 -- bluetooth.state()
@@ -480,12 +432,12 @@ function bluetooth.authorize()
   return core.app(2, "authorize") == true
 end
 
--- bluetooth.devices([options])
-function bluetooth.devices(options)
-  if type(options) == "number" then options = {seconds = options} end
-  options = check_options(2, options, {seconds = "number"}, 1, "devices")
+function bluetooth.devices(seconds, services)
+  check_seconds(2, seconds, "seconds")
   local list = {}
-  for i, given in ipairs(core.app(2, "devices", options)) do list[i] = device_object(given) end
+  for i, given in ipairs(core.app(2, "devices", {seconds = seconds, services = check_services(2, services)})) do
+    list[i] = device_object(given)
+  end
   return list
 end
 
@@ -496,46 +448,45 @@ local function find(level, name, options)
   return nil, name and "no device named '" .. name .. "' was found" or "no device was found"
 end
 
--- bluetooth.find([name [, options]])
-function bluetooth.find(name, options)
-  core.check(2, name, "string", 1, "find", true)
-  options = check_options(2, options, {seconds = "number"}, 2, "find")
-  if name == nil and options.services == nil then
-    error("bluetooth.find needs a name, or the option 'services'", 2)
+function bluetooth.find(name, timeout, services)
+  check_seconds(2, timeout)
+  services = check_services(2, services)
+  if name == nil and services == nil then
+    error("bluetooth.find needs a 'name' or 'services'", 2)
   end
-  local device, message = find(2, name, options)
+  local device, message = find(2, name, {seconds = timeout, services = services})
   return device, message
 end
 
--- bluetooth.connect(device [, options])
-function bluetooth.connect(device, options)
-  options = check_options(2, options, {seconds = "number"}, 2, "connect")
+function bluetooth.connect(device, timeout, services)
+  check_seconds(2, timeout)
+  services = check_services(2, services)
   if devices[device or 0] == nil then
-    if type(device) ~= "string" then
-      core.check(2, device, "string", 1, "connect", device == nil and options.services ~= nil)
+    if device == nil and services == nil then
+      error("bluetooth.connect needs a 'device' or 'services'", 2)
     end
     local message
-    device, message = find(2, device, {services = options.services, seconds = options.seconds})
+    device, message = find(2, device, {services = services, seconds = timeout})
     if not device then return nil, message end
   end
   local id = devices[device]
-  local answer, message = ask_app(2, "connect", {device = id, seconds = options.seconds})
+  local answer, message = ask_app(2, "connect", {device = id, seconds = timeout})
   if not answer then return nil, message end
   records[id] = answer.characteristics
   return device
 end
 
--- bluetooth.watch(fn [, options])
-function bluetooth.watch(fn, options)
-  core.check(2, fn, "function", 1, "watch")
-  options = check_options(2, options, {name = "string", signal = "number", repeats = "boolean"}, 2, "watch")
+function bluetooth.watch(on_event, options)
+  options.services = check_services(2, options.services)
   return (core.listen(2, "scan", options, function(given)
     local device = device_object(given)
     device.time = given.time
-    fn(device)
+    on_event(device)
   end))
 end
 
 -- }======================================================
+
+core.name_arguments(methods, "device")
 
 return bluetooth, core.dispatch, core.idle

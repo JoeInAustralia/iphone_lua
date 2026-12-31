@@ -17,10 +17,17 @@ public indirect enum TypeExpression: Hashable, Sendable, CustomStringConvertible
 
     /// The types every catalogue knows. `integer` is a number with an exact
     /// integer value; `any` is any value including `nil`.
-    public static let builtinNames: Set<String> = [
+    public static let builtinNames = Set([
         "nil", "boolean", "number", "integer", "string", "table", "function",
         "thread", "userdata", "any",
-    ]
+    ]).union(shapeNames)
+
+    /// Types that the app's libraries share, and the interpreter checks: a
+    /// `point` is `{10, 20}` or has `x` and `y`, a `size` is `{300, 200}` or
+    /// has `width` and `height`, a `rectangle` has all four, a `colour` is a
+    /// name, a hex colour or `{255, 136, 0}`, and a `position` has a
+    /// `latitude` and `longitude`.
+    public static let shapeNames: Set<String> = ["point", "size", "rectangle", "colour", "position"]
 
     public struct ParseError: Error, Equatable, CustomStringConvertible {
         public let expression: String

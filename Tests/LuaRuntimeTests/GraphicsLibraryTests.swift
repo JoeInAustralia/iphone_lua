@@ -121,18 +121,18 @@ final class GraphicsLibraryTests: XCTestCase {
 
     func testShapesBecomeCommands() throws {
         try lua.execute("""
-            graphics.show{background = "black"}
-            graphics.line(1, 2, 3, 4, "red", 5)
-            graphics.polyline({1, 2, 3, 4})
-            graphics.polygon({{0, 0}, {10, 0}, {0, 10}}, "#0F0")
-            graphics.rect(1, 2, 30, 40, "#11223344", 2)
-            graphics.rounded_rect(1, 2, 30, 40, 5)
-            graphics.circle(5, 6, 7, graphics.rgb(1, 2, 3))
-            graphics.ellipse(5, 6, 7, 8, nil, 1.5)
-            graphics.arc(5, 6, 7, 0, 1)
-            graphics.sector(5, 6, 7, 0, 1)
-            graphics.text("héllo", 9, 10, "white")
-            graphics.text(42, 1, 1)
+            graphics.show({background = "black"})
+            graphics.line({from = {1, 2}, to = {3, 4}, colour = "red", line_width = 5})
+            graphics.polyline({points = {{1, 2}, {3, 4}}})
+            graphics.polygon({points = {{0, 0}, {10, 0}, {0, 10}}, colour = "#0F0"})
+            graphics.rect({x = 1, y = 2, width = 30, height = 40, colour = "#11223344", line_width = 2})
+            graphics.rounded_rect({x = 1, y = 2, width = 30, height = 40, corner_radius = 5})
+            graphics.circle({center = {5, 6}, radius = 7, colour = graphics.rgb({1, 2, 3})})
+            graphics.ellipse({center = {5, 6}, radii = {7, 8}, colour = nil, line_width = 1.5})
+            graphics.arc({center = {5, 6}, radius = 7, start_angle = 0, end_angle = 1})
+            graphics.sector({center = {5, 6}, radius = 7, start_angle = 0, end_angle = 1})
+            graphics.text({"héllo", at = {9, 10}, colour = "white"})
+            graphics.text({42, at = {1, 1}})
             """)
         let red = LuaColour(red: 0xFF, green: 0x3B, blue: 0x30)
         XCTAssertEqual(renderer.commands[1], [
@@ -164,12 +164,12 @@ final class GraphicsLibraryTests: XCTestCase {
             graphics.show()
             graphics.set_colour("white") graphics.set_line_width(3)
             graphics.set_line_cap("round") graphics.set_line_join("bevel")
-            graphics.set_dash(4, 2) graphics.set_dash()
+            graphics.set_dash({4, 2}) graphics.set_dash()
             graphics.set_alpha(0.5) graphics.set_blend("erase")
-            graphics.set_font(20) graphics.set_font(12, "Georgia", "bold italic")
-            graphics.set_text_align("centre", "baseline") graphics.set_smoothing(false)
-            graphics.push() graphics.translate(1, 2) graphics.rotate(3, 10, 20) graphics.scale(2)
-            graphics.clip(1, 2, 3, 4, 5) graphics.pop()
+            graphics.set_font({size = 20}) graphics.set_font({"Georgia", size = 12, style = "bold italic"})
+            graphics.set_text_align({horizontal = "centre", vertical = "baseline"}) graphics.set_smoothing(false)
+            graphics.push() graphics.translate({1, 2}) graphics.rotate({3, around = {10, 20}}) graphics.scale({2})
+            graphics.clip({x = 1, y = 2, width = 3, height = 4, corner_radius = 5}) graphics.pop()
             """)
         XCTAssertEqual(renderer.commands[1], [
             .clear(LuaColour(red: 255, green: 255, blue: 255)),
@@ -184,32 +184,32 @@ final class GraphicsLibraryTests: XCTestCase {
     }
 
     func testMistakesAreReported() throws {
-        XCTAssertEqual(message("graphics.circle(1, 2, 3)"),
+        XCTAssertEqual(message("graphics.circle({center = {1, 2}, radius = 3})"),
                        "main:1: there is no canvas to draw on: call graphics.show first, or draw into an image with image:draw")
         try lua.execute("graphics.show()")
-        XCTAssertTrue(message("graphics.circle(1, 2, 3, 'rde')").hasPrefix(
-            "main:1: bad argument #4 to 'circle' ('rde' is not a colour"))
-        XCTAssertEqual(message("graphics.rect(1, 0/0, 3, 4)"),
-                       "main:1: bad argument #2 to 'rect' (the number is nan)")
-        XCTAssertEqual(message("graphics.text('x')"),
-                       "main:1: bad argument #2 to 'text' (number expected, got nil)")
-        XCTAssertEqual(message("graphics.polygon({1, 2, 3})"),
-                       "main:1: bad argument #1 to 'polygon' (the list of points has an x without a y)")
-        XCTAssertEqual(message("graphics.polyline({{1, 2}, {3}})"),
-                       "main:1: bad argument #1 to 'polyline' (point 2 has a y that is not a number)")
+        XCTAssertTrue(message("graphics.circle({center = {1, 2}, radius = 3, colour = 'rde'})").hasPrefix(
+            "main:1: graphics.circle: 'colour': 'rde' is not a colour"))
+        XCTAssertEqual(message("graphics.rect({x = 1, y = 0/0, width = 3, height = 4})"),
+                       "main:1: graphics.rect: 'y': the number is nan")
+        XCTAssertEqual(message("graphics.text({'x', at = {1}})"),
+                       "main:1: graphics.text: 'at' must be a point such as {10, 20}, not a table")
+        XCTAssertEqual(message("graphics.polygon({points = {1, 2, 3}})"),
+                       "main:1: graphics.polygon: 'points': point 1 must be a table such as {10, 20}")
+        XCTAssertEqual(message("graphics.polyline({points = {{1, 2}, {3}}})"),
+                       "main:1: graphics.polyline: 'points': point 2 has a y that is not a number")
         XCTAssertEqual(message("graphics.pop()"), "main:1: graphics.pop without graphics.push")
-        XCTAssertEqual(message("graphics.set_font(12, 'Nope')"),
-                       "main:1: bad argument #2 to 'set_font' (there is no font named 'Nope')")
-        XCTAssertEqual(message("graphics.show{on_darw = print}"),
-                       "main:1: graphics.show has no option 'on_darw'")
-        XCTAssertEqual(message("graphics.show{on_draw = 1}"),
-                       "main:1: graphics.show: on_draw must be a function, got number")
+        XCTAssertEqual(message("graphics.set_font({'Nope', size = 12})"),
+                       "main:1: graphics.set_font: 'name': there is no font named 'Nope'")
+        XCTAssertEqual(message("graphics.show({on_darw = print})"),
+                       "main:1: graphics.show: unknown argument 'on_darw'. Did you mean 'on_draw'?")
+        XCTAssertEqual(message("graphics.show({on_draw = 1})"),
+                       "main:1: graphics.show: 'on_draw' must be a function, not 1")
     }
 
     func testLargeDrawingsAreSentInPieces() throws {
         try lua.execute("""
             graphics.show()
-            for i = 1, 60000 do graphics.circle(i, i, 1, "red") end
+            for i = 1, 60000 do graphics.circle({center = {i, i}, radius = 1, colour = "red"}) end
             """)
         XCTAssertGreaterThan(renderer.batches, 1)
         XCTAssertEqual(renderer.commands[1]?.count, 60002)
@@ -228,16 +228,16 @@ final class GraphicsLibraryTests: XCTestCase {
         try lua.execute("""
             seen = {}
             local function note(...) seen[#seen + 1] = table.concat({...}, " ") end
-            graphics.show{
+            graphics.show({
               title = "Game", fullscreen = true, frame_rate = 30,
-              on_draw = function(dt)
-                note("draw", ("%.2f"):format(dt), #graphics.touches(), tostring(graphics.is_key_down("left")))
-                graphics.push() graphics.translate(1, 1)
+              on_draw = function(frame)
+                note("draw", ("%.2f"):format(frame.dt), #graphics.touches(), tostring(graphics.is_key_down("left")))
+                graphics.push() graphics.translate({1, 1})
               end,
               on_touch = function(t) note(t.phase, t.id, t.x, t.y, t.dx, t.dy) end,
               on_key = function(k) note(k.key, k.phase, tostring(k.shift)) end,
-              on_resize = function(w, h) note("resize", w, h, graphics.width()) end,
-            }
+              on_resize = function(size) note("resize", size.width, size.height, graphics.width()) end,
+            })
             """)
         XCTAssertEqual(canvas.opened.first?.title, "Game")
         XCTAssertEqual(canvas.opened.first?.isFullScreen, true)
@@ -284,7 +284,7 @@ final class GraphicsLibraryTests: XCTestCase {
     }
 
     func testCallbackErrorsNameTheLine() throws {
-        try lua.execute("graphics.show{\n  on_draw = function()\n    local t\n    t.x = 1\n  end}", chunkName: "game.lua")
+        try lua.execute("graphics.show({\n  on_draw = function()\n    local t\n    t.x = 1\n  end})", chunkName: "game.lua")
         XCTAssertThrowsError(try lua.send(.frame(time: 0))) { error in
             XCTAssertEqual((error as? LuaError)?.line, 4)
             XCTAssertEqual((error as? LuaError)?.source, "game.lua")
@@ -292,7 +292,7 @@ final class GraphicsLibraryTests: XCTestCase {
     }
 
     func testWorksBesideTheInterfaceLibrary() throws {
-        try lua.execute("graphics.show{on_draw = function() n = (n or 0) + 1 end}")
+        try lua.execute("graphics.show({on_draw = function() n = (n or 0) + 1 end})")
         try lua.send(.tap(1))
         try lua.send(.frame(time: 0))
         XCTAssertEqual(try lua.execute("return n"), [.integer(1)])
@@ -306,7 +306,7 @@ final class GraphicsLibraryTests: XCTestCase {
         let box = box!
         let bare = try LuaInterpreter(configuration: LuaConfiguration(libraries: .graphics, graphics: { box.renderer },
                                                                       canvas: canvas))
-        try bare.execute("graphics.show{on_touch = function() end} graphics.circle(1, 2, 3)")
+        try bare.execute("graphics.show({on_touch = function() end}) graphics.circle({center = {1, 2}, radius = 3})")
         try bare.send(.touch(1, .began, x: 0, y: 0))
     }
 
@@ -314,7 +314,7 @@ final class GraphicsLibraryTests: XCTestCase {
         lua.configuration = LuaConfiguration(graphics: nil)
         XCTAssertEqual(message("graphics.show()"),
                        "main:1: the canvas is not available here; draw into an image instead")
-        XCTAssertEqual(message("graphics.new_image(1, 1)"), "main:1: drawing is not available here")
+        XCTAssertEqual(message("graphics.new_image({size = {1, 1}})"), "main:1: drawing is not available here")
     }
 
     // MARK: Images
@@ -322,8 +322,8 @@ final class GraphicsLibraryTests: XCTestCase {
     func testDrawingIntoAnImage() throws {
         try lua.execute("""
             graphics.show()
-            graphics.circle(1, 1, 1)
-            local image = graphics.new_image(10, 20, 2)
+            graphics.circle({center = {1, 1}, radius = 1})
+            local image = graphics.new_image({size = {10, 20}, scale = 2})
             size = {image.width, image.height, image.scale, image.pixel_width, image.pixel_height}
             assert(image:draw(function(i)
               assert(i == image)
@@ -332,9 +332,9 @@ final class GraphicsLibraryTests: XCTestCase {
               graphics.clear()
             end) == image)
             assert(graphics.width() == 300)
-            graphics.draw_image(image, 5, 6)
-            graphics.draw_image(image, 5, 6, 20)
-            graphics.draw_image_part(image, 1, 2, 3, 4, 5, 6)
+            graphics.draw_image({image, at = {5, 6}})
+            graphics.draw_image({image, at = {5, 6}, width = 20})
+            graphics.draw_image_part({image, part = {x = 1, y = 2, width = 3, height = 4}, at = {5, 6}})
             """)
         XCTAssertEqual(try lua.execute("return table.concat(size, ' ')"), [.string("10 20 2 20 40")])
         XCTAssertEqual(renderer.commands[2], [.resetAll, .save, .clear(LuaColour(rgba: 0))])
@@ -349,7 +349,7 @@ final class GraphicsLibraryTests: XCTestCase {
     func testAnErrorWhileDrawingGoesBackToTheCanvas() throws {
         try lua.execute("""
             graphics.show()
-            local image = graphics.new_image(10, 10)
+            local image = graphics.new_image({size = {10, 10}})
             local ok, err = pcall(function() image:draw(function() graphics.clear() error("oops") end) end)
             assert(not ok and err:find("oops"))
             assert(graphics.width() == 300)
@@ -360,7 +360,7 @@ final class GraphicsLibraryTests: XCTestCase {
             assert(not nested and why:find("already being drawn into"), why)
             """)
         do {
-            try lua.execute("graphics.new_image(5, 5):draw(function()\n  error('here')\nend)")
+            try lua.execute("graphics.new_image({size = {5, 5}}):draw(function()\n  error('here')\nend)")
             XCTFail("no error")
         } catch let error as LuaError {
             XCTAssertEqual(error.line, 2)
@@ -369,35 +369,35 @@ final class GraphicsLibraryTests: XCTestCase {
 
     func testPixels() throws {
         try lua.execute("""
-            local image = graphics.new_image(2, 1)
-            image:set_pixel(0, 0, "#FF8000")
-            image:set_pixel(1, 0, 200, 100, 50, 0.5)
-            local r, g, b, a = image:pixel(0, 0)
-            assert(r == 255 and g == 128 and b == 0 and a == 1)
-            r, g, b, a = image:pixel(1, 0)
-            assert(math.abs(r - 200) <= 1 and math.abs(g - 100) <= 1 and math.abs(b - 50) <= 1)
-            assert(math.abs(a - 0.5) < 0.01)
-            image:map_pixels(function(r, g, b, a, x, y)
-              if x == 1 then return nil end
-              return b, g, r
+            local image = graphics.new_image({size = {2, 1}})
+            image:set_pixel({at = {0, 0}, colour = "#FF8000"})
+            image:set_pixel({at = {1, 0}, colour = {200, 100, 50, 0.5}})
+            local c = image:pixel({0, 0})
+            assert(c.red == 255 and c.green == 128 and c.blue == 0 and c.alpha == 1)
+            c = image:pixel({x = 1, y = 0})
+            assert(math.abs(c.red - 200) <= 1 and math.abs(c.green - 100) <= 1 and math.abs(c.blue - 50) <= 1)
+            assert(math.abs(c.alpha - 0.5) < 0.01)
+            image:map_pixels(function(pixel)
+              if pixel.x == 1 then return end
+              pixel.red, pixel.blue = pixel.blue, pixel.red
             end)
             image:save("out.png")
             """)
         XCTAssertEqual(renderer.pixelData[2].map { Array($0) }, [255, 128, 0, 255, 25, 50, 100, 128])
         XCTAssertEqual(renderer.log.filter { $0.hasPrefix("read") }.count, 1)
         XCTAssertEqual(try String(contentsOf: directory.appendingPathComponent("out.png"), encoding: .utf8), "png")
-        XCTAssertEqual(message("graphics.new_image(2, 1):pixel(2, 0)"),
-                       "main:1: bad argument #1 to 'pixel' (outside the image)")
+        XCTAssertEqual(message("graphics.new_image({size = {2, 1}}):pixel({2, 0})"),
+                       "main:1: image:pixel: 'x': outside the image")
     }
 
     func testChangedPixelsAreSentInOrder() throws {
         try lua.execute("""
             graphics.show()
-            local image = graphics.new_image(1, 1)
-            image:set_pixel(0, 0, "red")
-            graphics.draw_image(image, 0, 0)
-            image:set_pixel(0, 0, "blue")
-            graphics.draw_image(image, 1, 0)
+            local image = graphics.new_image({size = {1, 1}})
+            image:set_pixel({at = {0, 0}, colour = "red"})
+            graphics.draw_image({image, at = {0, 0}})
+            image:set_pixel({at = {0, 0}, colour = "blue"})
+            graphics.draw_image({image, at = {1, 0}})
             """)
         XCTAssertEqual(renderer.log, ["make 1", "draw 1", "make 2", "read 2", "write 2", "draw 1", "write 2", "draw 1",
                                       "frame"])
@@ -408,8 +408,8 @@ final class GraphicsLibraryTests: XCTestCase {
         try lua.execute("""
             graphics.show()
             for i = 1, 100 do
-              local image = graphics.new_image(1, 1)
-              graphics.draw_image(image, 0, 0)
+              local image = graphics.new_image({size = {1, 1}})
+              graphics.draw_image({image, at = {0, 0}})
             end
             """)
         XCTAssertGreaterThan(renderer.released.count, 80)
@@ -423,7 +423,7 @@ final class GraphicsLibraryTests: XCTestCase {
         try Data("picture".utf8).write(to: directory.appendingPathComponent("a.png"))
         try Data("words".utf8).write(to: directory.appendingPathComponent("b.png"))
         try lua.execute("""
-            local a = assert(graphics.load_image("a.png", 2))
+            local a = assert(graphics.load_image({"a.png", scale = 2}))
             assert(a.width == 20 and a.height == 10 and a.pixel_width == 40)
             local b, why = graphics.load_image("b.png")
             assert(b == nil and why == "b.png: not an image that can be read", why)
@@ -432,16 +432,16 @@ final class GraphicsLibraryTests: XCTestCase {
             assert(graphics.load_image("../a.png") == nil)
             assert(graphics.decode_image("picture").height == 20)
             assert(select(2, a:save("../x.png")))
-            assert(a:encode("jpeg", 0.5) == "jpeg(quality: 0.5)")
+            assert(a:encode({"jpeg", quality = 0.5}) == "jpeg(quality: 0.5)")
             """)
     }
 
     func testDocuments() throws {
         try lua.execute("""
-            assert(graphics.save_pdf("doc.pdf", 100, 200, function(page)
-              graphics.text(page, 1, 1)
+            assert(graphics.save_pdf({"doc.pdf", size = {100, 200}, draw = function(page)
+              graphics.text({page, at = {1, 1}})
               assert(graphics.width() == 100)
-            end, 2))
+            end, pages = 2}))
             """)
         XCTAssertEqual(renderer.commands[2], [
             .resetAll, .beginPage, .text("1", at: LuaPoint(1, 1), colour: nil),
@@ -455,8 +455,8 @@ final class GraphicsLibraryTests: XCTestCase {
         DispatchQueue.global().asyncAfter(deadline: .now() + 0.2) { lua.cancel() }
         XCTAssertThrowsError(try lua.execute("""
             graphics.show()
-            local image = graphics.new_image(10, 10)
-            image:draw(function() while true do graphics.circle(1, 1, 1) end end)
+            local image = graphics.new_image({size = {10, 10}})
+            image:draw(function() while true do graphics.circle({center = {1, 1}, radius = 1}) end end)
             """)) { error in
             XCTAssertEqual((error as? LuaError)?.kind, .cancelled)
         }

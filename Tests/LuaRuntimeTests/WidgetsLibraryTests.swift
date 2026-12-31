@@ -19,14 +19,14 @@ final class WidgetsLibraryTests: XCTestCase {
 
     func testShow() throws {
         try lua.execute("""
-            widgets.show{
-              ui.vstack{
-                ui.label{text = "Shabbat", style = "headline"},
-                ui.button{title = "Done", action = "done 1"},
-              },
-              small = ui.label{text = "Small"},
+            widgets.show({
+              ui.vstack({
+                ui.label({text = "Shabbat", style = "headline"}),
+                ui.button({title = "Done", action = "done 1"}),
+              }),
+              small = ui.label({text = "Small"}),
               tap = "shabbat.lua", background = "indigo", refresh = 3600,
-            }
+            })
             """)
         let update = try XCTUnwrap(host.updates.first)
         XCTAssertEqual(host.updates.count, 1)
@@ -43,16 +43,16 @@ final class WidgetsLibraryTests: XCTestCase {
     }
 
     func testShowTakesAWidgetByItself() throws {
-        try lua.execute("widgets.show(ui.label{text = 'Hello'})")
+        try lua.execute("widgets.show(ui.label({text = 'Hello'}))")
         XCTAssertEqual(host.updates.first?.entries.first?.view?.string("text"), "Hello")
     }
 
     func testTimeline() throws {
         try lua.execute("""
-            widgets.timeline({
-              {at = 1000, ui.label{text = "one"}},
-              {at = 2000, ui.label{text = "two"}, tap = "https://example.com"},
-            }, {refresh = 7200, script = "other.lua"})
+            widgets.timeline({entries = {
+              {at = 1000, ui.label({text = "one"})},
+              {at = 2000, ui.label({text = "two"}), tap = "https://example.com"},
+            }, refresh = 7200, script = "other.lua"})
             """)
         let update = try XCTUnwrap(host.updates.first)
         XCTAssertEqual(update.entries.map(\.at), [1000, 2000])
@@ -71,7 +71,7 @@ final class WidgetsLibraryTests: XCTestCase {
     func testImageDataArrivesAsBase64() throws {
         try lua.execute("""
             for _, text in ipairs{"", "a", "ab", "abc", "\\0\\255\\254\\1"} do
-              widgets.show(ui.image{data = text})
+              widgets.show(ui.image({data = text}))
             end
             """)
         let data = host.updates.map { $0.entries[0].view?.string("data").flatMap { Data(base64Encoded: $0) } }
@@ -80,18 +80,18 @@ final class WidgetsLibraryTests: XCTestCase {
 
     func testErrorsNameTheScriptsLine() {
         for (code, message) in [
-            ("widgets.show()", "expected a table such as {ui.label{...}}, got nil"),
-            ("widgets.show{}", "there is nothing to show"),
-            ("widgets.show{{}}", "expected something made with ui, such as ui.vstack{...}, got a plain table"),
-            ("widgets.show{ui.label{}, ui.label{}}", "put the contents in one stack"),
-            ("widgets.show{ui.vstack{ui.textfield{}}}", "a Home Screen widget cannot hold a textfield"),
-            ("widgets.show{ui.button{title = 'x'}}", "needs an 'action'"),
-            ("widgets.show{ui.label{}, colour = 'red'}", "there is no option 'colour'"),
-            ("widgets.show{ui.label{}, refresh = 'daily'}", "'refresh' must be a number of seconds"),
-            ("widgets.show{ui.label{}, tap = 5}", "'tap' must be a string"),
-            ("widgets.timeline{}", "there are no entries"),
-            ("widgets.timeline{{ui.label{}}}", "entry 1: 'at' is missing"),
-            ("widgets.timeline({{at = 1, ui.label{}}}, {tap = 'x'})", "there is no option 'tap'"),
+            ("widgets.show()", "there is nothing to show"),
+            ("widgets.show({})", "there is nothing to show"),
+            ("widgets.show({{}})", "'contents' must be a widget, not a table"),
+            ("widgets.show({ui.label(), ui.label()})", "only the first value can go without a name"),
+            ("widgets.show({ui.vstack({ui.textfield()})})", "a Home Screen widget cannot hold a textfield"),
+            ("widgets.show({ui.button({title = 'x'})})", "needs an 'action'"),
+            ("widgets.show({ui.label(), colour = 'red'})", "unknown argument 'colour'"),
+            ("widgets.show({ui.label(), refresh = 'daily'})", "'refresh' must be a number"),
+            ("widgets.show({ui.label(), tap = {}})", "'tap' must be a string"),
+            ("widgets.timeline({entries = {}})", "there are no entries"),
+            ("widgets.timeline({entries = {{ui.label()}}})", "entry 1: 'at' is missing"),
+            ("widgets.timeline({entries = {{at = 1, ui.label()}}, tap = 'x'})", "unknown argument 'tap'"),
         ] {
             XCTAssertThrowsError(try lua.execute("\n" + code), code) { error in
                 let text = (error as? LuaError)?.message ?? ""
@@ -103,10 +103,10 @@ final class WidgetsLibraryTests: XCTestCase {
 
     func testAppProblemsAreRaised() {
         host.problem = "too large"
-        XCTAssertThrowsError(try lua.execute("widgets.show(ui.label{text = 'x'})")) { error in
+        XCTAssertThrowsError(try lua.execute("widgets.show(ui.label({text = 'x'}))")) { error in
             XCTAssertEqual((error as? LuaError)?.message, "main:1: too large")
         }
-        XCTAssertThrowsError(try LuaInterpreter().execute("widgets.show(ui.label{text = 'x'})")) { error in
+        XCTAssertThrowsError(try LuaInterpreter().execute("widgets.show(ui.label({text = 'x'}))")) { error in
             XCTAssertEqual((error as? LuaError)?.message, "main:1: Home Screen widgets are not available here")
         }
     }

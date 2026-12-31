@@ -10,8 +10,7 @@
 
 local core, _, _, _, loaded = ...
 
-local type, pairs, ipairs, error, pcall, tostring, setmetatable =
-      type, pairs, ipairs, error, pcall, tostring, setmetatable
+local type, ipairs, error, pcall, setmetatable = type, ipairs, error, pcall, setmetatable
 
 -- Calls are in parentheses where they return, so that they are not tail
 -- calls: errors count the levels to the line of the script.
@@ -39,75 +38,62 @@ for i, source in ipairs(sources) do
   library_of[source[1]] = source[2]
 end
 
--- Each library's 'on', kept now in case the script changes the library.
+-- The arguments of trigger.use that go with each; the others have none.
+local fingers, level = {fingers = true}, {level = true}
+local allowed = {
+  tap = fingers, double_tap = fingers, long_press = fingers,
+  clap = level, loud = level,
+  movement = {area = true, gap = true, sensitivity = true},
+  barcode = {area = true, gap = true, text = true},
+  text = {area = true, gap = true, text = true, languages = true, fast = true},
+  object = {gap = true, name = true, confidence = true},
+  face = {area = true, gap = true, count = true},
+  animal = {area = true, gap = true, name = true, count = true},
+  body = {area = true, gap = true, count = true},
+  hand = {area = true, gap = true, side = true, fingers = true, count = true},
+  steps = {every = true},
+  activity = {activity = true},
+  homekit = {accessory = true, room = true, name = true, value = true},
+  bluetooth = {device = true, name = true, format = true, value = true},
+}
+
+-- What starts listening, by library, given the arguments of trigger.use and
+-- with them 'trigger' and 'on_event'. The errors have no position. Each
+-- library's 'on' is kept now in case the script changes the library.
 local listen = {}
 for _, name in ipairs{"sound", "camera", "vision", "sensors"} do
   listen[name] = loaded[name] and loaded[name].on
 end
 
+-- Calls a method that returns something, or nil and a message.
+local function started(...)
+  local ok, result, message = pcall(...)
+  if not ok or not result then error(message or result, 0) end
+  return result
+end
+
 -- For HomeKit the options say which accessory to listen to, and to what.
 local find_accessory = loaded.homekit and loaded.homekit.find
-listen.homekit = find_accessory and function(_, respond, options)
-  local accessory, message = options.accessory, nil
+listen.homekit = find_accessory and function(options)
+  local accessory = options.accessory
   if type(accessory) == "string" then
-    accessory, message = find_accessory(accessory, options.room)
-    if not accessory then error(message, 0) end
+    accessory = started(find_accessory, {name = accessory, room = options.room})
   end
-  -- Called this way, its errors come without a position.
-  local ok, listener = pcall(accessory.on_change, accessory, options.name, respond, {value = options.value})
-  if not ok then error(listener, 0) end
-  return listener
+  return (started(accessory.on_change, accessory,
+                  {name = options.name, on_event = options.on_event, value = options.value}))
 end
-
--- Checks what 'listen.homekit' does not.
-local function check_homekit(options)
-  for key in pairs(options) do
-    if key ~= "accessory" and key ~= "room" and key ~= "name" and key ~= "value" then
-      error("trigger.use(\"homekit\") has no option '" .. tostring(key) .. "'", 3)
-    end
-  end
-  local kind = type(options.accessory)
-  if kind ~= "string" and not (kind == "table" and options.accessory.on_change) then
-    error("trigger.use(\"homekit\") needs the option 'accessory', a name or an accessory", 3)
-  end
-  if type(options.name) ~= "string" then
-    error("trigger.use(\"homekit\") needs the option 'name', such as \"motion\" or \"on\"", 3)
-  end
-  if options.room ~= nil and type(options.room) ~= "string" then
-    error("option 'room' must be a string, not " .. type(options.room), 3)
-  end
-end
-
 
 -- For Bluetooth they say which value of which device counts.
 local connect = loaded.bluetooth and loaded.bluetooth.connect
-listen.bluetooth = connect and function(_, respond, options)
-  -- Called this way, their errors come without a position.
-  local ok, device, message = true, options.device, nil
-  if type(device) == "string" then
-    ok, device, message = pcall(connect, device)
-    if not ok or not device then error(message or device, 0) end
-  end
-  local listener
-  ok, listener, message = pcall(device.on_value, device, options.name, respond,
-                                {format = options.format, value = options.value})
-  if not ok or not listener then error(message or listener, 0) end
-  return listener
+listen.bluetooth = connect and function(options)
+  local device = options.device
+  if type(device) == "string" then device = started(connect, {device = device}) end
+  return (started(device.on_value, device, {name = options.name, on_event = options.on_event,
+                                            format = options.format, value = options.value}))
 end
 
-local function check_bluetooth(options)
-  for key in pairs(options) do
-    if key ~= "device" and key ~= "name" and key ~= "format" and key ~= "value" then
-      error("trigger.use(\"bluetooth\") has no option '" .. tostring(key) .. "'", 3)
-    end
-  end
-  local kind = type(options.device)
-  if kind ~= "string" and not (kind == "table" and options.device.on_value) then
-    error("trigger.use(\"bluetooth\") needs the option 'device', a name or a device", 3)
-  end
-  if type(options.name) ~= "string" then
-    error("trigger.use(\"bluetooth\") needs the option 'name', such as \"heart_rate\" or a UUID", 3)
-  end
+local function check_there(value, source, what)
+  if value == nil then error("the trigger '" .. source .. "' needs " .. what, 3) end
 end
 
 
@@ -153,11 +139,9 @@ end
 -- }======================================================
 
 
--- trigger.on(fn)
-function trigger.on(fn)
-  core.check(2, fn, "function", 1, "on")
+function trigger.on(on_event)
   local listener = setmetatable({}, meta)
-  functions[listener] = fn
+  functions[listener] = on_event
   local all = {}
   for i, other in ipairs(responders) do all[i] = other end
   all[#all + 1] = listener
@@ -165,25 +149,14 @@ function trigger.on(fn)
   return listener
 end
 
--- trigger.use(source [, options])
 function trigger.use(source, options)
-  core.check(2, source, "string", 1, "use")
   core.check_name(2, source, names, "trigger")
-  core.check(2, options, "table", 2, "use", true)
+  core.check_only(2, options, allowed[source] or {}, source)
   local library = library_of[source]
   local function respond(event) fire(source, event) end
-  if library == "trigger" or library == "sensors" then
-    core.check_options(2, options or {}, source == "steps" and {every = "number"} or
-                       source == "activity" and {activity = "string"} or {},
-                       "use(\"" .. source .. "\")")
-  end
   if library == "touch" then
-    options = options or {}
-    core.check_options(2, options, {fingers = "number"}, "use(\"" .. source .. "\")")
-    local fingers = options.fingers or 1
-    if fingers % 1 ~= 0 then error("option 'fingers' must be a whole number, not " .. fingers, 2) end
-    core.check_range(2, fingers, 1, 5, "option 'fingers'")
-    return (core.listen(2, "on", {trigger = source, fingers = fingers}, respond))
+    core.check_range(2, options.fingers, 1, 5, "fingers")
+    return (core.listen(2, "on", {trigger = source, fingers = options.fingers or 1}, respond))
   end
   if library == "trigger" then
     return (core.listen(2, "on", {trigger = source}, respond))
@@ -192,22 +165,21 @@ function trigger.use(source, options)
     error("the trigger '" .. source .. "' needs the '" .. library .. "' library", 2)
   end
   if library == "homekit" then
-    options = options or {}
-    check_homekit(options)
+    check_there(options.accessory, source, "an 'accessory', by its name or from homekit.find")
+    check_there(options.name, source, "the 'name' of a value, such as \"motion\" or \"on\"")
+  elseif library == "bluetooth" then
+    check_there(options.device, source, "a 'device', by its name or from bluetooth.connect")
+    check_there(options.name, source, "the 'name' of a value, such as \"heart_rate\" or a UUID")
+  else
+    options.trigger = source
   end
-  if library == "bluetooth" then
-    options = options or {}
-    check_bluetooth(options)
-  end
-  -- Called this way, its errors come without a position.
-  local ok, listener = pcall(listen[library], source, respond, options)
+  options.on_event = respond
+  local ok, listener = pcall(listen[library], options)
   if not ok then error(listener, 2) end
   return listener
 end
 
--- trigger.fire([source])
 function trigger.fire(source)
-  core.check(2, source, "string", 1, "fire", true)
   fire(source or "script", {})
 end
 

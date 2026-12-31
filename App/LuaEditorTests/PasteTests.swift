@@ -181,8 +181,7 @@ final class PasteTests: XCTestCase {
         -- Fetches one Hebcal page and decodes its JSON.
         local function hebcal(page, query)
           query.cfg = "json"
-          local response, err = http.get("https://www.hebcal.com/" .. page,
-                                         {query = query, timeout = 7})
+          local response, err = http.get({"https://www.hebcal.com/" .. page, query = query, timeout = 7})
           if not response then
             error("Could not reach Hebcal: " .. err, 0)
           end
@@ -206,7 +205,7 @@ final class PasteTests: XCTestCase {
         end
 
         local function day(time)
-          return date.format(time, "%Y-%m-%d")
+          return date.format({time, format = "%Y-%m-%d"})
         end
 
         local now = date.now()
@@ -228,8 +227,8 @@ final class PasteTests: XCTestCase {
         -- whether Shabbat or a holiday has already begun.
         local calendar = hebcal("hebcal", at_location{
           v = 1,
-          start = day(date.add(now, {days = -3})),
-          ["end"] = day(date.add(now, {days = 8})),
+          start = day(date.add({now, days = -3})),
+          ["end"] = day(date.add({now, days = 8})),
           maj = "on",
           c = "on",
           M = "on",
@@ -253,7 +252,7 @@ final class PasteTests: XCTestCase {
 
         local result = {
           date = today,
-          weekday = date.format(now, "%A"),
+          weekday = date.format({now, format = "%A"}),
           jewish_date = jewish.hd .. " " .. jewish.hm .. " " .. jewish.hy,
           jewish_date_hebrew = jewish.hebrew,
           events = jewish.events or json.array(),

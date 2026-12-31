@@ -9,7 +9,7 @@
 
 local core, resolve, _, ui = ...
 
-local type, pairs, error, pcall, tostring = type, pairs, error, pcall, tostring
+local type, pairs, error, pcall = type, pairs, error, pcall
 
 -- Calls are in parentheses where they return, so that they are not tail
 -- calls: errors count the levels to the line of the script.
@@ -24,8 +24,7 @@ local triggers = {"movement", "barcode"}
 
 -- The file to make: the one given, or a new one named after the time.
 -- Called by the library's functions, whose caller gets the errors.
-local function output(path, fn, kind)
-  core.check(3, path, "string", 1, fn, true)
+local function output(path, kind)
   if path == nil then
     local folder, message = resolve(".", false)
     if not folder then error(message, 3) end
@@ -37,17 +36,12 @@ local function output(path, fn, kind)
 end
 
 -- Checks the options of a trigger; returns the fields of the request.
-local function check_trigger(name, options, fn, index)
-  core.check(3, name, "string", 1, fn)
+local function check_trigger(name, options)
   core.check_name(3, name, triggers, "camera trigger")
-  core.check(3, options, "table", index, fn, true)
-  options = options or {}
-  local allowed = {gap = "number", area = "table"}
-  if name == "movement" then allowed.sensitivity = "number" else allowed.text = "string" end
-  core.check_options(3, options, allowed, fn)
-  core.check_range(3, options.sensitivity, 0, 1, "option 'sensitivity'")
-  core.check_range(3, options.gap, 0.5, 3600, "option 'gap'")
-  local area = core.check_area(3, options.area, fn)
+  core.check_only(3, options, {gap = true, area = true, sensitivity = name == "movement", text = name == "barcode"}, name)
+  core.check_range(3, options.sensitivity, 0, 1, "sensitivity")
+  core.check_range(3, options.gap, 0.5, 3600, "gap")
+  local area = core.check_area(3, options.area)
   return {trigger = name, sensitivity = options.sensitivity, text = options.text, gap = options.gap, area = area}
 end
 
@@ -59,40 +53,23 @@ function camera.authorize()
   return core.app(2, "authorize") == true
 end
 
--- camera.take_photo([path [, options]])
-function camera.take_photo(path, options)
-  if type(path) == "table" and options == nil then path, options = nil, path end
-  core.check(2, options, "table", 2, "take_photo", true)
-  options = options or {}
-  core.check_options(2, options, {delay = "number"}, "take_photo")
-  core.check_range(2, options.delay, 0, 86400, "option 'delay'")
-  local name, full = output(path, "take_photo", "photo")
-  core.app(2, "take_photo", {path = full, name = name, delay = options.delay})
+function camera.take_photo(path, delay)
+  core.check_range(2, delay, 0, 86400, "delay")
+  local name, full = output(path, "photo")
+  core.app(2, "take_photo", {path = full, name = name, delay = delay})
   return name
 end
 
-local function check_sound(options, fn, index)
-  core.check(3, options, "table", index, fn, true)
-  core.check_options(3, options or {}, {sound = "boolean"}, fn)
-  return not (options and options.sound == false)
-end
-
--- camera.record([path [, seconds [, options]]])
-function camera.record(path, seconds, options)
-  core.check(2, seconds, "number", 2, "record", true)
+function camera.record(path, seconds, sound)
   core.check_range(2, seconds, 0.5, 3600, "seconds")
-  local sound = check_sound(options, "record", 3)
-  local name, full = output(path, "record", "video")
-  core.app(2, "record", {path = full, name = name, seconds = seconds or 10, sound = sound})
+  local name, full = output(path, "video")
+  core.app(2, "record", {path = full, name = name, seconds = seconds or 10, sound = sound ~= false})
   return name
 end
 
--- camera.start_recording([path [, options]])
-function camera.start_recording(path, options)
-  if type(path) == "table" and options == nil then path, options = nil, path end
-  local sound = check_sound(options, "start_recording", 2)
-  local name, full = output(path, "start_recording", "video")
-  core.app(2, "start_recording", {path = full, name = name, sound = sound})
+function camera.start_recording(path, sound)
+  local name, full = output(path, "video")
+  core.app(2, "start_recording", {path = full, name = name, sound = sound ~= false})
   return name
 end
 
@@ -101,26 +78,19 @@ function camera.stop_recording()
   return (core.app(2, "stop_recording"))
 end
 
--- camera.save_to_photos(path)
 function camera.save_to_photos(path)
-  core.check(2, path, "string", 1, "save_to_photos")
   local full, message = resolve(path, false)
   if not full then error(message, 2) end
   core.app(2, "save_to_photos", {path = full, name = path})
 end
 
--- camera.on(trigger, fn [, options])
-function camera.on(trigger, fn, options)
-  local fields = check_trigger(trigger, options, "on", 3)
-  core.check(2, fn, "function", 2, "on")
-  return (core.listen(2, "on", fields, fn))
+function camera.on(trigger, on_event, options)
+  return (core.listen(2, "on", check_trigger(trigger, options), on_event))
 end
 
--- camera.wait_for(trigger [, seconds [, options]])
-function camera.wait_for(trigger, seconds, options)
-  local fields = check_trigger(trigger, options, "wait_for", 3)
-  core.check(2, seconds, "number", 2, "wait_for", true)
-  fields.timeout = seconds
+function camera.wait_for(trigger, timeout, options)
+  local fields = check_trigger(trigger, options)
+  fields.timeout = timeout
   return (core.app(2, "wait", fields))
 end
 
@@ -137,25 +107,24 @@ local settings = {
   white_balance = {names = {"auto"}, low = 2000, high = 10000},
 }
 
--- camera.set{...}
 function camera.set(options)
-  core.check(2, options, "table", 1, "set")
   local fields = {}
   for name, value in pairs(options) do
     local setting = settings[name]
-    if setting == nil then error("the camera has no setting '" .. tostring(name) .. "'", 2) end
     if name == "torch" and type(value) == "boolean" then value = value and 1 or 0 end
     if name == "focus" and type(value) == "table" then
       -- A place in the picture, such as one that was touched.
-      core.check_options(2, value, {x = "number", y = "number"}, "set: focus")
-      if value.x == nil or value.y == nil then error("a place to focus on needs an 'x' and a 'y'", 2) end
-      core.check_range(2, value.x, 0, 1, "'x' of the focus")
-      core.check_range(2, value.y, 0, 1, "'y' of the focus")
-      value = {x = value.x, y = value.y}
+      local x, y = value.x or value[1], value.y or value[2]
+      if type(x) ~= "number" or type(y) ~= "number" then
+        error("a place to focus on must be a point such as {0.5, 0.2}, as fractions from the top left", 2)
+      end
+      core.check_range(2, x, 0, 1, "x' of 'focus")
+      core.check_range(2, y, 0, 1, "y' of 'focus")
+      value = {x = x, y = y}
     elseif type(value) == "string" and setting.names then
       core.check_name(2, value, setting.names, "value for '" .. name .. "':")
     elseif type(value) == "number" and setting.low then
-      core.check_range(2, value, setting.low, setting.high, "'" .. name .. "'")
+      core.check_range(2, value, setting.low, setting.high, name)
     else
       error("'" .. name .. "' must be a " .. (setting.low and "number" or "string") .. ", not " .. type(value), 2)
     end
@@ -164,11 +133,9 @@ function camera.set(options)
   core.app(2, "set", fields)
 end
 
--- camera.show([title])
 function camera.show(title)
-  core.check(2, title, "string", 1, "show", true)
   if ui == nil then error("camera.show needs the 'ui' library", 2) end
-  local screen = ui.screen{title = title or "Camera", ui.camera{}}
+  local screen = ui.screen({title = title or "Camera", ui.camera()})
   -- Called this way, its errors come without a position.
   local ok, message = pcall(ui.show, screen)
   if not ok then error(message, 2) end

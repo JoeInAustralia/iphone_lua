@@ -33,17 +33,13 @@ static void send (lua_State *L) {
 }
 
 
-/* Copies field 'key' of the table at 'from', checked to have 'type'. */
-static void copy (lua_State *L, int from, int to, const char *key, int type,
-                  const char *expected) {
+/* Copies field 'key' of the table at 'from', which has 'type'. */
+static void copy (lua_State *L, int from, int to, const char *key, int type) {
   int t = lua_getfield(L, from, key);
   if (t == LUA_TNIL) {
     lua_pop(L, 1);
     return;
   }
-  if (t != type && !(type == LUA_TSTRING && t == LUA_TNUMBER))
-    luaL_error(L, "option '%s' must be %s, not %s", key, expected,
-               luaL_typename(L, -1));
   if (type == LUA_TSTRING) lua_tostring(L, -1);
   lua_setfield(L, to, key);
 }
@@ -75,10 +71,10 @@ static void add_button (lua_State *L, int list, int count) {
       for (i = 0; fields[i].name != NULL; i++)
         if (key != NULL && strcmp(key, fields[i].name) == 0) break;
       if (fields[i].name == NULL)
-        luaL_error(L, "a button has no option '%s'",
+        luaL_error(L, "a button has no '%s'",
                    luaL_tolstring(L, -2, NULL));
       if (lua_type(L, -1) != fields[i].type)
-        luaL_error(L, "option '%s' of a button must be a %s, not %s", key,
+        luaL_error(L, "'%s' of a button must be a %s, not %s", key,
                    lua_typename(L, fields[i].type), luaL_typename(L, -1));
       lua_setfield(L, button, key);  /* pops the value, keeps the key */
     }
@@ -104,7 +100,7 @@ static void add_button (lua_State *L, int list, int count) {
     lua_pushliteral(L, "");
   }
   else if (!reply)
-    luaL_error(L, "option 'placeholder' of a button needs 'reply = true'");
+    luaL_error(L, "'placeholder' of a button needs 'reply = true'");
   if (!reply) {
     lua_pop(L, 1);
     lua_pushnil(L);
@@ -136,13 +132,13 @@ static void copy_buttons (lua_State *L, int opts, int req) {
   }
   given = lua_gettop(L);
   if (!lua_istable(L, given))
-    luaL_error(L, "option 'buttons' must be a list of buttons, not %s",
+    luaL_error(L, "'buttons' must be a list of buttons, not %s",
                luaL_typename(L, given));
   n = (int)luaL_len(L, given);
   if (n > 4) luaL_error(L, "a notification has at most 4 buttons, not %d", n);
   /* One button without the list around it is an easy mistake. */
   if (n == 0 && lua_getfield(L, given, "title") != LUA_TNIL)
-    luaL_error(L, "option 'buttons' must be a list: put the button in braces");
+    luaL_error(L, "'buttons' must be a list: put the button in braces");
   lua_settop(L, given);
   if (n > 0) {
     lua_createtable(L, n, 0);
@@ -167,7 +163,7 @@ static int copy_image (lua_State *L, int opts, int req) {
     const char *given, *path, *why = NULL;
     FILE *f;
     if (lua_type(L, -1) != LUA_TSTRING)
-      luaL_error(L, "option 'image' must be the path of a file, not %s",
+      luaL_error(L, "'image' must be the path of a file, not %s",
                  luaL_typename(L, -1));
     given = lua_tostring(L, -1);
     path = luart_resolve_path(L, given, 0, &why);
@@ -192,15 +188,15 @@ static int copy_image (lua_State *L, int opts, int req) {
 /* Schedules the notification described by the table at 'opts'. */
 static int schedule (lua_State *L, int opts) {
   int req = start(L, "schedule");
-  int has_at, has_after;
-  copy(L, opts, req, "id", LUA_TSTRING, "a string");
-  copy(L, opts, req, "title", LUA_TSTRING, "a string");
-  copy(L, opts, req, "subtitle", LUA_TSTRING, "a string");
-  copy(L, opts, req, "body", LUA_TSTRING, "a string");
-  copy(L, opts, req, "at", LUA_TNUMBER, "a time (a number, as from os.time or date.now)");
-  copy(L, opts, req, "after", LUA_TNUMBER, "a number of seconds");
-  copy(L, opts, req, "sound", LUA_TBOOLEAN, "a boolean");
-  copy(L, opts, req, "run", LUA_TBOOLEAN, "a boolean");
+  int has_at, has_delay;
+  copy(L, opts, req, "id", LUA_TSTRING);
+  copy(L, opts, req, "title", LUA_TSTRING);
+  copy(L, opts, req, "subtitle", LUA_TSTRING);
+  copy(L, opts, req, "body", LUA_TSTRING);
+  copy(L, opts, req, "at", LUA_TNUMBER);
+  copy(L, opts, req, "delay", LUA_TNUMBER);
+  copy(L, opts, req, "sound", LUA_TBOOLEAN);
+  copy(L, opts, req, "run", LUA_TBOOLEAN);
   copy_buttons(L, opts, req);
   lua_getfield(L, req, "title");
   lua_getfield(L, req, "body");
@@ -208,11 +204,11 @@ static int schedule (lua_State *L, int opts) {
     luaL_error(L, "a notification needs a title or a body");
   lua_pop(L, 2);
   has_at = lua_getfield(L, req, "at") != LUA_TNIL;
-  has_after = lua_getfield(L, req, "after") != LUA_TNIL;
-  if (has_at && has_after)
-    luaL_error(L, "give 'at' or 'after', not both");
-  if (has_after && lua_tonumber(L, -1) < 0)
-    luaL_error(L, "option 'after' must not be negative");
+  has_delay = lua_getfield(L, req, "delay") != LUA_TNIL;
+  if (has_at && has_delay)
+    luaL_error(L, "give 'at' or 'delay', not both");
+  if (has_delay && lua_tonumber(L, -1) < 0)
+    luaL_error(L, "'delay' must not be negative");
   lua_pop(L, 2);
   if (!copy_image(L, opts, req)) return 2;
   lua_pushvalue(L, req);

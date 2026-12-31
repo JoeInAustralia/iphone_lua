@@ -35,7 +35,7 @@ final class TriggerLibraryTests: XCTestCase {
         sensing.signal(.siri)
         try lua.execute("""
             siri = trigger.use("siri")
-            clap = trigger.use("clap", {level = -40})
+            clap = trigger.use({"clap", level = -40})
             moved = trigger.use("moved")
             """)
         XCTAssertTrue(sensing.isListening)
@@ -99,14 +99,14 @@ final class TriggerLibraryTests: XCTestCase {
     func testErrorsNameTheLineOfTheScript() throws {
         let (lua, _) = try make(FakeMotion(), FakeMicrophone())
         for (code, expected) in [
-            "trigger.on()": "bad argument #1 to 'on' (function expected, got no value)",
-            "trigger.use()": "bad argument #1 to 'use' (string expected, got no value)",
-            "trigger.use('clap', 5)": "bad argument #2 to 'use' (table expected, got number)",
-            "trigger.use('clap', {level = 5})": "option 'level' must be from -120 to 0, not 5",
-            "trigger.use('siri', {word = 'cheese'})": "trigger.use(\"siri\") has no option 'word'",
-            "trigger.use('shaken', {level = 5})": "trigger.use(\"shaken\") has no option 'level'",
+            "trigger.on()": "trigger.on: 'on_event' is missing",
+            "trigger.use()": "trigger.use: 'source' is missing",
+            "trigger.use('clap', 5)": "trigger.use: takes its values by name: trigger.use({\"clap\", level = ...})",
+            "trigger.use({'clap', level = 5})": "'level' must be from -120 to 0, not 5",
+            "trigger.use({'siri', word = 'cheese'})": "trigger.use: unknown argument 'word' (it takes source, level, sensitivity, area, gap, text, languages, fast, name, confidence, count, side, fingers, every, activity, accessory, room, device, value and format)",
+            "trigger.use({'shaken', level = 5})": "'level' does not go with \"shaken\"",
             "trigger.use('movement')": "the camera is not available here",
-            "trigger.fire(5)": "bad argument #1 to 'fire' (string expected, got number)",
+            "trigger.fire(true)": "trigger.fire: 'source' must be a string, not true",
             "x = trigger.on(print).stop()":
                 "bad self to 'stop' (a listener expected; call it with a colon, as in listener:stop())",
         ] {

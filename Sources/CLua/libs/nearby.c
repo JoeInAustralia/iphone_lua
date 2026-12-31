@@ -18,7 +18,8 @@ int luart_open_nearby (lua_State *L) {
   lua_pushcclosure(L, luart_script_exchange, 1);
   lua_pushcfunction(L, luart_json_encode);
   lua_pushcfunction(L, luart_json_decode);
-  lua_call(L, 3, 3);  /* library, dispatch, idle */
+  lua_pushcfunction(L, luart_script_name_arguments);
+  lua_call(L, 4, 3);  /* library, dispatch, idle */
   luart_set_events(L, "nearby");
   return 1;
 }

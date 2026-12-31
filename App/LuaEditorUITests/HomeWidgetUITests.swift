@@ -59,16 +59,16 @@ final class HomeWidgetUITests: XCTestCase {
     func testWidgetOnTheHomeScreen() {
         let app = XCUIApplication()
         app.launchEnvironment["LUA_EDITOR_SOURCE"] = """
-            local count = storage.get("ui test count", 0)
+            local count = storage.get({"ui test count", default = 0})
             if widgets.action() == "add" then count = count + 1 end
-            storage.set("ui test count", count)
-            widgets.show{
-              ui.vstack{
-                ui.label{text = "Count " .. count, style = "title2", bold = true},
-                ui.button{title = "Add one", action = "add"},
-              },
+            storage.set({"ui test count", value = count})
+            widgets.show({
+              ui.vstack({
+                ui.label({text = "Count " .. count, style = "title2", bold = true}),
+                ui.button({title = "Add one", action = "add"}),
+              }),
               tap = "main.lua",
-            }
+            })
             """
         app.launch()
         app.buttons["Run"].tap()

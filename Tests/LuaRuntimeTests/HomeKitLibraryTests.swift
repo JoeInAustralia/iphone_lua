@@ -164,12 +164,12 @@ final class HomeKitLibraryTests: XCTestCase {
             return #all, a.name, a.room, a.home, a.type, a.reachable, a.manufacturer, a.model, #a.services, all[6].reachable
             """), [7, "Desk Lamp", "Study", "Home", "lightbulb", true, "Acme", "L1", 1, false])
         XCTAssertEqual(try lua.execute("""
-            return #homekit.accessories{room = "study"}, #homekit.accessories{type = "lightbulb"},
-                   #homekit.accessories{home = "Lake", type = "lightbulb"}, #homekit.accessories{room = "Attic"}
+            return #homekit.accessories({room = "study"}), #homekit.accessories({type = "lightbulb"}),
+                   #homekit.accessories({home = "Lake", type = "lightbulb"}), #homekit.accessories({room = "Attic"})
             """), [2, 2, 1, 0])
-        assertError("homekit.accessories{rom = 'Study'}", contains: "no option 'rom'")
-        assertError("homekit.accessories{room = 1}", contains: "option 'room' must be a string")
-        assertError("homekit.accessories('Study')", contains: "table expected")
+        assertError("homekit.accessories({rom = 'Study'})", contains: "unknown argument 'rom'")
+        assertError("homekit.accessories({room = {}})", contains: "'room' must be a string")
+        assertError("homekit.accessories('Study')", contains: "takes its values by name")
     }
 
     func testAccessoriesEncodeAsJSON() throws {
@@ -181,8 +181,8 @@ final class HomeKitLibraryTests: XCTestCase {
         XCTAssertEqual(try lua.execute("""
             local lamp = homekit.find("desk lamp")
             local before = lamp:get("on")
-            local ok = lamp:set("on", true)
-            lamp:set("brightness", 40)
+            local ok = lamp:set({on = true})
+            lamp:set({brightness = 40})
             return before, ok, lamp:get("on"), lamp:get("brightness"), math.type(lamp:get("brightness"))
             """), [false, true, true, 40, "integer"])
         XCTAssertEqual(homes.stored("lamp.on"), .bool(true))
@@ -194,15 +194,15 @@ final class HomeKitLibraryTests: XCTestCase {
         XCTAssertEqual(try lua.execute("""
             local door = homekit.find("Front Door")
             local was = door:get("current_lock")
-            door:set("target_lock", "unlocked")
+            door:set({target_lock = "unlocked"})
             return was, door:get("target_lock"), homekit.find("Window"):get("contact")
             """), ["locked", "unlocked", true])
         XCTAssertEqual(homes.stored("lock.target"), .number(0))
-        assertError("homekit.find('Front Door'):set('target_lock', 'open')",
+        assertError("homekit.find('Front Door'):set({target_lock = 'open'})",
                     contains: "must be one of 'unlocked', 'locked', not 'open'")
-        assertError("homekit.find('Front Door'):set('target_lock', 1)", contains: "must be one of")
+        assertError("homekit.find('Front Door'):set({target_lock = 1})", contains: "must be one of")
         // Only what the accessory supports.
-        assertError("homekit.find('Heater'):set('target_heater_cooler', 'cool')",
+        assertError("homekit.find('Heater'):set({target_heater_cooler = 'cool'})",
                     contains: "must be one of 'auto', 'heat', not 'cool'")
     }
 
@@ -238,39 +238,39 @@ final class HomeKitLibraryTests: XCTestCase {
 
     func testMistakesAreErrors() {
         assertError("homekit.find('Desk Lamp'):get('hue')", contains: "'Desk Lamp' has no 'hue' (it has: on, brightness)")
-        assertError("homekit.find('Desk Lamp'):set('brightness', 150)", contains: "must be from 0 to 100, not 150")
-        assertError("homekit.find('Desk Lamp'):set('brightness', '50')", contains: "must be a number, not '50'")
-        assertError("homekit.find('Desk Lamp'):set('on', 1)", contains: "must be a boolean, not number")
-        assertError("homekit.find('Desk Lamp'):set('on')", contains: "must be a boolean, not nil")
-        assertError("homekit.find('Window'):set('temperature', 20)", contains: "cannot be changed")
+        assertError("homekit.find('Desk Lamp'):set({brightness = 150})", contains: "must be from 0 to 100, not 150")
+        assertError("homekit.find('Desk Lamp'):set({brightness = '50'})", contains: "must be a number, not '50'")
+        assertError("homekit.find('Desk Lamp'):set({on = 1})", contains: "must be a boolean, not number")
+        assertError("homekit.find('Desk Lamp'):set('on')", contains: "accessory:set({on = ...})")
+        assertError("homekit.find('Window'):set({temperature = 20})", contains: "cannot be changed")
         assertError("homekit.find('Desk Lamp').turn_on()", contains: "call it with a colon")
-        assertError("homekit.find()", contains: "string expected, got no value")
+        assertError("homekit.find()", contains: "'name' is missing")
     }
 
     func testNotFound() throws {
         XCTAssertEqual(try lua.execute("return homekit.find('Nothing')"), [nil, "no accessory named 'Nothing'"])
-        XCTAssertEqual(try lua.execute("return homekit.find('Desk Lamp', 'Hall')"), [nil, "no accessory named 'Desk Lamp' in 'Hall'"])
+        XCTAssertEqual(try lua.execute("return homekit.find({'Desk Lamp', room = 'Hall'})"), [nil, "no accessory named 'Desk Lamp' in 'Hall'"])
         XCTAssertEqual(try lua.execute("return homekit.run_scene('Nothing')"), [nil, "no scene named 'Nothing'"])
     }
 
     func testUnreachableAccessoryDoesNotStopTheScript() throws {
         let failure: [LuaValue] = [nil, "the accessory is not reachable"]
-        for call in ["get('on')", "set('on', true)", "turn_on()", "turn_off()", "toggle()"] {
+        for call in ["get('on')", "set({on = true})", "turn_on()", "turn_off()", "toggle()"] {
             XCTAssertEqual(try lua.execute("return homekit.find('Old Lamp'):\(call)"), failure, call)
         }
     }
 
     func testScenes() throws {
-        XCTAssertEqual(try lua.execute("return #homekit.scenes(), #homekit.scenes('Lake'), homekit.scenes()[1].home"), [3, 1, "Home"])
+        XCTAssertEqual(try lua.execute("return #homekit.scenes(), #homekit.scenes({home = 'Lake'}), homekit.scenes()[1].home"), [3, 1, "Home"])
         XCTAssertEqual(try lua.execute("return homekit.run_scene('good night')"), [true])
-        XCTAssertEqual(try lua.execute("return homekit.run_scene('Good Night', 'Lake')"), [true])
+        XCTAssertEqual(try lua.execute("return homekit.run_scene({'Good Night', home = 'Lake'})"), [true])
         XCTAssertEqual(homes.ran, ["night", "lake-night"])
         XCTAssertEqual(try lua.execute("return homekit.run_scene('Broken')"), [nil, "the scene failed"])
     }
 
     func testNoAccessStopsTheScript() throws {
         homes.isInBackground = true
-        for call in ["get('on')", "set('on', true)", "turn_on()", "turn_off()", "toggle()"] {
+        for call in ["get('on')", "set({on = true})", "turn_on()", "turn_off()", "toggle()"] {
             assertError("homekit.find('Desk Lamp'):\(call)", contains: "only works while the app is open")
         }
         assertError("homekit.run_scene('Good Night')", contains: "only works while the app is open")
@@ -356,7 +356,7 @@ final class HomeKitChangeTests: XCTestCase {
 
     func testTellsWhatChanged() throws {
         try lua.execute("""
-            homekit.find("Window"):on_change("contact", function(e) event = e end)
+            homekit.find("Window"):on_change({"contact", on_event = function(e) event = e end})
             """)
         XCTAssertTrue(sensing.isListening)
         homes.report("sensor.contact", .number(1))
@@ -368,10 +368,10 @@ final class HomeKitChangeTests: XCTestCase {
 
     func testKindsOfValues() throws {
         try lua.execute(note + """
-            homekit.find("Desk Lamp"):on_change("on", note)
-            homekit.find("Desk Lamp"):on_change("brightness", note)
-            homekit.find("Window"):on_change("temperature", note)
-            homekit.find("Front Door"):on_change("current_lock", note)
+            homekit.find("Desk Lamp"):on_change({"on", on_event = note})
+            homekit.find("Desk Lamp"):on_change({"brightness", on_event = note})
+            homekit.find("Window"):on_change({"temperature", on_event = note})
+            homekit.find("Front Door"):on_change({"current_lock", on_event = note})
             """)
         homes.report("lamp.on", .bool(true))
         homes.report("lamp.brightness", .number(30))
@@ -381,7 +381,7 @@ final class HomeKitChangeTests: XCTestCase {
     }
 
     func testTheSameValueAgainIsNoChange() throws {
-        try lua.execute(note + "listener = homekit.find('Desk Lamp'):on_change('on', note)")
+        try lua.execute(note + "listener = homekit.find('Desk Lamp'):on_change({'on', on_event = note})")
         homes.report("lamp.on", .bool(false))
         homes.report("lamp.on", .bool(true))
         homes.report("lamp.on", .bool(true))
@@ -396,8 +396,8 @@ final class HomeKitChangeTests: XCTestCase {
     func testOwnChanges() throws {
         try lua.execute(note + """
             lamp = homekit.find("Desk Lamp")
-            lamp:on_change("on", note)
-            homekit.find("Window"):on_change("contact", note)
+            lamp:on_change({"on", on_event = note})
+            homekit.find("Window"):on_change({"contact", on_event = note})
             lamp:turn_on()
             """)
         homes.report("lamp.on", .bool(true))
@@ -412,7 +412,7 @@ final class HomeKitChangeTests: XCTestCase {
     }
 
     func testAFailedChangeLeavesTheValueUnknown() throws {
-        try lua.execute(note + "old = homekit.find('Old Lamp') old:on_change('on', note) old:set('on', false)")
+        try lua.execute(note + "old = homekit.find('Old Lamp') old:on_change({'on', on_event = note}) old:set({on = false})")
         homes.report("dead.on", .bool(false))
         XCTAssertEqual(try seen(), "nil>false")
     }
@@ -420,7 +420,7 @@ final class HomeKitChangeTests: XCTestCase {
     func testEveryPressOfAButtonCounts() throws {
         try lua.execute(note + """
             for i, button in ipairs(homekit.find("Remote").services) do
-              button:on_change("button_press", function(e) seen[#seen + 1] = i .. e.value .. tostring(e.previous) end)
+              button:on_change({"button_press", on_event = function(e) seen[#seen + 1] = i .. e.value .. tostring(e.previous) end})
             end
             """)
         homes.report("remote.1.press", .number(0))
@@ -431,8 +431,8 @@ final class HomeKitChangeTests: XCTestCase {
 
     func testOnlyTheValueAskedFor() throws {
         try lua.execute(note + """
-            homekit.find("Window"):on_change("contact", note, {value = false})
-            homekit.find("Front Door"):on_change("current_lock", note, {value = "unlocked"})
+            homekit.find("Window"):on_change({"contact", on_event = note, value = false})
+            homekit.find("Front Door"):on_change({"current_lock", on_event = note, value = "unlocked"})
             """)
         homes.report("sensor.contact", .number(1))
         homes.report("sensor.contact", .number(0))
@@ -445,14 +445,14 @@ final class HomeKitChangeTests: XCTestCase {
     func testChangeWhileStarting() throws {
         let homes = homes!
         homes.whileStarting = { homes.report("lamp.on", .bool(true)) }
-        try lua.execute(note + "homekit.find('Desk Lamp'):on_change('on', note)")
+        try lua.execute(note + "homekit.find('Desk Lamp'):on_change({'on', on_event = note})")
         XCTAssertEqual(try seen(), "false>true")
     }
 
     func testEndingTheScriptEndsTheWatches() throws {
         try lua.execute("""
-            homekit.find("Desk Lamp"):on_change("on", print)
-            homekit.find("Window"):on_change("contact", print)
+            homekit.find("Desk Lamp"):on_change({"on", on_event = print})
+            homekit.find("Window"):on_change({"contact", on_event = print})
             """)
         XCTAssertEqual(homes.watched, ["lamp.on", "sensor.contact"])
         sensing.stop()
@@ -463,7 +463,7 @@ final class HomeKitChangeTests: XCTestCase {
     func testStoppingWhileAWatchStarts() throws {
         try make(timeLimit: 0.3)
         homes.delay = 30
-        XCTAssertThrowsError(try lua.execute("homekit.find('Desk Lamp'):on_change('on', print)")) { error in
+        XCTAssertThrowsError(try lua.execute("homekit.find('Desk Lamp'):on_change({'on', on_event = print})")) { error in
             XCTAssertEqual((error as? LuaError)?.kind, .timeLimit)
         }
         XCTAssertFalse(sensing.isListening)
@@ -472,8 +472,8 @@ final class HomeKitChangeTests: XCTestCase {
     func testAsATrigger() throws {
         try lua.execute(note + """
             trigger.on(function(e) seen[#seen + 1] = e.source .. ":" .. e.accessory .. ":" .. tostring(e.value) end)
-            door = trigger.use("homekit", {accessory = "window", room = "Hall", name = "contact", value = false})
-            trigger.use("homekit", {accessory = homekit.find("Remote").services[2], name = "button_press"})
+            door = trigger.use({"homekit", accessory = "window", room = "Hall", name = "contact", value = false})
+            trigger.use({"homekit", accessory = homekit.find("Remote").services[2], name = "button_press"})
             """)
         homes.report("sensor.contact", .number(1))
         homes.report("sensor.contact", .number(0))
@@ -486,40 +486,40 @@ final class HomeKitChangeTests: XCTestCase {
     func testMistakesNameTheLineOfTheScript() throws {
         for (code, expected) in [
             "homekit.find('Desk Lamp').on_change('on', print)":
-                "bad self to 'on_change' (an accessory expected; call it with a colon, as in lamp:on_change())",
+                "accessory:on_change: call it on an accessory and with a colon, as in accessory:on_change(...)",
             "homekit.find('Desk Lamp'):on_change('on')":
-                "bad argument #2 to 'on_change' (function expected, got no value)",
-            "homekit.find('Desk Lamp'):on_change('hue', print)":
+                "accessory:on_change: 'on_event' is missing",
+            "homekit.find('Desk Lamp'):on_change({'hue', on_event = print})":
                 "'Desk Lamp' has no 'hue' (it has: on, brightness)",
-            "homekit.find('Button 1'):on_change('label_index', print)":
+            "homekit.find('Button 1'):on_change({'label_index', on_event = print})":
                 "'label_index' of 'Button 1' does not report its changes",
-            "homekit.find('Desk Lamp'):on_change('on', print, {to = true})":
-                "accessory:on_change has no option 'to' (use value)",
-            "homekit.find('Front Door'):on_change('current_lock', print, {value = 'open'})":
-                "option 'value' must be one of 'unlocked', 'locked', 'jammed', 'unknown', not 'open'",
-            "trigger.use('homekit')": "trigger.use(\"homekit\") needs the option 'accessory', a name or an accessory",
-            "trigger.use('homekit', {accessory = 'Window'})":
-                "trigger.use(\"homekit\") needs the option 'name', such as \"motion\" or \"on\"",
-            "trigger.use('homekit', {accessory = 'Window', name = 'contact', to = 1})":
-                "trigger.use(\"homekit\") has no option 'to'",
-            "trigger.use('homekit', {accessory = 'Attic', name = 'contact'})": "no accessory named 'Attic'",
-            "trigger.use('homekit', {accessory = 'Window', name = 'on'})":
+            "homekit.find('Desk Lamp'):on_change({'on', on_event = print, to = true})":
+                "accessory:on_change: unknown argument 'to' (it takes name, on_event and value)",
+            "homekit.find('Front Door'):on_change({'current_lock', on_event = print, value = 'open'})":
+                "'value' must be one of 'unlocked', 'locked', 'jammed', 'unknown', not 'open'",
+            "trigger.use('homekit')": "the trigger 'homekit' needs an 'accessory', by its name or from homekit.find",
+            "trigger.use({'homekit', accessory = 'Window'})":
+                "the trigger 'homekit' needs the 'name' of a value, such as \"motion\" or \"on\"",
+            "trigger.use({'homekit', accessory = 'Window', name = 'contact', to = 1})":
+                "trigger.use: unknown argument 'to' (it takes source, level, sensitivity, area, gap, text, languages, fast, name, confidence, count, side, fingers, every, activity, accessory, room, device, value and format)",
+            "trigger.use({'homekit', accessory = 'Attic', name = 'contact'})": "no accessory named 'Attic'",
+            "trigger.use({'homekit', accessory = 'Window', name = 'on'})":
                 "'Window' has no 'on' (it has: temperature, contact)",
         ] {
             XCTAssertEqual(message("\n" + code), "main:2: " + expected, code)
         }
         homes.isInBackground = true
-        XCTAssertEqual(message("homekit.find('Desk Lamp'):on_change('on', print)"),
+        XCTAssertEqual(message("homekit.find('Desk Lamp'):on_change({'on', on_event = print})"),
                        "main:1: HomeKit only works while the app is open on screen")
         XCTAssertFalse(sensing.isListening)
         sensing.onEvent = nil
-        XCTAssertEqual(message("homekit.find('Desk Lamp'):on_change('on', print)"),
+        XCTAssertEqual(message("homekit.find('Desk Lamp'):on_change({'on', on_event = print})"),
                        "main:1: accessory:on_change only works in a script on screen")
         lua = try LuaInterpreter(configuration: LuaConfiguration(homes: homes))
-        XCTAssertEqual(message("homekit.find('Desk Lamp'):on_change('on', print)"),
+        XCTAssertEqual(message("homekit.find('Desk Lamp'):on_change({'on', on_event = print})"),
                        "main:1: accessory:on_change only works in a script on screen")
         try make(libraries: [.trigger])
-        XCTAssertEqual(message("trigger.use('homekit', {accessory = 'Window', name = 'contact'})"),
+        XCTAssertEqual(message("trigger.use({'homekit', accessory = 'Window', name = 'contact'})"),
                        "main:1: the trigger 'homekit' needs the 'homekit' library")
     }
 

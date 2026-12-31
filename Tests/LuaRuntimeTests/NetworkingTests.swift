@@ -86,10 +86,10 @@ final class NetworkingTests: XCTestCase {
     // MARK: TCP
 
     private let echo = """
-        listener = assert(socket.listen(0, {
+        listener = assert(socket.listen({port = 0,
           on_connect = function(c) print("connect " .. c.address) end,
-          on_data = function(data, c) print("got " .. #data) assert(c:send(data)) end,
-          on_close = function(c, problem) print("closed", problem) end,
+          on_data = function(event) print("got " .. #event.data) assert(event.connection:send(event.data)) end,
+          on_close = function(event) print("closed", event.reason) end,
         }))
         return listener.port
         """
@@ -99,12 +99,12 @@ final class NetworkingTests: XCTestCase {
         let port = try port(server.run(echo))
         XCTAssertTrue(server.networking.isListening)
         XCTAssertEqual(try client.run("""
-            c = assert(socket.connect("127.0.0.1", \(port)))
+            c = assert(socket.connect({"127.0.0.1", port = \(port)}))
             assert(c:send("one\\r\\ntwo\\n\\nfour\\0x"))
             local a, b, d = c:read_line(), c:read_line(), c:read_line()
-            local e = c:read(4)
+            local e = c:read({count = 4})
             local rest = c:receive()
-            local none, problem = c:receive(0.05)
+            local none, problem = c:receive({timeout = 0.05})
             c:close()
             c:close()
             local ok, closed = c:send("late")
@@ -119,22 +119,22 @@ final class NetworkingTests: XCTestCase {
         let server = try script(), client = try script()
         let port = try port(server.run(echo))
         XCTAssertEqual(try client.run("""
-            local c = assert(socket.connect("127.0.0.1", \(port)))
+            local c = assert(socket.connect({"127.0.0.1", port = \(port)}))
             local sent = ("0123456789abcdef"):rep(250000)
             assert(c:send(sent))
-            return c:read(#sent) == sent
+            return c:read({count = #sent}) == sent
             """), [true])
     }
 
     func testEndOfAConnection() throws {
         let server = try script(), client = try script()
         let port = try port(server.run("""
-            socket.listen(0)
-            local l = assert(socket.listen(0, {on_connect = function(c) c:send("a\\nlast") c:close() end}))
+            socket.listen({port = 0})
+            local l = assert(socket.listen({port = 0, on_connect = function(c) c:send("a\\nlast") c:close() end}))
             return l.port
             """))
         XCTAssertEqual(try client.run("""
-            local c = assert(socket.connect("localhost", \(port)))
+            local c = assert(socket.connect({"localhost", port = \(port)}))
             local a, b = c:read_line(), c:read_line()
             local none, problem = c:read_line()
             return a, b, none, problem
@@ -144,13 +144,13 @@ final class NetworkingTests: XCTestCase {
     func testAcceptWaits() throws {
         let server = try script(), client = try script()
         let port = try port(server.run("""
-            l = assert(socket.listen(0))
-            print(l:accept(0.01))
+            l = assert(socket.listen({port = 0}))
+            print(l:accept({timeout = 0.01}))
             return l.port
             """))
         XCTAssertEqual(server.text, "nil\ttimeout\n")
         XCTAssertFalse(server.networking.isListening)
-        try client.run("c = assert(socket.connect('127.0.0.1', \(port), {on_data = print})) c:send('hi\\n')")
+        try client.run("c = assert(socket.connect({'127.0.0.1', port = \(port), on_data = function(e) print(e.data) end})) c:send('hi\\n')")
         XCTAssertEqual(try server.run("""
             local c = assert(l:accept())
             local line = c:read_line()
@@ -159,7 +159,7 @@ final class NetworkingTests: XCTestCase {
             l:close()
             return line, tostring(l)
             """), ["hi", .string("tcpserver: \(port)")])
-        waitFor("bye\tconnection: 127.0.0.1", in: client)
+        waitFor("bye", in: client)
         client.networking.eventsStarted()
         let deadline = Date().addingTimeInterval(5)
         while client.networking.isListening, Date() < deadline { Thread.sleep(forTimeInterval: 0.01) }
@@ -169,12 +169,12 @@ final class NetworkingTests: XCTestCase {
     func testNobodyListens() throws {
         let client = try script()
         XCTAssertEqual(try client.run("""
-            local l = assert(socket.listen(0))
+            local l = assert(socket.listen({port = 0}))
             local port = l.port
             l:close()
             local c, problem = nil
             for _ = 1, 50 do  -- until the port is free
-              c, problem = socket.connect("127.0.0.1", port, {timeout = 5})
+              c, problem = socket.connect({"127.0.0.1", port = port, timeout = 5})
               if not c then break end
               c:close()
             end
@@ -190,29 +190,29 @@ final class NetworkingTests: XCTestCase {
                 return "no error"
             } catch { return (error as? LuaError)?.message ?? "\(error)" }
         }
-        XCTAssertEqual(message("socket.connect('a', 70000)"),
-                       "test.lua:1: the port must be a whole number from 1 to 65535, not 70000")
+        XCTAssertEqual(message("socket.connect({'a', port = 70000})"),
+                       "test.lua:1: 'port' must be from 1 to 65535, not 70000")
         XCTAssertEqual(message("socket.connect('a')"),
-                       "test.lua:1: bad argument #2 to 'connect' (number expected, got no value)")
-        XCTAssertEqual(message("socket.connect('a', 1, {tsl = true})"),
-                       "test.lua:1: socket.connect has no option 'tsl'")
-        XCTAssertTrue(message("socket.connect('a', 1, {trust = '12'})").contains("option 'trust' must be a certificate's"))
-        XCTAssertTrue(message("socket.listen(0, {on_connect = print}):accept()")
+                       "test.lua:1: socket.connect: 'port' is missing")
+        XCTAssertEqual(message("socket.connect({'a', port = 1, tsl = true})"),
+                       "test.lua:1: socket.connect: unknown argument 'tsl' (it takes host, port, tls, trust, timeout, on_data and on_close)")
+        XCTAssertTrue(message("socket.connect({'a', port = 1, trust = '12'})").contains("'trust' must be a certificate's"))
+        XCTAssertTrue(message("socket.listen({port = 0, on_connect = print}):accept()")
             .contains("'accept' cannot be used here: what arrives goes to the functions you gave"))
-        XCTAssertTrue(message("socket.listen(0).accept()").contains("call it with a colon, as in tcpserver:accept()"))
-        XCTAssertTrue(message("mqtt.connect('a', {password = 'x'})").contains("needs a 'username'"))
-        XCTAssertTrue(message("webserver.start(0)").contains("bad argument #2 to 'start' (function expected"))
+        XCTAssertTrue(message("socket.listen({port = 0}).accept()").contains("with a colon, as in tcpserver:accept("))
+        XCTAssertTrue(message("mqtt.connect({'a', password = 'x'})").contains("needs a 'username'"))
+        XCTAssertTrue(message("webserver.start({port = 0})").contains("webserver.start: 'on_request' is missing"))
     }
 
     func testScriptsThatEndWithTheirLastLineGetNoFunctions() throws {
         let networking = LuaNetworking(network: network)
         defer { networking.stop() }
         let lua = try LuaInterpreter(configuration: LuaConfiguration(networking: networking))
-        XCTAssertThrowsError(try lua.execute("webserver.start(0, print)")) {
+        XCTAssertThrowsError(try lua.execute("webserver.start({port = 0, on_request = print})")) {
             XCTAssertTrue(($0 as? LuaError)?.message.contains("run it on screen") == true, "\($0)")
         }
-        XCTAssertEqual(try lua.execute("return (socket.listen(0)) ~= nil"), [true])
-        XCTAssertThrowsError(try LuaInterpreter().execute("socket.listen(0)")) {
+        XCTAssertEqual(try lua.execute("return (socket.listen({port = 0})) ~= nil"), [true])
+        XCTAssertThrowsError(try LuaInterpreter().execute("socket.listen({port = 0})")) {
             XCTAssertTrue(($0 as? LuaError)?.message.contains("socket is not available here") == true, "\($0)")
         }
     }
@@ -221,7 +221,7 @@ final class NetworkingTests: XCTestCase {
         let client = try script()
         let started = Date()
         DispatchQueue.global().asyncAfter(deadline: .now() + 0.2) { client.lua.cancel() }
-        XCTAssertThrowsError(try client.run("socket.listen(0):accept(60)"))
+        XCTAssertThrowsError(try client.run("socket.listen({port = 0}):accept({timeout = 60})"))
         XCTAssertLessThan(Date().timeIntervalSince(started), 5)
     }
 
@@ -232,12 +232,12 @@ final class NetworkingTests: XCTestCase {
         let port = try XCTUnwrap(Int(hub.address().split(separator: ":").last ?? ""))
         XCTAssertEqual(try script().run("""
             local trust, other = "\(DeviceServer.Certificate.hub.fingerprint)", "\(DeviceServer.Certificate.impostor.fingerprint)"
-            local c = assert(socket.connect("127.0.0.1", \(port), {trust = trust:upper():gsub("..", "%0:", 31)}))
+            local c = assert(socket.connect({"127.0.0.1", port = \(port), trust = trust:upper():gsub("..", "%0:", 31)}))
             c:send("GET / HTTP/1.1\\r\\n\\r\\n")
             local line = c:read_line()
             c:close()
-            local wrong, wrong_problem = socket.connect("127.0.0.1", \(port), {trust = other})
-            local strict, strict_problem = socket.connect("127.0.0.1", \(port), {tls = true})
+            local wrong, wrong_problem = socket.connect({"127.0.0.1", port = \(port), trust = other})
+            local strict, strict_problem = socket.connect({"127.0.0.1", port = \(port), tls = true})
             return line, wrong, wrong_problem, strict, strict_problem:match("^no secure connection") ~= nil
             """), ["HTTP/1.1 200 OK", nil, "the server's certificate is not the one given in 'trust'", nil, true])
         XCTAssertEqual(hub.requests.count, 1)
@@ -249,20 +249,20 @@ final class NetworkingTests: XCTestCase {
     func testDatagrams() throws {
         let a = try script(), b = try script()
         let port = try port(a.run("""
-            udp = assert(socket.udp{on_message = function(data, address, port, udp)
-              print(#data, address)
-              udp:send("re: " .. data, address, port)
-            end})
+            udp = assert(socket.udp({on_message = function(event)
+              print(#event.data, event.address)
+              event.udp:send({data = "re: " .. event.data, host = event.address, port = event.port})
+            end}))
             return udp.port
             """))
         XCTAssertEqual(try b.run("""
             local udp = assert(socket.udp())
-            assert(udp:send("hello", "localhost", \(port)))
+            assert(udp:send({data = "hello", host = "localhost", port = \(port)}))
             local data, address, port = udp:receive()
-            assert(udp:send("", "127.0.0.1", \(port)))
+            assert(udp:send({data = "", host = "127.0.0.1", port = \(port)}))
             local empty = udp:receive()
-            local none, problem = udp:receive(0.01)
-            local ok, large = udp:send(("x"):rep(70000), "127.0.0.1", \(port))
+            local none, problem = udp:receive({timeout = 0.01})
+            local ok, large = udp:send({data = ("x"):rep(70000), host = "127.0.0.1", port = \(port)})
             udp:close()
             return data, address, port, empty, none, problem, ok, large
             """), ["re: hello", "127.0.0.1", .integer(Int64(port)), "re: ", nil, "timeout", nil,
@@ -337,21 +337,20 @@ final class NetworkingTests: XCTestCase {
         defer { server.stop() }
         let client = try script()
         XCTAssertEqual(try client.run("""
-            ws = assert(websocket.connect("ws://127.0.0.1:\(server.port)/live?a=1",
-                                          {headers = {["X-Key"] = "secret"}, protocols = {"chat"}}))
+            ws = assert(websocket.connect({"ws://127.0.0.1:\(server.port)/live?a=1", headers = {["X-Key"] = "secret"}, protocols = {"chat"}}))
             local welcome = ws:receive()
-            assert(ws:send("h\u{e9}"))
+            assert(ws:send("h\\u{e9}"))
             local text, kind = ws:receive()
             assert(ws:send("\\xff\\0"))
             local bytes, other = ws:receive()
-            assert(ws:send{a = 1})
+            assert(ws:send({a = 1}))
             local json = ws:receive()
             local long, longer = ("x"):rep(300), ("y"):rep(200000)
             ws:send(long)
             local first = ws:receive() == long
             ws:send(longer)
             local second = ws:receive() == longer
-            local none, problem = ws:receive(0.01)
+            local none, problem = ws:receive({timeout = 0.01})
             ws:close()
             return ws.protocol, welcome, text, kind, #bytes, other, json, first, second, none, problem, ws:send("x")
             """), ["chat", "welcome", "h\u{e9}", "text", 2, "binary", #"{"a":1}"#, true, true, nil, "timeout",
@@ -363,10 +362,10 @@ final class NetworkingTests: XCTestCase {
         defer { server.stop() }
         let client = try script()
         try client.run("""
-            ws = assert(websocket.connect("ws://127.0.0.1:\(server.port)/live?a=1", {
+            ws = assert(websocket.connect({"ws://127.0.0.1:\(server.port)/live?a=1",
               headers = {["X-Key"] = "secret"},
-              on_message = function(message, ws, kind) print(message, kind) if message == "welcome" then ws:send("close") end end,
-              on_close = function(ws, reason, code) print("closed", reason, code) end,
+              on_message = function(event) print(event.message, event.kind) if event.message == "welcome" then event.websocket:send("close") end end,
+              on_close = function(event) print("closed", event.reason, event.code) end,
             }))
             """)
         waitFor("welcome\ttext\nclosed\tenough\t4001", in: client)
@@ -379,7 +378,7 @@ final class NetworkingTests: XCTestCase {
         let client = try script()
         XCTAssertEqual(try client.run("""
             local _, a = websocket.connect("http://example.com")
-            local _, b = websocket.connect("ws://127.0.0.1:\(server.port)/", {headers = {X = "a\\r\\nX-Key: secret"}})
+            local _, b = websocket.connect({"ws://127.0.0.1:\(server.port)/", headers = {X = "a\\r\\nX-Key: secret"}})
             return a, b
             """), ["http://example.com: not a WebSocket address, such as wss://example.com/live",
                    "the server answered with status 403 instead of opening a WebSocket"])
@@ -400,24 +399,24 @@ final class NetworkingTests: XCTestCase {
         defer { listener.stop() }
         let sensor = try script(), panel = try script()
         try panel.run("""
-            client = assert(mqtt.connect("mqtt://127.0.0.1:\(listener.port)", {username = "me", password = "pw", keep_alive = 2,
-              on_close = function(_, problem) print("closed", problem) end}))
-            assert(client:subscribe("home/+/temperature", function(message, topic, retained)
-              print(topic, message, retained)
-            end, {qos = 1}))
+            client = assert(mqtt.connect({"mqtt://127.0.0.1:\(listener.port)", username = "me", password = "pw", keep_alive = 2,
+              on_close = function(event) print("closed", event.reason) end}))
+            assert(client:subscribe({"home/+/temperature", on_message = function(event)
+              print(event.topic, event.message, event.retained)
+            end, qos = 1}))
             """)
         XCTAssertEqual(try sensor.run("""
             local _, refused = mqtt.connect("127.0.0.1:\(listener.port)")
-            c = assert(mqtt.connect("127.0.0.1:\(listener.port)", {username = "me", password = "pw"}))
-            assert(c:publish("home/hall/temperature", 21.5, {qos = 1, retain = true}))
-            assert(c:publish("home/hall/humidity", "50"))
-            assert(c:publish("home/attic/temperature", {value = 3}))
+            c = assert(mqtt.connect({"127.0.0.1:\(listener.port)", username = "me", password = "pw"}))
+            assert(c:publish({"home/hall/temperature", message = 21.5, qos = 1, retain = true}))
+            assert(c:publish({"home/hall/humidity", message = "50"}))
+            assert(c:publish({"home/attic/temperature", message = {value = 3}}))
             local _, forbidden = c:subscribe("secret")
             assert(c:subscribe("home/#"))
             local message, topic, retained = c:receive()
             assert(c:unsubscribe("home/#"))
-            c:publish("home/x", "1")
-            local none, problem = c:receive(0.05)
+            c:publish({"home/x", message = "1"})
+            local none, problem = c:receive({timeout = 0.05})
             c:close()
             return refused, forbidden, message, topic, retained, none, problem
             """), ["the server refused the username or password", "the server refused the subscription", "21.5",
@@ -461,7 +460,7 @@ final class NetworkingTests: XCTestCase {
         try Data("body {}".utf8).write(to: directory.appendingPathComponent("style.css"))
         let server = try script(directory: directory)
         let port = try port(server.run("""
-            server = assert(webserver.start(0, function(request)
+            server = assert(webserver.start({port = 0, on_request = function(request)
               if request.path == "/" then return "<h1>Hi " .. (request.query.name or "") .. "</h1>" end
               if request.path == "/json" then return {body = {got = request:json().n + 1}} end
               if request.path == "/form" then return request.form.a .. request.method .. request.headers["x-y"] end
@@ -470,7 +469,7 @@ final class NetworkingTests: XCTestCase {
               if request.path == "/away" then return {redirect = "/"} end
               if request.path == "/teapot" then return {status = 418, body = "short", type = "text/x", headers = {A = "1\\r\\nB: 2"}} end
               if request.path == "/echo" then return request.body end
-            end))
+            end}))
             assert(server.url:match("^http://.+:" .. server.port .. "$"), server.url)
             return server.port
             """))
@@ -535,7 +534,7 @@ final class NetworkingTests: XCTestCase {
 
     func testAMistakeInAPageEndsTheScript() async throws {
         let server = try script()
-        let port = try port(server.run("return webserver.start(0, function(r) return {colour = 1} end).port"))
+        let port = try port(server.run("return webserver.start({port = 0, on_request = function(r) return {colour = 1} end}).port"))
         let answer = try await ask(port, "GET / HTTP/1.1\r\n\r\n")
         XCTAssertTrue(answer.hasPrefix("HTTP/1.1 500 "), answer)
         XCTAssertTrue(server.text.contains("error: the answer has a field 'colour'"), server.text)
@@ -544,8 +543,8 @@ final class NetworkingTests: XCTestCase {
     func testPortInUse() throws {
         let server = try script()
         XCTAssertEqual(try server.run("""
-            local first = assert(webserver.start(0, print))
-            local second, problem = webserver.start(first.port, print)
+            local first = assert(webserver.start({port = 0, on_request = print}))
+            local second, problem = webserver.start({port = first.port, on_request = print})
             first:close()
             return second, problem
             """), [nil, "address already in use"])
@@ -557,20 +556,20 @@ final class NetworkingTests: XCTestCase {
     func testServices() throws {
         let phone = try script(), other = try script()
         try phone.run("""
-            bonjour.watch("_http._tcp", function(services)
+            bonjour.watch({"_http._tcp", on_event = function(services)
               local names = {}
               for i, service in ipairs(services) do names[i] = service.name end
               print(#names .. ":" .. table.concat(names, ","))
-            end)
+            end})
             """)
         waitFor("0:\n", in: phone)
-        try other.run("s = assert(bonjour.advertise('Score Board', '_http._tcp', 8080, {path = '/scores', n = 1}))")
+        try other.run("s = assert(bonjour.advertise({'Score Board', type = '_http._tcp', port = 8080, details = {path = '/scores', n = 1}}))")
         waitFor("1:Score Board\n", in: phone)
         XCTAssertFalse(other.networking.isListening)
         XCTAssertEqual(try phone.run("""
-            local found = assert(bonjour.find("_http._tcp", 0.1))
+            local found = assert(bonjour.find({"_http._tcp", seconds = 0.1}))
             local s = found[1]
-            return #found, s.name, s.host, s.port, s.details.path, s.details.n, #assert(bonjour.find("_x._tcp", 0))
+            return #found, s.name, s.host, s.port, s.details.path, s.details.n, #assert(bonjour.find({"_x._tcp", seconds = 0}))
             """), [1, "Score Board", "phone.local", 8080, "/scores", "1", 0])
         try other.run("s:stop()")
         waitFor("1:Score Board\n0:\n", in: phone)
@@ -584,7 +583,7 @@ final class NetworkingTests: XCTestCase {
         let phone = try script()
         XCTAssertEqual(try phone.run("""
             local none, problem = bonjour.find("_x._tcp")
-            local _, other = bonjour.find("_http._tcp", 0)
+            local _, other = bonjour.find({"_http._tcp", seconds = 0})
             local types = bonjour.types()
             return none, problem:match("'_x._tcp' is not one of them") ~= nil, other, #types, types[1]
             """), [nil, true, "Bonjour error 1", 1, "_http._tcp"])

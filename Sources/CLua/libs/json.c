@@ -357,7 +357,7 @@ int luart_json_encode (lua_State *L) {
     lua_getfield(L, 2, "indent");
     if (lua_type(L, -1) == LUA_TNUMBER) {
       lua_Integer n = luaL_checkinteger(L, -1);
-      luaL_argcheck(L, n >= 0 && n <= 16, 2, "indent must be 0 to 16 spaces");
+      if (n < 0 || n > 16) luaL_error(L, "'indent' must be from 0 to 16 spaces");
       lua_pushlstring(L, "                ", (size_t)n);
       lua_replace(L, -2);
     }
@@ -368,7 +368,7 @@ int luart_json_encode (lua_State *L) {
     if (lua_type(L, -1) == LUA_TSTRING)
       e.indent = lua_tolstring(L, -1, &e.indent_len);
     else if (!lua_isnil(L, -1) && !lua_isboolean(L, -1))
-      luaL_argerror(L, 2, "indent must be a number, string or boolean");
+      luaL_error(L, "'indent' must be a number, a string or true");
   }
   lua_newtable(L);
   e.visiting = lua_gettop(L);

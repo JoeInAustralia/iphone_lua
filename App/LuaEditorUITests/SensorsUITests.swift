@@ -37,10 +37,10 @@ final class SensorsUITests: XCTestCase {
     func testAListeningScriptRunsUntilStopped() {
         let app = launch("""
             local n = 0
-            sensors.watch("tilt", function()
+            sensors.watch({"tilt", on_event = function()
               n = n + 1
               if n == 5 then print("five readings") end
-            end)
+            end})
             print("last line")
             """)
         XCTAssertTrue(output(app, containing: "five readings").waitForExistence(timeout: 10))
@@ -85,7 +85,7 @@ final class SensorsUITests: XCTestCase {
         let app = launch("""
             print("access", sound.authorize())
             print("level", pcall(sound.level))
-            print("recorded", pcall(sound.record, "test.m4a", 1))
+            print("recorded", pcall(sound.record, {"test.m4a", seconds = 1}))
             print("played", pcall(sound.play, "test.m4a"))
             print("done")
             """)

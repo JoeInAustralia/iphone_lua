@@ -35,11 +35,11 @@ final class SQLiteLibraryTests: XCTestCase {
     func testCreateInsertAndQuery() throws {
         XCTAssertEqual(try run("""
             db = sqlite.open()
-            db:exec[[
+            db:exec([[
               create table people (id integer primary key, name text, age integer, height real);
               insert into people (name, age, height) values ('Ada', 36, 1.65);
               insert into people (name, age, height) values ('Grace', 85, 1.70);
-            ]]
+            ]])
             local rows = db:query('select * from people order by id')
             return #rows, rows[1].name, rows[1].age, math.type(rows[1].age), rows[2].height, rows[2].id
             """), [2, "Ada", 36, "integer", 1.7, 2])
@@ -49,12 +49,12 @@ final class SQLiteLibraryTests: XCTestCase {
         XCTAssertEqual(try run("""
             local db = sqlite.open()
             db:exec('create table t (a, b)')
-            db:exec('insert into t values (?, ?)', 1, 'one')
-            db:exec('insert into t values (?, ?)', {2, 'two'})
-            db:exec('insert into t values (:a, $b)', {a = 3, b = 'three'})
-            db:exec('insert into t values (?2, ?1)', {'four', 4})
+            db:exec({'insert into t values (?, ?)', values = {1, 'one'}})
+            db:exec({'insert into t values (?, ?)', values = {2, 'two'}})
+            db:exec({'insert into t values (:a, $b)', values = {a = 3, b = 'three'}})
+            db:exec({'insert into t values (?2, ?1)', values = {'four', 4}})
             local names = {}
-            for row in db:rows('select b from t where a >= ? order by a', 2) do names[#names + 1] = row.b end
+            for row in db:rows({'select b from t where a >= ? order by a', values = {2}}) do names[#names + 1] = row.b end
             return table.concat(names, ',')
             """), ["two,three,four"])
     }
@@ -63,9 +63,10 @@ final class SQLiteLibraryTests: XCTestCase {
         XCTAssertEqual(try run("""
             local db = sqlite.open()
             db:exec('create table t (v)')
-            for _, v in ipairs{1, 2.5, 'text', true, '\\0\\255'} do db:exec('insert into t values (?)', v) end
-            db:exec('insert into t values (?)', nil)
-            db:exec('insert into t values (?)', {json.null})
+            for _, v in ipairs{1, 2.5, 'text', true, '\\0\\255'} do db:exec({'insert into t values (?)', values = {v}}) end
+            assert(select(2, pcall(db.exec, db, {'insert into t values (?)', values = {nil}})):find('for NULL, give json.null'))
+            db:exec({'insert into t values (?1 + ?2)', values = {nil, 1}})
+            db:exec({'insert into t values (?)', values = {json.null}})
             local rows = db:query('select v, typeof(v) as t from t order by rowid')
             local out = {}
             for i, r in ipairs(rows) do out[#out + 1] = r.t .. '=' .. (i == 5 and #r.v or tostring(r.v)) end
@@ -79,7 +80,7 @@ final class SQLiteLibraryTests: XCTestCase {
             db:exec('create table t (n integer)')
             local inserted = db:exec('insert into t values (1), (2), (3)')
             local id = db:last_insert_id()
-            local changed = db:exec('update t set n = n * 10 where n > ?', 1)
+            local changed = db:exec({'update t set n = n * 10 where n > ?', values = {1}})
             return inserted, id, changed, db:value('select sum(n) from t'), db:first('select n from t order by n').n,
                    db:first('select n from t where n > 100'), db:value('select n from t where n > 100')
             """), [3, 3, 2, 51, 1, nil, nil])
@@ -89,7 +90,7 @@ final class SQLiteLibraryTests: XCTestCase {
         XCTAssertEqual(try run("""
             local db = sqlite.open()
             db:exec('create table t (n)')
-            for i = 1, 10 do db:exec('insert into t values (?)', i) end
+            for i = 1, 10 do db:exec({'insert into t values (?)', values = {i}}) end
             local seen = 0
             for row in db:rows('select n from t order by n') do
               seen = seen + 1
@@ -104,10 +105,10 @@ final class SQLiteLibraryTests: XCTestCase {
         XCTAssertEqual(try run("""
             local db = sqlite.open()
             db:exec('create table t (n)')
-            local result = db:transaction(function(d, x)
-              d:exec('insert into t values (?)', x)
-              return 'done', x
-            end, 7)
+            local result = db:transaction(function(d)
+              d:exec({'insert into t values (?)', values = {7}})
+              return 'done', 7
+            end)
             local ok, err = pcall(db.transaction, db, function(d)
               d:exec('insert into t values (8)')
               error('give up')
@@ -131,7 +132,7 @@ final class SQLiteLibraryTests: XCTestCase {
         _ = try run("""
             local db = assert(sqlite.open('data/app.db'))
             db:exec('create table notes (text)')
-            db:exec('insert into notes values (?)', 'saved')
+            db:exec({'insert into notes values (?)', values = {'saved'}})
             db:close()
             """)
         XCTAssertTrue(FileManager.default.fileExists(atPath: home.url.appendingPathComponent("data/app.db").path))
@@ -155,7 +156,7 @@ final class SQLiteLibraryTests: XCTestCase {
         let setup = try LuaInterpreter(configuration: LuaConfiguration(fileAccess: [LuaFileAccess(readOnly.url)]))
         try setup.execute("local db = sqlite.open('r.db') db:exec('create table t (n)') db:close()")
         XCTAssertEqual(try run("""
-            local db = assert(sqlite.open('\(readOnlyPath)', {readonly = true}))
+            local db = assert(sqlite.open({'\(readOnlyPath)', readonly = true}))
             local ok, err = pcall(db.exec, db, 'insert into t values (1)')
             return db:value('select count(*) from t'), ok, err:match('readonly') ~= nil
             """), [0, false, true])
@@ -177,10 +178,10 @@ final class SQLiteLibraryTests: XCTestCase {
 
     func testErrors() throws {
         XCTAssertTrue(message("sqlite.open():exec('selec 1')")?.contains("syntax error") == true)
-        XCTAssertTrue(message("sqlite.open():query('select ?, ?', 1)")?
+        XCTAssertTrue(message("sqlite.open():query({'select ?, ?', values = {1}})")?
             .contains("the statement has 2 parameters, but 1 value was given") == true)
         XCTAssertTrue(message("sqlite.open():query('select 1; select 2')")?.contains("only one statement") == true)
-        XCTAssertTrue(message("sqlite.open():exec('select ?', print)")?.contains("cannot store a function") == true)
+        XCTAssertTrue(message("sqlite.open():exec({'select ?', values = {print}})")?.contains("cannot store a function") == true)
         XCTAssertTrue(message("local db = sqlite.open() db:close() db:exec('select 1')")?
             .contains("the database is closed") == true)
         XCTAssertEqual(try run("local db = sqlite.open() local s = tostring(db) db:close() return s, tostring(db)"),

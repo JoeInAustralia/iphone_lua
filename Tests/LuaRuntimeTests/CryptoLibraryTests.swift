@@ -48,7 +48,7 @@ final class CryptoLibraryTests: XCTestCase {
     }
 
     func testBinaryDigests() throws {
-        XCTAssertEqual(try run("return #crypto.sha256('x', true), crypto.hexencode(crypto.md5('abc', true))"),
+        XCTAssertEqual(try run("return #crypto.sha256({'x', binary = true}), crypto.hexencode(crypto.md5({'abc', binary = true}))"),
                        [32, "900150983cd24fb0d6963f7d28e17f72"])
     }
 
@@ -56,9 +56,9 @@ final class CryptoLibraryTests: XCTestCase {
     func testHMAC() throws {
         XCTAssertEqual(try run("""
             local key, data = 'Jefe', 'what do ya want for nothing?'
-            return crypto.hmac('md5', key, data), crypto.hmac('sha1', key, data),
-                   crypto.hmac('sha256', key, data), crypto.hmac('sha512', key, data),
-                   crypto.hmac('sha256', string.rep('k', 200), 'data')
+            return crypto.hmac({algorithm = 'md5', key = key, data}), crypto.hmac({algorithm = 'sha1', key = key, data}),
+                   crypto.hmac({algorithm = 'sha256', key = key, data}), crypto.hmac({algorithm = 'sha512', key = key, data}),
+                   crypto.hmac({algorithm = 'sha256', key = string.rep('k', 200), 'data'})
             """), [
                 "750c783e6ab0b503eaa86e310a5db738",
                 "effcdf6ae5eb2fa2d27416d5f184df9c259a7c79",
@@ -66,7 +66,7 @@ final class CryptoLibraryTests: XCTestCase {
                 "164b7a7bfcf819e2e395fbe73b56e0a387bd64222e831fd610270cd7ea2505549758bf75c05a994a6d034f65f8f0e6fdcaeab1a34d4a6b4b636e070a38bce737",
                 "0163658d479ec73f2b801df07141db1426aaae2c6b5e8e6d9e6789f92f5e2b4f",
             ])
-        XCTAssertThrowsError(try run("crypto.hmac('sha3', 'k', 'd')")) { error in
+        XCTAssertThrowsError(try run("crypto.hmac({algorithm = 'sha3', key = 'k', 'd'})")) { error in
             XCTAssertTrue((error as? LuaError)?.message.contains("unknown algorithm 'sha3'") == true)
         }
     }
@@ -79,7 +79,7 @@ final class CryptoLibraryTests: XCTestCase {
         XCTAssertEqual(try run("""
             return crypto.base64encode(''), crypto.base64encode('f'), crypto.base64encode('fo'),
                    crypto.base64encode('foo'), crypto.base64encode('foob'), crypto.base64encode('\\251\\255'),
-                   crypto.base64encode('\\251\\255', true)
+                   crypto.base64encode({'\\251\\255', urlsafe = true})
             """), ["", "Zg==", "Zm8=", "Zm9v", "Zm9vYg==", "+/8=", "-_8"])
         XCTAssertEqual(try run("""
             return crypto.base64decode('Zm9vYg=='), crypto.base64decode('Zm9vYg'),

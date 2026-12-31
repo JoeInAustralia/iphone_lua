@@ -17,20 +17,20 @@ final class StorageLibraryTests: XCTestCase {
     func testSetAndGet() throws {
         let lua = try interpreter()
         try lua.execute("""
-            storage.set('name', 'Ada')
-            storage.set('count', 3)
-            storage.set('ratio', 0.5)
-            storage.set('flags', {on = true, list = {1, 2}})
+            storage.set({'name', value = 'Ada'})
+            storage.set({'count', value = 3})
+            storage.set({'ratio', value = 0.5})
+            storage.set({'flags', value = {on = true, list = {1, 2}}})
             """)
         XCTAssertEqual(try lua.execute("""
             local f = storage.get('flags')
             return storage.get('name'), storage.get('count'), storage.get('ratio'), f.on, #f.list,
-                   math.type(storage.get('count')), storage.get('missing'), storage.get('missing', 'default')
+                   math.type(storage.get('count')), storage.get('missing'), storage.get({'missing', default = 'default'})
             """), ["Ada", 3, 0.5, true, 2, "integer", nil, "default"])
     }
 
     func testValuesPersistAcrossInterpreters() throws {
-        try interpreter().execute("storage.set('greeting', 'hello') storage.set('n', 42)")
+        try interpreter().execute("storage.set({'greeting', value = 'hello'}) storage.set({'n', value = 42})")
         let other = try interpreter()
         XCTAssertEqual(try other.execute("return storage.get('greeting'), storage.get('n')"), ["hello", 42])
         let text = try String(contentsOf: fileURL, encoding: .utf8)
@@ -40,10 +40,10 @@ final class StorageLibraryTests: XCTestCase {
     func testChangesByOthersAreSeen() throws {
         let a = try interpreter()
         let b = try interpreter()
-        try a.execute("storage.set('x', 1)")
+        try a.execute("storage.set({'x', value = 1})")
         XCTAssertEqual(try b.execute("return storage.get('x')"), [1])
-        try b.execute("storage.set('y', 2)")
-        try a.execute("storage.set('x', 10)")
+        try b.execute("storage.set({'y', value = 2})")
+        try a.execute("storage.set({'x', value = 10})")
         XCTAssertEqual(try b.execute("return storage.get('x'), storage.get('y')"), [10, 2])
         XCTAssertEqual(try a.execute("return table.concat(storage.keys(), ',')"), ["x,y"])
     }
@@ -52,7 +52,7 @@ final class StorageLibraryTests: XCTestCase {
         let interpreters = try (0..<4).map { _ in try interpreter() }
         DispatchQueue.concurrentPerform(iterations: 4) { i in
             do {
-                try interpreters[i].execute("for k = 1, 25 do storage.set('w\(i)_' .. k, k) end")
+                try interpreters[i].execute("for k = 1, 25 do storage.set({'w\(i)_' .. k, value = k}) end")
             } catch {
                 XCTFail("\(error)")
             }
@@ -63,7 +63,7 @@ final class StorageLibraryTests: XCTestCase {
     func testReturnedTablesAreCopies() throws {
         let lua = try interpreter()
         XCTAssertEqual(try lua.execute("""
-            storage.set('t', {a = 1})
+            storage.set({'t', value = {a = 1}})
             local t = storage.get('t')
             t.a = 2
             return storage.get('t').a
@@ -72,8 +72,8 @@ final class StorageLibraryTests: XCTestCase {
 
     func testRemoveAndClear() throws {
         let lua = try interpreter()
-        try lua.execute("storage.set('a', 1) storage.set('b', 2) storage.set('c', 3)")
-        try lua.execute("storage.remove('a') storage.set('b', nil)")
+        try lua.execute("storage.set({'a', value = 1}) storage.set({'b', value = 2}) storage.set({'c', value = 3})")
+        try lua.execute("storage.remove('a') storage.remove('b') assert(not pcall(storage.set, {'c', value = nil}))")
         XCTAssertEqual(try lua.execute("return table.concat(storage.keys(), ',')"), ["c"])
         try lua.execute("storage.clear()")
         XCTAssertEqual(try lua.execute("return #storage.keys()"), [0])
@@ -82,7 +82,7 @@ final class StorageLibraryTests: XCTestCase {
 
     func testValuesThatJSONCannotHoldAreRefused() throws {
         let lua = try interpreter()
-        XCTAssertThrowsError(try lua.execute("storage.set('f', print)")) { error in
+        XCTAssertThrowsError(try lua.execute("storage.set({'f', value = print})")) { error in
             XCTAssertTrue((error as? LuaError)?.message.contains("cannot encode a function") == true, "\(error)")
         }
         XCTAssertEqual(try lua.execute("return storage.get('f')"), [nil])
@@ -99,7 +99,7 @@ final class StorageLibraryTests: XCTestCase {
 
     func testInMemoryWithoutAFile() throws {
         let lua = try LuaInterpreter()
-        try lua.execute("storage.set('k', 'v')")
+        try lua.execute("storage.set({'k', value = 'v'})")
         XCTAssertEqual(try lua.execute("return storage.get('k')"), ["v"])
         XCTAssertEqual(try LuaInterpreter().execute("return storage.get('k')"), [nil])
     }
@@ -107,7 +107,7 @@ final class StorageLibraryTests: XCTestCase {
     func testWorksWithoutTheJSONLibrary() throws {
         let lua = try LuaInterpreter(configuration: LuaConfiguration(libraries: [.storage], storageURL: fileURL))
         XCTAssertEqual(try lua.execute("return json"), [nil])
-        try lua.execute("storage.set('list', {1, 2, 3})")
+        try lua.execute("storage.set({'list', value = {1, 2, 3}})")
         XCTAssertEqual(try lua.execute("return #storage.get('list')"), [3])
     }
 }

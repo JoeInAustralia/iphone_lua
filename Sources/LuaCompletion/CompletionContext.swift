@@ -29,6 +29,8 @@ public struct CompletionContext: Hashable, Sendable {
     public var replacement: Range<Int>
     /// Nothing but indentation comes before the word on its line.
     public var atLineStart: Bool
+    /// The call whose arguments the caret is among.
+    public var call: CallArguments?
 
     /// Works out the context at `cursor` (a UTF-16 offset).
     public static func at(_ cursor: Int, tokens: [LuaToken], source: [UInt16]) -> CompletionContext {
@@ -91,6 +93,7 @@ public struct CompletionContext: Hashable, Sendable {
 
         guard previousIndex >= 0 else { return context }
         let previous = code[previousIndex]
+        context.call = CallArguments.around(previousIndex, in: code)
         if previous.kind == .symbol && (previous.text == "." || previous.text == ":") {
             context.position = .member(receiver: receiver(endingAt: previousIndex - 1, in: code),
                                        colon: previous.text == ":")
@@ -116,7 +119,7 @@ public struct CompletionContext: Hashable, Sendable {
     }
 
     /// The expression a `.` or `:` follows, ending at `index`.
-    private static func receiver(endingAt index: Int, in code: [LuaToken]) -> Receiver {
+    static func receiver(endingAt index: Int, in code: [LuaToken]) -> Receiver {
         guard index >= 0 else { return .unknown }
         let last = code[index]
         if last.kind == .string { return .string }

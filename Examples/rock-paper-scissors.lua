@@ -4,8 +4,8 @@
 local names = {"rock", "paper", "scissors"}
 local wins, losses = 0, 0
 
-local status = ui.label{text = "Rock, paper or scissors?", align = "center"}
-local score = ui.label{text = "You 0, phone 0", align = "center"}
+local status = ui.label({text = "Rock, paper or scissors?", align = "center"})
+local score = ui.label({text = "You 0, phone 0", align = "center"})
 
 -- What the hand shows: 0 fingers are a rock, 2 scissors and 5 paper. Fingers
 -- are easily miscounted by one.
@@ -36,11 +36,11 @@ local function play()
   speech.say(names[mine] .. ", " .. result)
 end
 
-camera.set{camera = "front"}
-ui.show(ui.screen{
+camera.set({camera = "front"})
+ui.show(ui.screen({
   title = "Rock, Paper, Scissors",
-  ui.camera{height = 380},
+  ui.camera({height = 380}),
   status,
   score,
-  ui.button{title = "Play", style = "prominent", on_tap = play},
-})
+  ui.button({title = "Play", style = "prominent", on_tap = play}),
+}))

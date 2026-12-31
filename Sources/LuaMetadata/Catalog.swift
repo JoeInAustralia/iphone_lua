@@ -118,6 +118,20 @@ public struct Catalog: Sendable {
         entryIndex[name].map { libraries[$0.library].entries[$0.entry] }
     }
 
+    /// Every argument that a call can have, with those that the signature
+    /// shares with other functions of the library last.
+    public func parameters(of signature: Signature, in entry: Entry) -> [Parameter] {
+        signature.parameters + sharedParameters(of: signature, in: entry)
+    }
+
+    /// The arguments that a signature shares with other functions, apart
+    /// from those that it describes itself.
+    public func sharedParameters(of signature: Signature, in entry: Entry) -> [Parameter] {
+        guard let name = signature.shared, let shared = library(containing: entry.name)?.shared[name] else { return [] }
+        let own = Set(signature.parameters.map(\.name))
+        return shared.filter { !own.contains($0.name) }
+    }
+
     public func library(named name: String) -> LibraryDescription? {
         libraries.first { $0.name == name }
     }

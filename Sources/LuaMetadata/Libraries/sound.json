@@ -12,11 +12,13 @@
       "summary": "Calls a function each time it hears something.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "trigger",
               "type": "string",
               "description": "What to listen for: \"clap\" or \"loud\".",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"clap\"",
@@ -29,7 +31,7 @@
               ]
             },
             {
-              "name": "fn",
+              "name": "on_event",
               "type": "function",
               "description": "Called each time, with a table that has the `time` and the `level`.",
               "suggestions": [
@@ -41,9 +43,9 @@
               ]
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`level`: how loud the sound must be, from -120 to 0. The default is -30 for \"clap\" and -20 for \"loud\".",
+              "name": "level",
+              "type": "number",
+              "description": "How loud the sound must be, from -120 to 0. -30 for \"clap\" and -20 for \"loud\" when left out.",
               "optional": true
             }
           ],
@@ -57,14 +59,14 @@
       ],
       "examples": [
         {
-          "code": "sound.on(\"clap\", function()\n  print(\"Heard you!\")\nend)"
+          "code": "sound.on({\"clap\", on_event = function()\n  print(\"Heard you!\")\nend})"
         },
         {
-          "code": "local last\nsound.on(\"clap\", function(clap)\n  if last then print(clap.time - last, \"seconds between claps\") end\n  last = clap.time\nend)",
+          "code": "local last\nsound.on({\"clap\", on_event = function(clap)\n  if last then print(clap.time - last, \"seconds between claps\") end\n  last = clap.time\nend})",
           "description": "The time of a clap is exact to about 5 milliseconds."
         },
         {
-          "code": "sound.on(\"loud\", function(noise)\n  print(\"Too loud:\", noise.level)\nend, {level = -35})",
+          "code": "sound.on({\"loud\", on_event = function(noise)\n  print(\"Too loud:\", noise.level)\nend, level = -35})",
           "description": "Reacts to quieter sounds."
         }
       ],
@@ -81,11 +83,13 @@
       "summary": "Waits until it hears something.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "trigger",
               "type": "string",
               "description": "What to listen for: \"clap\" or \"loud\".",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "\"clap\"",
@@ -98,15 +102,15 @@
               ]
             },
             {
-              "name": "seconds",
+              "name": "timeout",
               "type": "number",
               "description": "How long to wait at most. Without it, as long as it takes.",
               "optional": true
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`level`: how loud the sound must be, as for `sound.on`.",
+              "name": "level",
+              "type": "number",
+              "description": "How loud the sound must be, from -120 to 0. -30 for \"clap\" and -20 for \"loud\" when left out.",
               "optional": true
             }
           ],
@@ -160,11 +164,13 @@
       "summary": "Calls a function with one level after another.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "fn",
+              "name": "on_event",
               "type": "function",
               "description": "Called with each reading: `level`, `peak` (the loudest moment) and `time`.",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "function(reading)\n  ${1:print(reading.level)}\nend",
@@ -207,6 +213,7 @@
       "summary": "Shows a live graph of the loudness on the whole screen.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "seconds",
@@ -237,11 +244,13 @@
       "description": "The script waits meanwhile. In a script with buttons, use `sound.start_recording`.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "path",
               "type": "string",
-              "description": "The file to make. The name's ending says which kind: .m4a (small), .wav or .caf."
+              "description": "The file to make. The name's ending says which kind: .m4a (small), .wav or .caf.",
+              "subject": true
             },
             {
               "name": "seconds",
@@ -261,7 +270,7 @@
       ],
       "examples": [
         {
-          "code": "print(\"Say something\")\nsound.play(sound.record(\"hello.m4a\", 3))"
+          "code": "print(\"Say something\")\nsound.play(sound.record({\"hello.m4a\", seconds = 3}))"
         }
       ],
       "seeAlso": [
@@ -277,11 +286,13 @@
       "description": "The end of the script ends the recording.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "path",
               "type": "string",
-              "description": "The file to make. The name's ending says which kind: .m4a (small), .wav or .caf."
+              "description": "The file to make. The name's ending says which kind: .m4a (small), .wav or .caf.",
+              "subject": true
             }
           ],
           "returns": []
@@ -289,7 +300,7 @@
       ],
       "examples": [
         {
-          "code": "ui.show(ui.screen{\n  title = \"Recorder\",\n  ui.button{title = \"Record\", on_tap = function() sound.start_recording(\"memo.m4a\") end},\n  ui.button{title = \"Stop\", on_tap = function() print(sound.stop_recording()) end},\n  ui.button{title = \"Play\", on_tap = function() sound.play(\"memo.m4a\", false) end},\n})"
+          "code": "ui.show(ui.screen({\n  title = \"Recorder\",\n  ui.button({title = \"Record\", on_tap = function() sound.start_recording(\"memo.m4a\") end}),\n  ui.button({title = \"Stop\", on_tap = function() print(sound.stop_recording()) end}),\n  ui.button({title = \"Play\", on_tap = function() sound.play({\"memo.m4a\", wait = false}) end}),\n}))"
         }
       ],
       "seeAlso": [
@@ -315,7 +326,7 @@
       ],
       "examples": [
         {
-          "code": "sound.start_recording(\"game.m4a\")\nsensors.wait_for(\"put_down\", 60)\nprint(sound.stop_recording(), \"seconds\")"
+          "code": "sound.start_recording(\"game.m4a\")\nsensors.wait_for({\"put_down\", timeout = 60})\nprint(sound.stop_recording(), \"seconds\")"
         }
       ],
       "seeAlso": [
@@ -330,11 +341,13 @@
       "description": "Another sound that is still playing stops.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "path",
               "type": "string",
-              "description": "The file: .m4a, .mp3, .wav, .caf or another kind iOS can play."
+              "description": "The file: .m4a, .mp3, .wav, .caf or another kind iOS can play.",
+              "subject": true
             },
             {
               "name": "wait",
@@ -349,7 +362,7 @@
       ],
       "examples": [
         {
-          "code": "sound.play(sound.record(\"echo.wav\", 2))"
+          "code": "sound.play(sound.record({\"echo.wav\", seconds = 2}))"
         }
       ],
       "seeAlso": [
@@ -366,11 +379,15 @@
       "description": "The script waits until it has finished, unless you say `wait = false`. The end of the script ends the sound. Beeps sound over each other and over music, also when the phone is set to silent, and do not need the microphone.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "pitch",
               "type": "string|number",
               "description": "A note, such as \"C5\" or \"F#4\", or a number in hertz.",
+              "subject": true,
+              "optional": true,
+              "default": "\"A5\"",
               "suggestions": [
                 {
                   "insert": "\"C5\"",
@@ -380,9 +397,7 @@
                   "insert": "440",
                   "description": "Hertz: vibrations per second."
                 }
-              ],
-              "optional": true,
-              "default": "\"A5\""
+              ]
             },
             {
               "name": "seconds",
@@ -392,10 +407,25 @@
               "default": "0.25"
             },
             {
-              "name": "options",
-              "type": "table",
-              "description": "`tone`: \"soft\" (the default, a chime), \"pure\", \"triangle\", \"square\" or \"sawtooth\". `volume`: from 0 to 1, by default 0.7. `wait = false` to go on with the script at once.",
-              "optional": true
+              "name": "tone",
+              "type": "string",
+              "description": "The sound of it: \"soft\" (a chime), \"pure\", \"triangle\", \"square\" or \"sawtooth\".",
+              "optional": true,
+              "default": "\"soft\""
+            },
+            {
+              "name": "volume",
+              "type": "number",
+              "description": "How loud, from 0 to 1.",
+              "optional": true,
+              "default": "0.7"
+            },
+            {
+              "name": "wait",
+              "type": "boolean",
+              "description": "False to go on with the script at once.",
+              "optional": true,
+              "default": "true"
             }
           ],
           "returns": []
@@ -406,15 +436,15 @@
           "code": "sound.beep()"
         },
         {
-          "code": "for _, note in ipairs{\"C5\", \"E5\", \"G5\", \"C6\"} do\n  sound.beep(note, 0.2)\nend",
+          "code": "for _, note in ipairs{\"C5\", \"E5\", \"G5\", \"C6\"} do\n  sound.beep({note, seconds = 0.2})\nend",
           "description": "One after the other."
         },
         {
-          "code": "for _, note in ipairs{\"C4\", \"E4\", \"G4\"} do\n  sound.beep(note, 1.5, {wait = false})\nend\nsensors.wait_for(\"shaken\", 1.5)",
+          "code": "for _, note in ipairs{\"C4\", \"E4\", \"G4\"} do\n  sound.beep({note, seconds = 1.5, wait = false})\nend\nsensors.wait_for({\"shaken\", timeout = 1.5})",
           "description": "All at once: a chord."
         },
         {
-          "code": "sound.beep(150, 0.5, {tone = \"square\", volume = 0.4})",
+          "code": "sound.beep({150, seconds = 0.5, tone = \"square\", volume = 0.4})",
           "description": "A buzzer."
         }
       ],
@@ -437,7 +467,7 @@
       ],
       "examples": [
         {
-          "code": "sound.play(sound.record(\"long.m4a\", 4), false)\nsensors.wait_for(\"face_down\", 4)\nsound.stop_playing()"
+          "code": "sound.play({sound.record({\"long.m4a\", seconds = 4}), wait = false})\nsensors.wait_for({\"face_down\", timeout = 4})\nsound.stop_playing()"
         }
       ],
       "seeAlso": [

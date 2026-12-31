@@ -13,9 +13,10 @@
       "description": "Takes a few seconds, to get a good position. Raises an error when there is no access or no position.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "seconds",
+              "name": "timeout",
               "type": "number",
               "description": "How long to try at most, from 1 to 300.",
               "optional": true,
@@ -48,11 +49,13 @@
       "description": "The script goes on after its last line. The screen stays on; positions stop coming while the app is not on screen.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
-              "name": "fn",
+              "name": "on_event",
               "type": "function",
               "description": "Called with each position, a table as from `location.current`.",
+              "subject": true,
               "suggestions": [
                 {
                   "insert": "function(here)\n  ${1:print(here.latitude, here.longitude)}\nend",
@@ -79,7 +82,7 @@
       ],
       "examples": [
         {
-          "code": "local home = location.current()\nlocation.watch(function(here)\n  print(math.floor(location.distance(home, here)) .. \" m from home\")\nend, 10)"
+          "code": "local home = location.current()\nlocation.watch({function(here)\n  print(math.floor(location.distance({from = home, to = here})) .. \" m from home\")\nend, metres = 10})"
         }
       ],
       "seeAlso": [
@@ -121,15 +124,16 @@
       "summary": "Measures how far it is between two places.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "from",
-              "type": "table",
+              "type": "position",
               "description": "The place to start from: a table with `latitude` and `longitude` in degrees, such as one from `location.current`."
             },
             {
               "name": "to",
-              "type": "table",
+              "type": "position",
               "description": "The other place, also a table with `latitude` and `longitude` in degrees."
             }
           ],
@@ -143,7 +147,7 @@
       ],
       "examples": [
         {
-          "code": "local sydney = {latitude = -33.8688, longitude = 151.2093}\nlocal melbourne = {latitude = -37.8136, longitude = 144.9631}\nprint(math.floor(location.distance(sydney, melbourne) / 1000) .. \" km\")",
+          "code": "local sydney = {latitude = -33.8688, longitude = 151.2093}\nlocal melbourne = {latitude = -37.8136, longitude = 144.9631}\nprint(math.floor(location.distance({from = sydney, to = melbourne}) / 1000) .. \" km\")",
           "output": "713 km\n"
         }
       ],
@@ -160,15 +164,16 @@
       "description": "On a long way the direction changes as you go; this is the one to start in.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "from",
-              "type": "table",
+              "type": "position",
               "description": "The place to start from: a table with `latitude` and `longitude` in degrees, such as one from `location.current`."
             },
             {
               "name": "to",
-              "type": "table",
+              "type": "position",
               "description": "The other place, also a table with `latitude` and `longitude` in degrees."
             }
           ],
@@ -182,7 +187,7 @@
       ],
       "examples": [
         {
-          "code": "local sydney = {latitude = -33.8688, longitude = 151.2093}\nlocal jerusalem = {latitude = 31.7780, longitude = 35.2354}\nlocal names = {\"N\", \"NE\", \"E\", \"SE\", \"S\", \"SW\", \"W\", \"NW\"}\nlocal bearing = location.bearing(sydney, jerusalem)\nprint(names[math.floor(bearing / 45 + 0.5) % 8 + 1])",
+          "code": "local sydney = {latitude = -33.8688, longitude = 151.2093}\nlocal jerusalem = {latitude = 31.7780, longitude = 35.2354}\nlocal names = {\"N\", \"NE\", \"E\", \"SE\", \"S\", \"SW\", \"W\", \"NW\"}\nlocal bearing = location.bearing({from = sydney, to = jerusalem})\nprint(names[math.floor(bearing / 45 + 0.5) % 8 + 1])",
           "output": "W\n",
           "description": "The direction in words."
         }
@@ -199,10 +204,11 @@
       "summary": "Finds the place that is so far away in some direction.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "from",
-              "type": "table",
+              "type": "position",
               "description": "The place to start from: a table with `latitude` and `longitude` in degrees, such as one from `location.current`."
             },
             {
@@ -226,7 +232,7 @@
       ],
       "examples": [
         {
-          "code": "local start = {latitude = -33.8688, longitude = 151.2093}\nlocal place = location.destination(start, 90, 1000)\nprint(string.format(\"%.4f, %.4f\", place.latitude, place.longitude))",
+          "code": "local start = {latitude = -33.8688, longitude = 151.2093}\nlocal place = location.destination({from = start, bearing = 90, metres = 1000})\nprint(string.format(\"%.4f, %.4f\", place.latitude, place.longitude))",
           "output": "-33.8688, 151.2201\n"
         }
       ],
@@ -242,11 +248,13 @@
       "summary": "Finds the place with an address.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "address",
               "type": "string",
-              "description": "An address, a town or the name of a well-known place. The more of it, the better."
+              "description": "An address, a town or the name of a well-known place. The more of it, the better.",
+              "subject": true
             }
           ],
           "returns": [
@@ -274,10 +282,11 @@
       "summary": "Finds the address of a place.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "position",
-              "type": "table",
+              "type": "position",
               "description": "A table with `latitude` and `longitude` in degrees. Without it, where the phone is.",
               "optional": true
             }

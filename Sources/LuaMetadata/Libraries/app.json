@@ -23,7 +23,7 @@
       ],
       "examples": [
         {
-          "code": "if app.context() == \"widget\" then\n  widgets.show{ui.label{text = os.date(\"%H:%M\")}}\nelse\n  print(\"Started from: \" .. app.context())\nend"
+          "code": "if app.context() == \"widget\" then\n  widgets.show({ui.label({text = os.date(\"%H:%M\")})})\nelse\n  print(\"Started from: \" .. app.context())\nend"
         },
         {
           "code": "print(app.context())",
@@ -57,7 +57,7 @@
       ],
       "examples": [
         {
-          "code": "local message = \"Candles at 7:49 PM\"\nif app.on_screen() then\n  ui.alert(\"Shabbat\", message)\nelse\n  return message\nend",
+          "code": "local message = \"Candles at 7:49 PM\"\nif app.on_screen() then\n  ui.alert({\"Shabbat\", message = message})\nelse\n  return message\nend",
           "description": "Shows a message in the app, and gives it to a shortcut as its result."
         }
       ],

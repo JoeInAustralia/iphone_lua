@@ -18,6 +18,7 @@ int luart_open_widgets (lua_State *L) {
   lua_pushcclosure(L, luart_script_request, 1);
   lua_pushcfunction(L, luart_json_encode);
   lua_getfield(L, LUA_REGISTRYINDEX, LUART_DESCRIBE_KEY);  /* nil without ui */
-  lua_call(L, 3, 1);
+  lua_pushcfunction(L, luart_script_colour);
+  lua_call(L, 4, 1);
   return 1;
 }

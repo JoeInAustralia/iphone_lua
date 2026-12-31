@@ -24,28 +24,36 @@
       "summary": "Lets scripts on other phones join this one.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "name",
               "type": "string",
-              "description": "What the others join, such as \"dragon cave\". At most 60 bytes."
+              "description": "What the others join, such as \"dragon cave\". At most 60 bytes.",
+              "subject": true
             },
             {
-              "name": "options",
-              "type": "table|function",
-              "description": "A function called with each message and the phone it came from, or a table of functions.\n`on_message`: that function. What it returns is the answer when the other phone uses `phone:ask`.\n`on_join` and `on_leave`: called with a phone that has come or gone.\n`allow`: a function that decides who may connect. It gets a table with the phone's `id` and `name` and returns true, false, or \"ask\" to have the library ask the user. With it, the library remembers nobody: keep your own list of IDs.",
-              "suggestions": [
-                {
-                  "insert": "function(message, phone)\n  ${1:print(phone.name, message)}\nend",
-                  "label": "function(message, phone) ... end",
-                  "description": "Called with each message."
-                },
-                {
-                  "insert": "{\n  on_join = function(phone)\n    ${1:print(phone.name .. \" is here\")}\n  end,\n  on_message = function(message, phone)\n    ${2:print(phone.name, message)}\n  end,\n}",
-                  "label": "{on_join = ..., on_message = ...}",
-                  "description": "Several functions."
-                }
-              ],
+              "name": "on_message",
+              "type": "function",
+              "description": "Called with each message, with a table: the `message` and the `phone` it came from. What it returns is the answer when the other phone uses `phone:ask`.",
+              "optional": true
+            },
+            {
+              "name": "on_join",
+              "type": "function",
+              "description": "Called with a phone that has come.",
+              "optional": true
+            },
+            {
+              "name": "on_leave",
+              "type": "function",
+              "description": "Called with a phone that has gone.",
+              "optional": true
+            },
+            {
+              "name": "allow",
+              "type": "function",
+              "description": "A function that decides who may connect. It gets a table with the phone's `id` and `name` and returns true, false, or \"ask\" to have the library ask the user. With it, the library remembers nobody: keep your own list of IDs.",
               "optional": true
             }
           ],
@@ -59,10 +67,10 @@
       ],
       "examples": [
         {
-          "code": "nearby.host(\"echo\", function(message, phone)\n  print(phone.name .. \" says \" .. tostring(message))\n  return \"You said \" .. tostring(message)\nend)"
+          "code": "nearby.host({\"echo\", on_message = function(event)\n  print(event.phone.name .. \" says \" .. tostring(event.message))\n  return \"You said \" .. tostring(event.message)\nend})"
         },
         {
-          "code": "local players = storage.get(\"players\") or {}\nnearby.host(\"dragon cave\", {\n  allow = function(phone)\n    -- Known players rejoin as themselves; the user is asked about others.\n    return players[phone.id] ~= nil or \"ask\"\n  end,\n  on_join = function(phone)\n    if not players[phone.id] then\n      players[phone.id] = ui.prompt(\"Who does \" .. phone.name .. \" play?\") or phone.name\n      storage.set(\"players\", players)\n    end\n    print(players[phone.id] .. \" enters\")\n  end,\n})",
+          "code": "local players = storage.get(\"players\") or {}\nnearby.host({\"dragon cave\",\n  allow = function(phone)\n    -- Known players rejoin as themselves; the user is asked about others.\n    return players[phone.id] ~= nil or \"ask\"\n  end,\n  on_join = function(phone)\n    if not players[phone.id] then\n      players[phone.id] = ui.prompt(\"Who does \" .. phone.name .. \" play?\") or phone.name\n      storage.set({\"players\", value = players})\n    end\n    print(players[phone.id] .. \" enters\")\n  end,\n})",
           "description": "The script keeps its own list of players."
         }
       ],
@@ -80,23 +88,37 @@
       "description": "Waits until the phones are connected, which includes the users' answers the first time. If several phones host the name, the user chooses.",
       "signatures": [
         {
+          "arguments": "named",
           "parameters": [
             {
               "name": "name",
               "type": "string",
-              "description": "What the other script hosts under."
+              "description": "What the other script hosts under.",
+              "subject": true
             },
             {
-              "name": "options",
-              "type": "table|function",
-              "description": "A function called with each message and the phone it came from, or a table.\n`on_message`: that function. What it returns is the answer when the host uses `phone:ask`.\n`on_leave`: called when the connection has ended.\n`timeout`: how many seconds to look for the other phone; 15 if left out.\n`allow`: a function that decides who may connect. It gets a table with the phone's `id` and `name` and returns true, false, or \"ask\" to have the library ask the user. With it, the library remembers nobody: keep your own list of IDs.",
-              "suggestions": [
-                {
-                  "insert": "function(message, phone)\n  ${1:print(phone.name, message)}\nend",
-                  "label": "function(message, phone) ... end",
-                  "description": "Called with each message."
-                }
-              ],
+              "name": "on_message",
+              "type": "function",
+              "description": "Called with each message, with a table: the `message` and the `phone` it came from. What it returns is the answer when the host uses `phone:ask`.",
+              "optional": true
+            },
+            {
+              "name": "on_leave",
+              "type": "function",
+              "description": "Called with the phone when the connection has ended.",
+              "optional": true
+            },
+            {
+              "name": "timeout",
+              "type": "number",
+              "description": "How many seconds to look for the other phone.",
+              "optional": true,
+              "default": "15"
+            },
+            {
+              "name": "allow",
+              "type": "function",
+              "description": "A function that decides who may connect. It gets a table with the phone's `id` and `name` and returns true, false, or \"ask\" to have the library ask the user. With it, the library remembers nobody: keep your own list of IDs.",
               "optional": true
             }
           ],
@@ -117,7 +139,7 @@
           "code": "local camera = assert(nearby.join(\"group camera\"))\nprint(camera:ask(\"take photo\"))"
         },
         {
-          "code": "local cave = assert(nearby.join(\"dragon cave\", {\n  on_message = function(message) print(message) end,\n  on_leave = function() print(\"The cave is closed\") end,\n}))\ncave:send{roll = math.random(20)}",
+          "code": "local cave = assert(nearby.join({\"dragon cave\",\n  on_message = function(event) print(event.message) end,\n  on_leave = function() print(\"The cave is closed\") end,\n}))\ncave:send({roll = math.random(20)})",
           "description": "Goes on after the last line, to hear from the host."
         }
       ],
@@ -161,6 +183,7 @@
       "description": "Does not wait for the message to arrive. Messages arrive in the order they were sent.",
       "signatures": [
         {
+          "arguments": "value",
           "parameters": [
             {
               "name": "value",
@@ -182,7 +205,7 @@
       ],
       "examples": [
         {
-          "code": "nearby.host(\"dice\", function(message, phone)\n  if message == \"roll\" then phone:send(math.random(6)) end\nend)"
+          "code": "nearby.host({\"dice\", on_message = function(event)\n  if event.message == \"roll\" then event.phone:send(math.random(6)) end\nend})"
         },
         {
           "code": "local screen = assert(nearby.join(\"slideshow\"))\nscreen:send(files.read(\"holiday.jpg\"))",
@@ -202,6 +225,7 @@
       "description": "The other script answers once it has nothing else to do. Two scripts that ask each other at the same moment both wait in vain.",
       "signatures": [
         {
+          "arguments": "value",
           "parameters": [
             {
               "name": "value",
@@ -209,9 +233,9 @@
               "description": "What to send. A string can hold any bytes, such as a picture's. Tables can hold what `json.encode` takes. At most 16 MB."
             },
             {
-              "name": "seconds",
+              "name": "timeout",
               "type": "number",
-              "description": "How long to wait for the answer.",
+              "description": "How many seconds to wait for the answer.",
               "optional": true,
               "default": "10"
             }
@@ -230,7 +254,7 @@
       ],
       "examples": [
         {
-          "code": "local quizmaster = assert(nearby.join(\"quiz\"))\nlocal answer, problem = quizmaster:ask({answer = \"Canberra\"}, 30)\nprint(answer or problem)"
+          "code": "local quizmaster = assert(nearby.join(\"quiz\"))\nlocal answer, problem = quizmaster:ask({answer = \"Canberra\"}, {timeout = 30})\nprint(answer or problem)"
         }
       ],
       "seeAlso": [
@@ -266,6 +290,7 @@
       "summary": "Sends a message to every phone that joined.",
       "signatures": [
         {
+          "arguments": "value",
           "parameters": [
             {
               "name": "value",
@@ -283,7 +308,7 @@
       ],
       "examples": [
         {
-          "code": "local game = nearby.host(\"countdown\")\nui.after(10, function() game:send(\"Go!\") end)"
+          "code": "local game = nearby.host(\"countdown\")\nui.after({delay = 10, call = function() game:send(\"Go!\") end})"
         }
       ],
       "seeAlso": [
@@ -309,7 +334,7 @@
       ],
       "examples": [
         {
-          "code": "local game = nearby.host(\"dragon cave\")\nui.every(5, function()\n  for _, phone in ipairs(game:phones()) do print(phone.name) end\nend)"
+          "code": "local game = nearby.host(\"dragon cave\")\nui.every({interval = 5, call = function()\n  for _, phone in ipairs(game:phones()) do print(phone.name) end\nend})"
         }
       ],
       "seeAlso": [
@@ -329,7 +354,7 @@
       ],
       "examples": [
         {
-          "code": "local game\ngame = nearby.host(\"one question\", function(message)\n  print(message)\n  game:close()\nend)"
+          "code": "local game\ngame = nearby.host({\"one question\", on_message = function(event)\n  print(event.message)\n  game:close()\nend})"
         }
       ],
       "seeAlso": [

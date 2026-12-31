@@ -4,57 +4,57 @@ import XCTest
 final class InterfaceUITests: XCTestCase {
     static let demo = """
         local count = 0
-        local counter = ui.label{text = "0", style = "large_title", bold = true}
-        local greeting = ui.label{text = "Hello, stranger!", colour = "secondary"}
+        local counter = ui.label({text = "0", style = "large_title", bold = true})
+        local greeting = ui.label({text = "Hello, stranger!", colour = "secondary"})
         local fruit = {"Apple", "Banana", "Cherry"}
 
         local function show_fruit()
-          ui.push(ui.screen{
+          ui.push(ui.screen({
             title = "Fruit",
-            ui.list{
+            ui.list({
               items = fruit,
-              on_select = function(i, name) ui.alert(name, "Row " .. i .. " of " .. #fruit) end,
-              on_delete = function(i, name, list)
-                table.remove(fruit, i)
-                list.items = fruit
+              on_select = function(event) ui.alert({event.item, message = "Row " .. event.index .. " of " .. #fruit}) end,
+              on_delete = function(event)
+                table.remove(fruit, event.index)
+                event.widget.items = fruit
               end,
-            },
-          })
+            }),
+          }))
         end
 
-        ui.show(ui.screen{
+        ui.show(ui.screen({
           title = "Demo",
-          ui.form{
-            ui.section{title = "Counter",
+          ui.form({
+            ui.section({title = "Counter",
               counter,
-              ui.hstack{spacing = 16,
-                ui.button{title = "Add one", style = "prominent", on_tap = function()
+              ui.hstack({spacing = 16,
+                ui.button({title = "Add one", style = "prominent", on_tap = function()
                   count = count + 1
                   counter.text = count
-                end},
-                ui.button{title = "Reset", on_tap = function()
+                end}),
+                ui.button({title = "Reset", on_tap = function()
                   count = 0
                   counter.text = count
-                end},
-              },
-            },
-            ui.section{title = "Greeting",
-              ui.textfield{placeholder = "Your name", on_change = function(name)
-                greeting.text = "Hello, " .. (name == "" and "stranger" or name) .. "!"
-              end},
+                end}),
+              }),
+            }),
+            ui.section({title = "Greeting",
+              ui.textfield({placeholder = "Your name", on_change = function(w)
+                greeting.text = "Hello, " .. (w.value == "" and "stranger" or w.value) .. "!"
+              end}),
               greeting,
-            },
-            ui.section{title = "Settings", footer = "Switches, sliders and pickers call on_change.",
-              ui.switch{title = "Notifications", value = true},
-              ui.slider{title = "Volume", value = 0.6},
-              ui.picker{title = "Size", items = {"Small", "Medium", "Large"}, value = 2},
-              ui.checkbox{title = "Remember me", value = true},
-            },
-            ui.section{
-              ui.button{title = "Show fruit", icon = "list.bullet", on_tap = show_fruit},
-            },
-          },
-        })
+            }),
+            ui.section({title = "Settings", footer = "Switches, sliders and pickers call on_change.",
+              ui.switch({title = "Notifications", value = true}),
+              ui.slider({title = "Volume", value = 0.6}),
+              ui.picker({title = "Size", items = {"Small", "Medium", "Large"}, value = 2}),
+              ui.checkbox({title = "Remember me", value = true}),
+            }),
+            ui.section({
+              ui.button({title = "Show fruit", icon = "list.bullet", on_tap = show_fruit}),
+            }),
+          }),
+        }))
         """
 
     override func setUp() {
@@ -74,8 +74,8 @@ final class InterfaceUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment["LUA_EDITOR_SOURCE"] = """
             local taps = 0
-            local seen = ui.label{text = "Seen: none"}
-            local dragged = ui.label{text = "Dragged: none"}
+            local seen = ui.label({text = "Seen: none"})
+            local dragged = ui.label({text = "Dragged: none"})
             trigger.on(function(event)
               taps = taps + 1
               seen.text = "Seen: " .. event.source .. " " .. taps
@@ -83,21 +83,21 @@ final class InterfaceUITests: XCTestCase {
             trigger.use("tap")
             trigger.use("long_press")
             local cancelled = 0
-            local square = graphics.new_image(200, 200)
+            local square = graphics.new_image({size = {200, 200}})
             square:draw(function() graphics.clear("orange") end)
-            ui.show(ui.screen{title = "Touch", close_button = false, seen, dragged,
-              ui.button{title = "Ask", on_tap = function() ui.alert("Sure?") end},
-              ui.image{data = square:encode(), width = 200, height = 200, on_touch = function(touch)
+            ui.show(ui.screen({title = "Touch", close_button = false, seen, dragged,
+              ui.button({title = "Ask", on_tap = function() ui.alert("Sure?") end}),
+              ui.image({data = square:encode(), width = 200, height = 200, on_touch = function(touch)
                 if touch.phase == "cancelled" then cancelled = cancelled + 1 end
                 print(touch.phase, touch.x, touch.y, touch.picture_x, touch.picture_y)
                 if touch.phase ~= "moved" then
                   dragged.text = ("Dragged: %s %.1f %d"):format(touch.phase, touch.picture_y or -1, cancelled)
                 end
-              end},
-              ui.button{title = "Form", on_tap = function()
-                ui.push(ui.screen{title = "Form", ui.form{seen, ui.button{title = "Go"}}})
-              end},
-            })
+              end}),
+              ui.button({title = "Form", on_tap = function()
+                ui.push(ui.screen({title = "Form", ui.form({seen, ui.button({title = "Go"})})}))
+              end}),
+            }))
             """
         app.launch()
         app.buttons["Run"].tap()
@@ -147,13 +147,13 @@ final class InterfaceUITests: XCTestCase {
     func testTouchingASymbol() {
         let app = XCUIApplication()
         app.launchEnvironment["LUA_EDITOR_SOURCE"] = """
-            local place = ui.label{text = "Dragged: none"}
-            ui.show(ui.screen{title = "Symbol", place,
-              ui.image{symbol = "square.fill", width = 200, height = 200, on_touch = function(touch)
+            local place = ui.label({text = "Dragged: none"})
+            ui.show(ui.screen({title = "Symbol", place,
+              ui.image({symbol = "square.fill", width = 200, height = 200, on_touch = function(touch)
                 place.text = ("Dragged: %s %.2f %.2f, %.0f %.0f"):format(
                   touch.phase, touch.picture_x or -1, touch.picture_y or -1, touch.x, touch.y)
-              end},
-            })
+              end}),
+            }))
             """
         app.launch()
         app.buttons["Run"].tap()
@@ -246,11 +246,11 @@ final class InterfaceUITests: XCTestCase {
             .deletingLastPathComponent().appendingPathComponent("Examples/tasks.lua")
         let app = XCUIApplication()
         app.launchEnvironment["LUA_EDITOR_SOURCE"] = """
-            storage.set("tasks", {
+            storage.set({"tasks", value = {
               {title = "Water the garden", notes = "Tomatoes first", done = false, due = 1798700000},
               {title = "Call Grandma", notes = "", done = false},
               {title = "Book the dentist", notes = "", done = true},
-            })
+            }})
             storage.remove("task_settings")
 
             """ + (try String(contentsOf: file, encoding: .utf8))
@@ -315,15 +315,15 @@ final class InterfaceUITests: XCTestCase {
     func testSwipingASheetAway() {
         let app = XCUIApplication()
         app.launchEnvironment["LUA_EDITOR_SOURCE"] = """
-            local state = ui.label{text = "waiting"}
-            ui.show(ui.screen{title = "Home", close_button = false, state,
-              ui.button{title = "Open", on_tap = function()
-                ui.sheet(ui.screen{title = "Sheet", ui.label{text = "Inside"}}, {on_dismiss = function()
+            local state = ui.label({text = "waiting"})
+            ui.show(ui.screen({title = "Home", close_button = false, state,
+              ui.button({title = "Open", on_tap = function()
+                ui.sheet({ui.screen({title = "Sheet", ui.label({text = "Inside"})}), on_dismiss = function()
                   state.text = ui.confirm("Keep it?") and "kept" or "dropped"
                 end})
-              end},
-              ui.button{title = "Quit", on_tap = function() ui.close() end},
-            })
+              end}),
+              ui.button({title = "Quit", on_tap = function() ui.close() end}),
+            }))
             """
         app.launch()
         app.buttons["Run"].tap()
@@ -351,12 +351,12 @@ final class InterfaceUITests: XCTestCase {
     func testCallbackErrorReturnsToTheEditor() {
         let app = XCUIApplication()
         app.launchEnvironment["LUA_EDITOR_SOURCE"] = """
-            ui.show(ui.screen{
-              ui.button{title = "Break", on_tap = function()
+            ui.show(ui.screen({
+              ui.button({title = "Break", on_tap = function()
                 local t = nil
                 print(t.field)
-              end},
-            })
+              end}),
+            }))
             """
         app.launch()
         app.buttons["Run"].tap()
