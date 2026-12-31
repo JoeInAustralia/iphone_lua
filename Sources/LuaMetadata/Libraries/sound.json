@@ -11,14 +11,19 @@
       "summary": "A sound that was heard.",
       "fields": [
         {
-          "name": "time",
-          "type": "number",
-          "description": "Seconds since the script started."
-        },
-        {
           "name": "level",
           "type": "number",
           "description": "How loud it was, in decibels: 0 is the loudest."
+        },
+        {
+          "name": "timestamp",
+          "type": "number",
+          "description": "When it happened: seconds since 1970, as from `date.now`."
+        },
+        {
+          "name": "elapsed",
+          "type": "number",
+          "description": "Seconds since the script started, as from `app.elapsed`."
         }
       ]
     },
@@ -38,9 +43,31 @@
           "description": "The loudest moment since the last reading, in decibels."
         },
         {
-          "name": "time",
+          "name": "timestamp",
           "type": "number",
-          "description": "Seconds since the script started."
+          "description": "When it was measured: seconds since 1970, as from `date.now`."
+        },
+        {
+          "name": "elapsed",
+          "type": "number",
+          "description": "Seconds since the script started, as from `app.elapsed`."
+        }
+      ]
+    },
+    {
+      "name": "sound.recording_state",
+      "luaType": "table",
+      "summary": "A recording that is running.",
+      "fields": [
+        {
+          "name": "path",
+          "type": "string",
+          "description": "The path that the recording will have."
+        },
+        {
+          "name": "elapsed",
+          "type": "number",
+          "description": "Seconds since it began."
         }
       ]
     }
@@ -79,7 +106,7 @@
                   "type": "sound.event"
                 }
               ],
-              "description": "Called each time, with a table that has the `time` and the `level`.",
+              "description": "Called each time, with a table that has the `level`, `timestamp` and `elapsed`.",
               "suggestions": [
                 {
                   "insert": "function(event)\n  ${1:print(event.time)}\nend",
@@ -97,8 +124,16 @@
           ],
           "returns": [
             {
-              "type": "listener",
+              "type": "listener?",
               "description": "Call its `stop` method to stop."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"permission_denied\"."
             }
           ]
         }
@@ -108,7 +143,7 @@
           "code": "sound.on({\"clap\", on_event = function()\n  print(\"Heard you!\")\nend})"
         },
         {
-          "code": "local last\nsound.on({\"clap\", on_event = function(clap)\n  if last then print(clap.time - last, \"seconds between claps\") end\n  last = clap.time\nend})",
+          "code": "local last\nsound.on({\"clap\", on_event = function(clap)\n  if last then print(clap.elapsed - last, \"seconds between claps\") end\n  last = clap.elapsed\nend})",
           "description": "The time of a clap is exact to about 5 milliseconds."
         },
         {
@@ -163,7 +198,15 @@
           "returns": [
             {
               "type": "sound.event?",
-              "description": "A table with the `time` and `level`, or nil when there was no such sound in the time given."
+              "description": "A table with the `level`, `timestamp` and `elapsed`, or nil when there was no such sound in the time given."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"permission_denied\"."
             }
           ]
         }
@@ -188,8 +231,16 @@
           "parameters": [],
           "returns": [
             {
-              "type": "number",
+              "type": "number?",
               "description": "Decibels, from -120 (silence) to 0 (the loudest it can record), over a tenth of a second."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
             }
           ]
         }
@@ -220,7 +271,7 @@
                   "type": "sound.reading"
                 }
               ],
-              "description": "Called with each reading: `level`, `peak` (the loudest moment) and `time`.",
+              "description": "Called with each reading: `level`, `peak` (the loudest moment), `timestamp` and `elapsed`.",
               "subject": true,
               "suggestions": [
                 {
@@ -240,8 +291,16 @@
           ],
           "returns": [
             {
-              "type": "listener",
+              "type": "listener?",
               "description": "Call its `stop` method to stop."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"permission_denied\"."
             }
           ]
         }
@@ -274,7 +333,20 @@
               "default": "10"
             }
           ],
-          "returns": []
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "True, or nil when it could not be done."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
+            }
+          ]
         }
       ],
       "examples": [
@@ -300,8 +372,9 @@
             {
               "name": "path",
               "type": "string",
-              "description": "The file to make. The name's ending says which kind: .m4a (small), .wav or .caf.",
-              "subject": true
+              "description": "The file to make. The name's ending says which kind: .m4a (small), .wav or .caf. Without it, a new .m4a file named after the date and time.",
+              "subject": true,
+              "optional": true
             },
             {
               "name": "seconds",
@@ -309,19 +382,34 @@
               "description": "How long to record, at most an hour.",
               "optional": true,
               "default": "5"
+            },
+            {
+              "name": "overwrite",
+              "type": "boolean",
+              "description": "True replaces a file with this name. Otherwise that is a failure, \"already_exists\".",
+              "optional": true,
+              "default": "false"
             }
           ],
           "returns": [
             {
-              "type": "string",
-              "description": "The path, to give to `sound.play`."
+              "type": "string?",
+              "description": "The path of the recording."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"already_exists\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "print(\"Say something\")\nsound.play(sound.record({\"hello.m4a\", seconds = 3}))"
+          "code": "print(\"Say something\")\nsound.play(assert(sound.record({\"hello.m4a\", seconds = 3})))"
         }
       ],
       "seeAlso": [
@@ -334,7 +422,7 @@
       "kind": "function",
       "category": "Recording",
       "summary": "Starts recording, and goes on with the script.",
-      "description": "The end of the script ends the recording.",
+      "description": "The file appears when the recording ends: with `sound.stop_recording`, with the script, whatever ends it, or when a call takes the microphone. If another file has the name by then, the recording gets a number after its name.\n\nWhat is recorded is saved as it comes. If the app itself ends in the middle, it finishes the file when it is opened next.",
       "signatures": [
         {
           "arguments": "named",
@@ -342,16 +430,37 @@
             {
               "name": "path",
               "type": "string",
-              "description": "The file to make. The name's ending says which kind: .m4a (small), .wav or .caf.",
-              "subject": true
+              "description": "The file to make. The name's ending says which kind: .m4a (small), .wav or .caf. Without it, a new .m4a file named after the date and time.",
+              "subject": true,
+              "optional": true
+            },
+            {
+              "name": "overwrite",
+              "type": "boolean",
+              "description": "True replaces a file with this name. Otherwise that is a failure, \"already_exists\".",
+              "optional": true,
+              "default": "false"
             }
           ],
-          "returns": []
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "The path that the recording will have; nil when it cannot start, for example because one runs already (\"busy\")."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"already_exists\"."
+            }
+          ]
         }
       ],
       "examples": [
         {
-          "code": "ui.show(ui.screen({\n  title = \"Recorder\",\n  ui.button({title = \"Record\", on_tap = function() sound.start_recording(\"memo.m4a\") end}),\n  ui.button({title = \"Stop\", on_tap = function() print(sound.stop_recording()) end}),\n  ui.button({title = \"Play\", on_tap = function() sound.play({\"memo.m4a\", wait = false}) end}),\n}))"
+          "code": "ui.show(ui.screen({\n  title = \"Recorder\",\n  ui.button({title = \"Record\", on_tap = function() sound.start_recording({\"memo.m4a\", overwrite = true}) end}),\n  ui.button({title = \"Stop\", on_tap = function() print(sound.stop_recording()) end}),\n  ui.button({title = \"Play\", on_tap = function() sound.play({\"memo.m4a\", wait = false}) end}),\n}))"
         }
       ],
       "seeAlso": [
@@ -369,19 +478,53 @@
           "parameters": [],
           "returns": [
             {
-              "type": "number",
-              "description": "How many seconds were recorded."
+              "type": "string?",
+              "description": "The path of the recording, also when it had ended by itself; nil alone when there was none."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"write_failed\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "sound.start_recording(\"game.m4a\")\nsensors.wait_for({\"put_down\", timeout = 60})\nprint(sound.stop_recording(), \"seconds\")"
+          "code": "sound.start_recording()\nsensors.wait_for({\"put_down\", timeout = 60})\nprint(sound.stop_recording())"
         }
       ],
       "seeAlso": [
         "sound.start_recording"
+      ]
+    },
+    {
+      "name": "sound.recording",
+      "kind": "function",
+      "category": "Recording",
+      "summary": "Tells whether a recording is running.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "sound.recording_state?",
+              "description": "Its `path` and how long it has `elapsed`, in seconds; nil when none is running."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local now = sound.recording()\nif now then print(now.path, now.elapsed) end"
+        }
+      ],
+      "seeAlso": [
+        "sound.start_recording",
+        "sound.stop_recording"
       ]
     },
     {
@@ -408,12 +551,25 @@
               "default": "true"
             }
           ],
-          "returns": []
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "True, or nil when it could not be done."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"not_found\"."
+            }
+          ]
         }
       ],
       "examples": [
         {
-          "code": "sound.play(sound.record({\"echo.wav\", seconds = 2}))"
+          "code": "sound.play(assert(sound.record({\"echo.wav\", seconds = 2})))"
         }
       ],
       "seeAlso": [
@@ -479,7 +635,20 @@
               "default": "true"
             }
           ],
-          "returns": []
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "True, or nil when it could not be done."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
+            }
+          ]
         }
       ],
       "examples": [
@@ -518,7 +687,7 @@
       ],
       "examples": [
         {
-          "code": "sound.play({sound.record({\"long.m4a\", seconds = 4}), wait = false})\nsensors.wait_for({\"face_down\", timeout = 4})\nsound.stop_playing()"
+          "code": "sound.play({assert(sound.record({\"long.m4a\", seconds = 4})), wait = false})\nsensors.wait_for({\"face_down\", timeout = 4})\nsound.stop_playing()"
         }
       ],
       "seeAlso": [

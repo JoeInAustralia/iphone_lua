@@ -98,7 +98,7 @@ final class LuaSoundFont: @unchecked Sendable {
         // Such files can be larger than the memory: only what is used is read.
         data = try Data(contentsOf: url, options: .alwaysMapped)
         guard data.count > 12, Self.text(data, 0, 4) == "RIFF", Self.text(data, 8, 4) == "sfbk" else {
-            throw LuaServiceError("it is not a SoundFont (.sf2) file")
+            throw LuaServiceError("it is not a SoundFont (.sf2) file", .invalidData)
         }
         var lists = [12..<data.count]
         while let list = lists.popLast() {
@@ -115,7 +115,7 @@ final class LuaSoundFont: @unchecked Sendable {
             }
         }
         for name in ["phdr", "pbag", "pgen", "inst", "ibag", "igen", "shdr", "smpl"] where chunks[name] == nil {
-            throw LuaServiceError("the SoundFont is damaged or of a kind that is not supported")
+            throw LuaServiceError("the SoundFont is damaged or of a kind that is not supported", .invalidData)
         }
         let headers = chunks["phdr"]!
         var presets: [Preset] = []
@@ -127,7 +127,7 @@ final class LuaSoundFont: @unchecked Sendable {
                                   program: Self.word(data, at + 20), zones: first..<next))
         }
         self.presets = presets.sorted { ($0.bank, $0.program) < ($1.bank, $1.program) }
-        guard !presets.isEmpty else { throw LuaServiceError("the SoundFont has no instruments") }
+        guard !presets.isEmpty else { throw LuaServiceError("the SoundFont has no instruments", .invalidData) }
     }
 
     func instrument(bank: Int, program: Int) throws -> LuaSampledInstrument? {
@@ -236,7 +236,7 @@ final class LuaSoundFont: @unchecked Sendable {
         let kind = Self.word(data, header + 44)
         guard kind & 0x8000 == 0 else { return nil }  // in the ROM of a sound card
         guard kind & 0x10 == 0 else {
-            throw LuaServiceError("the SoundFont is compressed (.sf3), which is not supported; use an .sf2 file")
+            throw LuaServiceError("the SoundFont is compressed (.sf3), which is not supported; use an .sf2 file", .invalidData)
         }
         let start = moved(20, 0, 4), end = moved(24, 1, 12)
         let rate = field(36)
@@ -313,28 +313,28 @@ struct LuaRecording {
             let format = sound.processingFormat
             try Self.check(frames: Int(sound.length), rate: format.sampleRate)
             guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(sound.length)) else {
-                throw LuaServiceError("there is not enough memory for the recording")
+                throw LuaServiceError("there is not enough memory for the recording", .failed)
             }
             try sound.read(into: buffer)
             let list = buffer.audioBufferList.pointee.mBuffers
-            guard let bytes = list.mData else { throw LuaServiceError("the recording is empty") }
+            guard let bytes = list.mData else { throw LuaServiceError("the recording is empty", .invalidData) }
             let size = 4 * Int(format.channelCount)
             let raw = Data(bytes: bytes, count: min(Int(list.mDataByteSize), Int(buffer.frameLength) * size))
             self.init(raw, channels: Int(format.channelCount), bytes: 4, isDecimal: true, rate: format.sampleRate)
         } catch let error as LuaServiceError {
             throw error
         } catch {
-            throw LuaServiceError("it is not a sound file that can be read")
+            throw LuaServiceError("it is not a sound file that can be read", .invalidData)
         }
         #else
-        throw LuaServiceError("it is not a WAV file that can be read")
+        throw LuaServiceError("it is not a WAV file that can be read", .invalidData)
         #endif
     }
 
     private static func check(frames: Int, rate: Double) throws {
-        guard frames >= 4 else { throw LuaServiceError("the recording is empty") }
+        guard frames >= 4 else { throw LuaServiceError("the recording is empty", .invalidData) }
         guard Double(frames) / rate <= longest else {
-            throw LuaServiceError("the recording lasts more than \(Int(longest)) seconds")
+            throw LuaServiceError("the recording lasts more than \(Int(longest)) seconds", .invalidData)
         }
     }
 
@@ -503,9 +503,9 @@ struct LuaInstrumentRequest: Hashable {
         do {
             return try body()
         } catch let error as LuaServiceError {
-            throw LuaServiceError("\(file): \(error.localizedDescription)")
+            throw error.with(message: "\(file): \(error.message)")
         } catch {
-            throw LuaServiceError("\(file): cannot be read")
+            throw LuaServiceError("\(file): cannot be read", .readFailed)
         }
     }
 
@@ -518,7 +518,7 @@ struct LuaInstrumentRequest: Hashable {
             let font = try Self.font(preset.path, file: file)
             let instrument = try Self.reading(file) { try font.instrument(bank: preset.bank, program: preset.program) }
             guard let instrument, !instrument.zones.isEmpty else {
-                throw LuaServiceError("\(file): the SoundFont has no such instrument")
+                throw LuaServiceError("\(file): the SoundFont has no such instrument", .notFound)
             }
             return instrument
         }

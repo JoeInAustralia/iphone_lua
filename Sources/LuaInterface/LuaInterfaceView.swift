@@ -77,7 +77,7 @@ private struct LayerView: View {
     /// the base's.
     private func tint(of layer: LuaInterfaceLayer) -> Color? {
         [layer, session.layers.first].lazy.compactMap { $0 }.compactMap { layer in
-            colour(layer.tabs?.string("tint")) ?? colour(layer.stacks.first?.first?.string("tint"))
+            color(layer.tabs?.string("tint")) ?? color(layer.stacks.first?.first?.string("tint"))
         }.first
     }
 }
@@ -204,7 +204,7 @@ struct ScreenView: View {
             WidgetView(widget: only, session: session)
                 .environment(\.luaFillsScreen, true)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .modifier(ScreenBackground(colour: colour(screen.string("background"))))
+                .modifier(ScreenBackground(color: color(screen.string("background"))))
         } else {
             ScrollView {
                 VStack(alignment: horizontalAlignment(screen.string("align")),
@@ -300,7 +300,7 @@ private struct ToolbarWidget: View {
                     .fontWeight(style == "prominent" ? .semibold : nil)
             }
             .disabled(widget.boolean("enabled") == false)
-            .modifier(Tint(name: widget.string("colour")))
+            .modifier(Tint(name: widget.string("color")))
         case "spacer":
             Spacer(minLength: 0)
         default:
@@ -309,7 +309,7 @@ private struct ToolbarWidget: View {
     }
 }
 
-// MARK: - Screen behaviour
+// MARK: - Screen behavior
 
 /// A search field under the title, when the screen has `on_search`.
 private struct Search: ViewModifier {
@@ -355,11 +355,11 @@ private struct Refresh: ViewModifier {
 
 /// A form's or list's own background gives way to the screen's.
 private struct ScreenBackground: ViewModifier {
-    let colour: Color?
+    let color: Color?
 
     func body(content: Content) -> some View {
-        if let colour {
-            content.scrollContentBackground(.hidden).background(colour)
+        if let color {
+            content.scrollContentBackground(.hidden).background(color)
         } else {
             content
         }

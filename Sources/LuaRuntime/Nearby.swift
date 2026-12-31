@@ -123,7 +123,7 @@ public final class LuaNearby: @unchecked Sendable {
         case allow(Int)
         case joined(Phone)
         case left(Phone)
-        case message(Phone, NearbyFrame)
+        case message(Phone, NearbyFrame, TimeInterval)
     }
 
     private let script: String
@@ -203,7 +203,7 @@ public final class LuaNearby: @unchecked Sendable {
         for task in tasks.values { task.cancel() }
         for applicant in applicants.values {
             applicant.verdict.fulfil(.no)
-            applicant.outcome?.fulfil(.failure(LuaServiceError("stopped")))
+            applicant.outcome?.fulfil(.failure(LuaServiceError("stopped", .disconnected)))
         }
     }
 
@@ -332,7 +332,7 @@ public final class LuaNearby: @unchecked Sendable {
         guard isIn, !Task.isCancelled else {
             channel.close()
             throw LuaServiceError(wasRefused ? "\(channel.peerName) refused the connection"
-                                  : "\(channel.peerName) was not connected")
+                                  : "\(channel.peerName) was not connected", .permissionDenied)
         }
     }
 
@@ -459,7 +459,7 @@ public final class LuaNearby: @unchecked Sendable {
             }
             let isWanted = lock.withLock {
                 guard phones[phone.number] != nil else { return false }
-                items.append(.message(phone, frame))
+                items.append(.message(phone, frame, ProcessInfo.processInfo.systemUptime))
                 phone.waitingItems += 1
                 return true
             }
@@ -487,7 +487,7 @@ public final class LuaNearby: @unchecked Sendable {
                 guard !items.isEmpty else { return (nil, nil) }
                 let item = items.removeFirst()
                 if case .allow(let number) = item { return (item, applicants[number]) }
-                if case .message(let phone, _) = item { phone.waitingItems -= 1 }
+                if case .message(let phone, _, _) = item { phone.waitingItems -= 1 }
                 return (item, nil)
             }
             func about(_ phone: Phone, _ kind: String) -> [String: Any] {
@@ -507,9 +507,10 @@ public final class LuaNearby: @unchecked Sendable {
                 return Answer(value: about(phone, "joined"))
             case .left(let phone):
                 return Answer(value: about(phone, "left"))
-            case .message(let phone, let frame):
+            case .message(let phone, let frame, let time):
                 var value = about(phone, "message")
                 value["format"] = Self.format(of: frame)
+                value["age"] = ProcessInfo.processInfo.systemUptime - time
                 if frame.kind == .ask { value["question"] = Int(frame.number) }
                 return Answer(value: value, payload: Data(frame.payload.dropFirst()))
             }
@@ -528,7 +529,7 @@ public final class LuaNearby: @unchecked Sendable {
     // MARK: Requests
 
     func handle(_ call: String, _ request: [String: Any], payload: Data?, keepGoing: () -> Bool) throws -> Answer {
-        guard NearbyChannel.isSupported else { return .failure("nearby is not available on this system") }
+        guard NearbyChannel.isSupported else { return .failure("nearby is not available on this system", .unsupported) }
         func number(_ name: String) -> Int { Int(HostBridge.number(request[name]) ?? 0) }
 
         switch call {
@@ -562,7 +563,7 @@ public final class LuaNearby: @unchecked Sendable {
         case "disconnect":
             let phone = lock.withLock { () -> Phone? in
                 let phone = phones.removeValue(forKey: number("phone"))
-                items.removeAll { if case .message(let sender, _) = $0 { sender === phone } else { false } }
+                items.removeAll { if case .message(let sender, _, _) = $0 { sender === phone } else { false } }
                 return phone
             }
             if let phone { end(phone) }
@@ -579,7 +580,7 @@ public final class LuaNearby: @unchecked Sendable {
                 return Answer(value: list.count)
             }
             guard let phone = lock.withLock({ phones[number("phone")] }) else {
-                return Answer(value: ["problem": "not connected"])
+                return .failure("not connected", .disconnected)
             }
             if call == "ask" {
                 return try ask(data, of: phone, seconds: HostBridge.number(request["seconds"]) ?? 10, keepGoing)
@@ -587,7 +588,7 @@ public final class LuaNearby: @unchecked Sendable {
             let frame = call == "reply"
                 ? NearbyFrame(kind: .reply, number: UInt32(truncatingIfNeeded: number("question")), payload: data)
                 : NearbyFrame(kind: .message, payload: data)
-            return Answer(value: try send(frame, to: phone, keepGoing) ? [:] : ["problem": "not connected"])
+            return try send(frame, to: phone, keepGoing) ? Answer(value: [:] as [String: Any]) : .failure("not connected", .disconnected)
         case "next":
             return next()
         default:
@@ -615,7 +616,7 @@ public final class LuaNearby: @unchecked Sendable {
 
     private func host(_ name: String, isScripted: Bool, keepGoing: () -> Bool) throws -> Answer {
         guard !lock.withLock({ rooms.values.contains { $0.name == name } }) else {
-            return .failure("this script already hosts '\(name)'")
+            return .failure("this script already hosts '\(name)'", .busy)
         }
         let phone = try ownName(keepGoing: keepGoing)
         let number = newNumber()
@@ -635,9 +636,9 @@ public final class LuaNearby: @unchecked Sendable {
             guard try wait(for: ready, atMost: 15, keepGoing: keepGoing) != nil else {
                 closeRoom(number)
                 switch status.value {
-                case .denied: return .failure(Self.deniedMessage)
-                case .failed(let problem): return .failure("other phones cannot find this one: \(problem)")
-                default: return .failure("other phones cannot find this one; is Wi-Fi on?")
+                case .denied: return .failure(Self.deniedMessage, .permissionDenied)
+                case .failed(let problem): return .failure("other phones cannot find this one: \(problem)", .unavailable)
+                default: return .failure("other phones cannot find this one; is Wi-Fi on?", .unavailable)
                 }
             }
         } catch {
@@ -654,7 +655,7 @@ public final class LuaNearby: @unchecked Sendable {
             items.removeAll {
                 switch $0 {
                 case .allow(let applicant): applicants[applicant]?.room == number
-                case .joined(let phone), .left(let phone), .message(let phone, _): phone.room == number
+                case .joined(let phone), .left(let phone), .message(let phone, _, _): phone.room == number
                 }
             }
             return (rooms.removeValue(forKey: number), guests, applicants.values.filter { $0.room == number })
@@ -669,7 +670,7 @@ public final class LuaNearby: @unchecked Sendable {
         _ = try ownName(keepGoing: keepGoing)
         let services: [LuaNearbyService]
         switch try find(name, seconds: seconds, keepGoing: keepGoing) {
-        case .failure(let problem): return Answer(value: ["problem": problem.message])
+        case .failure(let problem): return .failure(problem)
         case .success(let found): services = found
         }
 
@@ -702,11 +703,11 @@ public final class LuaNearby: @unchecked Sendable {
                 }
                 outcome.fulfil(.success(phone))
             } catch NearbyError.notItself {
-                outcome.fulfil(.failure(LuaServiceError("'\(name)' is hosted by this phone itself")))
+                outcome.fulfil(.failure(LuaServiceError("'\(name)' is hosted by this phone itself", .failed)))
             } catch let error as LuaServiceError {
                 outcome.fulfil(.failure(error))
             } catch {
-                outcome.fulfil(.failure(LuaServiceError("the phone that hosts '\(name)' could not be reached")))
+                outcome.fulfil(.failure(LuaServiceError("the phone that hosts '\(name)' could not be reached", .connectionFailed)))
             }
             applicant.fulfil(nil)
         }
@@ -723,8 +724,8 @@ public final class LuaNearby: @unchecked Sendable {
         lock.withLock { applicants = applicants.filter { $0.value.outcome !== outcome } }
         switch result {
         case .success(let phone)?: return Answer(value: phone.description)
-        case .failure(let problem)?: return Answer(value: ["problem": problem.message])
-        case nil: return Answer(value: ["problem": "no answer"])
+        case .failure(let problem)?: return .failure(problem)
+        case nil: return .failure("no answer", .timeout)
         }
     }
 
@@ -744,8 +745,8 @@ public final class LuaNearby: @unchecked Sendable {
         // Looking for phones slows the connection down, so it ends first.
         defer { activity.stop() }
         guard try wait(for: found, atMost: seconds, keepGoing: keepGoing) != nil else {
-            if status.value == .denied { return .failure(LuaServiceError(Self.deniedMessage)) }
-            return .failure(LuaServiceError("no phone nearby hosts '\(name)'"))
+            if status.value == .denied { return .failure(LuaServiceError(Self.deniedMessage, .permissionDenied)) }
+            return .failure(LuaServiceError("no phone nearby hosts '\(name)'", .notFound))
         }
         // Others may show up just after the first.
         _ = try wait(for: NearbyPromise<Void>(), atMost: 0.5, keepGoing: keepGoing)
@@ -753,7 +754,7 @@ public final class LuaNearby: @unchecked Sendable {
         let all = services.value ?? []
         let names = Array(Set(all.map(\.phone))).sorted()
         guard names.count > 1, let present else {
-            return all.isEmpty ? .failure(LuaServiceError("no phone nearby hosts '\(name)'")) : .success(all)
+            return all.isEmpty ? .failure(LuaServiceError("no phone nearby hosts '\(name)'", .notFound)) : .success(all)
         }
         let dialog = LuaDialog(kind: .confirm, title: "Which Phone?",
                                message: "More than one phone nearby hosts “\(name)”.", buttons: ["Cancel"] + names)
@@ -798,12 +799,12 @@ public final class LuaNearby: @unchecked Sendable {
         guard try send(NearbyFrame(kind: .ask, number: number, payload: data), to: phone, keepGoing),
               // The connection may have ended before the question was noted.
               lock.withLock({ phones[phone.number] != nil }) || answer.isFulfilled else {
-            return Answer(value: ["problem": "not connected"])
+            return .failure("not connected", .disconnected)
         }
         guard let reply = try wait(for: answer, atMost: seconds, keepGoing: keepGoing) else {
-            return Answer(value: ["problem": "no answer from \(phone.channel.peerName)"])
+            return .failure("no answer from \(phone.channel.peerName)", .timeout)
         }
-        guard let reply else { return Answer(value: ["problem": "not connected"]) }
+        guard let reply else { return .failure("not connected", .disconnected) }
         return Answer(value: ["format": Self.format(of: reply)], payload: Data(reply.payload.dropFirst()))
     }
 }

@@ -24,17 +24,22 @@ function mqtt.connect(address, options)
     if type(will.topic) ~= "string" then error("'will' needs a 'topic'", 2) end
     will = {topic = will.topic, message = core.pack(2, will.message or "", "message"), retain = will.retain == true}
   end
-  local found, problem = core.try(2, "connect", {
+  local found, reason, code = core.app(2, "connect", {
     address = address, username = options.username, password = options.password, client_id = options.client_id,
     keep_alive = options.keep_alive, will = will, trust = core.check_trust(2, options.trust),
     seconds = options.timeout, listens = options.on_close ~= nil,
   })
-  if not found then return nil, problem end
+  if not found then return nil, reason, code end
   local client = new(found.client, {address = address}, options)
   local mine = core.own(client, "client")
   mine.listens = options.on_close ~= nil
   mine.functions = {}
   return client
+end
+
+-- What arrived, as 'client:receive' and 'on_message' give it.
+local function make_message(client, item, bytes)
+  return core.timed({message = bytes or "", topic = item.topic, retained = item.retained, client = client}, item)
 end
 
 local function check_quality(level, qos)
@@ -47,11 +52,7 @@ function methods:publish(topic, message, retain, qos)
   local mine = core.own(self, "client", "publish")
   local bytes = core.pack(2, message, "message")
   check_quality(2, qos)
-  local ok, problem = core.try(2, "publish", {
-    id = mine.id, topic = topic, qos = qos, retain = retain,
-  }, bytes)
-  if not ok then return nil, problem end
-  return true
+  return core.act("publish", {id = mine.id, topic = topic, qos = qos, retain = retain}, bytes)
 end
 
 function methods:subscribe(topic, on_message, qos)
@@ -64,12 +65,12 @@ function methods:subscribe(topic, on_message, qos)
   end
   local before = mine.functions[topic]
   mine.functions[topic] = on_message
-  local ok, problem = core.try(2, "subscribe", {
+  local ok, reason, code = core.app(2, "subscribe", {
     id = mine.id, topic = topic, qos = qos, listens = on_message ~= nil,
   })
   if not ok then
     mine.functions[topic] = before
-    return nil, problem
+    return nil, reason, code
   end
   if on_message then mine.listens = true else mine.waits = true end
   return true
@@ -78,34 +79,34 @@ end
 function methods:unsubscribe(topic)
   local mine = core.own(self, "client", "unsubscribe")
   mine.functions[topic] = nil
-  local ok, problem = core.try(2, "unsubscribe", {id = mine.id, topic = topic})
-  if not ok then return nil, problem end
-  return true
+  return core.act("unsubscribe", {id = mine.id, topic = topic})
 end
 
 function methods:receive(timeout)
   local mine = core.own(self, "client", "receive")
   core.check_waits(2, mine, "receive")
   core.check_timeout(2, timeout)
-  local item, bytes = core.try(2, "receive", {id = mine.id, seconds = timeout})
-  if not item then return nil, bytes end
-  return bytes or "", item.topic, item.retained
+  local item, bytes, code = core.app(2, "receive", {id = mine.id, seconds = timeout})
+  if not item then return nil, bytes, code end
+  return make_message(self, item, bytes)
 end
 
 function methods:close()
-  core.close(self, "client", "close")
+  return core.close(self, "client", "close")
 end
 
 core.name_arguments(methods, "client")
 
 return mqtt, core.dispatcher{
-  message = function(_, mine, item, bytes)
+  message = function(client, mine, item, bytes)
     for _, filter in ipairs(item.filters) do
       local fn = mine.functions[filter]
-      if fn then fn({message = bytes, topic = item.topic, retained = item.retained}) end
+      if fn then fn(make_message(client, item, bytes)) end
     end
   end,
   close = function(client, mine, item)
-    if mine.options.on_close then mine.options.on_close({client = client, reason = item.problem}) end
+    if mine.options.on_close then
+      mine.options.on_close(core.timed({client = client, reason = item.problem, code = item.failure}, item))
+    end
   end,
 }, core.idle

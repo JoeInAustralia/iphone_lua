@@ -29,7 +29,7 @@ trigger.on(function(event)
     status.text = "Touch the picture to focus"
     ui.pop()
   else
-    last.file = camera.take_photo()
+    last.file = assert(camera.take_photo())
     last.hidden = false
     status.text = "Photo taken"
   end

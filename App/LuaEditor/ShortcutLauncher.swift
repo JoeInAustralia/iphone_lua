@@ -19,7 +19,7 @@ final class ShortcutLauncher {
 
     func run(named name: String, input: String?) async throws -> String? {
         guard UIApplication.shared.applicationState == .active else {
-            throw LuaServiceError("shortcuts can only be run while the app is on screen, not from a script a shortcut is running")
+            throw LuaServiceError("shortcuts can only be run while the app is on screen, not from a script a shortcut is running", .unavailable)
         }
         let id = UUID().uuidString
         let url = Self.runURL(name: name, input: input, id: id)
@@ -28,7 +28,7 @@ final class ShortcutLauncher {
                 waiting[id] = continuation
                 UIApplication.shared.open(url) { [weak self] opened in
                     if !opened {
-                        self?.finish(id, with: .failure(LuaServiceError("the Shortcuts app could not be opened")))
+                        self?.finish(id, with: .failure(LuaServiceError("the Shortcuts app could not be opened", .unavailable)))
                     }
                 }
             }
@@ -51,12 +51,11 @@ final class ShortcutLauncher {
         func item(_ name: String) -> String? { items.first { $0.name == name }?.value }
         switch parts[0] {
         case "success":
-            let result = item("result")
-            finish(id, with: .success(result?.isEmpty == false ? result : nil))
+            finish(id, with: .success(item("result") ?? ""))
         case "cancel":
-            finish(id, with: .failure(LuaServiceError("the shortcut was cancelled")))
+            finish(id, with: .success(nil))
         default:
-            finish(id, with: .failure(LuaServiceError(item("errorMessage") ?? "the shortcut failed")))
+            finish(id, with: .failure(LuaServiceError(item("errorMessage") ?? "the shortcut failed", .failed)))
         }
         return true
     }

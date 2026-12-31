@@ -40,7 +40,7 @@ end
 
 -- Candle lighting, havdalah, holidays and Torah portions. Starting three
 -- days back finds a Shabbat or holiday that has already begun.
-local response, err = http.get({"https://www.hebcal.com/hebcal",
+local response, reason = http.get({"https://www.hebcal.com/hebcal",
   timeout = 10,
   query = {
     v = 1, cfg = "json", c = "on", M = "on", maj = "on", s = "on",
@@ -52,7 +52,7 @@ local response, err = http.get({"https://www.hebcal.com/hebcal",
     ["end"] = day(date.add({now, weeks = weeks})),
   },
 })
-if not response then error("Could not reach Hebcal: " .. err, 0) end
+if not response then error("Could not reach Hebcal: " .. reason, 0) end
 if not response.ok then error("Hebcal gave status " .. response.status, 0) end
 local data = assert(response:json())
 
@@ -87,14 +87,14 @@ local function contents(rest, resting)
     spacing = 6,
     ui.label({text = name, style = "headline", lines = 2}),
     ui.label({text = (date.format({rest.havdalah, format = "%d %B"}):gsub("^0", "")),
-             style = "caption", colour = "secondary"}),
+             style = "caption", color = "secondary"}),
     ui.spacer(),
     ui.hstack({
-      ui.image({symbol = "flame.fill", colour = "orange", width = 16, height = 16}),
+      ui.image({symbol = "flame.fill", color = "orange", width = 16, height = 16}),
       ui.label({text = clock(rest.candles), style = "subheadline", bold = not resting}),
     }),
     ui.hstack({
-      ui.image({symbol = "moon.stars.fill", colour = "indigo", width = 16, height = 16}),
+      ui.image({symbol = "moon.stars.fill", color = "indigo", width = 16, height = 16}),
       ui.label({text = clock(rest.havdalah), style = "subheadline", bold = resting}),
     }),
   })

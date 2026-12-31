@@ -11,11 +11,6 @@
       "summary": "What the camera saw.",
       "fields": [
         {
-          "name": "time",
-          "type": "number",
-          "description": "Seconds since the script started."
-        },
-        {
           "name": "amount",
           "type": "number",
           "description": "How much of the watched area changed, from 0 to 1.",
@@ -32,7 +27,7 @@
           ]
         },
         {
-          "name": "kind",
+          "name": "type",
           "type": "string",
           "description": "The sort of barcode, such as \"qr\" or \"ean13\".",
           "when": [
@@ -48,6 +43,33 @@
           "name": "y",
           "type": "number",
           "description": "Its middle, as a fraction from the top."
+        },
+        {
+          "name": "timestamp",
+          "type": "number",
+          "description": "When it happened: seconds since 1970, as from `date.now`."
+        },
+        {
+          "name": "elapsed",
+          "type": "number",
+          "description": "Seconds since the script started, as from `app.elapsed`."
+        }
+      ]
+    },
+    {
+      "name": "camera.recording_state",
+      "luaType": "table",
+      "summary": "A recording that is running.",
+      "fields": [
+        {
+          "name": "path",
+          "type": "string",
+          "description": "The path that the recording will have."
+        },
+        {
+          "name": "elapsed",
+          "type": "number",
+          "description": "Seconds since it began."
         }
       ]
     }
@@ -79,8 +101,16 @@
           ],
           "returns": [
             {
-              "type": "string",
+              "type": "string?",
               "description": "The photo's path, to give to `ui.image` or `camera.save_to_photos`."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"permission_denied\"."
             }
           ]
         }
@@ -90,7 +120,7 @@
           "code": "camera.take_photo()"
         },
         {
-          "code": "local photo = camera.take_photo({\"group.jpg\", delay = 10})\ncamera.save_to_photos(photo)",
+          "code": "local photo = assert(camera.take_photo({\"group.jpg\", delay = 10}))\ncamera.save_to_photos(photo)",
           "description": "Time to get into the picture."
         },
         {
@@ -121,12 +151,25 @@
               "subject": true
             }
           ],
-          "returns": []
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "True, or nil when it could not be done."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"not_found\"."
+            }
+          ]
         }
       ],
       "examples": [
         {
-          "code": "camera.save_to_photos(camera.take_photo())"
+          "code": "camera.save_to_photos(assert(camera.take_photo()))"
         }
       ],
       "seeAlso": [
@@ -139,7 +182,7 @@
       "kind": "function",
       "category": "Triggers",
       "summary": "Calls a function each time the camera sees something.",
-      "description": "Movement counts once: the function is called again only after the picture has been still for a while. In the same way a barcode counts once for as long as it stays in view.\n\nFor movement, the table has `amount` (how much of the watched area changed, from 0 to 1), and `x` and `y`, the middle of it. For a barcode it has `text`, `kind` (such as \"qr\" or \"ean13\", the barcode on most products), and `x` and `y`. Both have the `time`. Positions are fractions of the picture from the top left.\n\nThe front camera's live picture is a mirror image, but positions are those in the photo.",
+      "description": "Movement counts once: the function is called again only after the picture has been still for a while. In the same way a barcode counts once for as long as it stays in view.\n\nFor movement, the table has `amount` (how much of the watched area changed, from 0 to 1), and `x` and `y`, the middle of it. For a barcode it has `text`, `type` (such as \"qr\" or \"ean13\", the barcode on most products), and `x` and `y`. Both have the `timestamp` and `elapsed`. Positions are fractions of the picture from the top left.\n\nThe front camera's live picture is a mirror image, but positions are those in the photo.",
       "signatures": [
         {
           "arguments": "named",
@@ -205,8 +248,16 @@
           ],
           "returns": [
             {
-              "type": "listener",
+              "type": "listener?",
               "description": "Call its `stop` method to stop."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"permission_denied\"."
             }
           ]
         }
@@ -221,7 +272,7 @@
           "description": "Watches only the middle of the picture."
         },
         {
-          "code": "camera.on({\"barcode\", on_event = function(code)\n  print(code.kind, code.text)\nend})",
+          "code": "camera.on({\"barcode\", on_event = function(code)\n  print(code.type, code.text)\nend})",
           "description": "Reads codes as they are held up."
         },
         {
@@ -299,6 +350,14 @@
             {
               "type": "camera.event?",
               "description": "What it saw, as for `camera.on`, or nil when there was nothing in the time given."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"permission_denied\"."
             }
           ]
         }
@@ -346,19 +405,34 @@
               "description": "False records no sound.",
               "optional": true,
               "default": "true"
+            },
+            {
+              "name": "overwrite",
+              "type": "boolean",
+              "description": "True replaces a file with this name. Otherwise that is a failure, \"already_exists\".",
+              "optional": true,
+              "default": "false"
             }
           ],
           "returns": [
             {
-              "type": "string",
-              "description": "The video's path."
+              "type": "string?",
+              "description": "The path of the recording."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"already_exists\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "camera.save_to_photos(camera.record({\"cat.mov\", seconds = 5}))"
+          "code": "camera.save_to_photos(assert(camera.record({\"cat.mov\", seconds = 5})))"
         },
         {
           "code": "camera.on({\"movement\", on_event = function()\n  camera.record({seconds = 20})\nend})",
@@ -375,7 +449,7 @@
       "kind": "function",
       "category": "Videos",
       "summary": "Starts recording a video, and goes on with the script.",
-      "description": "The end of the script ends the recording. You can take photos meanwhile, of the size of the video.",
+      "description": "The file appears when the recording ends: with `camera.stop_recording`, with the script, whatever ends it, or when the app leaves the screen. If another file has the name by then, the recording gets a number after its name.\n\nWhat is recorded is saved as it comes. If the app itself ends in the middle, it finishes the file when it is opened next.\n\nYou can take photos meanwhile, of the size of the video.",
       "signatures": [
         {
           "arguments": "named",
@@ -393,12 +467,27 @@
               "description": "False records no sound.",
               "optional": true,
               "default": "true"
+            },
+            {
+              "name": "overwrite",
+              "type": "boolean",
+              "description": "True replaces a file with this name. Otherwise that is a failure, \"already_exists\".",
+              "optional": true,
+              "default": "false"
             }
           ],
           "returns": [
             {
-              "type": "string",
-              "description": "The video's path."
+              "type": "string?",
+              "description": "The path that the recording will have; nil when it cannot start, for example because one runs already (\"busy\")."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"already_exists\"."
             }
           ]
         }
@@ -423,19 +512,53 @@
           "parameters": [],
           "returns": [
             {
-              "type": "number",
-              "description": "How many seconds were recorded."
+              "type": "string?",
+              "description": "The path of the recording, also when it had ended by itself; nil alone when there was none."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"write_failed\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "camera.start_recording(\"door.mov\")\nsound.wait_for({\"clap\", timeout = 60})\nprint(camera.stop_recording(), \"seconds\")"
+          "code": "camera.start_recording()\nsound.wait_for({\"clap\", timeout = 60})\nprint(camera.stop_recording())"
         }
       ],
       "seeAlso": [
         "camera.start_recording"
+      ]
+    },
+    {
+      "name": "camera.recording",
+      "kind": "function",
+      "category": "Videos",
+      "summary": "Tells whether a recording is running.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "camera.recording_state?",
+              "description": "Its `path` and how long it has `elapsed`, in seconds; nil when none is running."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local now = camera.recording()\nif now then print(now.path, now.elapsed) end"
+        }
+      ],
+      "seeAlso": [
+        "camera.start_recording",
+        "camera.stop_recording"
       ]
     },
     {
@@ -459,8 +582,16 @@
           ],
           "returns": [
             {
-              "type": "widget",
+              "type": "widget?",
               "description": "The screen. Add buttons and labels to it with `add`."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"permission_denied\"."
             }
           ]
         }
@@ -539,11 +670,24 @@
             {
               "name": "white_balance",
               "type": "string|number",
-              "description": "The colour of the light in kelvin, from 2000 (candles) to 10000 (blue sky), or \"auto\".",
+              "description": "The color of the light in kelvin, from 2000 (candles) to 10000 (blue sky), or \"auto\".",
               "optional": true
             }
           ],
-          "returns": []
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "True, or nil when it could not be done."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
+            }
+          ]
         }
       ],
       "examples": [

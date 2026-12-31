@@ -15,9 +15,9 @@ end
 local function show(device)
   if open then open:disconnect() end
   open = device
-  local ok, problem = device:connect()
+  local ok, reason = device:connect()
   if not ok then
-    ui.alert({"No connection", message = problem})
+    ui.alert({"No connection", message = reason})
     return
   end
   local form, sections = ui.form(), {}
@@ -31,8 +31,8 @@ local function show(device)
     local row = ui.row({title = about.name, detail = about.writable and "can be written" or "waiting"})
     sections[about.service]:add(row)
     if about.readable then
-      local value, message = device:read(name)
-      row.detail = message or shown(value)
+      local value, reason = device:read(name)
+      row.detail = reason or shown(value)
     end
     if about.watchable then
       device:on_value({name, on_event = function(event) row.detail = shown(event.value) end})
@@ -43,7 +43,8 @@ end
 
 ui.show(ui.screen({title = "Bluetooth", ui.form({nearby})}))
 
-bluetooth.watch({function(device)
+bluetooth.watch({function(event)
+  local device = event.device
   local signal = device.signal and device.signal .. " dBm" or ""
   local row = rows[device.id]
   if row then

@@ -116,7 +116,7 @@ final class SimulatedCamera: LuaCameraSource, @unchecked Sendable {
 
     func use(_ settings: LuaCameraSettings) throws {
         guard settings.zoom >= 0.5, settings.zoom <= 10 else {
-            throw LuaServiceError("the zoom must be from 0.5 to 10 on this camera")
+            throw LuaServiceError("the zoom must be from 0.5 to 10 on this camera", .unsupported)
         }
     }
 
@@ -138,7 +138,7 @@ final class SimulatedCamera: LuaCameraSource, @unchecked Sendable {
 
     func nextPicture(settled: Bool) async throws -> LuaPicture {
         guard let image = Self.picture(at: ProcessInfo.processInfo.systemUptime, height: 960).cgImage else {
-            throw LuaServiceError("the camera gave no picture")
+            throw LuaServiceError("the camera gave no picture", .failed)
         }
         return .image(image)
     }
@@ -147,22 +147,22 @@ final class SimulatedCamera: LuaCameraSource, @unchecked Sendable {
         let picture = Self.picture(at: ProcessInfo.processInfo.systemUptime, height: 1600)
         guard let data = url.pathExtension.lowercased() == "heic" ? picture.heicData()
             : picture.jpegData(compressionQuality: 0.9) else {
-            throw LuaServiceError("the camera took no photo")
+            throw LuaServiceError("the camera took no photo", .failed)
         }
         try data.write(to: url, options: .atomic)
     }
 
-    func startRecording(to url: URL, withSound: Bool) async throws {
-        throw LuaServiceError("the Simulator cannot record video")
+    func startRecording(to url: URL, withSound: Bool, onEnd: @escaping @Sendable (Error?) -> Void) async throws {
+        throw LuaServiceError("the Simulator cannot record video", .unsupported)
     }
 
-    func stopRecording() async throws -> TimeInterval { throw LuaServiceError("not recording") }
+    func stopRecording() async throws {}
 
     func saveToPhotos(_ url: URL) async throws { try await AppCamera.shared.saveToPhotos(url) }
 
     // MARK: The scene
 
-    /// The ball's centre across the picture, while there is one.
+    /// The ball's center across the picture, while there is one.
     private static func ball(at time: TimeInterval) -> Double? {
         let t = time.truncatingRemainder(dividingBy: 10)
         return t >= 3 && t < 6 ? (t - 3) / 3 : nil
@@ -177,9 +177,9 @@ final class SimulatedCamera: LuaCameraSource, @unchecked Sendable {
         let width = 48, height = 64
         var cells = [UInt8](repeating: 110, count: width * height)
         if let ball = ball(at: time) {
-            let centre = ball * Double(width)
+            let center = ball * Double(width)
             for y in 0..<height {
-                for x in 0..<width where hypot(Double(x) - centre, Double(y) - 32) < 7 { cells[y * width + x] = 230 }
+                for x in 0..<width where hypot(Double(x) - center, Double(y) - 32) < 7 { cells[y * width + x] = 230 }
             }
         }
         let codes = showsCode(at: time) ? [LuaBarcode(text: code, kind: "qr", x: 0.5, y: 0.75)] : []

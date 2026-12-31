@@ -3,7 +3,7 @@
   "name": "notifications",
   "origin": "bundled",
   "summary": "Local notifications.",
-  "description": "Shows notifications now or at a later time, even after the script has ended or the app is closed. The first notification asks the user for permission; if they refuse, scheduling returns nil and a message.\n\nButtons below a notification run the script that made it, which finds out from `notifications.action` what was tapped.",
+  "description": "Shows notifications now or at a later time, even after the script has ended or the app is closed. The first notification asks the user for permission; if they refuse, scheduling returns nil and the reason.\n\nButtons below a notification run the script that made it, which finds out from `notifications.action` what was tapped.",
   "types": [
     {
       "name": "notifications.waiting",
@@ -99,6 +99,10 @@
             {
               "type": "string?",
               "description": "The reason, such as notifications being turned off in Settings."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"permission_denied\"."
             }
           ]
         }
@@ -193,6 +197,10 @@
             {
               "type": "string?",
               "description": "The reason, such as notifications being turned off in Settings."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"permission_denied\"."
             }
           ]
         }
@@ -238,12 +246,25 @@
               "subject": true
             }
           ],
-          "returns": []
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "True, or nil when it could not be done."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
+            }
+          ]
         }
       ],
       "examples": [
         {
-          "code": "local id = notifications.schedule({title = \"Reminder\", delay = 3600})\nnotifications.cancel(id)"
+          "code": "local id = assert(notifications.schedule({title = \"Reminder\", delay = 3600}))\nnotifications.cancel(id)"
         }
       ],
       "seeAlso": [
@@ -258,7 +279,20 @@
       "signatures": [
         {
           "parameters": [],
-          "returns": []
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "True, or nil when it could not be done."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
+            }
+          ]
         }
       ],
       "examples": [
@@ -280,15 +314,23 @@
           "parameters": [],
           "returns": [
             {
-              "type": "notifications.waiting[]",
+              "type": "notifications.waiting[]?",
               "description": "One table each, with `id`, `title`, `subtitle`, `body`, `sound` and `at` (the time it will show, when known)."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "for _, n in ipairs(notifications.pending()) do\n  print(n.id, n.title, os.date(\"%H:%M\", math.floor(n.at)))\nend"
+          "code": "for _, n in ipairs(assert(notifications.pending())) do\n  print(n.id, n.title, os.date(\"%H:%M\", math.floor(n.at)))\nend"
         }
       ],
       "seeAlso": [

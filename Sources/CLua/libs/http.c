@@ -128,7 +128,7 @@ static void push_query (lua_State *L, int idx) {
 }
 
 
-/* http.urlencode(value) */
+/* http.url_encode(value) */
 static int http_urlencode (lua_State *L) {
   if (lua_type(L, 1) == LUA_TTABLE) {
     lua_settop(L, 1);
@@ -188,16 +188,13 @@ static int response_json (lua_State *L) {
   luaL_checktype(L, 1, LUA_TTABLE);
   lua_getfield(L, 1, "body");
   if (!lua_isstring(L, -1)) {
-    luaL_pushfail(L);
     lua_pushliteral(L, "the response has no body");
-    return 2;
+    return luart_fail(L, LUART_INVALID_DATA);
   }
   lua_pushcfunction(L, luart_json_decode);
   lua_insert(L, -2);
   if (lua_pcall(L, 1, 1, 0) == LUA_OK) return 1;
-  luaL_pushfail(L);
-  lua_insert(L, -2);
-  return 2;
+  return luart_fail(L, LUART_INVALID_DATA);
 }
 
 
@@ -247,11 +244,8 @@ static int request (lua_State *L, int opts) {
   if (!option(L, opts, "url", LUA_TSTRING, "a string"))
     return luaL_error(L, "'url' is missing");
   url = lua_tostring(L, -1);
-  if (strncmp(url, "http://", 7) != 0 && strncmp(url, "https://", 8) != 0) {
-    luaL_pushfail(L);
-    lua_pushfstring(L, "%s: only http and https addresses are supported", url);
-    return 2;
-  }
+  if (strncmp(url, "http://", 7) != 0 && strncmp(url, "https://", 8) != 0)
+    return luaL_error(L, "%s: only http and https addresses are supported", url);
   if (option(L, opts, "query", LUA_TTABLE, "a table")) {
     push_query(L, -1);
     if (lua_rawlen(L, -1) > 0) {
@@ -357,16 +351,12 @@ static int request (lua_State *L, int opts) {
 
   /* send; the body stays anchored at s_body */
   lua_pushvalue(L, s_req);
-  if (!luart_host_request(L, body, body_len)) {
-    luaL_pushfail(L);
-    lua_insert(L, -2);
-    return 2;
-  }
+  if (!luart_host_request(L, body, body_len))
+    return luart_host_failed(L);
   /* stack: ..., value, payload */
   if (lua_type(L, -2) != LUA_TTABLE) {
-    luaL_pushfail(L);
     lua_pushliteral(L, "the app gave an unreadable answer");
-    return 2;
+    return luart_fail(L, LUART_INVALID_DATA);
   }
   if (lua_isnil(L, -1)) {
     lua_pop(L, 1);
@@ -449,11 +439,8 @@ static int http_fingerprint (lua_State *L) {
   const char *url = luaL_checkstring(L, 1);
   lua_settop(L, 2);
   if (!lua_isnil(L, 2)) luaL_checktype(L, 2, LUA_TTABLE);
-  if (strncmp(url, "https://", 8) != 0) {
-    luaL_pushfail(L);
-    lua_pushfstring(L, "%s: only https addresses have a certificate", url);
-    return 2;
-  }
+  if (strncmp(url, "https://", 8) != 0)
+    return luaL_error(L, "%s: only https addresses have a certificate", url);
   lua_newtable(L);
   lua_pushliteral(L, "http");
   lua_setfield(L, 3, "service");
@@ -469,11 +456,8 @@ static int http_fingerprint (lua_State *L) {
   }
   lua_settop(L, 4);
   lua_setfield(L, 3, "timeout");
-  if (!luart_host_request(L, NULL, 0)) {
-    luaL_pushfail(L);
-    lua_insert(L, -2);
-    return 2;
-  }
+  if (!luart_host_request(L, NULL, 0))
+    return luart_host_failed(L);
   lua_pop(L, 1);  /* payload */
   return 1;
 }
@@ -487,7 +471,7 @@ int luart_open_http (lua_State *L) {
     {"get", http_get},
     {"post", http_post},
     {"fingerprint", http_fingerprint},
-    {"urlencode", http_urlencode},
+    {"url_encode", http_urlencode},
     {NULL, NULL}
   };
   if (luaL_newmetatable(L, RESPONSE_META)) {

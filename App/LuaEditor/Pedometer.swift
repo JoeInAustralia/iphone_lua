@@ -73,9 +73,9 @@ final class AppPedometer: LuaPedometer, @unchecked Sendable {
 
     private static func explained(_ error: Error?) -> LuaServiceError {
         if CMPedometer.authorizationStatus() == .denied || CMPedometer.authorizationStatus() == .restricted {
-            return LuaServiceError("this app may not count steps; allow it in Settings, under Privacy & Security > Motion & Fitness")
+            return LuaServiceError("this app may not count steps; allow it in Settings, under Privacy & Security > Motion & Fitness", .permissionDenied)
         }
-        return LuaServiceError("the steps cannot be read now" + (error.map { ": \($0.localizedDescription)" } ?? ""))
+        return LuaServiceError("the steps cannot be read now" + (error.map { ": \($0.localizedDescription)" } ?? ""), .failed)
     }
     #endif
 }

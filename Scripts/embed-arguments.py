@@ -27,7 +27,7 @@ TARGET = LIBS / "arguments_table.h"
 C_PARAMETERS = {
     "crypto.hmac": ["algorithm", "key", "data", "binary"],
     "date.add": ["time", "options", "utc"],
-    "date.diff": ["to", "from", "unit"],
+    "date.difference": ["to", "from", "unit"],
     "date.make": ["date", "utc"],
     "graphics.set_font": ["size", "name", "style"],
     "http.fingerprint": ["url", "options"],
@@ -42,7 +42,7 @@ C_PARAMETERS = {
 WIDTHS = {"point": 2, "size": 2, "rectangle": 4}
 
 TYPES = ["boolean", "number", "integer", "string", "table", "function", "any", "point", "size",
-         "rectangle", "colour", "position"]
+         "rectangle", "color", "position"]
 
 
 class Mistake(Exception):
@@ -146,6 +146,7 @@ def function(entry, signature, in_lua, number):
 
 def header():
     in_lua = lua_parameters()
+    unknown = set(C_PARAMETERS)
     tables, records = [], []
     for source in sorted(LIBRARIES.glob("*.json")):
         library = json.loads(source.read_text(encoding="utf-8"))
@@ -157,7 +158,10 @@ def header():
                     continue
                 text, record = function(entry, signature, in_lua.get(entry["name"]), len(records))
                 tables.append(text)
+                unknown.discard(entry["name"])
                 records.append(record)
+    if unknown:
+        raise Mistake("C_PARAMETERS has functions that no library has: " + ", ".join(sorted(unknown)))
     return ("/* Generated from Sources/LuaMetadata/Libraries by Scripts/embed-arguments.py. Do not edit. */\n\n"
             + "\n".join(tables)
             + "\nstatic const luart_function functions[] = {\n" + "\n".join(records) + "\n};\n")

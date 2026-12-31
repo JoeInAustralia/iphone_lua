@@ -486,7 +486,7 @@ static int crypto_crc32 (lua_State *L) {
 ** =======================================================
 */
 
-static int crypto_base64encode (lua_State *L) {
+static int crypto_base64_encode (lua_State *L) {
   static const char std[] =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
   static const char url[] =
@@ -530,7 +530,7 @@ static int base64_value (unsigned char c) {
 }
 
 
-static int crypto_base64decode (lua_State *L) {
+static int crypto_base64_decode (lua_State *L) {
   size_t len, i, o = 0;
   const unsigned char *s = (const unsigned char *)luaL_checklstring(L, 1, &len);
   luaL_Buffer b;
@@ -545,9 +545,8 @@ static int crypto_base64decode (lua_State *L) {
     v = base64_value(c);
     if (v < 0 || padding > 0) {
       luaL_pushresultsize(&b, 0);
-      lua_pushnil(L);
       lua_pushfstring(L, "invalid Base64 at position %d", (int)i + 1);
-      return 2;
+      return luart_fail(L, LUART_INVALID_DATA);
     }
     acc = (acc << 6) | (uint32_t)v;
     bits += 6;
@@ -558,16 +557,15 @@ static int crypto_base64decode (lua_State *L) {
   }
   if (bits >= 6 || padding > 2) {
     luaL_pushresultsize(&b, 0);
-    lua_pushnil(L);
     lua_pushliteral(L, "invalid Base64 length");
-    return 2;
+    return luart_fail(L, LUART_INVALID_DATA);
   }
   luaL_pushresultsize(&b, o);
   return 1;
 }
 
 
-static int crypto_hexencode (lua_State *L) {
+static int crypto_hex_encode (lua_State *L) {
   size_t len;
   const char *s = luaL_checklstring(L, 1, &len);
   push_hex(L, (const unsigned char *)s, len);
@@ -583,7 +581,7 @@ static int hex_value (unsigned char c) {
 }
 
 
-static int crypto_hexdecode (lua_State *L) {
+static int crypto_hex_decode (lua_State *L) {
   size_t len, i, o = 0;
   const unsigned char *s = (const unsigned char *)luaL_checklstring(L, 1, &len);
   luaL_Buffer b;
@@ -596,9 +594,8 @@ static int crypto_hexdecode (lua_State *L) {
     v = hex_value(s[i]);
     if (v < 0) {
       luaL_pushresultsize(&b, 0);
-      lua_pushnil(L);
       lua_pushfstring(L, "invalid hexadecimal digit at position %d", (int)i + 1);
-      return 2;
+      return luart_fail(L, LUART_INVALID_DATA);
     }
     if (high < 0) high = v;
     else {
@@ -608,9 +605,8 @@ static int crypto_hexdecode (lua_State *L) {
   }
   if (high >= 0) {
     luaL_pushresultsize(&b, 0);
-    lua_pushnil(L);
     lua_pushliteral(L, "odd number of hexadecimal digits");
-    return 2;
+    return luart_fail(L, LUART_INVALID_DATA);
   }
   luaL_pushresultsize(&b, o);
   return 1;
@@ -644,7 +640,7 @@ static int fill_random (unsigned char *out, size_t len) {
 }
 
 
-static int crypto_randombytes (lua_State *L) {
+static int crypto_random_bytes (lua_State *L) {
   lua_Integer n = luaL_checkinteger(L, 1);
   luaL_Buffer b;
   char *out;
@@ -686,11 +682,11 @@ int luart_open_crypto (lua_State *L) {
     {"sha512", crypto_sha512},
     {"hmac", crypto_hmac},
     {"crc32", crypto_crc32},
-    {"base64encode", crypto_base64encode},
-    {"base64decode", crypto_base64decode},
-    {"hexencode", crypto_hexencode},
-    {"hexdecode", crypto_hexdecode},
-    {"randombytes", crypto_randombytes},
+    {"base64_encode", crypto_base64_encode},
+    {"base64_decode", crypto_base64_decode},
+    {"hex_encode", crypto_hex_encode},
+    {"hex_decode", crypto_hex_decode},
+    {"random_bytes", crypto_random_bytes},
     {"uuid", crypto_uuid},
     {NULL, NULL}
   };

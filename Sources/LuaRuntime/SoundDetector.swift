@@ -72,7 +72,7 @@ public enum LuaSoundTrigger: String, Sendable, CaseIterable {
     case clap, loud
 }
 
-/// Recognises a trigger in a stream of blocks.
+/// Recognizes a trigger in a stream of blocks.
 struct SoundDetector {
     let trigger: LuaSoundTrigger
     /// How loud the sound must be, in decibels.

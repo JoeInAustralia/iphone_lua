@@ -439,9 +439,8 @@ static int sqlite_open (lua_State *L) {
   else {
     const char *why = NULL;
     if (luart_resolve_path(L, path, !readonly, &why) == NULL) {
-      luaL_pushfail(L);
       lua_pushfstring(L, "%s: %s", path, why);
-      return 2;
+      return luart_fail(L, LUART_PERMISSION_DENIED);
     }
   }
   d = (dbox *)lua_newuserdatauv(L, sizeof(dbox), 0);
@@ -452,11 +451,10 @@ static int sqlite_open (lua_State *L) {
           | SQLITE_OPEN_NOMUTEX;
   if (sqlite3_open_v2(lua_tostring(L, 2), &d->db, flags, NULL) != SQLITE_OK) {
     const char *msg = d->db != NULL ? sqlite3_errmsg(d->db) : "out of memory";
-    luaL_pushfail(L);
     lua_pushfstring(L, "%s: %s", path, msg);
     sqlite3_close_v2(d->db);
     d->db = NULL;
-    return 2;
+    return luart_fail(L, readonly ? LUART_READ_FAILED : LUART_WRITE_FAILED);
   }
   /* no other database files, whatever the SQL says */
   sqlite3_limit(d->db, SQLITE_LIMIT_ATTACHED, 0);

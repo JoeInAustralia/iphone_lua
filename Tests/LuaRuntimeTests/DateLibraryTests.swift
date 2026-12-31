@@ -56,14 +56,14 @@ final class DateLibraryTests: XCTestCase {
         for bad in ["2026-13-01", "2026-02-30", "2026-6-16", "16/06/2026", "2026-06-16T9:33", "2026-06-16Tx"] {
             let values = try run("return date.parse('\(bad)')")
             XCTAssertEqual(values.first, .nil, bad)
-            XCTAssertEqual(values.last, .string("'\(bad)' is not an ISO 8601 date"))
+            XCTAssertEqual(values.dropFirst(), [.string("'\(bad)' is not an ISO 8601 date"), "invalid_data"])
         }
     }
 
     func testParseWithFormat() throws {
         XCTAssertEqual(try run("return date.parse({'16/06/2026 09:33', format = '%d/%m/%Y %H:%M', utc = true})"), [1781602380])
         XCTAssertEqual(try run("return date.parse({'16/06/2026 x', format = '%d/%m/%Y', utc = true})"),
-                       [nil, "'16/06/2026 x' does not match the format '%d/%m/%Y'"])
+                       [nil, "'16/06/2026 x' does not match the format '%d/%m/%Y'", "invalid_data"])
     }
 
     func testComponentsAndMake() throws {
@@ -105,17 +105,17 @@ final class DateLibraryTests: XCTestCase {
 
     func testDiffAndStartOf() throws {
         XCTAssertEqual(try run("""
-            return date.diff({from = 0, to = 86400 * 3, unit = 'days'}), date.diff({from = 0, to = 90, unit = 'minutes'}), date.diff({from = 60, to = 0})
+            return date.difference({from = 0, to = 86400 * 3, unit = 'days'}), date.difference({from = 0, to = 90, unit = 'minutes'}), date.difference({from = 60, to = 0})
             """), [3, 1.5, -60])
         XCTAssertEqual(try run("""
             local t = date.parse('2026-06-18T09:33:20Z')   -- a Thursday
-            return date.iso({date.startof({t, unit = 'minute', utc = true}), utc = true}), date.iso({date.startof({t, unit = 'day', utc = true}), utc = true}),
-                   date.iso({date.startof({t, unit = 'week', utc = true}), utc = true}), date.iso({date.startof({t, unit = 'month', utc = true}), utc = true}),
-                   date.iso({date.startof({t, unit = 'year', utc = true}), utc = true})
+            return date.iso({date.start_of({t, unit = 'minute', utc = true}), utc = true}), date.iso({date.start_of({t, unit = 'day', utc = true}), utc = true}),
+                   date.iso({date.start_of({t, unit = 'week', utc = true}), utc = true}), date.iso({date.start_of({t, unit = 'month', utc = true}), utc = true}),
+                   date.iso({date.start_of({t, unit = 'year', utc = true}), utc = true})
             """), ["2026-06-18T09:33:00Z", "2026-06-18T00:00:00Z", "2026-06-15T00:00:00Z",
                    "2026-06-01T00:00:00Z", "2026-01-01T00:00:00Z"])
-        XCTAssertEqual(try run("return date.components(date.startof({os.time(), unit = 'day'})).hour"), [0])
-        XCTAssertThrowsError(try run("date.startof({0, unit = 'fortnight'})"))
+        XCTAssertEqual(try run("return date.components(date.start_of({os.time(), unit = 'day'})).hour"), [0])
+        XCTAssertThrowsError(try run("date.start_of({0, unit = 'fortnight'})"))
     }
 
     func testOutOfRange() throws {

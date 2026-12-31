@@ -46,7 +46,9 @@ public enum LuaSurroundingsReading: Sendable, Equatable {
     case battery(level: Double?, state: LuaBatteryState, isLowPower: Bool)
     case proximity(isNear: Bool)
     case activity(LuaActivity, confidence: LuaActivityConfidence)
-    /// In degrees.
+    /// In degrees: positive when looking up (pitch, -90 to 90), leaning to
+    /// the right shoulder (roll), and turning to the right (yaw), which the
+    /// library has start at 0.
     case head(pitch: Double, roll: Double, yaw: Double)
 
     var sensor: LuaSurroundingsSensor {
@@ -93,7 +95,7 @@ enum SurroundingsTrigger: String, CaseIterable {
     }
 }
 
-/// Recognises nodding and shaking the head.
+/// Recognizes nodding and shaking the head.
 struct HeadGestureDetector {
     /// Counts how often an angle turns back.
     private struct Swings {
@@ -211,6 +213,8 @@ final class SurroundingsService: @unchecked Sendable {
     private var last: [LuaSurroundingsSensor: (reading: LuaSurroundingsReading, time: TimeInterval)] = [:]
     /// The first air pressure of the script: height 0.
     private var ground: Double?
+    /// The first yaw since the head is being followed: 0.
+    private var forward: Double?
     private var activity: LuaActivity?
     private var gestures = HeadGestureDetector()
     private var nextWaiter = -1
@@ -257,7 +261,7 @@ final class SurroundingsService: @unchecked Sendable {
         value.isFinite ? (value * places).rounded() / places : 0
     }
 
-    /// Metres between two air pressures, in the standard atmosphere.
+    /// Meters between two air pressures, in the standard atmosphere.
     static func height(from ground: Double, to pressure: Double) -> Double {
         guard ground > 0, pressure > 0 else { return 0 }
         return 44_330.77 * (1 - pow(pressure / ground, 0.190263))
@@ -324,6 +328,7 @@ final class SurroundingsService: @unchecked Sendable {
     }
 
     private func receive(_ reading: LuaSurroundingsReading) {
+        var reading = reading
         let time = ProcessInfo.processInfo.systemUptime - started
         let sensor = reading.sensor
         var deliveries: [() -> Void] = []
@@ -331,6 +336,11 @@ final class SurroundingsService: @unchecked Sendable {
             // It may come after the sensor was stopped.
             guard running.contains(sensor) else { return }
             if case .pressure(let pressure) = reading, ground == nil { ground = pressure }
+            if case .head(let pitch, let roll, let yaw) = reading {
+                let forward = self.forward ?? yaw
+                self.forward = forward
+                reading = .head(pitch: pitch, roll: LuaAngle.turn(roll), yaw: LuaAngle.turn(yaw - forward))
+            }
             let found = triggers(reading, after: last[sensor]?.reading, time: time)
             last[sensor] = (reading, time)
             for (id, var listener) in listeners where listener.sensor == sensor {
@@ -383,7 +393,9 @@ final class SurroundingsService: @unchecked Sendable {
                     listener.lastTime = time
                 }
                 listeners[id] = listener
-                return (running.insert(sensor).inserted, known)
+                let isFirst = running.insert(sensor).inserted
+                if isFirst, sensor == .head { forward = nil }
+                return (isFirst, known)
             }
             guard isFirst else { return (known, nil) }
             do {
@@ -460,13 +472,13 @@ final class SurroundingsService: @unchecked Sendable {
         let id = Int(HostBridge.number(request["id"]) ?? 0)
 
         func check(_ sensor: LuaSurroundingsSensor, _ message: String) throws {
-            guard source.isAvailable(sensor) else { throw LuaServiceError(message) }
+            guard source.isAvailable(sensor) else { throw LuaServiceError(message, .unsupported) }
         }
         func name() throws -> Name {
             let text = request["sensor"] as? String ?? ""
             guard let name = Name(text) else { throw LuaServiceError("there is no sensor '\(text)'") }
             guard emit != nil || name.sensor.worksInBackground else {
-                throw LuaServiceError("the sensor '\(text)' only works in a script on screen")
+                throw LuaServiceError("the sensor '\(text)' only works in a script on screen", .unavailable)
             }
             try check(name.sensor, "this device cannot measure '\(text)'")
             return name
@@ -476,7 +488,7 @@ final class SurroundingsService: @unchecked Sendable {
             guard let trigger = SurroundingsTrigger(rawValue: text) else {
                 throw LuaServiceError("there is no trigger '\(text)'")
             }
-            guard emit != nil else { throw LuaServiceError("the trigger '\(text)' only works in a script on screen") }
+            guard emit != nil else { throw LuaServiceError("the trigger '\(text)' only works in a script on screen", .unavailable) }
             try check(trigger.sensor, "this device cannot notice '\(text)'")
             return .trigger(trigger, activity: (request["activity"] as? String).flatMap(LuaActivity.init))
         }
@@ -495,22 +507,18 @@ final class SurroundingsService: @unchecked Sendable {
             try add(waiter, .readings(name, rate: rate), keepGoing: keepGoing, deliver: inbox.add)
             defer { remove(waiter) }
             try inbox.wait(atMost: seconds + 5, keepGoing: keepGoing)
-            var readings = inbox.all
+            let readings = inbox.all
             guard let first = readings.first else {
                 return .failure("no reading from '\(name.text)'; " + (name.sensor == .head
                     ? "wear AirPods that can follow your head, connected to this device"
-                    : "the app must be open on screen"))
+                    : "the app must be open on screen"), .unavailable)
             }
             if !isRecording { return Answer(value: first) }
-            let start = first["time"] as? Double ?? 0
-            for i in readings.indices {
-                readings[i]["time"] = Self.round((readings[i]["time"] as? Double ?? 0) - start, 10_000)
-            }
             return Answer(value: readings)
         case "watch":
             let name = try name()
             guard let emit else {
-                return .failure("sensors.watch only works in a script on screen; use sensors.read here")
+                return .failure("sensors.watch only works in a script on screen; use sensors.read here", .unavailable)
             }
             try add(id, .readings(name, rate: HostBridge.number(request["rate"]) ?? 10), keepGoing: keepGoing) {
                 emit(id, true, $0)

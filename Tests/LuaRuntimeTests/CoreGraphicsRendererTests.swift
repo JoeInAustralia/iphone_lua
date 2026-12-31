@@ -49,7 +49,7 @@ final class CoreGraphicsRendererTests: XCTestCase {
 
     func testOriginIsAtTheTopLeft() {
         check("""
-            local at = picture(20, 10, function() graphics.rect({x = 0, y = 0, width = 5, height = 2, colour = "#F00"}) end)
+            local at = picture(20, 10, function() graphics.rect({x = 0, y = 0, width = 5, height = 2, color = "#F00"}) end)
             same(at(0, 0), RED) same(at(4, 1), RED)
             same(at(5, 1), NONE) same(at(4, 2), NONE) same(at(0, 9), NONE)
             """)
@@ -57,21 +57,21 @@ final class CoreGraphicsRendererTests: XCTestCase {
 
     func testShapesFillAndOutline() {
         check("""
-            local at = picture(40, 40, function() graphics.circle({center = {20, 20}, radius = 10, colour = "#00F"}) end)
+            local at = picture(40, 40, function() graphics.circle({center = {20, 20}, radius = 10, color = "#00F"}) end)
             same(at(20, 20), BLUE) same(at(12, 20), BLUE) same(at(2, 2), NONE) same(at(11, 11), NONE)
-            at = picture(40, 40, function() graphics.circle({center = {20, 20}, radius = 10, colour = "#00F", line_width = 4}) end)
+            at = picture(40, 40, function() graphics.circle({center = {20, 20}, radius = 10, color = "#00F", line_width = 4}) end)
             same(at(20, 20), NONE) same(at(10, 20), BLUE)
-            at = picture(40, 40, function() graphics.rect({x = 10, y = 10, width = 20, height = 20, colour = "#F00", line_width = 4}) end)
+            at = picture(40, 40, function() graphics.rect({x = 10, y = 10, width = 20, height = 20, color = "#F00", line_width = 4}) end)
             same(at(20, 20), NONE) same(at(9, 20), RED) same(at(11, 20), RED) same(at(13, 20), NONE)
-            at = picture(40, 40, function() graphics.rounded_rect({x = 0, y = 0, width = 40, height = 40, corner_radius = 20, colour = "#F00"}) end)
+            at = picture(40, 40, function() graphics.rounded_rect({x = 0, y = 0, width = 40, height = 40, corner_radius = 20, color = "#F00"}) end)
             same(at(1, 1), NONE) same(at(20, 1), RED)
-            at = picture(40, 40, function() graphics.rounded_rect({x = 0, y = 0, width = 10, height = 40, corner_radius = 500, colour = "#F00"}) end)
+            at = picture(40, 40, function() graphics.rounded_rect({x = 0, y = 0, width = 10, height = 40, corner_radius = 500, color = "#F00"}) end)
             same(at(5, 20), RED)
-            at = picture(40, 40, function() graphics.polygon({points = {{0, 0}, {40, 0}, {0, 40}}, colour = "#0F0"}) end)
+            at = picture(40, 40, function() graphics.polygon({points = {{0, 0}, {40, 0}, {0, 40}}, color = "#0F0"}) end)
             same(at(5, 5), GREEN) same(at(35, 35), NONE)
-            at = picture(40, 40, function() graphics.line({from = {0, 20}, to = {40, 20}, colour = "#0F0", line_width = 4}) end)
+            at = picture(40, 40, function() graphics.line({from = {0, 20}, to = {40, 20}, color = "#0F0", line_width = 4}) end)
             same(at(20, 19), GREEN) same(at(20, 21), GREEN) same(at(20, 25), NONE)
-            at = picture(40, 40, function() graphics.ellipse({center = {20, 20}, radii = {18, 5}, colour = "#0F0"}) end)
+            at = picture(40, 40, function() graphics.ellipse({center = {20, 20}, radii = {18, 5}, color = "#0F0"}) end)
             same(at(5, 20), GREEN) same(at(20, 5), NONE)
             """)
     }
@@ -79,22 +79,22 @@ final class CoreGraphicsRendererTests: XCTestCase {
     func testAnglesGoClockwise() {
         check("""
             -- from pointing right to pointing down: the lower right quarter
-            local at = picture(40, 40, function() graphics.sector({center = {20, 20}, radius = 18, start_angle = 0, end_angle = math.pi / 2, colour = "#F00"}) end)
+            local at = picture(40, 40, function() graphics.sector({center = {20, 20}, radius = 18, start_angle = 0, end_angle = 180 / 2, color = "#F00"}) end)
             same(at(28, 28), RED) same(at(28, 12), NONE) same(at(12, 28), NONE) same(at(12, 12), NONE)
-            at = picture(40, 40, function() graphics.sector({center = {20, 20}, radius = 18, start_angle = 0, end_angle = -math.pi / 2, colour = "#F00"}) end)
+            at = picture(40, 40, function() graphics.sector({center = {20, 20}, radius = 18, start_angle = 0, end_angle = -180 / 2, color = "#F00"}) end)
             same(at(28, 12), RED) same(at(28, 28), NONE)
-            at = picture(40, 40, function() graphics.arc({center = {20, 20}, radius = 15, start_angle = 0, end_angle = math.pi, colour = "#F00", line_width = 6}) end)
+            at = picture(40, 40, function() graphics.arc({center = {20, 20}, radius = 15, start_angle = 0, end_angle = 180, color = "#F00", line_width = 6}) end)
             same(at(20, 35), RED) same(at(20, 5), NONE) same(at(20, 20), NONE)
-            at = picture(40, 40, function() graphics.sector({center = {20, 20}, radius = 18, start_angle = 0, end_angle = 100, colour = "#F00"}) end)
+            at = picture(40, 40, function() graphics.sector({center = {20, 20}, radius = 18, start_angle = 0, end_angle = 1000, color = "#F00"}) end)
             same(at(12, 12), RED)
             at = picture(40, 40, function()
-              graphics.translate({20, 20}) graphics.rotate(math.pi / 2)
-              graphics.rect({x = 5, y = -2, width = 10, height = 4, colour = "#F00"})
+              graphics.translate({20, 20}) graphics.rotate(180 / 2)
+              graphics.rect({x = 5, y = -2, width = 10, height = 4, color = "#F00"})
             end)
             same(at(20, 30), RED) same(at(30, 20), NONE)
             at = picture(40, 40, function()
-              graphics.rotate({math.pi, around = {20, 20}})
-              graphics.rect({x = 0, y = 0, width = 10, height = 10, colour = "#F00"})
+              graphics.rotate({180, around = {20, 20}})
+              graphics.rect({x = 0, y = 0, width = 10, height = 10, color = "#F00"})
             end)
             same(at(35, 35), RED) same(at(5, 5), NONE)
             """)
@@ -103,11 +103,11 @@ final class CoreGraphicsRendererTests: XCTestCase {
     func testPushPopScaleAndClip() {
         check("""
             local at = picture(40, 40, function()
-              graphics.set_colour("#F00")
+              graphics.set_color("#F00")
               graphics.push()
               graphics.scale({2})
               graphics.clip({x = 0, y = 0, width = 5, height = 5})
-              graphics.set_colour("#00F")
+              graphics.set_color("#00F")
               graphics.rect({x = 0, y = 0, width = 20, height = 20})
               graphics.pop()
               graphics.rect({x = 30, y = 30, width = 5, height = 5})
@@ -131,15 +131,15 @@ final class CoreGraphicsRendererTests: XCTestCase {
     func testTransparencyAndBlending() {
         check("""
             local at = picture(10, 10, function()
-              graphics.clear("#F00") graphics.set_blend("add") graphics.rect({x = 0, y = 0, width = 10, height = 10, colour = "#0F0"})
+              graphics.clear("#F00") graphics.set_blend("add") graphics.rect({x = 0, y = 0, width = 10, height = 10, color = "#0F0"})
             end)
             same(at(5, 5), "255 255 0 1.0")
             at = picture(10, 10, function()
-              graphics.clear("#F00") graphics.set_blend("erase") graphics.rect({x = 0, y = 0, width = 5, height = 10, colour = "black"})
+              graphics.clear("#F00") graphics.set_blend("erase") graphics.rect({x = 0, y = 0, width = 5, height = 10, color = "black"})
             end)
             same(at(2, 5), NONE) same(at(7, 5), RED)
             at = picture(10, 10, function()
-              graphics.set_alpha(0.5) graphics.rect({x = 0, y = 0, width = 10, height = 10, colour = "#F00"})
+              graphics.set_alpha(0.5) graphics.rect({x = 0, y = 0, width = 10, height = 10, color = "#F00"})
             end)
             same(at(5, 5), "255 0 0 0.5")
             """)
@@ -149,7 +149,7 @@ final class CoreGraphicsRendererTests: XCTestCase {
         check("""
             local at = picture(40, 10, function()
               graphics.set_dash({10, 10})
-              graphics.line({from = {0, 5}, to = {40, 5}, colour = "#F00", line_width = 4})
+              graphics.line({from = {0, 5}, to = {40, 5}, color = "#F00", line_width = 4})
             end)
             same(at(5, 5), RED) same(at(15, 5), NONE) same(at(25, 5), RED)
             """)
@@ -182,7 +182,7 @@ final class CoreGraphicsRendererTests: XCTestCase {
             _, image = picture(100, 100, function()
               graphics.set_font({"Helvetica", size = 40})
               graphics.set_text_align({horizontal = "right", vertical = "bottom"})
-              graphics.text({"HH", at = {50, 50}, colour = "#F00"})
+              graphics.text({"HH", at = {50, 50}, color = "#F00"})
             end)
             assert(ink(image, 0, 0, 50, 50) > 100)
             assert(ink(image, 52, 0, 100, 100) == 0 and ink(image, 0, 51, 100, 100) == 0)
@@ -204,8 +204,8 @@ final class CoreGraphicsRendererTests: XCTestCase {
     func testImages() {
         check("""
             local _, tile = picture(10, 10, function()
-              graphics.rect({x = 0, y = 0, width = 10, height = 5, colour = "#F00"})    -- red over blue
-              graphics.rect({x = 0, y = 5, width = 10, height = 5, colour = "#00F"})
+              graphics.rect({x = 0, y = 0, width = 10, height = 5, color = "#F00"})    -- red over blue
+              graphics.rect({x = 0, y = 5, width = 10, height = 5, color = "#00F"})
             end)
             local at = picture(60, 40, function()
               graphics.set_smoothing(false)
@@ -225,7 +225,7 @@ final class CoreGraphicsRendererTests: XCTestCase {
 
     func testImageScale() {
         check("""
-            local at, image = picture(10, 10, function() graphics.rect({x = 5, y = 5, width = 5, height = 5, colour = "#F00"}) end, 3)
+            local at, image = picture(10, 10, function() graphics.rect({x = 5, y = 5, width = 5, height = 5, color = "#F00"}) end, 3)
             assert(image.pixel_width == 30)
             same(at(15, 15), RED) same(at(14, 14), NONE)
             same(picture(10, 10, function() graphics.draw_image({image, at = {0, 0}}) end)(7, 7), RED)
@@ -235,7 +235,7 @@ final class CoreGraphicsRendererTests: XCTestCase {
     func testChangedPixelsAreDrawn() {
         check("""
             local image = graphics.new_image({size = {4, 4}})
-            image:set_pixel({at = {1, 2}, colour = "#0F0"})
+            image:set_pixel({at = {1, 2}, color = "#0F0"})
             local copy
             local at = picture(4, 4, function()
               graphics.draw_image({image, at = {0, 0}})
@@ -251,7 +251,7 @@ final class CoreGraphicsRendererTests: XCTestCase {
     func testSavingAndLoading() throws {
         check("""
             local _, image = picture(20, 10, function()
-              graphics.rect({x = 0, y = 0, width = 10, height = 10, colour = "#F00"})
+              graphics.rect({x = 0, y = 0, width = 10, height = 10, color = "#F00"})
             end)
             assert(image:save("a.png")) assert(image:save({"a.jpg", quality = 1}))
             local png = assert(graphics.load_image("a.png"))
@@ -273,7 +273,7 @@ final class CoreGraphicsRendererTests: XCTestCase {
               graphics.clear("#00F")
               graphics.push()
               graphics.translate({10, 10})
-              graphics.rect({x = 0, y = 0, width = 20, height = 20, colour = page == 1 and "#F00" or "#0F0"})
+              graphics.rect({x = 0, y = 0, width = 20, height = 20, color = page == 1 and "#F00" or "#0F0"})
               graphics.text({"Page " .. page, at = {0, 40}})
             end, pages = 2}))
             """)
@@ -288,10 +288,10 @@ final class CoreGraphicsRendererTests: XCTestCase {
                                               bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         context.drawPDFPage(page)
         let bytes = try XCTUnwrap(context.data).assumingMemoryBound(to: UInt8.self)
-        func colour(_ x: Int, _ y: Int) -> [UInt8] { (0..<3).map { bytes[y * 800 + x * 4 + $0] } }
-        XCTAssertGreaterThan(colour(20, 20)[1], 200)
-        XCTAssertLessThan(colour(20, 20)[2], 60)
-        XCTAssertGreaterThan(colour(20, 80)[2], 200)
+        func color(_ x: Int, _ y: Int) -> [UInt8] { (0..<3).map { bytes[y * 800 + x * 4 + $0] } }
+        XCTAssertGreaterThan(color(20, 20)[1], 200)
+        XCTAssertLessThan(color(20, 20)[2], 60)
+        XCTAssertGreaterThan(color(20, 80)[2], 200)
     }
 
     func testMemoryIsLimited() {
@@ -316,9 +316,9 @@ final class CoreGraphicsRendererTests: XCTestCase {
               image:draw(function()
                 graphics.clear("black")
                 for i = 1, 300 do
-                  graphics.circle({center = {i * 37 % 393, i * 91 % 760}, radius = 8, colour = graphics.hsb({i, 1, 1})})
+                  graphics.circle({center = {i * 37 % 393, i * 91 % 760}, radius = 8, color = graphics.hsb({i, 1, 1})})
                 end
-                graphics.text({"Score 100", at = {20, 20}, colour = "white"})
+                graphics.text({"Score 100", at = {20, 20}, color = "white"})
               end)
             end
             """)

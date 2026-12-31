@@ -77,7 +77,7 @@ final class HomeDeviceTests: XCTestCase {
         let text = await output("""
             local mine
             for _ = 1, 10 do
-              for _, service in ipairs(assert(bonjour.find({"_http._tcp", seconds = 1}))) do
+              for _, service in ipairs(assert(bonjour.services({"_http._tcp", seconds = 1}))) do
                 if service.name == "\(name)" then mine = service end
               end
               if mine then break end
@@ -85,7 +85,7 @@ final class HomeDeviceTests: XCTestCase {
             assert(mine, "not found")
             local r, err = http.get("http://" .. mine.host .. ":" .. mine.port .. mine.details.path .. "?name=Sam")
             print("page", r and r.body or err)
-            print(select(2, bonjour.find("_unknown._tcp")))
+            print(select(2, bonjour.services("_unknown._tcp")))
             """)
         XCTAssertTrue(text.contains("page\t<h1>Sam</h1>"), text)
         XCTAssertTrue(text.contains("'_unknown._tcp' is not one of them"), text)

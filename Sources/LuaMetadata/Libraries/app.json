@@ -31,7 +31,7 @@
         }
       ],
       "seeAlso": [
-        "app.on_screen",
+        "app.is_on_screen",
         "shortcuts.input",
         "widgets.action",
         "notifications.action",
@@ -39,7 +39,7 @@
       ]
     },
     {
-      "name": "app.on_screen",
+      "name": "app.is_on_screen",
       "kind": "function",
       "category": "Running",
       "summary": "Says whether the script runs in the open app.",
@@ -57,12 +57,38 @@
       ],
       "examples": [
         {
-          "code": "local message = \"Candles at 7:49 PM\"\nif app.on_screen() then\n  ui.alert({\"Shabbat\", message = message})\nelse\n  return message\nend",
+          "code": "local message = \"Candles at 7:49 PM\"\nif app.is_on_screen() then\n  ui.alert({\"Shabbat\", message = message})\nelse\n  return message\nend",
           "description": "Shows a message in the app, and gives it to a shortcut as its result."
         }
       ],
       "seeAlso": [
         "app.context"
+      ]
+    },
+    {
+      "name": "app.elapsed",
+      "kind": "function",
+      "category": "Running",
+      "summary": "Tells how long the script has been running.",
+      "description": "The clock of `elapsed` in readings and events. `date.now` is that of their `timestamp`.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "number",
+              "description": "Seconds since the script started."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local before = app.elapsed()\nlocal total = 0\nfor i = 1, 1000000 do total = total + i end\nprint(app.elapsed() - before, \"seconds\")"
+        }
+      ],
+      "seeAlso": [
+        "date.now"
       ]
     }
   ]

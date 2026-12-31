@@ -88,14 +88,14 @@ public struct LuaChartSeries: Sendable, Equatable {
     }
 
     public var title: String?
-    public var colour: String?
+    public var color: String?
     /// `line`, `bar` or `scatter`.
     public var style: String
     public var points: [Point]
 
-    public init(title: String? = nil, colour: String? = nil, style: String = "line", points: [Point] = []) {
+    public init(title: String? = nil, color: String? = nil, style: String = "line", points: [Point] = []) {
         self.title = title
-        self.colour = colour
+        self.color = color
         self.style = style
         self.points = points
     }
@@ -108,15 +108,15 @@ public struct LuaMapMarker: Sendable, Equatable {
     public var title: String?
     /// An SF Symbol name.
     public var icon: String?
-    public var colour: String?
+    public var color: String?
 
     public init(latitude: Double, longitude: Double, title: String? = nil, icon: String? = nil,
-                colour: String? = nil) {
+                color: String? = nil) {
         self.latitude = latitude
         self.longitude = longitude
         self.title = title
         self.icon = icon
-        self.colour = colour
+        self.color = color
     }
 }
 
@@ -127,18 +127,18 @@ public struct LuaWidgetItem: Sendable, Equatable {
     public var detail: String?
     /// An SF Symbol name.
     public var icon: String?
-    public var colour: String?
-    /// The heading of the group the row is in. Neighbouring rows with the
+    public var color: String?
+    /// The heading of the group the row is in. Neighboring rows with the
     /// same one share it.
     public var section: String?
 
     public init(title: String, subtitle: String? = nil, detail: String? = nil, icon: String? = nil,
-                colour: String? = nil, section: String? = nil) {
+                color: String? = nil, section: String? = nil) {
         self.title = title
         self.subtitle = subtitle
         self.detail = detail
         self.icon = icon
-        self.colour = colour
+        self.color = color
         self.section = section
     }
 }
@@ -209,7 +209,7 @@ public struct LuaWidget: Sendable, Equatable, Identifiable, Codable {
             guard case .object(let fields) = value, let title = fields["title"]?.string else { return nil }
             return LuaWidgetItem(title: title, subtitle: fields["subtitle"]?.string,
                                  detail: fields["detail"]?.string, icon: fields["icon"]?.string,
-                                 colour: fields["colour"]?.string, section: fields["section"]?.string)
+                                 color: fields["color"]?.string, section: fields["section"]?.string)
         }
     }
 
@@ -237,11 +237,11 @@ public struct LuaWidget: Sendable, Equatable, Identifiable, Codable {
         }
         var all: [LuaChartSeries] = []
         if let values = properties["values"] {
-            all.append(LuaChartSeries(colour: string("colour"), style: style, points: points(values)))
+            all.append(LuaChartSeries(color: string("color"), style: style, points: points(values)))
         }
         if case .array(let list)? = properties["series"] {
             for case .object(let fields) in list {
-                all.append(LuaChartSeries(title: fields["title"]?.string, colour: fields["colour"]?.string,
+                all.append(LuaChartSeries(title: fields["title"]?.string, color: fields["color"]?.string,
                                           style: fields["style"]?.string ?? style, points: points(fields["values"])))
             }
         }
@@ -255,7 +255,7 @@ public struct LuaWidget: Sendable, Equatable, Identifiable, Codable {
             guard case .object(let fields) = value, let latitude = fields["latitude"]?.number,
                   let longitude = fields["longitude"]?.number else { return nil }
             return LuaMapMarker(latitude: latitude, longitude: longitude, title: fields["title"]?.string,
-                                icon: fields["icon"]?.string, colour: fields["colour"]?.string)
+                                icon: fields["icon"]?.string, color: fields["color"]?.string)
         }
     }
 
@@ -497,18 +497,11 @@ public enum LuaPickerRequest: Sendable, Equatable {
         case photo, video, any
     }
 
-    /// `ui.photopicker`: from the photo library.
+    /// `ui.photo_picker`: from the photo library.
     case photos(PhotoKind, multiple: Bool)
-    /// `ui.filepicker`: files whose names end in one of these, such as
+    /// `ui.file_picker`: files whose names end in one of these, such as
     /// `csv`, or any when there are none.
     case files(extensions: [String], multiple: Bool)
-}
-
-/// A problem that scripts see as an error message.
-public struct LuaInterfaceError: LocalizedError, Equatable {
-    public var message: String
-    public init(_ message: String) { self.message = message }
-    public var errorDescription: String? { message }
 }
 
 /// Keeps the files that a person chose.
@@ -584,11 +577,11 @@ public protocol LuaInterfaceHost: Sendable {
 
 extension LuaInterfaceHost {
     public func share(_ items: LuaSharedItems) async throws -> Bool {
-        throw LuaInterfaceError("sharing is not available here")
+        throw LuaServiceError("sharing is not available here", .unavailable)
     }
 
     public func pick(_ request: LuaPickerRequest) async throws -> [URL] {
-        throw LuaInterfaceError("choosing files is not available here")
+        throw LuaServiceError("choosing files is not available here", .unavailable)
     }
 
     public func showPicture(_ frame: LuaCanvasFrame, inWidget id: Int) {}

@@ -34,7 +34,7 @@
           "description": "What was sent."
         },
         {
-          "name": "kind",
+          "name": "type",
           "type": "string",
           "description": "\"text\" or \"binary\"."
         },
@@ -42,6 +42,16 @@
           "name": "websocket",
           "type": "websocket",
           "description": "The connection, to answer with."
+        },
+        {
+          "name": "timestamp",
+          "type": "number",
+          "description": "When it happened: seconds since 1970, as from `date.now`."
+        },
+        {
+          "name": "elapsed",
+          "type": "number",
+          "description": "Seconds since the script started, as from `app.elapsed`."
         }
       ]
     },
@@ -63,9 +73,24 @@
         },
         {
           "name": "code",
+          "type": "string",
+          "description": "The sort of failure, such as \"disconnected\"."
+        },
+        {
+          "name": "close_code",
           "type": "integer",
-          "description": "The code that the server gave.",
+          "description": "The number that the server gave.",
           "optional": true
+        },
+        {
+          "name": "timestamp",
+          "type": "number",
+          "description": "When it happened: seconds since 1970, as from `date.now`."
+        },
+        {
+          "name": "elapsed",
+          "type": "number",
+          "description": "Seconds since the script started, as from `app.elapsed`."
         }
       ]
     }
@@ -94,7 +119,7 @@
                   "type": "websocket.message"
                 }
               ],
-              "description": "Called with each message, with a table: the `message`, the `websocket` and its `kind`, \"text\" or \"binary\".",
+              "description": "Called with each message, with a table: the `message`, the `websocket` and its `type`, \"text\" or \"binary\".",
               "optional": true
             },
             {
@@ -105,7 +130,7 @@
                   "type": "websocket.closing"
                 }
               ],
-              "description": "Called when the server ends it, with a table: the `websocket`, the `reason` and the server's `code`.",
+              "description": "Called when the server ends it, with a table: the `websocket`, the `reason`, the `code` if something went wrong, and the server's number, `close_code`.",
               "optional": true
             },
             {
@@ -142,13 +167,17 @@
             {
               "type": "string?",
               "description": "What went wrong."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"timeout\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "local ws = assert(websocket.connect(\"wss://echo.websocket.org\"))\nws:send(\"hello\")\nprint(ws:receive())\nws:close()"
+          "code": "local ws = assert(websocket.connect(\"wss://echo.websocket.org\"))\nws:send(\"hello\")\nprint(assert(ws:receive()).message)\nws:close()"
         },
         {
           "code": "local token = secrets.ask(\"home token\")\nassert(websocket.connect({\"ws://homeassistant.local:8123/api/websocket\", on_message = function(event)\n  local event = json.decode(event.message)\n  if event.type == \"auth_required\" then\n    event.websocket:send({type = \"auth\", access_token = token})\n  elseif event.type == \"auth_ok\" then\n    event.websocket:send({id = 1, type = \"subscribe_events\", event_type = \"state_changed\"})\n  else\n    print(event.message)\n  end\nend}))",
@@ -175,7 +204,7 @@
               "description": "What to send, at most 16 MB. A table is sent as JSON."
             },
             {
-              "name": "kind",
+              "name": "type",
               "type": "string",
               "description": "\"text\" or \"binary\". If left out, a string that is no valid text is sent as binary.",
               "optional": true,
@@ -201,6 +230,10 @@
             {
               "type": "string?",
               "description": "What went wrong."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"timeout\"."
             }
           ]
         }
@@ -233,19 +266,23 @@
           ],
           "returns": [
             {
-              "type": "string?",
-              "description": "The message, or nil when none came."
+              "type": "websocket.message?",
+              "description": "The message, as `on_message` gets it, or nil when none came."
             },
             {
               "type": "string?",
-              "description": "\"text\" or \"binary\"; without a message, \"timeout\" or \"closed\", or what went wrong."
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"timeout\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "local ws = assert(websocket.connect(\"wss://echo.websocket.org\"))\nprint(ws:receive({timeout = 5}))"
+          "code": "local ws = assert(websocket.connect(\"wss://echo.websocket.org\"))\nprint(assert(ws:receive({timeout = 5})).message)"
         }
       ],
       "seeAlso": [
@@ -261,7 +298,12 @@
       "signatures": [
         {
           "parameters": [],
-          "returns": []
+          "returns": [
+            {
+              "type": "boolean",
+              "description": "True, also when it had ended already."
+            }
+          ]
         }
       ],
       "examples": [

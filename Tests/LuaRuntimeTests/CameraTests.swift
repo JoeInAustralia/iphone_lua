@@ -4,6 +4,7 @@ import XCTest
 
 /// A camera that sees what tests give it.
 final class FakeCamera: LuaCameraSource, @unchecked Sendable {
+    private var _onEnd: (@Sendable (Error?) -> Void)?
     private let lock = NSLock()
     private var handler: (@Sendable (LuaCameraFrame) -> Void)?
     private var timer: DispatchSourceTimer?
@@ -21,7 +22,7 @@ final class FakeCamera: LuaCameraSource, @unchecked Sendable {
     func authorize() async -> Bool { isAllowed }
 
     func use(_ settings: LuaCameraSettings) throws {
-        if settings.zoom > 10 { throw LuaServiceError("the zoom must be from 0.5 to 10") }
+        if settings.zoom > 10 { throw LuaServiceError("the zoom must be from 0.5 to 10", .unsupported) }
         lock.withLock { _settings = settings }
     }
 
@@ -44,6 +45,7 @@ final class FakeCamera: LuaCameraSource, @unchecked Sendable {
 
     func stop() {
         note("off")
+        endRecording()
         lock.withLock {
             timer?.cancel()
             timer = nil
@@ -62,11 +64,26 @@ final class FakeCamera: LuaCameraSource, @unchecked Sendable {
         try Data([1]).write(to: url)
     }
 
-    func startRecording(to url: URL, withSound: Bool) async throws {
-        note("record \(url.lastPathComponent) \(withSound)")
+    func startRecording(to url: URL, withSound: Bool, onEnd: @escaping @Sendable (Error?) -> Void) async throws {
+        note("record .\(url.pathExtension) \(withSound)")
+        try Data("video".utf8).write(to: url)
+        lock.withLock { _onEnd = onEnd }
     }
 
-    func stopRecording() async throws -> TimeInterval { note("recorded"); return 2.5 }
+    func stopRecording() async throws {
+        note("recorded")
+        lock.withLock { _onEnd = nil }
+    }
+
+    /// The recording ends without being asked to.
+    func endRecording(_ error: Error? = nil) {
+        let onEnd = lock.withLock {
+            defer { _onEnd = nil }
+            return _onEnd
+        }
+        onEnd?(error)
+    }
+
     func saveToPhotos(_ url: URL) async throws { note("saved \(url.lastPathComponent)") }
 
     func show(_ frame: LuaCameraFrame) { lock.withLock { handler }?(frame) }
@@ -209,8 +226,7 @@ final class CameraLibraryTests: XCTestCase {
 
     private func message(_ lua: LuaInterpreter, _ code: String) -> String {
         do {
-            try lua.execute(code)
-            return "no error"
+            return try outcome(lua, code)
         } catch {
             return (error as? LuaError)?.message ?? "\(error)"
         }
@@ -243,16 +259,18 @@ final class CameraLibraryTests: XCTestCase {
         let result = try lua.execute("""
             local name = camera.record({"a.mov", seconds = 0.5})
             local other = camera.start_recording({sound = false})
-            local _, busy = pcall(camera.start_recording, "c.mov")
-            local _, fixed = pcall(camera.set, {camera = "front"})
+            local _, busy, code = camera.start_recording("c.mov")
+            local _, fixed, fixed_code = camera.set({camera = "front"})
+            local now = camera.recording()
+            assert(now.path == other and now.elapsed >= 0)
             camera.set({zoom = 2})
             camera.take_photo("still.jpg")
-            return name, other:sub(1, 5), camera.stop_recording(), busy, fixed
+            return name, other:sub(1, 5), camera.stop_recording() == other, busy, code, fixed, fixed_code, camera.recording()
             """)
-        XCTAssertEqual(result, [.string("a.mov"), .string("Video"), .number(2.5), .string("already recording"),
-                                .string("this cannot be changed while recording")])
+        XCTAssertEqual(result, [.string("a.mov"), .string("Video"), .boolean(true), .string("already recording"), .string("busy"),
+                                .string("this cannot be changed while recording"), .string("busy"), .nil])
         XCTAssertEqual(camera.log.filter { $0.hasPrefix("record") }.count, 4)
-        XCTAssertEqual(camera.log.first { $0.hasPrefix("record ") }, "record a.mov true")
+        XCTAssertEqual(camera.log.first { $0.hasPrefix("record ") }, "record .mov true")
     }
 
     /// A place in the picture goes back to where the sensor sees it, the way
@@ -301,7 +319,7 @@ final class CameraLibraryTests: XCTestCase {
         XCTAssertEqual(camera.settings.zoom, 1)
         XCTAssertEqual(camera.settings.whiteBalance, 5000)
         XCTAssertEqual(camera.settings.flash, .off)
-        XCTAssertEqual(message(lua, "camera.set({zoom = 50})"), "main:1: the zoom must be from 0.5 to 10")
+        XCTAssertEqual(message(lua, "camera.set({zoom = 50})"), "the zoom must be from 0.5 to 10 [unsupported]")
         XCTAssertEqual(camera.settings.zoom, 1)
         sensing.stop()
         XCTAssertEqual(camera.settings, LuaCameraSettings())
@@ -314,7 +332,7 @@ final class CameraLibraryTests: XCTestCase {
         try lua.execute("""
             moved, codes, mine = 0, {}, 0
             a = camera.on({"movement", on_event = function(e) moved = moved + 1; where = e end})
-            b = camera.on({"barcode", on_event = function(e) codes[#codes + 1] = e.text; kind = e.kind end})
+            b = camera.on({"barcode", on_event = function(e) codes[#codes + 1] = e.text; kind = e.type end})
             c = camera.on({"barcode", on_event = function() mine = mine + 1 end, text = "door", gap = 1})
             d = camera.on({"barcode", on_event = function() error("not here") end, area = {y = 0.5}})
             """)
@@ -340,7 +358,7 @@ final class CameraLibraryTests: XCTestCase {
         let result = try lua.execute("""
             local first, moved = camera.wait_for("barcode"), camera.wait_for("movement")
             local second = camera.wait_for({"barcode", timeout = 10})
-            return first.text, moved.time > 3, second.text, camera.wait_for({"barcode", timeout = 0.2})
+            return first.text, moved.elapsed > 3, second.text, camera.wait_for({"barcode", timeout = 0.2})
             """)
         XCTAssertEqual(result, [.string("one"), .boolean(true), .string("two"), .nil])
     }
@@ -374,12 +392,11 @@ final class CameraLibraryTests: XCTestCase {
         let (lua, _) = try make(camera, microphone)
         let cases = [
             "camera.take_photo('a.png')": "a.png: the name must end in .jpg or .heic",
-            "camera.take_photo('/etc/a.jpg')": "/etc/a.jpg: outside the permitted directories",
+            "camera.take_photo('/etc/a.jpg')": "/etc/a.jpg: outside the permitted directories [permission_denied]",
             "camera.take_photo(5)": "5: the name must end in .jpg or .heic",
             "camera.take_photo({dely = 1})": "camera.take_photo: unknown argument 'dely'. Did you mean 'delay'?",
             "camera.record('a.mp4')": "a.mp4: the name must end in .mov",
             "camera.record({'a.mov', seconds = 0})": "'seconds' must be from 0.5 to 3600, not 0",
-            "x = camera.stop_recording()": "not recording",
             "camera.on({'smile', on_event = print})": "there is no camera trigger 'smile' (use movement, barcode)",
             "camera.on('movement')": "camera.on: 'on_event' is missing",
             "camera.on({'movement', on_event = print, text = 'a'})": "'text' does not go with \"movement\"",
@@ -390,18 +407,18 @@ final class CameraLibraryTests: XCTestCase {
             "camera.set({flash = 'maybe'})": "there is no value for 'flash': 'maybe' (use auto, on, off)",
             "camera.set({zoom = 'far'})": "camera.set: 'zoom' must be a number, not a string",
             "camera.set({focus = 7})": "'focus' must be from 0 to 1, not 7",
-            "camera.save_to_photos('none.jpg')": "none.jpg: no such file",
-            "camera.show()": "the interface is not available here",
+            "camera.save_to_photos('none.jpg')": "none.jpg: no such file [not_found]",
+            "camera.show()": "the interface is not available here [unavailable]",
         ]
         for (code, expected) in cases {
-            XCTAssertEqual(message(lua, "\n" + code), "main:2: " + expected, code)
+            XCTAssertEqual(message(lua, "\n" + code), located("main:2: ", expected), code)
         }
         microphone.isAllowed = false
-        XCTAssertTrue(message(lua, "camera.record('a.mov')").hasPrefix("main:1: this app may not use the microphone"))
+        XCTAssertTrue(message(lua, "camera.record('a.mov')").hasPrefix("this app may not use the microphone"))
         camera.isAllowed = false
-        XCTAssertTrue(message(lua, "camera.take_photo()").hasPrefix("main:1: this app may not use the camera"))
+        XCTAssertTrue(message(lua, "camera.take_photo()").hasPrefix("this app may not use the camera"))
         XCTAssertEqual(try lua.execute("return camera.authorize()"), [.boolean(false)])
         let bare = try LuaInterpreter(configuration: LuaConfiguration(fileAccess: [LuaFileAccess(directory)]))
-        XCTAssertEqual(message(bare, "camera.take_photo()"), "main:1: the camera is not available here")
+        XCTAssertEqual(message(bare, "camera.take_photo()"), "the camera is not available here [unavailable]")
     }
 }

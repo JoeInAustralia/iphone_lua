@@ -99,19 +99,19 @@
         {
           "name": "yaw",
           "type": "number",
-          "description": "Degrees that it is turned to the side.",
+          "description": "Degrees that it is turned to its own right, which is left in the picture; 0 looks at the camera.",
           "optional": true
         },
         {
           "name": "pitch",
           "type": "number",
-          "description": "Degrees that it looks up or down.",
+          "description": "Degrees that it looks up.",
           "optional": true
         },
         {
           "name": "roll",
           "type": "number",
-          "description": "Degrees that it leans.",
+          "description": "Degrees that it leans clockwise in the picture, up to 180 either way.",
           "optional": true
         }
       ]
@@ -484,15 +484,20 @@
       "summary": "What `vision.on` adds to what it saw.",
       "fields": [
         {
-          "name": "time",
-          "type": "number",
-          "description": "Seconds since the script started."
-        },
-        {
           "name": "count",
           "type": "integer",
           "description": "How many there are; the rest is about the largest.",
           "optional": true
+        },
+        {
+          "name": "timestamp",
+          "type": "number",
+          "description": "When it happened: seconds since 1970, as from `date.now`."
+        },
+        {
+          "name": "elapsed",
+          "type": "number",
+          "description": "Seconds since the script started, as from `app.elapsed`."
         }
       ]
     }
@@ -531,12 +536,16 @@
           ],
           "returns": [
             {
-              "type": "string",
+              "type": "string?",
               "description": "All the text, with a line break after each line but the last. Empty when there is none."
             },
             {
-              "type": "vision.line[]",
-              "description": "The lines, each with its `text`, its place and the `confidence`."
+              "type": "vision.line[]|string|nil",
+              "description": "The lines, each with its `text`, its place and `confidence`; without a text, why not."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"invalid_data\"."
             }
           ]
         }
@@ -547,14 +556,14 @@
           "description": "Reads what the camera sees."
         },
         {
-          "code": "local text = vision.text(\"receipt.jpg\")\nfor price in text:gmatch(\"%d+%.%d%d\") do print(price) end"
+          "code": "local text = assert(vision.text(\"receipt.jpg\"))\nfor price in text:gmatch(\"%d+%.%d%d\") do print(price) end"
         },
         {
           "code": "local text, lines = vision.text({\"sign.jpg\", languages = {\"de\"}})\nfor _, line in ipairs(lines) do\n  print(line.text, line.x, line.y)\nend",
           "description": "Where each line is."
         },
         {
-          "code": "speech.say(vision.text(ui.photopicker()))",
+          "code": "speech.say(assert(vision.text(ui.photo_picker())))",
           "description": "Reads a photo aloud."
         }
       ],
@@ -592,18 +601,26 @@
           ],
           "returns": [
             {
-              "type": "vision.label[]",
+              "type": "vision.label[]?",
               "description": "The likeliest first, each with its `name` and `confidence`. Empty when nothing is likely enough."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"invalid_data\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "for _, thing in ipairs(vision.classify(\"garden.jpg\")) do\n  print(thing.name, thing.confidence)\nend"
+          "code": "for _, thing in ipairs(assert(vision.classify(\"garden.jpg\"))) do\n  print(thing.name, thing.confidence)\nend"
         },
         {
-          "code": "local best = vision.classify()[1]\nspeech.say(best and best.name or \"I don't know\")",
+          "code": "local best = assert(vision.classify())[1]\nspeech.say(best and best.name or \"I don't know\")",
           "description": "Says what the camera sees."
         }
       ],
@@ -618,7 +635,7 @@
       "kind": "function",
       "category": "Looking",
       "summary": "Finds the faces in a picture.",
-      "description": "Finds faces, but does not know whose they are. Each thing has `x` and `y`, its middle, and `box`, the rectangle around it: `x` and `y` of its top left corner, `width` and `height`. `graphics.from_fractions` turns it into points for drawing. A face also has its `eyes` (a list, from left to right in the picture), `nose` and `mouth`, each with `x` and `y`, and how the head is held, in degrees: `yaw` (turned to the side), `pitch` (looking up or down) and `roll` (leaning). All three are near 0 when it looks straight at the camera.",
+      "description": "Finds faces, but does not know whose they are. Each thing has `x` and `y`, its middle, and `box`, the rectangle around it: `x` and `y` of its top left corner, `width` and `height`. `graphics.from_fractions` turns it into points for drawing. A face also has its `eyes` (a list, from left to right in the picture), `nose` and `mouth`, each with `x` and `y`, and how the head is held, in degrees: `yaw` (positive when turned to the person's own right), `pitch` (positive when looking up) and `roll` (positive when leaning clockwise in the picture). All three are near 0 when it looks straight at the camera.",
       "signatures": [
         {
           "arguments": "named",
@@ -640,18 +657,26 @@
           ],
           "returns": [
             {
-              "type": "vision.face[]",
+              "type": "vision.face[]?",
               "description": "The faces, empty when there are none."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"invalid_data\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "local picture = graphics.load_image(\"party.jpg\")\npicture:draw(function()\n  local size = {picture.width, picture.height}\n  for _, face in ipairs(vision.faces(\"party.jpg\")) do\n    graphics.rect({box = graphics.from_fractions({face.box, size = size}), colour = \"yellow\", line_width = 4})\n  end\nend)\npicture:save(\"faces.jpg\")"
+          "code": "local picture = assert(graphics.load_image(\"party.jpg\"))\npicture:draw(function()\n  local size = {picture.width, picture.height}\n  for _, face in ipairs(assert(vision.faces(\"party.jpg\"))) do\n    graphics.rect({box = graphics.from_fractions({face.box, size = size}), color = \"yellow\", line_width = 4})\n  end\nend)\npicture:save(\"faces.jpg\")"
         },
         {
-          "code": "local picture = graphics.load_image(\"party.jpg\")\npicture:draw(function()\n  local w, h = picture.width, picture.height\n  for _, face in ipairs(vision.faces(\"party.jpg\")) do\n    local box = face.box\n    graphics.rect({x = box.x * w, y = box.y * h, width = box.width * w, height = box.height * h, colour = \"yellow\", line_width = 4})\n  end\nend)\npicture:save(\"faces.jpg\")",
+          "code": "local picture = assert(graphics.load_image(\"party.jpg\"))\npicture:draw(function()\n  local w, h = picture.width, picture.height\n  for _, face in ipairs(assert(vision.faces(\"party.jpg\"))) do\n    local box = face.box\n    graphics.rect({x = box.x * w, y = box.y * h, width = box.width * w, height = box.height * h, color = \"yellow\", line_width = 4})\n  end\nend)\npicture:save(\"faces.jpg\")",
           "description": "Draws a frame around each face."
         }
       ],
@@ -687,15 +712,23 @@
           ],
           "returns": [
             {
-              "type": "vision.animal[]",
+              "type": "vision.animal[]?",
               "description": "The animals, each with its `name`, \"cat\" or \"dog\", its place and the `confidence`."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"invalid_data\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "for _, animal in ipairs(vision.animals(\"sofa.jpg\")) do\n  print(animal.name, animal.x, animal.y)\nend"
+          "code": "for _, animal in ipairs(assert(vision.animals(\"sofa.jpg\"))) do\n  print(animal.name, animal.x, animal.y)\nend"
         }
       ],
       "seeAlso": [
@@ -730,15 +763,23 @@
           ],
           "returns": [
             {
-              "type": "vision.body[]",
+              "type": "vision.body[]?",
               "description": "The people, empty when there are none."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"invalid_data\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "local person = vision.bodies()[1]\nif person then\n  local wrist, nose = person.joints.right_wrist, person.joints.nose\n  if wrist and nose and wrist.y < nose.y then print(\"Right hand up!\") end\nend",
+          "code": "local person = assert(vision.bodies())[1]\nif person then\n  local wrist, nose = person.joints.right_wrist, person.joints.nose\n  if wrist and nose and wrist.y < nose.y then print(\"Right hand up!\") end\nend",
           "description": "`y` counts from the top, so a raised hand has the smaller one."
         }
       ],
@@ -775,18 +816,26 @@
           ],
           "returns": [
             {
-              "type": "vision.hand[]",
+              "type": "vision.hand[]?",
               "description": "The hands, empty when there are none."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"invalid_data\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "local hand = vision.hands()[1]\nif hand then print(hand.fingers, \"fingers\") end"
+          "code": "local hand = assert(vision.hands())[1]\nif hand then print(hand.fingers, \"fingers\") end"
         },
         {
-          "code": "local hand = vision.hands()[1]\nlocal tip = hand and hand.joints.index_tip\nif tip then print(tip.x, tip.y) end",
+          "code": "local hand = assert(vision.hands())[1]\nlocal tip = hand and hand.joints.index_tip\nif tip then print(tip.x, tip.y) end",
           "description": "Where the index finger points in the picture."
         }
       ],
@@ -801,7 +850,7 @@
       "kind": "function",
       "category": "Watching",
       "summary": "Calls a function each time something comes into the camera's view.",
-      "description": "It counts once for as long as it stays in view. The function gets a table with the `time` and what the function that looks for it would give, such as `vision.hands`; `count` says how many there are, and the rest is about the largest. For \"text\" without words to wait for, `text` is all that can be read.\n\nThe camera looks about four times a second, less often for text. The first use takes a second or two, while the phone gets ready. To see what the camera sees, use `camera.show`.",
+      "description": "It counts once for as long as it stays in view. The function gets a table with the `timestamp`, `elapsed` and what the function that looks for it would give, such as `vision.hands`; `count` says how many there are, and the rest is about the largest. For \"text\" without words to wait for, `text` is all that can be read.\n\nThe camera looks about four times a second, less often for text. The first use takes a second or two, while the phone gets ready. To see what the camera sees, use `camera.show`.",
       "signatures": [
         {
           "arguments": "named",
@@ -955,8 +1004,16 @@
           ],
           "returns": [
             {
-              "type": "listener",
+              "type": "listener?",
               "description": "Call its `stop` method to stop."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"permission_denied\"."
             }
           ]
         }
@@ -1099,6 +1156,14 @@
             {
               "type": "vision.event|vision.line|vision.label|vision.face|vision.animal|vision.body|vision.hand|nil",
               "description": "What came into view, as for `vision.on`, or nil when nothing did in the time given."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"permission_denied\"."
             }
           ]
         }
@@ -1233,15 +1298,23 @@
           ],
           "returns": [
             {
-              "type": "listener",
+              "type": "listener?",
               "description": "Call its `stop` method to stop."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"permission_denied\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "local x, y\nvision.watch({\"hands\", on_event = function(hands)\n  local tip = hands[1] and hands[1].joints.index_tip\n  if tip then x, y = 1 - tip.x, tip.y end\nend, rate = 20})\ncamera.set({camera = \"front\"})\ngraphics.show({on_draw = function()\n  if x then graphics.circle({center = {x * graphics.width(), y * graphics.height()}, radius = 8, colour = \"red\"}) end\nend})",
+          "code": "local x, y\nvision.watch({\"hands\", on_event = function(hands)\n  local tip = hands[1] and hands[1].joints.index_tip\n  if tip then x, y = 1 - tip.x, tip.y end\nend, rate = 20})\ncamera.set({camera = \"front\"})\ngraphics.show({on_draw = function()\n  if x then graphics.circle({center = {x * graphics.width(), y * graphics.height()}, radius = 8, color = \"red\"}) end\nend})",
           "description": "Draws with a finger in the air. `1 - tip.x` makes it a mirror."
         }
       ],

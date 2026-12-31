@@ -14,8 +14,7 @@ final class TriggerLibraryTests: XCTestCase {
 
     private func message(_ lua: LuaInterpreter, _ code: String) -> String {
         do {
-            try lua.execute(code, chunkName: "main")
-            return "no error"
+            return try outcome(lua, code)
         } catch {
             return (error as? LuaError)?.message ?? "\(error)"
         }
@@ -41,9 +40,9 @@ final class TriggerLibraryTests: XCTestCase {
         XCTAssertTrue(sensing.isListening)
         XCTAssertTrue(sensing.isListening(for: .siri))
         sensing.signal(.siri)
-        XCTAssertEqual(try lua.execute("return last.time > 0"), [.boolean(true)])
+        XCTAssertEqual(try lua.execute("return last.elapsed > 0"), [.boolean(true)])
         microphone.hear(Noise.make(2, Noise.clap(at: 1)), from: 0)
-        XCTAssertEqual(try lua.execute("return last.level < 0, math.abs(last.time - 1) < 0.02"),
+        XCTAssertEqual(try lua.execute("return last.level < 0, math.abs(last.elapsed - 1) < 0.02"),
                        [.boolean(true), .boolean(true)])
         for i in 0..<100 {
             motion.send(LuaMotionSample(time: Double(i) / 50, gravity: LuaVector(0, 0, -9.81),
@@ -105,18 +104,18 @@ final class TriggerLibraryTests: XCTestCase {
             "trigger.use({'clap', level = 5})": "'level' must be from -120 to 0, not 5",
             "trigger.use({'siri', word = 'cheese'})": "trigger.use: unknown argument 'word' (it takes source, level, sensitivity, area, gap, text, languages, fast, name, confidence, count, side, fingers, every, activity, accessory, room, device, value and format)",
             "trigger.use({'shaken', level = 5})": "'level' does not go with \"shaken\"",
-            "trigger.use('movement')": "the camera is not available here",
+            "trigger.use('movement')": "the camera is not available here [unavailable]",
             "trigger.fire(true)": "trigger.fire: 'source' must be a string, not true",
             "x = trigger.on(print).stop()":
                 "bad self to 'stop' (a listener expected; call it with a colon, as in listener:stop())",
         ] {
-            XCTAssertEqual(message(lua, "\n" + code), "main:2: " + expected, code)
+            XCTAssertEqual(message(lua, "\n" + code), located("main:2: ", expected), code)
         }
         let (small, _) = try make(libraries: [.trigger])
         XCTAssertEqual(message(small, "trigger.use('clap')"), "main:1: the trigger 'clap' needs the 'sound' library")
         let bare = try LuaInterpreter()
         XCTAssertEqual(message(bare, "trigger.use('siri')"),
-                       "main:1: signals from outside the script are not available here")
+                       "signals from outside the script are not available here [unavailable]")
         XCTAssertEqual(message(bare, "trigger.on(function() error('boom') end)\ntrigger.fire()"), "main:1: boom")
     }
 }

@@ -7,18 +7,24 @@
 
 local core = ...
 
--- Calls are in parentheses where they return, so that they are not tail
--- calls: errors count the levels to the line of the script.
+-- What cannot be done is returned as nil, a reason and a code; see core.app
+-- for the levels of errors.
 local app = {}
 
 -- app.context()
 function app.context()
-  return (core.app(2, "context"))
+  return core.app(1, "context")
 end
 
--- app.on_screen()
-function app.on_screen()
+-- app.is_on_screen()
+function app.is_on_screen()
   return core.app(2, "on_screen") == true
+end
+
+-- app.elapsed(): on the same clock as the events' 'elapsed'.
+function app.elapsed()
+  local _, elapsed = core.clock()
+  return elapsed
 end
 
 return app, core.dispatch, core.idle

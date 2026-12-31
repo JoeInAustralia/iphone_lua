@@ -8,10 +8,10 @@
 
 local core = ...
 
-local type, pairs, ipairs, error, pcall, tostring = type, pairs, ipairs, error, pcall, tostring
+local type, pairs, ipairs, error, tostring = type, pairs, ipairs, error, tostring
 
--- Calls are in parentheses where they return, so that they are not tail
--- calls: errors count the levels to the line of the script.
+-- What cannot be done is returned as nil, a reason and a code; see core.app
+-- for the levels of errors.
 local timers = {}
 
 local days = {"sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"}
@@ -71,18 +71,12 @@ local function start(level, fields, options, title)
     error("give 'button' or 'snooze', not both: there is room for one button beside Stop", level + 1)
   end
   fields.id, fields.title, fields.snooze = options.id, options.title or title, options.snooze
-  -- As with notifications, it is no mistake of the script when the user
-  -- does not allow it.
-  local ok, value = pcall(core.app, -1, "start", fields)
-  if not ok then return nil, value end
-  return value
+  return core.app(level, "start", fields)
 end
 
 function timers.start(seconds, options)
   core.check_range(2, seconds, 1, 604800, "seconds")
-  local id, message = start(2, {after = seconds}, options, "Timer")
-  if id then return id end
-  return nil, message
+  return start(1, {after = seconds}, options, "Timer")
 end
 
 function timers.at(time, options)
@@ -98,29 +92,27 @@ function timers.at(time, options)
     if fields.at then error("'repeats' needs a time of day, such as \"07:30\"", 2) end
     fields.weekdays = check_repeats(2, options.repeats)
   end
-  local id, message = start(2, fields, options, "Alarm")
-  if id then return id end
-  return nil, message
+  return start(1, fields, options, "Alarm")
 end
 
 function timers.cancel(id)
-  core.app(2, "cancel", {id = id})
+  return core.act(1, "cancel", {id = id})
 end
 
 function timers.cancel_all()
-  core.app(2, "cancel_all")
+  return core.act(1, "cancel_all")
 end
 
 function timers.pending()
-  return core.app(2, "pending") or {}
+  return core.app(1, "pending")
 end
 
 function timers.authorize()
-  return core.app(2, "authorize") == true
+  return core.test(1, "authorize")
 end
 
 function timers.action()
-  return (core.app(2, "action"))
+  return core.app(1, "action")
 end
 
 return timers, core.dispatch, core.idle

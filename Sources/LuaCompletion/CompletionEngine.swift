@@ -17,7 +17,7 @@ public struct CompletionItem: Hashable, Sendable, Identifiable {
     public var summary: String?
     /// What is inserted in place of the context's replacement range, as an LSP snippet.
     public var snippet: String
-    /// The catalogue entry it comes from, for documentation.
+    /// The catalog entry it comes from, for documentation.
     public var entryName: String?
     /// The parameter each of the snippet's placeholders stands for, by tabstop number.
     public var parameters: [Int: Parameter]
@@ -49,7 +49,7 @@ public protocol ModuleSource: Sendable {
     func source(ofModule name: String) -> String?
 }
 
-/// Builds completion lists from the catalogue and the document. Knows
+/// Builds completion lists from the catalog and the document. Knows
 /// nothing about any user interface.
 public struct CompletionEngine: Sendable {
     public let catalog: Catalog
@@ -270,7 +270,7 @@ public struct CompletionEngine: Sendable {
                               snippet: snippet, entryName: entry.name)
     }
 
-    /// A catalogue function, method or value. `label` is what is typed:
+    /// A catalog function, method or value. `label` is what is typed:
     /// the full name for a global, the short name after `.` or `:`.
     func catalogItem(_ entry: Entry, label: String, dropFirstParameter: Bool = false, score: Int = 0) -> CompletionItem {
         switch entry.kind {

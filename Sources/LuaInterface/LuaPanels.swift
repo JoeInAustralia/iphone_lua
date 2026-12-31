@@ -58,7 +58,7 @@ final class LuaPanels: NSObject {
         if let url = items.url { things.append(url) }
         if let data = items.image {
             guard let image = UIImage(data: data) else {
-                throw LuaInterfaceError("the image is not one that can be read")
+                throw LuaServiceError("the image is not one that can be read", .invalidData)
             }
             things.append(image)
         }
@@ -123,7 +123,7 @@ final class LuaPanels: NSObject {
 
     private func show(_ panel: UIViewController) async throws -> Outcome {
         guard let top = await topController() else {
-            throw LuaInterfaceError("there is no screen to show this on")
+            throw LuaServiceError("there is no screen to show this on", .unavailable)
         }
         guard !Task.isCancelled else { return .files([]) }
         if let popover = panel.popoverPresentationController {
@@ -143,7 +143,7 @@ final class LuaPanels: NSObject {
                 MainActor.assumeIsolated {
                     guard let self, let panel, self.controller === panel, panel.presentingViewController == nil,
                           !self.isLoading else { return }
-                    self.finish(.failed(LuaInterfaceError("this could not be shown now")))
+                    self.finish(.failed(LuaServiceError("this could not be shown now", .unavailable)))
                 }
             }
         }
@@ -220,7 +220,7 @@ extension LuaPanels: PHPickerViewControllerDelegate {
         return try await withCheckedThrowingContinuation { continuation in
             provider.loadFileRepresentation(forTypeIdentifier: type.identifier) { url, error in
                 continuation.resume(with: Result {
-                    guard let url else { throw error ?? LuaInterfaceError("the photo could not be read") }
+                    guard let url else { throw error ?? LuaServiceError("the photo could not be read", .readFailed) }
                     let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
                     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                     let copy = folder.appendingPathComponent(url.lastPathComponent)
@@ -237,10 +237,10 @@ extension LuaPanels: PHPickerViewControllerDelegate {
 final class LuaPanels {
     var isShowing: Bool { false }
     func share(_ items: LuaSharedItems) async throws -> Bool {
-        throw LuaInterfaceError("sharing is not available here")
+        throw LuaServiceError("sharing is not available here", .unavailable)
     }
     func pick(_ request: LuaPickerRequest) async throws -> [URL] {
-        throw LuaInterfaceError("choosing files is not available here")
+        throw LuaServiceError("choosing files is not available here", .unavailable)
     }
     func cancel() {}
 }

@@ -67,7 +67,20 @@
               "description": "The value: text, a number, a boolean or a table of these. Tables are copied, so set them again after changing them. To remove a value, use `storage.remove`."
             }
           ],
-          "returns": []
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "True, or nil when it could not be done."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"write_failed\"."
+            }
+          ]
         }
       ],
       "examples": [
@@ -97,7 +110,20 @@
               "subject": true
             }
           ],
-          "returns": []
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "True, or nil when it could not be done."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"write_failed\"."
+            }
+          ]
         }
       ],
       "examples": [
@@ -137,7 +163,20 @@
       "signatures": [
         {
           "parameters": [],
-          "returns": []
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "True, or nil when it could not be done."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"write_failed\"."
+            }
+          ]
         }
       ],
       "examples": [

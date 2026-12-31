@@ -20,7 +20,13 @@ public enum LuaSystemGraphics {
 /// A problem that scripts see as an error message.
 public struct LuaGraphicsError: LocalizedError, Equatable {
     public var message: String
-    public init(_ message: String) { self.message = message }
+    public var code: LuaFailureCode?
+
+    public init(_ message: String, _ code: LuaFailureCode? = nil) {
+        self.message = message
+        self.code = code
+    }
+
     public var errorDescription: String? { message }
 }
 
@@ -57,7 +63,7 @@ public protocol LuaGraphicsRenderer: AnyObject {
     func copyImage(_ id: Int, from source: Int) throws -> LuaBitmapSize
     /// Changes an image's size, keeping the picture at the top left, its
     /// style, and filling the rest with `background`.
-    func resizeImage(_ id: Int, to size: LuaBitmapSize, background: LuaColour) throws
+    func resizeImage(_ id: Int, to size: LuaBitmapSize, background: LuaColor) throws
     /// Frees an image or document.
     func release(_ id: Int)
 
@@ -66,7 +72,7 @@ public protocol LuaGraphicsRenderer: AnyObject {
     func measure(_ text: String, in id: Int) throws -> (width: Double, height: Double)
     func hasFont(named name: String) -> Bool
 
-    /// The pixels, 4 bytes each (blue, green, red, alpha, with the colours
+    /// The pixels, 4 bytes each (blue, green, red, alpha, with the colors
     /// multiplied by the alpha), rows from the top without gaps.
     func pixels(of id: Int) throws -> Data
     func setPixels(_ data: Data, of id: Int) throws
@@ -86,15 +92,15 @@ public protocol LuaGraphicsRenderer: AnyObject {
 /// What a script asks for with `graphics.show`.
 public struct LuaCanvasOptions: Sendable, Equatable {
     public var title: String
-    /// The canvas's starting colour, which suits the space around it too.
-    public var background: LuaColour
+    /// The canvas's starting color, which suits the space around it too.
+    public var background: LuaColor
     /// Without the title bar, over the whole screen.
     public var isFullScreen: Bool
     /// Whether the script draws frames (`on_draw`), and how many a second.
     public var isAnimated: Bool
     public var frameRate: Double
 
-    public init(title: String = "", background: LuaColour = LuaColour(red: 255, green: 255, blue: 255),
+    public init(title: String = "", background: LuaColor = LuaColor(red: 255, green: 255, blue: 255),
                 isFullScreen: Bool = false, isAnimated: Bool = false, frameRate: Double = 60) {
         self.title = title
         self.background = background
@@ -230,10 +236,10 @@ final class GraphicsService: @unchecked Sendable {
         switch call {
         case "show":
             guard let canvas else {
-                return .failure("the canvas is not available here; draw into an image instead")
+                return .failure("the canvas is not available here; draw into an image instead", .unavailable)
             }
             let options = LuaCanvasOptions(title: request["title"] as? String ?? "",
-                                           background: LuaColour(rgba: UInt32(number("background"))),
+                                           background: LuaColor(rgba: UInt32(number("background"))),
                                            isFullScreen: request["fullscreen"] as? Bool ?? false,
                                            isAnimated: request["animated"] as? Bool ?? false,
                                            frameRate: number("frame_rate"))
@@ -276,7 +282,7 @@ final class GraphicsService: @unchecked Sendable {
             try renderer.makeImage(id, size: bitmapSize)
             return Answer()
         case "resize":
-            try renderer.resizeImage(id, to: bitmapSize, background: LuaColour(rgba: UInt32(number("background"))))
+            try renderer.resizeImage(id, to: bitmapSize, background: LuaColor(rgba: UInt32(number("background"))))
             return Answer()
         case "decode":
             return answer(try renderer.decodeImage(id, from: payload ?? Data(), scale: number("scale")))
@@ -311,7 +317,7 @@ final class GraphicsService: @unchecked Sendable {
 
     private func existingRenderer() throws -> any LuaGraphicsRenderer {
         if let renderer { return renderer }
-        guard let factory else { throw LuaGraphicsError("drawing is not available here") }
+        guard let factory else { throw LuaGraphicsError("drawing is not available here", .unavailable) }
         let new = factory()
         renderer = new
         return new

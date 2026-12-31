@@ -31,7 +31,7 @@ final class CoreGraphicsRenderer: LuaGraphicsRenderer {
         guard size.width > 0, size.height > 0, size.scale > 0,
               used + size.width * size.height * 4 <= Self.memoryLimit,
               let bitmap = Bitmap(size) else {
-            throw LuaGraphicsError("not enough memory for an image of \(size.width) x \(size.height) pixels")
+            throw LuaGraphicsError("not enough memory for an image of \(size.width) x \(size.height) pixels", .failed)
         }
         return bitmap
     }
@@ -43,7 +43,7 @@ final class CoreGraphicsRenderer: LuaGraphicsRenderer {
     }
 
     func decodeImage(_ id: Int, from data: Data, scale: Double) throws -> LuaBitmapSize {
-        let unreadable = LuaGraphicsError("not an image that can be read")
+        let unreadable = LuaGraphicsError("not an image that can be read", .invalidData)
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
               let width = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue,
@@ -72,14 +72,14 @@ final class CoreGraphicsRenderer: LuaGraphicsRenderer {
 
     func copyImage(_ id: Int, from source: Int) throws -> LuaBitmapSize {
         let original = try bitmap(source)
-        guard let image = original.image else { throw LuaGraphicsError("not enough memory for the image") }
+        guard let image = original.image else { throw LuaGraphicsError("not enough memory for the image", .failed) }
         let copy = try newBitmap(original.size, for: id)
         copy.replaceContents(with: image, background: nil)
         surfaces[id] = copy
         return original.size
     }
 
-    func resizeImage(_ id: Int, to size: LuaBitmapSize, background: LuaColour) throws {
+    func resizeImage(_ id: Int, to size: LuaBitmapSize, background: LuaColor) throws {
         let old = try bitmap(id)
         let new = try newBitmap(size, for: id)
         new.style = old.style
@@ -100,7 +100,7 @@ final class CoreGraphicsRenderer: LuaGraphicsRenderer {
     }
 
     func encode(_ id: Int, as format: LuaImageFormat) throws -> Data {
-        let failure = LuaGraphicsError("could not encode the image")
+        let failure = LuaGraphicsError("could not encode the image", .failed)
         let bitmap = try bitmap(id)
         var image = bitmap.image
         var type = "public.png"
@@ -109,7 +109,7 @@ final class CoreGraphicsRenderer: LuaGraphicsRenderer {
             // JPEG has no transparency: what shows through is white.
             let opaque = try newBitmap(bitmap.size, for: id)
             if let picture = image {
-                opaque.replaceContents(with: picture, background: LuaColour(red: 255, green: 255, blue: 255))
+                opaque.replaceContents(with: picture, background: LuaColor(red: 255, green: 255, blue: 255))
             }
             image = opaque.image
             type = "public.jpeg"
@@ -131,7 +131,7 @@ final class CoreGraphicsRenderer: LuaGraphicsRenderer {
 
     func makeDocument(_ id: Int, width: Double, height: Double) throws {
         guard let document = Document(width: width, height: height) else {
-            throw LuaGraphicsError("could not make the document")
+            throw LuaGraphicsError("could not make the document", .failed)
         }
         surfaces[id] = document
     }
@@ -172,8 +172,8 @@ final class CoreGraphicsRenderer: LuaGraphicsRenderer {
         guard surface.canDraw else { return }
         let context = surface.context
         switch command {
-        case .clear(let colour):
-            surface.clear(colour)
+        case .clear(let color):
+            surface.clear(color)
         case .line(let from, let to, let paint):
             context.move(to: from.cg)
             context.addLine(to: to.cg)
@@ -193,20 +193,21 @@ final class CoreGraphicsRenderer: LuaGraphicsRenderer {
             let turn = 2 * Double.pi
             let delta = min(max(to - from, -turn), turn)
             let path = CGMutablePath()
-            let isWhole = abs(delta) == turn
+            // Made from degrees, so not exact.
+            let isWhole = abs(delta) > turn - 1e-9
             if isClosed && !isWhole { path.move(to: center.cg) }
             path.addRelativeArc(center: center.cg, radius: radius, startAngle: from, delta: delta)
             if isClosed { path.closeSubpath() }
             context.addPath(path)
             surface.paintPath(paint)
-        case .text(let text, let point, let colour):
-            drawText(text, at: point, colour: colour, on: surface)
+        case .text(let text, let point, let color):
+            drawText(text, at: point, color: color, on: surface)
         case .image(let id, let source, let destination):
             if let image = surfaces[id] as? Bitmap {
                 drawImage(image, source: source, destination: destination, on: surface)
             }
 
-        case .setColour(let colour): surface.style.colour = colour
+        case .setColor(let color): surface.style.color = color
         case .setLineWidth(let width): surface.style.lineWidth = width
         case .setLineCap(let cap): surface.style.lineCap = cap
         case .setLineJoin(let join): surface.style.lineJoin = join
@@ -242,7 +243,7 @@ final class CoreGraphicsRenderer: LuaGraphicsRenderer {
         return CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
     }
 
-    private func drawText(_ text: String, at point: LuaPoint, colour: LuaColour?, on surface: Surface) {
+    private func drawText(_ text: String, at point: LuaPoint, color: LuaColor?, on surface: Surface) {
         let style = surface.style
         let layout = TextLayout(text, font: fonts.font(style.font))
         var baseline = point.y
@@ -254,7 +255,7 @@ final class CoreGraphicsRenderer: LuaGraphicsRenderer {
         }
         let context = surface.context
         surface.apply()
-        context.setFillColor((colour ?? style.colour).cg)
+        context.setFillColor((color ?? style.color).cg)
         // Text is drawn upwards unless it is turned over, as y goes down.
         context.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
         for line in layout.lines {
@@ -303,7 +304,7 @@ final class CoreGraphicsRenderer: LuaGraphicsRenderer {
 // MARK: - Surfaces
 
 private struct Style {
-    var colour = LuaColour.black
+    var color = LuaColor.black
     var lineWidth = 1.0
     var lineCap = LuaLineCap.butt
     var lineJoin = LuaLineJoin.miter
@@ -367,12 +368,12 @@ private class Surface {
         start()
     }
 
-    func clear(_ colour: LuaColour) {
+    func clear(_ color: LuaColor) {
         context.saveGState()
         context.concatenate(context.ctm.inverted())
         context.setAlpha(1)
         context.setBlendMode(clearBlendMode)
-        context.setFillColor(colour.cg)
+        context.setFillColor(color.cg)
         context.fill(bounds)
         context.restoreGState()
     }
@@ -389,9 +390,9 @@ private class Surface {
     /// Fills or strokes the context's path.
     func paintPath(_ paint: LuaPaint) {
         apply()
-        let colour = (paint.colour ?? style.colour).cg
+        let color = (paint.color ?? style.color).cg
         guard paint.isOutline else {
-            context.setFillColor(colour)
+            context.setFillColor(color)
             context.fillPath()
             return
         }
@@ -400,7 +401,7 @@ private class Surface {
             context.beginPath()
             return
         }
-        context.setStrokeColor(colour)
+        context.setStrokeColor(color)
         context.setLineWidth(width)
         context.setLineCap(style.lineCap.cg)
         context.setLineJoin(style.lineJoin.cg)
@@ -439,7 +440,7 @@ private final class Bitmap: Surface {
     }
 
     /// Draws an image pixel for pixel at the top left.
-    func replaceContents(with image: CGImage, background: LuaColour?) {
+    func replaceContents(with image: CGImage, background: LuaColor?) {
         if let background { clear(background) }
         context.saveGState()
         context.concatenate(context.ctm.inverted())
@@ -603,7 +604,7 @@ private extension LuaRect {
     var cg: CGRect { CGRect(origin: CGPoint(x: x, y: y), size: CGSize(width: width, height: height)) }
 }
 
-private extension LuaColour {
+private extension LuaColor {
     var cg: CGColor {
         CGColor(srgbRed: CGFloat(red) / 255, green: CGFloat(green) / 255, blue: CGFloat(blue) / 255,
                 alpha: CGFloat(alpha) / 255)

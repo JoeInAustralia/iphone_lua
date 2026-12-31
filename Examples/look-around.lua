@@ -1,4 +1,4 @@
--- Shows live what the phone recognises in the camera's view. Choose what to
+-- Shows live what the phone recognizes in the camera's view. Choose what to
 -- look for, and point the camera at it.
 
 local status = ui.label({text = "Getting ready", align = "center"})
@@ -20,11 +20,11 @@ end
 
 local function look_for(sight)
   if listener then listener:stop() end
-  listener = vision.watch({sight, on_event = function(found)
+  listener = assert(vision.watch({sight, on_event = function(found)
     local lines = {}
     for i = 1, math.min(#found, 6) do lines[i] = describe(found[i]) end
     status.text = #lines > 0 and table.concat(lines, "\n") or "Nothing found"
-  end, rate = 4})
+  end, rate = 4}))
 end
 
 ui.show(ui.screen({

@@ -8,7 +8,7 @@ private final class FakeHomeScreen: LuaHomeWidgetHost, @unchecked Sendable {
     var problem: String?
 
     func update(_ update: LuaHomeWidgetUpdate) throws {
-        if let problem { throw LuaServiceError(problem) }
+        if let problem { throw LuaServiceError(problem, .invalidData) }
         updates.append(update)
     }
 }
@@ -84,9 +84,9 @@ final class WidgetsLibraryTests: XCTestCase {
             ("widgets.show({})", "there is nothing to show"),
             ("widgets.show({{}})", "'contents' must be a widget, not a table"),
             ("widgets.show({ui.label(), ui.label()})", "only the first value can go without a name"),
-            ("widgets.show({ui.vstack({ui.textfield()})})", "a Home Screen widget cannot hold a textfield"),
+            ("widgets.show({ui.vstack({ui.text_field()})})", "a Home Screen widget cannot hold a text_field"),
             ("widgets.show({ui.button({title = 'x'})})", "needs an 'action'"),
-            ("widgets.show({ui.label(), colour = 'red'})", "unknown argument 'colour'"),
+            ("widgets.show({ui.label(), color = 'red'})", "unknown argument 'color'"),
             ("widgets.show({ui.label(), refresh = 'daily'})", "'refresh' must be a number"),
             ("widgets.show({ui.label(), tap = {}})", "'tap' must be a string"),
             ("widgets.timeline({entries = {}})", "there are no entries"),
@@ -101,13 +101,10 @@ final class WidgetsLibraryTests: XCTestCase {
         XCTAssertTrue(host.updates.isEmpty)
     }
 
-    func testAppProblemsAreRaised() {
+    func testAppProblems() throws {
         host.problem = "too large"
-        XCTAssertThrowsError(try lua.execute("widgets.show(ui.label({text = 'x'}))")) { error in
-            XCTAssertEqual((error as? LuaError)?.message, "main:1: too large")
-        }
-        XCTAssertThrowsError(try LuaInterpreter().execute("widgets.show(ui.label({text = 'x'}))")) { error in
-            XCTAssertEqual((error as? LuaError)?.message, "main:1: Home Screen widgets are not available here")
-        }
+        assertFailure(lua, "widgets.show(ui.label({text = 'x'}))", .invalidData, contains: "too large")
+        assertFailure(try LuaInterpreter(), "widgets.show(ui.label({text = 'x'}))", .unavailable,
+                      contains: "Home Screen widgets are not available here")
     }
 }

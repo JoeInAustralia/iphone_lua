@@ -28,6 +28,14 @@ public struct LuaVector: Sendable, Equatable {
     }
 }
 
+enum LuaAngle {
+    /// The same angle, above -180 and up to 180 degrees.
+    static func turn(_ angle: Double) -> Double {
+        let angle = angle.remainder(dividingBy: 360)
+        return angle <= -180 ? 180 : angle
+    }
+}
+
 /// What the phone's motion sensors measure at one moment.
 public struct LuaMotionSample: Sendable, Equatable {
     /// Seconds since the phone started (`ProcessInfo.systemUptime`).
@@ -38,7 +46,9 @@ public struct LuaMotionSample: Sendable, Equatable {
     public var acceleration: LuaVector
     /// Degrees per second around each axis.
     public var rotation: LuaVector
-    /// How the phone is held, in degrees.
+    /// How the phone is held, in degrees: positive when its top edge points
+    /// up (pitch, -90 to 90), its right edge down (roll), and it has turned
+    /// clockwise, seen from above (yaw). `LuaSensing` has the yaw start at 0.
     public var pitch: Double
     public var roll: Double
     public var yaw: Double
@@ -79,7 +89,7 @@ public enum LuaMotionTrigger: String, Sendable, CaseIterable {
     case magnet
 }
 
-/// Recognises the triggers in a stream of samples, about 50 a second.
+/// Recognizes the triggers in a stream of samples, about 50 a second.
 struct MotionDetector {
     /// Samples a second that it needs.
     static let rate = 50.0
@@ -212,7 +222,7 @@ struct MotionDetector {
     }
 
     /// Turning the phone in the Earth's field changes the reading by up to
-    /// about 130 µT; a magnet within a few centimetres by several hundred.
+    /// about 130 µT; a magnet within a few centimeters by several hundred.
     private mutating func magnet(_ sample: LuaMotionSample, _ found: inout [LuaMotionTrigger]) {
         guard let field = sample.rawMagneticField else { return }
         guard let baseline = magneticBaseline else {

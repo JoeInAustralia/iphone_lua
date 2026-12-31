@@ -85,7 +85,8 @@ final class AppMotionSource: LuaMotionSource, @unchecked Sendable {
                                 motion.rotationRate.z * degrees),
             pitch: motion.attitude.pitch * degrees,
             roll: motion.attitude.roll * degrees,
-            yaw: motion.attitude.yaw * degrees,
+            // Core Motion counts it counterclockwise.
+            yaw: -motion.attitude.yaw * degrees,
             magneticField: accuracy == nil ? nil : LuaVector(field.x, field.y, field.z),
             magneticAccuracy: accuracy,
             rawMagneticField: raw.map { LuaVector($0.x, $0.y, $0.z) })

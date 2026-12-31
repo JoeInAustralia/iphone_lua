@@ -9,7 +9,7 @@
 **
 ** Several interpreters (or processes, such as an app and its Shortcuts
 ** extension) may share the file. Writes take an exclusive lock on a
-** neighbouring ".lock" file, reload the file if it changed, and replace it
+** neighboring ".lock" file, reload the file if it changed, and replace it
 ** atomically; reads reload it when its identity, size or time changed.
 */
 
@@ -37,6 +37,38 @@
 #define F_VALUES "values"   /* key -> JSON text */
 #define F_STAMP "stamp"     /* identity of the file the values came from */
 #define F_PATH "path"       /* the file they came from */
+
+
+/*
+** The file can be unreadable or damaged, or the disk full, which is not the
+** script's fault. This raises such a failure, as a table with the reason and
+** its code, up to 'guarded', whose caller returns it to the script.
+*/
+static int file_failed (lua_State *L, const char *code, const char *what,
+                        const char *why) {
+  lua_createtable(L, 2, 0);
+  lua_pushfstring(L, "%s: %s", what, why);
+  lua_rawseti(L, -2, 1);
+  lua_pushstring(L, code);
+  lua_rawseti(L, -2, 2);
+  return lua_error(L);
+}
+
+
+/* Calls 'work' with the arguments on the stack; returns its results, or the
+   failure. */
+static int guarded (lua_State *L, lua_CFunction work) {
+  int status;
+  lua_pushcfunction(L, work);
+  lua_insert(L, 1);
+  status = lua_pcall(L, lua_gettop(L) - 1, LUA_MULTRET, 0);
+  if (status == LUA_OK) return lua_gettop(L);
+  luart_check_stop(L);
+  if (!lua_istable(L, -1)) return lua_error(L);
+  lua_rawgeti(L, -1, 2);
+  lua_rawgeti(L, -2, 1);
+  return luart_fail(L, lua_tostring(L, -2));
+}
 
 
 /* Pushes the state table, creating it. */
@@ -77,7 +109,7 @@ static void read_file (lua_State *L, const char *path) {
   int fd = open(path, O_RDONLY | O_CLOEXEC);
   if (fd < 0) {
     if (errno == ENOENT) { lua_pushliteral(L, ""); return; }
-    luaL_error(L, "cannot read storage: %s", strerror(errno));
+    file_failed(L, LUART_READ_FAILED, "cannot read storage", strerror(errno));
   }
   luaL_buffinit(L, &b);
   for (;;) {
@@ -87,7 +119,7 @@ static void read_file (lua_State *L, const char *path) {
     if (n < 0) {
       int e = errno;
       close(fd);
-      luaL_error(L, "cannot read storage: %s", strerror(e));
+      file_failed(L, LUART_READ_FAILED, "cannot read storage", strerror(e));
     }
     if (n == 0) break;
     luaL_addsize(&b, (size_t)n);
@@ -110,10 +142,10 @@ static void load (lua_State *L, int state, const char *path) {
     lua_pushcfunction(L, luart_json_decode);
     lua_pushvalue(L, -3);
     if (lua_pcall(L, 1, 1, 0) != LUA_OK)
-      luaL_error(L, "storage file '%s' is damaged: %s", path, lua_tostring(L, -1));
+      file_failed(L, LUART_INVALID_DATA, "the storage file is damaged", lua_tostring(L, -1));
     decoded = lua_gettop(L);
     if (!lua_istable(L, decoded))
-      luaL_error(L, "storage file '%s' is damaged: not a JSON object", path);
+      file_failed(L, LUART_INVALID_DATA, "the storage file is damaged", "not a JSON object");
     lua_pushnil(L);
     while (lua_next(L, decoded)) {
       if (lua_type(L, -2) == LUA_TSTRING) {
@@ -198,9 +230,9 @@ static void take_lock (lua_State *L, const char *path) {
   lockpath = lua_pushfstring(L, "%s.lock", path);
   h->fd = open(lockpath, O_RDWR | O_CREAT | O_CLOEXEC, 0644);
   if (h->fd < 0)
-    luaL_error(L, "cannot write storage: %s", strerror(errno));
+    file_failed(L, LUART_WRITE_FAILED, "cannot write storage", strerror(errno));
   while (flock(h->fd, LOCK_EX) != 0) {
-    if (errno != EINTR) luaL_error(L, "cannot lock storage: %s", strerror(errno));
+    if (errno != EINTR) file_failed(L, LUART_WRITE_FAILED, "cannot write storage", strerror(errno));
   }
   lua_pop(L, 1);  /* lockpath */
 }
@@ -264,7 +296,7 @@ static void save (lua_State *L, int state, const char *path) {
     if (ok && rename(tmp, path) != 0) { ok = 0; e = errno; }
     if (!ok) {
       unlink(tmp);
-      luaL_error(L, "cannot write storage: %s", strerror(e));
+      file_failed(L, LUART_WRITE_FAILED, "cannot write storage", strerror(e));
     }
   }
   lua_pop(L, 4);  /* values, keys, text, tmp */
@@ -301,10 +333,8 @@ static void push_value (lua_State *L, int values, int key) {
 }
 
 
-static int storage_get (lua_State *L) {
+static int get (lua_State *L) {
   int state;
-  luaL_checkstring(L, 1);
-  lua_settop(L, 2);
   state = push_state(L);
   refresh(L, state);
   lua_getfield(L, state, F_VALUES);
@@ -314,11 +344,25 @@ static int storage_get (lua_State *L) {
 }
 
 
+static int storage_get (lua_State *L) {
+  luaL_checkstring(L, 1);
+  lua_settop(L, 2);
+  return guarded(L, get);
+}
+
+
 static void set_change (lua_State *L, int values, void *ud) {
   (void)ud;
   lua_pushvalue(L, 1);
   lua_pushvalue(L, 3);   /* encoded text, or nil */
   lua_rawset(L, values);
+}
+
+
+static int set (lua_State *L) {
+  modify(L, set_change, NULL);
+  lua_pushboolean(L, 1);
+  return 1;
 }
 
 
@@ -335,8 +379,7 @@ static int storage_set (lua_State *L) {
   lua_pushvalue(L, 1);
   lua_tostring(L, -1);  /* keys are strings, even if given as numbers */
   lua_replace(L, 1);
-  modify(L, set_change, NULL);
-  return 0;
+  return guarded(L, set);
 }
 
 
@@ -349,7 +392,7 @@ static int storage_remove (lua_State *L) {
 }
 
 
-static int storage_keys (lua_State *L) {
+static int keys_of (lua_State *L) {
   int state = push_state(L), values, n = 0, i;
   const char **keys;
   refresh(L, state);
@@ -374,6 +417,12 @@ static int storage_keys (lua_State *L) {
 }
 
 
+static int storage_keys (lua_State *L) {
+  lua_settop(L, 0);
+  return guarded(L, keys_of);
+}
+
+
 static void clear_change (lua_State *L, int values, void *ud) {
   (void)ud;
   for (;;) {
@@ -386,10 +435,16 @@ static void clear_change (lua_State *L, int values, void *ud) {
 }
 
 
+static int clear (lua_State *L) {
+  modify(L, clear_change, NULL);
+  lua_pushboolean(L, 1);
+  return 1;
+}
+
+
 static int storage_clear (lua_State *L) {
   lua_settop(L, 0);
-  modify(L, clear_change, NULL);
-  return 0;
+  return guarded(L, clear);
 }
 
 

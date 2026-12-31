@@ -88,7 +88,9 @@ public struct LuaPictureBox: Sendable, Equatable {
 
 /// One thing that was found in a picture.
 public struct LuaSeen: Sendable, Equatable {
-    /// How the head is held, in degrees; 0 when it looks straight ahead.
+    /// How the head is held, in degrees; 0 when it looks straight at the
+    /// camera. Positive: the picture of it turned clockwise (roll), turned to
+    /// its own right (yaw), looking up (pitch).
     public struct Head: Sendable, Equatable {
         public var roll: Double
         public var yaw: Double
@@ -305,7 +307,7 @@ final class VisionService: @unchecked Sendable {
             var picture: LuaPicture?
             if let path = request["path"] as? String {
                 guard FileManager.default.fileExists(atPath: path) else {
-                    return .failure("\(request["name"] as? String ?? path): no such file")
+                    return .failure("\(request["name"] as? String ?? path): no such file", .notFound)
                 }
                 picture = .file(URL(fileURLWithPath: path))
             } else if request["has_image"] as? Bool == true {
@@ -328,7 +330,7 @@ final class VisionService: @unchecked Sendable {
         case "languages":
             return Answer(value: try HostBridge.wait(keepGoing: keepGoing) { try await reader.languages() })
         case "watch":
-            guard isOnScreen else { return .failure("vision.watch only works in a script on screen") }
+            guard isOnScreen else { return .failure("vision.watch only works in a script on screen", .unavailable) }
             let sight = try Self.sight(request)
             let send = send
             try add(id, .readings(sight, options, confidence: Self.confidence(request, sight),
@@ -336,7 +338,7 @@ final class VisionService: @unchecked Sendable {
                     keepGoing: keepGoing) { send(id, true, $0) }
             return Answer()
         case "on":
-            guard isOnScreen else { return .failure("vision.on only works in a script on screen") }
+            guard isOnScreen else { return .failure("vision.on only works in a script on screen", .unavailable) }
             let wanted = try wanted(request, options, keepGoing: keepGoing)
             let send = send
             try add(id, .trigger(wanted, SightTracker(gap: number("gap") ?? Self.standardGap)),
@@ -375,7 +377,7 @@ final class VisionService: @unchecked Sendable {
     }
 
     private func requireCamera() throws -> CameraService {
-        guard let camera else { throw LuaServiceError("the camera is not available here; give a picture") }
+        guard let camera else { throw LuaServiceError("the camera is not available here; give a picture", .unavailable) }
         return camera
     }
 

@@ -36,7 +36,7 @@
       "kind": "function",
       "category": "Input",
       "summary": "Returns the shortcut's input decoded from JSON, for dictionaries and lists.",
-      "description": "In Shortcuts, pass a Dictionary action's result (or a list) as the input. Raises an error when the input is not JSON.",
+      "description": "In Shortcuts, pass a Dictionary action's result (or a list) as the input. Returns nil and the reason when the input is not JSON.",
       "signatures": [
         {
           "parameters": [],
@@ -44,6 +44,14 @@
             {
               "type": "any",
               "description": "The decoded value, usually a table, or nil when there is no input."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"invalid_data\"."
             }
           ]
         }
@@ -85,18 +93,22 @@
           "returns": [
             {
               "type": "string?",
-              "description": "The shortcut's result as text, or nil when it gives none."
+              "description": "The shortcut's result as text, empty when it has none; nil alone when you cancelled it."
             },
             {
               "type": "string?",
               "description": "Why the shortcut could not run or failed, after a nil result."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "local result, err = shortcuts.run(\"Get Battery Level\")\nprint(result or err)"
+          "code": "local result, reason = shortcuts.run(\"Get Battery Level\")\nprint(result or reason)"
         }
       ],
       "seeAlso": [

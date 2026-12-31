@@ -88,16 +88,20 @@
             {
               "type": "string?",
               "description": "Why no response arrived, such as no connection or an unknown host."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"connection_failed\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "local response, err = http.get(\"https://api.github.com/zen\")\nif response then print(response.status, response.body) else print(err) end"
+          "code": "local response, reason = http.get(\"https://api.github.com/zen\")\nif response then print(response.status, response.body) else print(reason) end"
         },
         {
-          "code": "local r = http.get({\"https://httpbin.org/get\", query = {q = \"lua\"}, headers = {Accept = \"application/json\"}})\nprint(r:json().args.q)",
+          "code": "local r = assert(http.get({\"https://httpbin.org/get\", query = {q = \"lua\"}, headers = {Accept = \"application/json\"}}))\nprint(r:json().args.q)",
           "description": "Adds a query and a header."
         }
       ],
@@ -161,13 +165,17 @@
             {
               "type": "string?",
               "description": "Why no response arrived, such as no connection or an unknown host."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"connection_failed\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "local r = http.post({\"https://httpbin.org/post\", body = {name = \"Ada\", score = 42}})\nprint(r.status, r:json().json.name)"
+          "code": "local r = assert(http.post({\"https://httpbin.org/post\", body = {name = \"Ada\", score = 42}}))\nprint(r.status, r:json().json.name)"
         }
       ],
       "seeAlso": [
@@ -243,23 +251,27 @@
             {
               "type": "string?",
               "description": "Why no response arrived, such as no connection or an unknown host."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"connection_failed\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "local r = http.request({\n  url = \"https://httpbin.org/anything\",\n  method = \"PUT\",\n  headers = {Authorization = \"Bearer \" .. token},\n  body = {done = true},\n})\nprint(r.ok, r.status)"
+          "code": "local r = assert(http.request({\n  url = \"https://httpbin.org/anything\",\n  method = \"PUT\",\n  headers = {Authorization = \"Bearer \" .. token},\n  body = {done = true},\n}))\nprint(r.ok, r.status)"
         },
         {
-          "code": "local r = http.request({url = \"https://httpbin.org/post\", form = {user = \"ada\", note = \"hello there\"}})\nprint(r:json().form.note)",
+          "code": "local r = assert(http.request({url = \"https://httpbin.org/post\", form = {user = \"ada\", note = \"hello there\"}}))\nprint(r:json().form.note)",
           "description": "Sends a web form."
         }
       ],
       "seeAlso": [
         "http.get",
         "http.post",
-        "http.urlencode",
+        "http.url_encode",
         "http.fingerprint"
       ]
     },
@@ -295,13 +307,17 @@
             {
               "type": "string?",
               "description": "Why it could not be read, such as no connection."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"connection_failed\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "local hub = \"https://192.168.1.20:8443\"\nlocal trust = storage.get(\"hub certificate\")\nif not trust then\n  trust = assert(http.fingerprint(hub))\n  storage.set({\"hub certificate\", value = trust})\nend\nlocal r, err = http.get({hub .. \"/status\", trust = trust})\nprint(r and r.status or err)",
+          "code": "local hub = \"https://192.168.1.20:8443\"\nlocal trust = storage.get(\"hub certificate\")\nif not trust then\n  trust = assert(http.fingerprint(hub))\n  storage.set({\"hub certificate\", value = trust})\nend\nlocal r, reason = http.get({hub .. \"/status\", trust = trust})\nprint(r and r.status or reason)",
           "description": "Trusts the device's certificate the first time, and only that one from then on."
         }
       ],
@@ -312,7 +328,7 @@
       ]
     },
     {
-      "name": "http.urlencode",
+      "name": "http.url_encode",
       "kind": "function",
       "category": "Addresses",
       "summary": "Encodes text, or a table of fields, for use in an address.",
@@ -336,11 +352,11 @@
       ],
       "examples": [
         {
-          "code": "print(http.urlencode(\"fish & chips\"))",
+          "code": "print(http.url_encode(\"fish & chips\"))",
           "output": "fish%20%26%20chips\n"
         },
         {
-          "code": "print(http.urlencode({q = \"lua\", page = 2}))",
+          "code": "print(http.url_encode({q = \"lua\", page = 2}))",
           "output": "page=2&q=lua\n"
         }
       ],
@@ -364,13 +380,17 @@
             {
               "type": "string?",
               "description": "Why the body could not be decoded."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"connection_failed\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "local r = http.get(\"https://api.github.com/repos/lua/lua\")\nlocal info = r:json()\nprint(info.stargazers_count)"
+          "code": "local r = assert(http.get(\"https://api.github.com/repos/lua/lua\"))\nlocal info = r:json()\nprint(info.stargazers_count)"
         }
       ],
       "seeAlso": [

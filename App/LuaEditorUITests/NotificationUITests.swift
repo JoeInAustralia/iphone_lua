@@ -26,6 +26,8 @@ final class NotificationUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment["LUA_EDITOR_SOURCE"] = script
         app.launch()
+        // A busy Simulator can take long to show the first screen.
+        XCTAssertTrue(app.buttons["Run"].waitForExistence(timeout: 30), app.debugDescription)
         app.buttons["Run"].tap()
         let allow = springboard.alerts.buttons["Allow"]
         let started = output(app, containing: text)
@@ -40,7 +42,7 @@ final class NotificationUITests: XCTestCase {
 
     /// Opens the notification, so that its buttons show. A slow Simulator can
     /// take many seconds for that, and the banner may be gone by then; the
-    /// notification is still in Notification Centre.
+    /// notification is still in Notification Center.
     private func button(_ title: String) -> XCUIElement {
         let button = springboard.buttons[title].firstMatch
         let banner = springboard.otherElements.descendants(matching: .any)["NotificationShortLookView"].firstMatch
@@ -49,7 +51,12 @@ final class NotificationUITests: XCTestCase {
                 springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0))
                     .press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.8)))
             }
-            if banner.waitForExistence(timeout: 5) { banner.press(forDuration: 1.5) }
+            // The banner may go just as it is found, and pressing an element
+            // that has gone fails the test. A place on the screen stays.
+            if banner.waitForExistence(timeout: 5), let frame = try? banner.snapshot().frame {
+                springboard.coordinate(withNormalizedOffset: .zero)
+                    .withOffset(CGVector(dx: frame.midX, dy: frame.midY)).press(forDuration: 1.5)
+            }
             _ = button.waitForExistence(timeout: 10)
         }
         if !button.exists { attachScreenshot("notification-not-shown") }
@@ -63,14 +70,14 @@ final class NotificationUITests: XCTestCase {
             local action = notifications.action()
             if action then
               storage.set({"ui test tap", value = action.id .. " " .. action.button .. " " .. app.context()})
-              print("tapped", action.button, app.context(), app.on_screen())
+              print("tapped", action.button, app.context(), app.is_on_screen())
             else
               print("before", storage.get("ui test tap"))
               storage.remove("ui test tap")
               local picture = graphics.new_image({size = {300, 200}})
               picture:draw(function()
                 graphics.clear("orange")
-                graphics.circle({center = {150, 100}, radius = 60, colour = "white"})
+                graphics.circle({center = {150, 100}, radius = 60, color = "white"})
               end)
               files.write({"ui-test.png", data = picture:encode("png")})
               print("scheduled", notifications.schedule({

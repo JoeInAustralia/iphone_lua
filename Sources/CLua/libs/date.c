@@ -262,7 +262,7 @@ static int date_add (lua_State *L) {
 }
 
 
-static int date_diff (lua_State *L) {
+static int date_difference (lua_State *L) {
   lua_Number a = luaL_checknumber(L, 1);
   lua_Number b = luaL_checknumber(L, 2);
   static const char *const units[] = {"seconds", "minutes", "hours", "days", "weeks", NULL};
@@ -275,7 +275,7 @@ static int date_diff (lua_State *L) {
 }
 
 
-static int date_startof (lua_State *L) {
+static int date_start_of (lua_State *L) {
   static const char *const units[] = {"minute", "hour", "day", "week", "month", "year", NULL};
   time_t t = check_time(L, 1, NULL);
   int unit = luaL_checkoption(L, 2, NULL, units);
@@ -375,9 +375,8 @@ static int date_parse (lua_State *L) {
   int utc = lua_toboolean(L, 3);
   if (fmt == NULL || strcmp(fmt, "iso") == 0) {
     if (parse_iso(L, s, utc)) return 1;
-    lua_pushnil(L);
     lua_pushfstring(L, "'%s' is not an ISO 8601 date", s);
-    return 2;
+    return luart_fail(L, LUART_INVALID_DATA);
   }
   else {
     struct tm tm;
@@ -386,9 +385,8 @@ static int date_parse (lua_State *L) {
     tm.tm_mday = 1;
     end = strptime(s, fmt, &tm);
     if (end == NULL || *end != '\0') {
-      lua_pushnil(L);
       lua_pushfstring(L, "'%s' does not match the format '%s'", s, fmt);
-      return 2;
+      return luart_fail(L, LUART_INVALID_DATA);
     }
     lua_pushinteger(L, (lua_Integer)assemble(L, &tm, utc));
     return 1;
@@ -408,8 +406,8 @@ int luart_open_date (lua_State *L) {
     {"components", date_components},
     {"make", date_make},
     {"add", date_add},
-    {"diff", date_diff},
-    {"startof", date_startof},
+    {"difference", date_difference},
+    {"start_of", date_start_of},
     {NULL, NULL}
   };
   luaL_newlib(L, funcs);

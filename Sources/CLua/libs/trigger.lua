@@ -12,8 +12,8 @@ local core, _, _, _, loaded = ...
 
 local type, ipairs, error, pcall, setmetatable = type, ipairs, error, pcall, setmetatable
 
--- Calls are in parentheses where they return, so that they are not tail
--- calls: errors count the levels to the line of the script.
+-- What cannot be done is returned as nil, a reason and a code; see core.app
+-- for the levels of errors.
 local trigger = {}
 
 -- What can be a trigger, and the library that notices it. The app itself
@@ -58,18 +58,11 @@ local allowed = {
 }
 
 -- What starts listening, by library, given the arguments of trigger.use and
--- with them 'trigger' and 'on_event'. The errors have no position. Each
+-- with them 'trigger' and 'on_event'. Each
 -- library's 'on' is kept now in case the script changes the library.
 local listen = {}
 for _, name in ipairs{"sound", "camera", "vision", "sensors"} do
   listen[name] = loaded[name] and loaded[name].on
-end
-
--- Calls a method that returns something, or nil and a message.
-local function started(...)
-  local ok, result, message = pcall(...)
-  if not ok or not result then error(message or result, 0) end
-  return result
 end
 
 -- For HomeKit the options say which accessory to listen to, and to what.
@@ -77,19 +70,28 @@ local find_accessory = loaded.homekit and loaded.homekit.find
 listen.homekit = find_accessory and function(options)
   local accessory = options.accessory
   if type(accessory) == "string" then
-    accessory = started(find_accessory, {name = accessory, room = options.room})
+    local reason, code
+    accessory, reason, code = find_accessory({name = accessory, room = options.room})
+    if code then return nil, reason, code end
+    if not accessory then
+      return core.fail("there is no accessory named '" .. options.accessory .. "'" ..
+                       (options.room and " in '" .. options.room .. "'" or ""), "not_found")
+    end
   end
-  return (started(accessory.on_change, accessory,
-                  {name = options.name, on_event = options.on_event, value = options.value}))
+  return accessory:on_change({name = options.name, on_event = options.on_event, value = options.value})
 end
 
 -- For Bluetooth they say which value of which device counts.
 local connect = loaded.bluetooth and loaded.bluetooth.connect
 listen.bluetooth = connect and function(options)
   local device = options.device
-  if type(device) == "string" then device = started(connect, {device = device}) end
-  return (started(device.on_value, device, {name = options.name, on_event = options.on_event,
-                                            format = options.format, value = options.value}))
+  if type(device) == "string" then
+    local reason, code
+    device, reason, code = connect({device = device})
+    if not device then return nil, reason, code end
+  end
+  return device:on_value({name = options.name, on_event = options.on_event, format = options.format,
+                          value = options.value})
 end
 
 local function check_there(value, source, what)
@@ -156,10 +158,10 @@ function trigger.use(source, options)
   local function respond(event) fire(source, event) end
   if library == "touch" then
     core.check_range(2, options.fingers, 1, 5, "fingers")
-    return (core.listen(2, "on", {trigger = source, fingers = options.fingers or 1}, respond))
+    return core.listen(1, "on", {trigger = source, fingers = options.fingers or 1}, respond)
   end
   if library == "trigger" then
-    return (core.listen(2, "on", {trigger = source}, respond))
+    return core.listen(1, "on", {trigger = source}, respond)
   end
   if listen[library] == nil then
     error("the trigger '" .. source .. "' needs the '" .. library .. "' library", 2)
@@ -174,13 +176,15 @@ function trigger.use(source, options)
     options.trigger = source
   end
   options.on_event = respond
-  local ok, listener = pcall(listen[library], options)
+  local ok, listener, reason, code = pcall(listen[library], options)
   if not ok then error(listener, 2) end
+  if not listener then return nil, reason, code end
   return listener
 end
 
 function trigger.fire(source)
-  fire(source or "script", {})
+  local timestamp, elapsed = core.clock()
+  fire(source or "script", {timestamp = timestamp, elapsed = elapsed})
 end
 
 return trigger, core.dispatch, core.idle

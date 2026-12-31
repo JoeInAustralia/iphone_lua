@@ -6,11 +6,11 @@ local steps = 8
 local seconds = 0.25   -- from one column to the next
 
 local rows = {}
-for _, note in ipairs(music.scale({"A3", kind = "minor_pentatonic"})) do
-  table.insert(rows, 1, {name = note, colour = "#257DE0"})
+for _, note in ipairs(music.scale({"A3", type = "minor_pentatonic"})) do
+  table.insert(rows, 1, {name = note, color = "#257DE0"})
 end
 for _, drum in ipairs{"hat", "snare", "kick"} do
-  rows[#rows + 1] = {name = drum, colour = "#F47230"}
+  rows[#rows + 1] = {name = drum, color = "#F47230"}
 end
 
 -- Something to start with.
@@ -55,12 +55,12 @@ graphics.show({
     local left, top, wide, high = layout()
     for row, item in ipairs(rows) do
       local y = top + (row - 1) * high
-      graphics.text({item.name, at = {left - 10, y + high / 2}, colour = "#FFFFFFAA"})
+      graphics.text({item.name, at = {left - 10, y + high / 2}, color = "#FFFFFFAA"})
       for column = 1, steps do
         local x = left + (column - 1) * wide
-        local colour = on[row][column] and (column == step and "white" or item.colour)
+        local color = on[row][column] and (column == step and "white" or item.color)
           or column == step and "#FFFFFF33" or "#FFFFFF14"
-        graphics.rounded_rect({x = x + 2, y = y + 2, width = wide - 4, height = high - 4, corner_radius = 8, colour = colour})
+        graphics.rounded_rect({x = x + 2, y = y + 2, width = wide - 4, height = high - 4, corner_radius = 8, color = color})
       end
     end
   end,

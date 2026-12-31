@@ -25,27 +25,31 @@ private final class AppleNetwork: LuaNetwork {
     static let shared = AppleNetwork()
     private let queue = DispatchQueue(label: "LuaSystemNetwork", qos: .userInitiated)
 
-    fileprivate static func describe(_ error: NWError) -> String {
+    fileprivate static func problem(_ error: NWError) -> LuaServiceError {
         switch error {
         case .posix(let code):
-            return code == .ECANCELED ? "closed" : String(cString: strerror(code.rawValue)).lowercased()
+            guard code != .ECANCELED else { return LuaServiceError("closed", .disconnected) }
+            return LuaServiceError(String(cString: strerror(code.rawValue)).lowercased(),
+                                   LuaServiceError.posix(Int(code.rawValue)) ?? .connectionFailed)
         case .dns(let code):
-            return describe(dns: code)
+            return problem(dns: code)
         case .tls(let status):
             let reason = SecCopyErrorMessageString(status, nil) as String?
-            return "no secure connection: \(reason ?? "error \(status)")"
+            return LuaServiceError("no secure connection: \(reason ?? "error \(status)")", .connectionFailed)
         default:
-            return error.localizedDescription
+            return LuaServiceError(error.localizedDescription, .connectionFailed)
         }
     }
 
-    fileprivate static func describe(dns code: DNSServiceErrorType) -> String {
+    fileprivate static func problem(dns code: DNSServiceErrorType) -> LuaServiceError {
         switch Int(code) {
-        case kDNSServiceErr_PolicyDenied: return localNetworkDenied
-        case kDNSServiceErr_NoAuth: return "this app may not look for services of this type"
-        case kDNSServiceErr_NoSuchName, kDNSServiceErr_NoSuchRecord: return "there is no such address"
-        case kDNSServiceErr_BadParam: return "this is not a valid name or type of a service"
-        default: return "Bonjour error \(code)"
+        case kDNSServiceErr_PolicyDenied: return LuaServiceError(localNetworkDenied, .permissionDenied)
+        case kDNSServiceErr_NoAuth:
+            return LuaServiceError("this app may not look for services of this type", .unsupported)
+        case kDNSServiceErr_NoSuchName, kDNSServiceErr_NoSuchRecord:
+            return LuaServiceError("there is no such address", .connectionFailed)
+        case kDNSServiceErr_BadParam: return LuaServiceError("this is not a valid name or type of a service")
+        default: return LuaServiceError("Bonjour error \(code)", .failed)
         }
     }
 
@@ -69,7 +73,7 @@ private final class AppleNetwork: LuaNetwork {
             try await connection.start(timeout: timeout)
         } catch {
             throw check.hasRefused.value == true
-                ? LuaServiceError("the server's certificate is not the one given in 'trust'") : error
+                ? LuaServiceError("the server's certificate is not the one given in 'trust'", .connectionFailed) : error
         }
         return connection
     }
@@ -106,7 +110,7 @@ private final class AppleNetwork: LuaNetwork {
         private let connection: NWConnection
         private let queue: DispatchQueue
         private let ready = NearbyPromise<LuaServiceError?>()
-        private let problem = NearbyLatest<String>()
+        private let problem = NearbyLatest<LuaServiceError>()
         private let isAtEnd = NearbyLatest<Bool>()
 
         init(_ connection: NWConnection, queue: DispatchQueue) {
@@ -133,22 +137,22 @@ private final class AppleNetwork: LuaNetwork {
                     // The system would try again when the network changes.
                     if connection?.currentPath?.unsatisfiedReason == .localNetworkDenied {
                         // The user may just be answering the question.
-                        problem.value = localNetworkDenied
+                        problem.value = LuaServiceError(localNetworkDenied, .permissionDenied)
                         return
                     }
-                    problem.value = AppleNetwork.describe(error)
+                    problem.value = AppleNetwork.problem(error)
                     switch error {
                     case .posix(.ECONNREFUSED), .dns, .tls:
-                        ready.fulfil(LuaServiceError(AppleNetwork.describe(error)))
+                        ready.fulfil(AppleNetwork.problem(error))
                         connection?.cancel()
                     default:
                         break
                     }
                 case .failed(let error):
-                    ready.fulfil(LuaServiceError(AppleNetwork.describe(error)))
+                    ready.fulfil(AppleNetwork.problem(error))
                     connection?.cancel()
                 case .cancelled:
-                    ready.fulfil(LuaServiceError("closed"))
+                    ready.fulfil(LuaServiceError("closed", .disconnected))
                 default:
                     break
                 }
@@ -162,8 +166,8 @@ private final class AppleNetwork: LuaNetwork {
                 try await withNetworkDeadline(timeout, cancel: { self.cancel() }) {
                     if let problem = await self.ready.value { throw problem }
                 }
-            } catch let error as LuaServiceError where error.message == "timeout" {
-                throw LuaServiceError(problem.value ?? "timeout")
+            } catch let error as LuaServiceError where error.code == .timeout {
+                throw problem.value ?? error
             }
         }
 
@@ -171,7 +175,7 @@ private final class AppleNetwork: LuaNetwork {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
                 connection.send(content: data, completion: .contentProcessed { error in
                     if let error {
-                        continuation.resume(throwing: LuaServiceError(AppleNetwork.describe(error)))
+                        continuation.resume(throwing: AppleNetwork.problem(error))
                     } else {
                         continuation.resume()
                     }
@@ -187,7 +191,7 @@ private final class AppleNetwork: LuaNetwork {
                     if let data, !data.isEmpty {
                         continuation.resume(returning: data)
                     } else if let error {
-                        continuation.resume(throwing: LuaServiceError(AppleNetwork.describe(error)))
+                        continuation.resume(throwing: AppleNetwork.problem(error))
                     } else {
                         continuation.resume(returning: nil)
                     }
@@ -245,7 +249,7 @@ private final class AppleNetwork: LuaNetwork {
                 self.isStopped = true
                 self.listener?.cancel()
                 self.listener = nil
-                self.ready.fulfil(.failure(LuaServiceError("closed")))
+                self.ready.fulfil(.failure(LuaServiceError("closed", .disconnected)))
             }
         }
 
@@ -260,7 +264,7 @@ private final class AppleNetwork: LuaNetwork {
             do {
                 listener = try NWListener(using: parameters, on: NWEndpoint.Port(rawValue: UInt16(port)) ?? .any)
             } catch {
-                return failed((error as? NWError).map(AppleNetwork.describe) ?? error.localizedDescription)
+                return failed((error as? NWError).map { AppleNetwork.problem($0) } ?? LuaServiceError(error))
             }
             listener.stateUpdateHandler = { [weak self, weak listener] state in
                 guard let self, let listener, listener === self.listener else { return }
@@ -269,9 +273,9 @@ private final class AppleNetwork: LuaNetwork {
                     self.ready.fulfil(.success(Int(listener.port?.rawValue ?? 0)))
                 case .waiting(let error):
                     // Once it has worked, it will again.
-                    if !self.ready.isFulfilled { self.failed(AppleNetwork.describe(error)) }
+                    if !self.ready.isFulfilled { self.failed(AppleNetwork.problem(error)) }
                 case .failed(let error):
-                    self.failed(AppleNetwork.describe(error))
+                    self.failed(AppleNetwork.problem(error))
                 default:
                     break
                 }
@@ -286,11 +290,11 @@ private final class AppleNetwork: LuaNetwork {
             listener.start(queue: queue)
         }
 
-        private func failed(_ problem: String) {
+        private func failed(_ problem: LuaServiceError) {
             listener?.cancel()
             listener = nil
             guard case .success(let port)? = ready.current else {
-                return ready.fulfil(.failure(LuaServiceError(problem)))
+                return ready.fulfil(.failure(problem))
             }
             queue.asyncAfter(deadline: .now() + 1) { [weak self] in self?.open(port) }
         }
@@ -317,8 +321,8 @@ private final class AppleNetwork: LuaNetwork {
         browser.stateUpdateHandler = { state in
             switch state {
             case .waiting(let error), .failed(let error):
-                let problem = Self.describe(error)
-                onChange(problem == localNetworkDenied ? .denied : .failed(problem))
+                let problem = Self.problem(error)
+                onChange(problem.code == .permissionDenied ? .denied : .failed(problem.message))
             case .ready:
                 onChange(.ready)
             default:
@@ -343,7 +347,7 @@ private final class AppleNetwork: LuaNetwork {
                 guard let context else { return }
                 let operation = ServiceOperation<LuaNetworkService>.from(context)
                 guard error == kDNSServiceErr_NoError, let host else {
-                    return operation.finish(.failure(LuaServiceError(AppleNetwork.describe(dns: error))))
+                    return operation.finish(.failure(AppleNetwork.problem(dns: error)))
                 }
                 var service = LuaNetworkService(name: "", type: "")
                 service.host = String(cString: host)
@@ -372,7 +376,7 @@ private final class AppleNetwork: LuaNetwork {
                     guard let context else { return }
                     ServiceOperation<Void>.from(context).finish(
                         error == kDNSServiceErr_NoError ? .success(())
-                            : .failure(LuaServiceError(AppleNetwork.describe(dns: error))))
+                            : .failure(AppleNetwork.problem(dns: error)))
                 }, context)
             }
         }
@@ -412,7 +416,7 @@ private final class AppleNetwork: LuaNetwork {
                 let error = body(&reference, context.toOpaque())
                 guard error == kDNSServiceErr_NoError, let reference else {
                     context.release()
-                    return self.finish(.failure(LuaServiceError(AppleNetwork.describe(dns: error))))
+                    return self.finish(.failure(AppleNetwork.problem(dns: error)))
                 }
                 self.reference = reference
                 DNSServiceSetDispatchQueue(reference, self.queue)
@@ -420,7 +424,7 @@ private final class AppleNetwork: LuaNetwork {
         }
 
         func value(timeout: TimeInterval) async throws -> Value {
-            try await withNetworkDeadline(timeout, cancel: { self.finish(.failure(LuaServiceError("closed"))) }) {
+            try await withNetworkDeadline(timeout, cancel: { self.finish(.failure(LuaServiceError("closed", .disconnected))) }) {
                 try await self.result.value.get()
             }
         }
@@ -428,7 +432,7 @@ private final class AppleNetwork: LuaNetwork {
         func stop() {
             queue.async {
                 self.isStopped = true
-                self.finish(.failure(LuaServiceError("closed")))
+                self.finish(.failure(LuaServiceError("closed", .disconnected)))
                 guard let reference = self.reference else { return }
                 self.reference = nil
                 DNSServiceRefDeallocate(reference)

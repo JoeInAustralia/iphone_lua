@@ -74,7 +74,7 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
             let device = try Self.device(for: settings)
             try Self.check(settings, on: device)
             if recording != nil, input?.device != device {
-                throw LuaServiceError("this cannot be changed while recording")
+                throw LuaServiceError("this cannot be changed while recording", .busy)
             }
             guard isWanted else {
                 self.settings = settings
@@ -97,7 +97,7 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
             guard session.isRunning else {
                 isWanted = false
                 lock.withLock { self.handler = nil }
-                throw LuaServiceError("the camera cannot be used now; the app must be open on screen")
+                throw LuaServiceError("the camera cannot be used now; the app must be open on screen", .unavailable)
             }
             // The light goes off with the session, so this comes after it.
             try? apply(settings, to: device)
@@ -139,7 +139,7 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
         for type in types {
             if let device = AVCaptureDevice.default(type, for: .video, position: position) { return device }
         }
-        throw LuaServiceError("this device has no \(settings.position.rawValue) camera")
+        throw LuaServiceError("this device has no \(settings.position.rawValue) camera", .unsupported)
     }
 
     /// The device's zoom factor that shows what the main lens does, which
@@ -158,37 +158,37 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
         let lowest = Double(device.minAvailableVideoZoomFactor) / main
         let highest = Double(device.maxAvailableVideoZoomFactor) / main
         guard settings.zoom >= lowest - 0.001, settings.zoom <= highest else {
-            throw LuaServiceError("the zoom must be from \(format(lowest)) to \(format(highest)) on this camera")
+            throw LuaServiceError("the zoom must be from \(format(lowest)) to \(format(highest)) on this camera", .unsupported)
         }
-        if settings.torch > 0, !device.hasTorch { throw LuaServiceError("this camera has no light") }
+        if settings.torch > 0, !device.hasTorch { throw LuaServiceError("this camera has no light", .unsupported) }
         if settings.focus != nil, !device.isLockingFocusWithCustomLensPositionSupported {
-            throw LuaServiceError("this camera's focus cannot be set")
+            throw LuaServiceError("this camera's focus cannot be set", .unsupported)
         }
         if settings.focusPoint != nil, !device.isFocusPointOfInterestSupported,
            !device.isExposurePointOfInterestSupported {
-            throw LuaServiceError("this camera cannot focus on a place")
+            throw LuaServiceError("this camera cannot focus on a place", .unsupported)
         }
         if settings.shutter != nil || settings.iso != nil {
             guard device.isExposureModeSupported(.custom) else {
-                throw LuaServiceError("this camera's shutter and iso cannot be set")
+                throw LuaServiceError("this camera's shutter and iso cannot be set", .unsupported)
             }
             let activeFormat = device.activeFormat
             if let shutter = settings.shutter {
                 let low = activeFormat.minExposureDuration.seconds, high = activeFormat.maxExposureDuration.seconds
                 guard shutter >= low, shutter <= high else {
                     throw LuaServiceError("the shutter must be from 1/\(Int((1 / low).rounded(.down))) to "
-                        + "1/\(Int((1 / high).rounded(.up))) of a second on this camera")
+                        + "1/\(Int((1 / high).rounded(.up))) of a second on this camera", .unsupported)
                 }
             }
             if let iso = settings.iso {
                 let low = Double(activeFormat.minISO), high = Double(activeFormat.maxISO)
                 guard iso >= low, iso <= high else {
-                    throw LuaServiceError("the iso must be from \(format(low)) to \(format(high)) on this camera")
+                    throw LuaServiceError("the iso must be from \(format(low)) to \(format(high)) on this camera", .unsupported)
                 }
             }
         }
         if settings.whiteBalance != nil, !device.isLockingWhiteBalanceWithCustomDeviceGainsSupported {
-            throw LuaServiceError("this camera's white balance cannot be set")
+            throw LuaServiceError("this camera's white balance cannot be set", .unsupported)
         }
     }
 
@@ -268,7 +268,7 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
         do {
             new = try AVCaptureDeviceInput(device: device)
         } catch {
-            throw LuaServiceError("the camera cannot be used now: \(error.localizedDescription)")
+            throw LuaServiceError("the camera cannot be used now: \(error.localizedDescription)", .unavailable)
         }
         session.beginConfiguration()
         // The microphone has the say about the app's audio session.
@@ -278,7 +278,7 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
         guard session.canAddInput(new) else {
             if let old { session.addInput(old) }
             session.commitConfiguration()
-            throw LuaServiceError("the camera cannot be used now")
+            throw LuaServiceError("the camera cannot be used now", .unavailable)
         }
         session.addInput(new)
         input = new
@@ -359,7 +359,7 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
             control.async { [self] in
                 guard session.isRunning, !session.isInterrupted, turn(photoOutput) != nil else {
                     continuation.resume(throwing: LuaServiceError(
-                        "the camera cannot be used now; the app must be open on screen"))
+                        "the camera cannot be used now; the app must be open on screen", .unavailable))
                     return
                 }
                 let codec: AVVideoCodecType = url.pathExtension.lowercased() == "heic" ? .hevc : .jpeg
@@ -397,7 +397,7 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
             // The first picture of a camera that comes on takes a moment.
             DispatchQueue.global().asyncAfter(deadline: .now() + 4) { [self] in
                 lock.withLock { pictureWaiters.removeValue(forKey: id) }?.resume(throwing: LuaServiceError(
-                    "the camera cannot be used now; the app must be open on screen"))
+                    "the camera cannot be used now; the app must be open on screen", .unavailable))
             }
         }
     }
@@ -415,7 +415,7 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
     func saveToPhotos(_ url: URL) async throws {
         let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
         guard status == .authorized || status == .limited else {
-            throw LuaServiceError("this app may not add to Photos; allow it in Settings, under Privacy & Security")
+            throw LuaServiceError("this app may not add to Photos; allow it in Settings, under Privacy & Security", .permissionDenied)
         }
         let isVideo = ["mov", "mp4"].contains(url.pathExtension.lowercased())
         try await PHPhotoLibrary.shared().performChanges {
@@ -425,29 +425,32 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
 
     // MARK: Videos
 
-    /// A video from its start until the script has been told its length.
+    /// Of a video that ended by itself.
+    private var lastError: Error?
+
     private final class Recording {
         var onStart: CheckedContinuation<Void, Error>?
-        var onEnd: CheckedContinuation<TimeInterval, Error>?
+        /// Somebody waits for `stopRecording`.
+        var onStop: CheckedContinuation<Void, Error>?
+        /// For an end that nobody waits for, such as when the phone's
+        /// storage is full.
+        let onEnd: @Sendable (Error?) -> Void
+
+        init(onEnd: @escaping @Sendable (Error?) -> Void) { self.onEnd = onEnd }
     }
 
-    /// How a video ended that nobody waited for, such as when the phone's
-    /// storage was full.
-    private var ended: Result<TimeInterval, Error>?
-
-    func startRecording(to url: URL, withSound: Bool) async throws {
+    func startRecording(to url: URL, withSound: Bool, onEnd: @escaping @Sendable (Error?) -> Void) async throws {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             control.async { [self] in
                 do {
                     try prepareRecording(withSound: withSound)
-                    // AVFoundation does not replace files.
-                    if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
                 } catch {
                     finishRecording()
                     continuation.resume(throwing: error)
                     return
                 }
-                let recording = Recording()
+                lastError = nil
+                let recording = Recording(onEnd: onEnd)
                 recording.onStart = continuation
                 self.recording = recording
                 movieOutput.startRecording(to: url, recordingDelegate: self)
@@ -457,13 +460,12 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
 
     private func prepareRecording(withSound: Bool) throws {
         guard isWanted, recording == nil, session.isRunning, !session.isInterrupted else {
-            throw LuaServiceError("the camera cannot be used now; the app must be open on screen")
+            throw LuaServiceError("the camera cannot be used now; the app must be open on screen", .unavailable)
         }
-        ended = nil
         var microphone: AVCaptureDeviceInput?
         if withSound {
             guard let device = AVCaptureDevice.default(for: .audio) else {
-                throw LuaServiceError("there is no microphone")
+                throw LuaServiceError("there is no microphone", .unsupported)
             }
             try AppMicrophone.shared.shareWithCamera(true)
             microphone = try AVCaptureDeviceInput(device: device)
@@ -482,23 +484,24 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
         if let device = input?.device { try? apply(settings, to: device) }
         noteChange()
         guard isPossible, let connection = turn(movieOutput) else {
-            throw LuaServiceError("this device cannot record video now")
+            throw LuaServiceError("this device cannot record video now", .unavailable)
         }
+        // The file is good up to the last piece if the app ends.
+        movieOutput.movieFragmentInterval = CMTime(seconds: 2, preferredTimescale: 600)
         if connection.isVideoStabilizationSupported { connection.preferredVideoStabilizationMode = .auto }
     }
 
-    func stopRecording() async throws -> TimeInterval {
-        try await withCheckedThrowingContinuation { continuation in
+    func stopRecording() async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             control.async { [self] in
-                if let recording {
-                    recording.onEnd = continuation
-                    movieOutput.stopRecording()
-                } else if let ended {
-                    self.ended = nil
-                    continuation.resume(with: ended)
-                } else {
-                    continuation.resume(throwing: LuaServiceError("not recording"))
+                guard let recording else {
+                    // It ended by itself just now.
+                    defer { lastError = nil }
+                    if let lastError { continuation.resume(throwing: lastError) } else { continuation.resume() }
+                    return
                 }
+                recording.onStop = continuation
+                movieOutput.stopRecording()
             }
         }
     }
@@ -526,15 +529,24 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
         }
     }
 
-    private func recordingEnded(_ result: Result<TimeInterval, Error>) {
-        let recording = recording
+    private func recordingEnded(_ error: Error?) {
+        guard let recording else { return }
         self.recording = nil
         finishRecording()
-        if let onStart = recording?.onStart {
-            // It ended before it began.
-            if case .failure(let error) = result { onStart.resume(throwing: error) } else { onStart.resume() }
+        let end: (CheckedContinuation<Void, Error>) -> Void = { continuation in
+            if let error { continuation.resume(throwing: error) } else { continuation.resume() }
         }
-        if let onEnd = recording?.onEnd { onEnd.resume(with: result) } else { ended = result }
+        if let onStart = recording.onStart {
+            // It ended before it began.
+            end(onStart)
+            guard error == nil else { return }
+        }
+        if let onStop = recording.onStop {
+            end(onStop)
+        } else {
+            lastError = error
+            DispatchQueue.global(qos: .userInitiated).async { recording.onEnd(error) }
+        }
     }
 }
 
@@ -549,16 +561,12 @@ extension AppCamera: AVCaptureFileOutputRecordingDelegate {
 
     func fileOutput(_ output: AVCaptureFileOutput, didFinishRecordingTo outputFileURL: URL,
                     from connections: [AVCaptureConnection], error: Error?) {
-        let seconds = output.recordedDuration.seconds
-        let result: Result<TimeInterval, Error>
+        var problem: Error?
         // Some errors, such as leaving the app, still leave a good file.
         if let error, (error as NSError).userInfo[AVErrorRecordingSuccessfullyFinishedKey] as? Bool != true {
-            result = .failure(LuaServiceError(
-                "\(outputFileURL.lastPathComponent): cannot be recorded: \(error.localizedDescription)"))
-        } else {
-            result = .success(seconds.isFinite ? seconds : 0)
+            problem = LuaServiceError("cannot be recorded: \(error.localizedDescription)", .writeFailed)
         }
-        control.async { [self] in recordingEnded(result) }
+        control.async { [self, problem] in recordingEnded(problem) }
     }
 }
 
@@ -580,7 +588,7 @@ private final class PhotoReceiver: NSObject, AVCapturePhotoCaptureDelegate {
             completion(.success(data))
         } else {
             let reason = error.map { ": \($0.localizedDescription)" } ?? ""
-            completion(.failure(LuaServiceError("the camera took no photo\(reason)")))
+            completion(.failure(LuaServiceError("the camera took no photo\(reason)", .failed)))
         }
     }
 }

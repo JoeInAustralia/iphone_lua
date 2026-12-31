@@ -6,21 +6,24 @@
 -- Scripts/embed-lua.py) and runs once for each of the libraries, with:
 --   service   the library's name, which is also the app's service
 --   request   calls the app; returns true, its answer's value and its
---             answer's bytes, or false and an error
+--             answer's bytes, or false, a reason and its code (nil when the
+--             script is to blame)
 --   encode    encodes JSON
 --   fingerprint   gives a certificate's fingerprint as 64 lower case digits,
 --             or nil when it is none
 --   name_arguments(methods, kind)   has the methods of a kind of object take
 --             their arguments by name
+--   fail(reason, code)   returns nil, the reason and the code
+--   clock     gives the time since 1970 and the seconds since the script began
 -- It returns a table of functions for the library's own file. Only the base
 -- library may be relied on: scripts can run without the others.
 
-local service, request, encode, fingerprint, name_arguments = ...
+local service, request, encode, fingerprint, name_arguments, fail, clock = ...
 
 local type, error, pcall, tostring, setmetatable =
       type, error, pcall, tostring, setmetatable
 
-local core = {name_arguments = name_arguments}
+local core = {name_arguments = name_arguments, fail = fail}
 
 -- The objects by the app's numbers for them, and what belongs to each,
 -- which is out of the script's reach.
@@ -32,19 +35,30 @@ local state = setmetatable({}, {__mode = "k"})
 -- Helpers
 -- =======================================================
 
--- Calls the app, raising its errors at the line of the script that called
--- the library ('level' counts from the caller of this function).
+-- Calls the app: returns its answer's value and bytes, or nil, a reason and a
+-- code when it could not do it. Raises the errors of the script at the line
+-- that called the library ('level' counts from the caller of this function).
 function core.app(level, call, fields, payload)
   local ok, value, bytes = request(call, fields, payload)
-  if not ok then error(value, level + 1) end
-  return value, bytes
+  if ok then return value, bytes end
+  local code = bytes
+  if code == nil then error(value, level + 1) end
+  return fail(value, code)
 end
 
--- The same for what may fail as networks do: returns nil and a message then.
-function core.try(level, call, fields, payload)
-  local value, bytes = core.app(level + 1, call, fields, payload)
-  if value.problem then return nil, value.problem end
-  return value, bytes
+-- The same for what has no other result than having been done: true. A
+-- library's function ends with it, so its own level is gone.
+function core.act(call, fields, payload)
+  local value, reason, code = core.app(2, call, fields, payload)
+  if code and not value then return nil, reason, code end
+  return true
+end
+
+-- Gives an event its two times: of when the app got it, which 'item' says.
+function core.timed(event, item)
+  local _, now = clock()
+  event.timestamp, event.elapsed = clock(now - (item.age or 0))
+  return event
 end
 
 -- Returns the port as an integer.
@@ -132,13 +146,15 @@ function core.check_waits(level, mine, name)
   end
 end
 
--- Closing twice is fine.
+-- Closing twice is fine. Returns true.
 function core.close(self, kind, name)
   local mine = core.own(self, kind, name)
   if objects[mine.id] then
     objects[mine.id] = nil
-    core.app(3, "close", {id = mine.id})
+    local _, reason, code = core.app(3, "close", {id = mine.id})
+    if code then return nil, reason, code end
   end
+  return true
 end
 
 -- Makes the dispatcher, which the runtime calls with each event. The event

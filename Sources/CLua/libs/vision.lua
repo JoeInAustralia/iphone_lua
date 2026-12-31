@@ -11,8 +11,8 @@ local core, resolve = ...
 
 local type, ipairs, pairs, error = type, ipairs, pairs, error
 
--- Calls are in parentheses where they return, so that they are not tail
--- calls: errors count the levels to the line of the script.
+-- What cannot be done is returned as nil, a reason and a code; see core.app
+-- for the levels of errors.
 local vision = {}
 
 -- What can be watched: the names of the functions that look for it.
@@ -68,66 +68,67 @@ end
 
 -- Looks for something in a file, an image of 'graphics', or what the camera
 -- sees when there is no picture.
-local function look(sight, picture, options)
-  check_reading(3, options)
+local function look(level, sight, picture, options)
+  check_reading(level + 1, options)
   local fields = {sight = sight, languages = options.languages, fast = options.fast, confidence = options.confidence}
   local bytes
   if type(picture) == "userdata" then
     bytes = picture:encode()
     fields.has_image = true
   elseif picture then
-    local full, message = resolve(picture, false)
-    if not full then error(message, 3) end
+    local full, reason, code = resolve(picture, false)
+    if not full then return nil, reason, code end
     fields.path, fields.name = full, picture
   end
-  return (core.app(3, "look", fields, bytes))
+  return core.app(level, "look", fields, bytes)
 end
 
 function vision.text(picture, options)
-  local lines = look("text", picture, options)
+  local lines, reason, code = look(2, "text", picture, options)
+  if not lines then return nil, reason, code end
   local text = ""
   for i, line in ipairs(lines) do text = text .. (i > 1 and "\n" or "") .. line.text end
   return text, lines
 end
 
 function vision.classify(picture, options)
-  return (look("classify", picture, options))
+  return look(1, "classify", picture, options)
 end
 
 function vision.faces(picture, options)
-  return (look("faces", picture, options))
+  return look(1, "faces", picture, options)
 end
 
 function vision.animals(picture, options)
-  return (look("animals", picture, options))
+  return look(1, "animals", picture, options)
 end
 
 function vision.bodies(picture, options)
-  return (look("bodies", picture, options))
+  return look(1, "bodies", picture, options)
 end
 
 function vision.hands(picture, options)
-  return (look("hands", picture, options))
+  return look(1, "hands", picture, options)
 end
 
 -- vision.names()
 function vision.names()
-  return (core.app(2, "names"))
+  return core.app(1, "names")
 end
 
 -- vision.languages()
 function vision.languages()
-  return (core.app(2, "languages"))
+  return core.app(1, "languages")
 end
 
 function vision.on(trigger, on_event, options)
-  return (core.listen(2, "on", check_trigger(trigger, options), on_event))
+  return core.listen(1, "on", check_trigger(trigger, options), on_event)
 end
 
 function vision.wait_for(trigger, timeout, options)
   local fields = check_trigger(trigger, options)
   fields.timeout = timeout
-  return (core.app(2, "wait", fields))
+  return core.reading(1, "wait", fields)
 end
 
 function vision.watch(sight, on_event, options)
@@ -136,8 +137,8 @@ function vision.watch(sight, on_event, options)
   core.check_only(2, options, {rate = true, languages = text, fast = text, confidence = not text}, sight)
   check_reading(2, options)
   core.check_range(2, options.rate, 0.1, 30, "rate")
-  return (core.listen(2, "watch", {sight = sight, rate = options.rate, languages = options.languages,
-                                   fast = options.fast, confidence = options.confidence}, on_event))
+  return core.listen(1, "watch", {sight = sight, rate = options.rate, languages = options.languages,
+                                  fast = options.fast, confidence = options.confidence}, on_event)
 end
 
 return vision, core.dispatch, core.idle

@@ -36,8 +36,8 @@ struct BlockDisplay: Equatable {
     /// character of the block's first and last lines, rather than stopping
     /// at the margin all brackets share.
     var armsReachCode = false
-    /// Gives each nesting level its own colour.
-    var coloursByDepth = true
+    /// Gives each nesting level its own color.
+    var colorsByDepth = true
 }
 
 /// Editor preferences, kept in user defaults.
@@ -54,7 +54,7 @@ final class EditorSettings {
         static let showsMarkers = "blocks.showsMarkers"
         static let style = "blocks.style"
         static let placement = "blocks.placement"
-        static let coloursByDepth = "blocks.coloursByDepth"
+        static let colorsByDepth = "blocks.coloursByDepth"  // as it was first saved
         static let armsReachCode = "blocks.armsReachCode"
     }
 
@@ -67,7 +67,7 @@ final class EditorSettings {
         if let value = defaults.string(forKey: Key.placement).flatMap(BlockDisplay.Placement.init(saved:)) {
             display.placement = value
         }
-        if let value = defaults.object(forKey: Key.coloursByDepth) as? Bool { display.coloursByDepth = value }
+        if let value = defaults.object(forKey: Key.colorsByDepth) as? Bool { display.colorsByDepth = value }
         if let value = defaults.object(forKey: Key.armsReachCode) as? Bool { display.armsReachCode = value }
         blockDisplay = display
     }
@@ -77,7 +77,7 @@ final class EditorSettings {
         defaults.set(blockDisplay.showsMarkers, forKey: Key.showsMarkers)
         defaults.set(blockDisplay.style.rawValue, forKey: Key.style)
         defaults.set(blockDisplay.placement.rawValue, forKey: Key.placement)
-        defaults.set(blockDisplay.coloursByDepth, forKey: Key.coloursByDepth)
+        defaults.set(blockDisplay.colorsByDepth, forKey: Key.colorsByDepth)
         defaults.set(blockDisplay.armsReachCode, forKey: Key.armsReachCode)
     }
 }

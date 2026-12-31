@@ -11,7 +11,7 @@ final class TypeExpressionTests: XCTestCase {
             "string[]": "string[]",
             "(string|number)[]": "(string|number)[]",
             "(file|nil)?": "(file|nil)?",
-            "graphics.Colour": "graphics.Colour",
+            "graphics.Color": "graphics.Color",
         ]
         for (input, output) in cases {
             XCTAssertEqual(try TypeExpression(parsing: input).description, output, input)

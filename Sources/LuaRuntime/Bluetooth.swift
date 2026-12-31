@@ -85,15 +85,6 @@ public struct LuaBluetoothCharacteristic: Sendable, Equatable {
     }
 }
 
-/// A device did not do what it was asked, for example because it is out of
-/// reach. Scripts get nil and the message. (Other errors, such as
-/// `LuaServiceError`, stop the script.)
-public struct LuaBluetoothDeviceError: Error, LocalizedError, Equatable {
-    public var message: String
-    public init(_ message: String) { self.message = message }
-    public var errorDescription: String? { message }
-}
-
 /// Reaches Bluetooth Low Energy devices for the `bluetooth` library. All
 /// waiting ends when the task is cancelled. Handlers are called on any
 /// thread, but in order.
@@ -221,74 +212,70 @@ final class BluetoothService: @unchecked Sendable {
                       _ operation: @escaping @Sendable () async throws -> T) throws -> T {
             try Self.wait(atMost: seconds, late, keepGoing: keepGoing, operation)
         }
-        do {
-            switch call {
-            case "state":
-                return Answer(value: try HostBridge.wait(keepGoing: keepGoing) { await radio.state().rawValue })
-            case "authorize":
-                return Answer(value: try HostBridge.wait(keepGoing: keepGoing) { try await radio.authorize() })
-            case "devices":
-                return Answer(value: try devices(services: services, seconds: seconds ?? 5, keepGoing: keepGoing)
-                    .map(\.fields))
-            case "find":
-                let found = try find(request["name"] as? String ?? "", services: services, seconds: seconds ?? 10,
-                                     keepGoing: keepGoing)
-                return Answer(value: found.map(\.fields) ?? [String: Any]())
-            case "scan":
-                guard canListen else { return .failure("bluetooth.watch only works in a script on screen") }
-                try scan(id, Scan(name: (request["name"] as? String)?.lowercased(),
-                                  weakest: HostBridge.number(request["signal"]).map { Int($0) },
-                                  repeats: request["repeats"] as? Bool ?? false),
-                         services: services, keepGoing: keepGoing)
-                return Answer()
-            case "connect":
-                let found = try connect(device, seconds: seconds ?? 15, keepGoing: keepGoing)
-                return Answer(value: ["characteristics": found.map {
-                    ["id": $0.id, "uuid": $0.uuid, "service": $0.service, "readable": $0.isReadable,
-                     "writable": $0.isWritable, "watchable": $0.isWatchable] as [String: Any]
-                }])
-            case "disconnect":
-                disconnect(device)
-                return Answer()
-            case "connected":
-                return Answer(value: lock.withLock { links[device] == .open })
-            case "read":
-                let value = try reach { try await radio.value(of: characteristic, device: device) }
-                return Answer(value: ["data": value.hex])
-            case "write":
-                let data = try Self.data(request)
-                try reach { try await radio.setValue(data, of: characteristic, device: device) }
-                return Answer(value: [String: Any]())
-            case "next":
-                let data = request["data"] == nil ? nil : try Self.data(request)
-                let value = try next(characteristic, device: device, seconds: seconds ?? 10, asking: data,
-                                     of: request["question"] as? String ?? "", keepGoing: keepGoing)
-                return Answer(value: ["data": value.hex])
-            case "signal":
-                return Answer(value: ["signal": try reach { try await radio.signal(of: device) }])
-            case "watch":
-                guard canListen else { return .failure("device:on_value only works in a script on screen") }
-                try watch(id, characteristic, device: device, keepGoing: keepGoing)
-                return Answer(value: [String: Any]())
-            case "on_connection":
-                guard canListen else { return .failure("device:on_connection only works in a script on screen") }
-                try lock.withLock {
-                    guard links[device] == .open else { throw Self.notConnected }
-                    connectionListeners[id] = device
-                }
-                return Answer(value: [String: Any]())
-            case "stop":
-                stopListening(id)
-                return Answer()
-            default:
-                return .failure("unknown bluetooth call '\(call)'")
+        switch call {
+        case "state":
+            return Answer(value: try HostBridge.wait(keepGoing: keepGoing) { await radio.state().rawValue })
+        case "authorize":
+            return Answer(value: try HostBridge.wait(keepGoing: keepGoing) { try await radio.authorize() })
+        case "devices":
+            return Answer(value: try devices(services: services, seconds: seconds ?? 5, keepGoing: keepGoing)
+                .map(\.fields))
+        case "find":
+            let found = try find(request["name"] as? String ?? "", services: services, seconds: seconds ?? 10,
+                                 keepGoing: keepGoing)
+            return Answer(value: found.map(\.fields) ?? [String: Any]())
+        case "scan":
+            guard canListen else { return .failure("bluetooth.watch only works in a script on screen", .unavailable) }
+            try scan(id, Scan(name: (request["name"] as? String)?.lowercased(),
+                              weakest: HostBridge.number(request["signal"]).map { Int($0) },
+                              repeats: request["repeats"] as? Bool ?? false),
+                     services: services, keepGoing: keepGoing)
+            return Answer()
+        case "connect":
+            let found = try connect(device, seconds: seconds ?? 15, keepGoing: keepGoing)
+            return Answer(value: ["characteristics": found.map {
+                ["id": $0.id, "uuid": $0.uuid, "service": $0.service, "readable": $0.isReadable,
+                 "writable": $0.isWritable, "watchable": $0.isWatchable] as [String: Any]
+            }])
+        case "disconnect":
+            disconnect(device)
+            return Answer()
+        case "connected":
+            return Answer(value: lock.withLock { links[device] == .open })
+        case "read":
+            let value = try reach { try await radio.value(of: characteristic, device: device) }
+            return Answer(value: ["data": value.hex])
+        case "write":
+            let data = try Self.data(request)
+            try reach { try await radio.setValue(data, of: characteristic, device: device) }
+            return Answer(value: [String: Any]())
+        case "next":
+            let data = request["data"] == nil ? nil : try Self.data(request)
+            let value = try next(characteristic, device: device, seconds: seconds ?? 10, asking: data,
+                                 of: request["question"] as? String ?? "", keepGoing: keepGoing)
+            return Answer(value: ["data": value.hex])
+        case "signal":
+            return Answer(value: ["signal": try reach { try await radio.signal(of: device) }])
+        case "watch":
+            guard canListen else { return .failure("device:on_value only works in a script on screen", .unavailable) }
+            try watch(id, characteristic, device: device, keepGoing: keepGoing)
+            return Answer(value: [String: Any]())
+        case "on_connection":
+            guard canListen else { return .failure("device:on_connection only works in a script on screen", .unavailable) }
+            try lock.withLock {
+                guard links[device] == .open else { throw Self.notConnected }
+                connectionListeners[id] = device
             }
-        } catch let error as LuaBluetoothDeviceError {
-            return Answer(value: ["failed": error.message])
+            return Answer(value: [String: Any]())
+        case "stop":
+            stopListening(id)
+            return Answer()
+        default:
+            return .failure("unknown bluetooth call '\(call)'")
         }
     }
 
-    private static let notConnected = LuaBluetoothDeviceError("the device is not connected")
+    private static let notConnected = LuaServiceError("the device is not connected", .disconnected)
 
     private static func data(_ request: [String: Any]) throws -> Data {
         guard let data = Data(hex: request["data"] as? String ?? "") else { throw LuaServiceError("no data to send") }
@@ -312,7 +299,7 @@ final class BluetoothService: @unchecked Sendable {
                 return !isLate && keepGoing()
             }, operation)
         } catch is Stopped where isLate {
-            throw LuaBluetoothDeviceError(late)
+            throw LuaServiceError(late, .timeout)
         }
     }
 
@@ -425,7 +412,7 @@ final class BluetoothService: @unchecked Sendable {
         // First, as it may ask for permission. A device that can only be
         // reached after a while then has all of its time.
         guard try HostBridge.wait(keepGoing: keepGoing, { try await radio.authorize() }) else {
-            throw LuaServiceError("this app may not use Bluetooth (allow it in Settings > Privacy & Security > Bluetooth)")
+            throw LuaServiceError("this app may not use Bluetooth (allow it in Settings > Privacy & Security > Bluetooth)", .permissionDenied)
         }
         let late = "the device could not be reached"
         // The connection may be being made again already.
@@ -443,7 +430,7 @@ final class BluetoothService: @unchecked Sendable {
                 try await radio.connect(device) { [weak self] in self?.lost(device, reason: $0) }
             }
             try lock.withLock {
-                guard links[device] != nil else { throw LuaBluetoothDeviceError("the connection was lost") }
+                guard links[device] != nil else { throw LuaServiceError("the connection was lost", .disconnected) }
                 links[device] = .open
             }
             return found
@@ -486,6 +473,7 @@ final class BluetoothService: @unchecked Sendable {
         }
         var event: [String: Any] = ["connected": false, "time": time]
         event["reason"] = reason
+        event["code"] = LuaFailureCode.disconnected.rawValue
         listeners.forEach { emit($0, event) }
     }
 
@@ -590,8 +578,9 @@ final class BluetoothService: @unchecked Sendable {
         defer { end() }
         try inbox.wait(atMost: seconds, keepGoing: keepGoing)
         guard let value = inbox.all.first?["data"] as? Data else {
-            throw LuaBluetoothDeviceError(lock.withLock { links[device] } == .open
-                ? "the device sent nothing" : "the connection was lost")
+            throw lock.withLock { links[device] } == .open
+                ? LuaServiceError("the device sent nothing", .timeout)
+                : LuaServiceError("the connection was lost", .disconnected)
         }
         return value
     }

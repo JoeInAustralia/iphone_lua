@@ -23,11 +23,15 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
     private let lock = NSLock()
     private var recording: Recording?
 
+    /// Finishes recordings, one after the other.
+    private let writing = DispatchQueue(label: "AppMicrophone.writing")
+    /// Of a recording that ended by itself; on `writing`.
+    private var lastError: Error?
+
     private struct Recording {
-        var url: URL
-        var file: AVAudioFile?
-        var seconds: TimeInterval = 0
-        var error: Error?
+        var writer: SoundWriter
+        var onEnd: @Sendable (Error?) -> Void
+        var isEnding = false
     }
 
     private init() {
@@ -39,7 +43,19 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
         }
         center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil) { [weak self] note in
             let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
-            if type == AVAudioSession.InterruptionType.ended.rawValue { self?.resume(always: false) }
+            if type == AVAudioSession.InterruptionType.ended.rawValue {
+                self?.resume(always: false)
+            } else {
+                self?.endRecording()
+            }
+        }
+        // The app may not listen then, and iOS may end it.
+        center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.endRecordingInBackground()
+        }
+        center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: nil) { [weak self] _ in
+            self?.endRecording()
+            self?.resume(always: true)
         }
         center.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: nil) { [weak self] _ in
             self?.resume(always: true)
@@ -92,7 +108,7 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
                 try session.setActive(true)
             } catch {
                 isShared = false
-                throw LuaServiceError("the microphone cannot be used now: \(error.localizedDescription)")
+                throw LuaServiceError("the microphone cannot be used now: \(error.localizedDescription)", .unavailable)
             }
         }
     }
@@ -107,7 +123,7 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
                 try session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
                 try session.setActive(true)
             } catch {
-                throw LuaServiceError("the speaker cannot be used now: \(error.localizedDescription)")
+                throw LuaServiceError("the speaker cannot be used now: \(error.localizedDescription)", .unavailable)
             }
         }
     }
@@ -123,7 +139,7 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
                 }
                 try session.setActive(true)
             } catch {
-                throw LuaServiceError("the speaker cannot be used now: \(error.localizedDescription)")
+                throw LuaServiceError("the speaker cannot be used now: \(error.localizedDescription)", .unavailable)
             }
         }
     }
@@ -142,7 +158,7 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
         control.async { [self] in
             guard handler != nil, always || engine?.isRunning != true else { return }
             stopEngine()
-            try? startEngine()
+            do { try startEngine() } catch { endRecording() }
         }
     }
 
@@ -155,14 +171,14 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
             try session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker])
             try session.setActive(true)
         } catch {
-            throw LuaServiceError("the microphone cannot be used now: \(error.localizedDescription)")
+            throw LuaServiceError("the microphone cannot be used now: \(error.localizedDescription)", .unavailable)
         }
         let engine = AVAudioEngine()
         let input = engine.inputNode
         // Without a microphone there is no format, and a tap would crash.
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else {
-            throw LuaServiceError("there is no microphone")
+            throw LuaServiceError("there is no microphone", .unsupported)
         }
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, when in
             self?.record(buffer)
@@ -177,7 +193,7 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
         do {
             try engine.start()
         } catch {
-            throw LuaServiceError("the microphone cannot be used now: \(error.localizedDescription)")
+            throw LuaServiceError("the microphone cannot be used now: \(error.localizedDescription)", .unavailable)
         }
     }
 
@@ -196,58 +212,78 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
 
     // MARK: Recording
 
-    func startRecording(to url: URL) throws {
-        lock.withLock { recording = Recording(url: url) }
+    func startRecording(to url: URL, onEnd: @escaping @Sendable (Error?) -> Void) throws {
+        writing.sync {
+            lastError = nil
+            lock.withLock { recording = Recording(writer: SoundWriter(url), onEnd: onEnd) }
+        }
     }
 
     /// On the engine's thread.
     private func record(_ buffer: AVAudioPCMBuffer) {
-        lock.withLock {
-            guard var recording, recording.error == nil else { return }
-            do {
-                let file: AVAudioFile
-                if let open = recording.file {
-                    file = open
-                } else {
-                    file = try Self.makeFile(recording.url, format: buffer.format)
-                }
-                recording.file = file
-                try file.write(from: buffer)
-                recording.seconds += Double(buffer.frameLength) / buffer.format.sampleRate
-            } catch {
-                recording.error = error
+        let mustEnd = lock.withLock {
+            guard let recording, !recording.isEnding else { return false }
+            recording.writer.write(buffer)
+            guard recording.writer.error != nil || recording.writer.isFull else { return false }
+            self.recording?.isEnding = true
+            return true
+        }
+        if mustEnd { endRecording() }
+    }
+
+    func stopRecording() throws {
+        try writing.sync {
+            if let recording = takeRecording() {
+                try recording.writer.finish()
+            } else if let lastError {
+                // It ended by itself just now.
+                self.lastError = nil
+                throw lastError
             }
-            self.recording = recording
         }
     }
 
-    private static func makeFile(_ url: URL, format: AVAudioFormat) throws -> AVAudioFile {
-        var settings: [String: Any] = [
-            AVSampleRateKey: format.sampleRate,
-            AVNumberOfChannelsKey: format.channelCount,
-        ]
-        if url.pathExtension.lowercased() == "m4a" {
-            settings[AVFormatIDKey] = kAudioFormatMPEG4AAC
-        } else {
-            settings[AVFormatIDKey] = kAudioFormatLinearPCM
-            settings[AVLinearPCMBitDepthKey] = 16
-            settings[AVLinearPCMIsFloatKey] = false
-            settings[AVLinearPCMIsBigEndianKey] = false
-        }
-        return try AVAudioFile(forWriting: url, settings: settings, commonFormat: format.commonFormat,
-                               interleaved: format.isInterleaved)
-    }
-
-    func stopRecording() throws -> TimeInterval {
-        // Letting go of the file finishes it.
-        let finished = lock.withLock {
+    private func takeRecording() -> Recording? {
+        lock.withLock {
             defer { recording = nil }
-            return recording.map { ($0.url.lastPathComponent, $0.seconds, $0.error) }
+            return recording
         }
-        guard let (name, seconds, error) = finished else { return 0 }
-        if let error { throw LuaServiceError("\(name): cannot be recorded: \(error.localizedDescription)") }
-        guard seconds > 0 else { throw LuaServiceError("the microphone gave no sound") }
-        return seconds
+    }
+
+    /// Finishes the recording without being asked to, because no more sound
+    /// comes. `completion` is called when all is done.
+    private func endRecording(completion: @escaping @Sendable () -> Void = {}) {
+        writing.async { [self] in
+            guard let recording = takeRecording() else {
+                completion()
+                return
+            }
+            var problem: Error?
+            do { try recording.writer.finish() } catch { problem = error }
+            lastError = problem
+            // Not here: whoever waits for `stopRecording` may hold what
+            // `onEnd` needs.
+            DispatchQueue.global(qos: .userInitiated).async { [problem] in
+                recording.onEnd(problem)
+                completion()
+            }
+        }
+    }
+
+    /// iOS lets the app go on for a moment, for the file.
+    private func endRecordingInBackground() {
+        guard lock.withLock({ recording != nil }) else { return }
+        MainActor.assumeIsolated {
+            let application = UIApplication.shared
+            var task = UIBackgroundTaskIdentifier.invalid
+            let end: @MainActor () -> Void = {
+                guard task != .invalid else { return }
+                application.endBackgroundTask(task)
+                task = .invalid
+            }
+            task = application.beginBackgroundTask(withName: "Recording") { MainActor.assumeIsolated { end() } }
+            endRecording { DispatchQueue.main.async { MainActor.assumeIsolated { end() } } }
+        }
     }
 
     // MARK: Playing
@@ -260,7 +296,7 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
                 try session.setActive(true)
             }
             let player = try AVAudioPlayer(contentsOf: url)
-            guard player.play() else { throw LuaServiceError("cannot be played") }
+            guard player.play() else { throw LuaServiceError("cannot be played", .readFailed) }
             self.player?.stop()
             self.player = player
             return player
@@ -289,14 +325,14 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
                     try session.setActive(true)
                 }
                 let beep = try AVAudioPlayer(data: sound)
-                guard beep.play() else { throw LuaServiceError("the speaker cannot be used now") }
+                guard beep.play() else { throw LuaServiceError("the speaker cannot be used now", .unavailable) }
                 beeps.removeAll { !$0.isPlaying }
                 beeps.append(beep)
                 return beep
             } catch let error as LuaServiceError {
                 throw error
             } catch {
-                throw LuaServiceError("the speaker cannot be used now: \(error.localizedDescription)")
+                throw LuaServiceError("the speaker cannot be used now: \(error.localizedDescription)", .unavailable)
             }
         }
         // Not at once: another beep often follows.
@@ -321,5 +357,142 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
             beeps = []
             releaseSession()
         }
+    }
+}
+
+/// Writes a recording. Its sound goes to a WAV file as it comes, which is good
+/// whenever the app ends; an M4A file is made at the same time, but without
+/// its end it is worth nothing.
+private final class SoundWriter {
+    private let url: URL
+    private let isWAV: Bool
+    private let copyURL: URL
+    private var copy: LuaWaveWriter?
+    private var encoded: AVAudioFile?
+    private var format: AVAudioFormat?
+    /// For sound in another format, as when headphones are plugged in.
+    private var converter: AVAudioConverter?
+    private(set) var error: Error?
+
+    init(_ url: URL) {
+        self.url = url
+        isWAV = url.pathExtension.lowercased() == "wav"
+        copyURL = isWAV ? url : url.deletingLastPathComponent().appendingPathComponent(LuaRecordings.safetyCopy)
+    }
+
+    var isFull: Bool { (copy?.length ?? 0) > LuaWaveWriter.largest }
+
+    func write(_ given: AVAudioPCMBuffer) {
+        guard error == nil else { return }
+        do {
+            if copy == nil {
+                copy = try LuaWaveWriter(copyURL, sampleRate: Int(given.format.sampleRate.rounded()),
+                                         channels: Int(given.format.channelCount))
+                format = given.format
+                if !isWAV { encoded = try? SoundFiles.make(url, format: given.format) }
+            }
+            guard let buffer = try fitting(given), buffer.frameLength > 0 else { return }
+            try copy?.append(Self.samples(of: buffer))
+            // Without this one, `finish` makes it from the other.
+            do { try encoded?.write(from: buffer) } catch { encoded = nil }
+        } catch {
+            self.error = error
+        }
+    }
+
+    /// Finishes the file with what there is, even after an error.
+    func finish() throws {
+        guard let copy, copy.length > 0 else {
+            if let error { throw LuaServiceError("cannot be recorded: \(error.localizedDescription)", .writeFailed) }
+            throw LuaServiceError("the microphone gave no sound", .unavailable)
+        }
+        try copy.finish()
+        guard !isWAV else { return }
+        let isComplete = encoded != nil && error == nil
+        // Letting go of the file finishes it.
+        encoded = nil
+        if !isComplete || !SoundFiles.isPlayable(url) { try SoundFiles.convert(copyURL, to: url) }
+    }
+
+    private func fitting(_ buffer: AVAudioPCMBuffer) throws -> AVAudioPCMBuffer? {
+        guard let format, buffer.format != format else { return buffer }
+        if converter?.inputFormat != buffer.format { converter = AVAudioConverter(from: buffer.format, to: format) }
+        let capacity = Double(buffer.frameLength) * format.sampleRate / buffer.format.sampleRate
+        guard let converter, let result = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(capacity) + 1024) else {
+            return nil
+        }
+        var isGiven = false
+        var problem: NSError?
+        converter.convert(to: result, error: &problem) { _, status in
+            status.pointee = isGiven ? .noDataNow : .haveData
+            defer { isGiven = true }
+            return isGiven ? nil : buffer
+        }
+        if let problem { throw problem }
+        return result
+    }
+
+    /// All channels in turn.
+    private static func samples(of buffer: AVAudioPCMBuffer) -> [Float] {
+        guard let channels = buffer.floatChannelData else { return [] }
+        let count = Int(buffer.frameLength), width = Int(buffer.format.channelCount), step = buffer.stride
+        if width == 1, step == 1 { return Array(UnsafeBufferPointer(start: channels[0], count: count)) }
+        var samples: [Float] = []
+        samples.reserveCapacity(count * width)
+        for frame in 0..<count {
+            for channel in 0..<width { samples.append(channels[channel][frame * step]) }
+        }
+        return samples
+    }
+}
+
+/// Sound files of the kinds that scripts can record.
+enum SoundFiles {
+    static func make(_ url: URL, format: AVAudioFormat) throws -> AVAudioFile {
+        var settings: [String: Any] = [
+            AVSampleRateKey: format.sampleRate,
+            AVNumberOfChannelsKey: format.channelCount,
+        ]
+        if url.pathExtension.lowercased() == "m4a" {
+            settings[AVFormatIDKey] = kAudioFormatMPEG4AAC
+        } else {
+            settings[AVFormatIDKey] = kAudioFormatLinearPCM
+            settings[AVLinearPCMBitDepthKey] = 16
+            settings[AVLinearPCMIsFloatKey] = false
+            settings[AVLinearPCMIsBigEndianKey] = false
+        }
+        return try AVAudioFile(forWriting: url, settings: settings, commonFormat: format.commonFormat,
+                               interleaved: format.isInterleaved)
+    }
+
+    /// Makes one of a WAV file.
+    static func convert(_ source: URL, to url: URL) throws {
+        let sound = try AVAudioFile(forReading: source)
+        try? FileManager.default.removeItem(at: url)
+        let result = try make(url, format: sound.processingFormat)
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: sound.processingFormat, frameCapacity: 65_536) else {
+            throw LuaServiceError("there is not enough memory", .failed)
+        }
+        while sound.framePosition < sound.length {
+            try sound.read(into: buffer)
+            guard buffer.frameLength > 0 else { break }
+            try result.write(from: buffer)
+        }
+    }
+
+    static func isPlayable(_ url: URL) -> Bool { ((try? AVAudioFile(forReading: url))?.length ?? 0) > 0 }
+}
+
+extension LuaRecordings {
+    /// Those of all scripts.
+    static let shared = LuaRecordings(folder: URL.applicationSupportDirectory.appendingPathComponent("Recordings"),
+                                      root: ScriptLibrary.directory)
+
+    /// Saves what recordings held when iOS ended the app.
+    func recover() async {
+        await recover(convert: { try SoundFiles.convert($0, to: $1) }, isPlayable: { url in
+            guard url.pathExtension == "mov" else { return SoundFiles.isPlayable(url) }
+            return (try? await AVURLAsset(url: url).load(.isPlayable)) == true
+        })
     }
 }

@@ -91,16 +91,63 @@ void luart_check_stop (lua_State *L);
 ** Calls the host (luart_set_host) with the request table on top of the
 ** stack, which is popped, and optional bytes. On success pushes the
 ** answer's value (nil when absent), then the answer's bytes as a string
-** (nil when there are none), and returns 1. On failure pushes the error
-** message and returns 0. Raises the stopping error when the script was
+** (nil when there are none), and returns 1. On failure pushes the reason and
+** its code, which is nil when the script is to blame, and returns 0: see
+** luart_host_failed. Raises the stopping error when the script was
 ** cancelled or ran out of time while the host was working.
 */
 int luart_host_request (lua_State *L, const char *payload, size_t length);
 
 /*
+** Failures. What the script does wrong, such as an argument that cannot be,
+** raises an error. What it cannot help, such as a refused permission or a
+** missing file, makes a function return nil, the reason in words and one of
+** these codes. A person who cancels, and a search that finds nothing, give
+** just nil.
+*/
+#define LUART_PERMISSION_DENIED "permission_denied"
+#define LUART_UNAVAILABLE "unavailable"      /* not now, or not here */
+#define LUART_UNSUPPORTED "unsupported"      /* never on this device */
+#define LUART_TIMEOUT "timeout"
+#define LUART_NOT_FOUND "not_found"          /* what an action needs */
+#define LUART_CONNECTION_FAILED "connection_failed"
+#define LUART_DISCONNECTED "disconnected"
+#define LUART_INVALID_DATA "invalid_data"
+#define LUART_READ_FAILED "read_failed"
+#define LUART_WRITE_FAILED "write_failed"
+#define LUART_BUSY "busy"
+#define LUART_ALREADY_EXISTS "already_exists"
+#define LUART_FAILED "failed"                /* anything else */
+
+/*
+** Pops the reason and pushes nil, the reason and the code; returns 3, for the
+** function to return. When the script ignores what the function returns, the
+** console shows the reason.
+*/
+int luart_fail (lua_State *L, const char *code);
+
+/* The same for what a failed luart_host_request left; raises an error when
+   the script is to blame. */
+int luart_host_failed (lua_State *L);
+
+/* For libraries written in Lua: fail(reason, code) returns the three. */
+int luart_script_fail (lua_State *L);
+
+/*
+** For libraries written in Lua: clock(elapsed) returns the time since 1970 and
+** the seconds since the script began, of now or of the moment with that many
+** elapsed. Readings and events have both, as 'timestamp' and 'elapsed'.
+*/
+int luart_script_clock (lua_State *L);
+
+/* Which code goes with 'errno' for a file at hand; 'writing' or reading. */
+const char *luart_file_code (int error, int writing);
+
+/*
 ** For libraries written in Lua: request(call, fields, payload) calls the
 ** host's service named by the function's first upvalue. Returns true and the
-** answer's value, or false and the error message. luart_script_exchange
+** answer's value, or false, the reason and its code (nil when the script is to
+** blame). luart_script_exchange
 ** also returns the answer's bytes, after the value.
 */
 int luart_script_request (lua_State *L);
@@ -108,7 +155,7 @@ int luart_script_exchange (lua_State *L);
 
 /*
 ** For libraries written in Lua: resolve(path, writing) returns the full path
-** (see luart_resolve_path), or nil and a message.
+** (see luart_resolve_path), or nil, a reason and a code.
 */
 int luart_script_resolve (lua_State *L);
 
@@ -146,16 +193,20 @@ int luart_script_name_arguments (lua_State *L);
 int luart_argerror (lua_State *L, int arg, const char *message);
 #define luaL_argerror luart_argerror
 
-/* How far a misspelt name is from a known one: 3 is too far to suggest. */
+/* How far a misspelled name is from a known one: 3 is too far to suggest. */
 int luart_close_name (const char *given, const char *known);
 
-/* Pushes the text of a colour given as {255, 136, 0} or {red = 255, ...} and
+/* Pushes the text of a color given as {255, 136, 0} or {red = 255, ...} and
    returns 1, or returns 0 when the value is no such table. */
-int luart_push_colour (lua_State *L, int index);
+int luart_push_color (lua_State *L, int index);
 
-/* The same two for the parts in Lua: colour(value) and closest(name, ...). */
-int luart_script_colour (lua_State *L);
+/* The same two for the parts in Lua: color(value) and closest(name, ...). */
+int luart_script_color (lua_State *L);
 int luart_script_closest (lua_State *L);
+
+/* Has the library on top of the stack say what its functions are called now,
+   when a script uses a name that they had before (renamed.c). */
+void luart_tell_renamed (lua_State *L, const char *library);
 
 /* Returns 1 if s[0..len) is valid UTF-8. */
 int luart_valid_utf8 (const char *s, size_t len);

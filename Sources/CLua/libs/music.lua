@@ -12,8 +12,8 @@ local core, resolve = ...
 local type, pairs, ipairs, error, tostring, setmetatable =
       type, pairs, ipairs, error, tostring, setmetatable
 
--- Calls are in parentheses where they return, so that they are not tail
--- calls: errors count the levels to the line of the script.
+-- What cannot be done is returned as nil, a reason and a code; see core.app
+-- for the levels of errors.
 local music = {}
 
 -- How one tune is played.
@@ -208,14 +208,18 @@ end
 
 -- playback:stop(): stopping twice is fine.
 function methods:stop()
-  core.app(2, "stop", {id = facts_of(self, "stop").id})
+  return core.act(1, "stop", {id = facts_of(self, "stop").id})
 end
 
--- playback:playing()
-function methods:playing()
-  local known = facts_of(self, "playing")
+-- playback:is_playing()
+function methods:is_playing()
+  local known = facts_of(self, "is_playing")
   local seconds = core.app(2, "position", {id = known.id})
   return seconds ~= nil and (known.loops or seconds < known.seconds)
+end
+
+function methods:playing()
+  error("playback:playing is now playback:is_playing", 2)
 end
 
 -- playback:beat()
@@ -229,7 +233,8 @@ end
 function music.play(tune, options)
   local song = song_of(2, tune, options)
   song.wait = options.wait ~= false
-  local known = core.app(2, "play", song)
+  local known, reason, code = core.app(2, "play", song)
+  if not known then return nil, reason, code end
   known.loops = song.loop == true
   local playback = setmetatable({}, meta)
   facts[playback] = known
@@ -238,21 +243,20 @@ end
 
 -- music.stop()
 function music.stop()
-  core.app(2, "stop")
+  return core.act(1, "stop")
 end
 
 function music.save(tune, path, options)
   local song = song_of(2, tune, options)
   if song.loop then error("music that never ends cannot be saved; use 'repeats'", 2) end
-  local full, message = resolve(path, true)
-  if not full then error(message, 2) end
+  local full, reason, code = resolve(path, true)
+  if not full then return nil, reason, code end
   song.path, song.name = full, path
-  core.app(2, "save", song)
-  return path
+  return core.app(1, "save", song)
 end
 
 function music.length(tune, options)
-  return (core.app(2, "length", song_of(2, tune, options)))
+  return core.app(1, "length", song_of(2, tune, options))
 end
 
 -- }======================================================
@@ -264,26 +268,26 @@ end
 
 function music.chord(name, octave)
   core.check_range(2, octave, 0, 8, "octave")
-  return (core.app(2, "chord", {name = name, octave = octave}))
+  return core.app(1, "chord", {name = name, octave = octave})
 end
 
-function music.scale(root, kind, octaves)
+function music.scale(root, type, octaves)
   core.check_range(2, octaves, 1, 8, "octaves")
-  return (core.app(2, "scale", {name = root, kind = kind or "major", octaves = octaves}))
+  return core.app(1, "scale", {name = root, type = type or "major", octaves = octaves})
 end
 
 function music.number(note)
-  return (core.app(2, "number", {name = note}))
+  return core.app(1, "number", {name = note})
 end
 
 function music.name(number)
   core.check_range(2, number, 12, 127, "number")
-  return (core.app(2, "name", {number = number}))
+  return core.app(1, "name", {number = number})
 end
 
 function music.pitch(note)
   if type(note) == "number" then core.check_range(2, note, 12, 127, "note") end
-  return (core.app(2, "pitch", {note = note}))
+  return core.app(1, "pitch", {note = note})
 end
 
 local function copy(list)
@@ -304,28 +308,29 @@ function music.drums() return copy(drums) end
 
 local instrument_meta = {__name = "music.instrument"}
 
-local function full_path(level, path)
-  local full, message = resolve(path, false)
-  if not full then error(message, level + 1) end
-  return full
-end
-
 local function is_font(path) return (core.app(3, "is_font", {name = path})) end
 
 function music.instruments(path)
   if path == nil then return copy(instruments) end
   if not is_font(path) then error("'" .. path .. "' is not a SoundFont (.sf2) file", 2) end
-  return (core.app(2, "presets", {path = full_path(2, path), name = path}))
+  local full, reason, code = resolve(path, false)
+  if not full then return nil, reason, code end
+  return core.app(1, "presets", {path = full, name = path})
 end
 
--- The options of music.instrument for a SoundFont.
+-- The options of music.instrument for a SoundFont, and its name; or nil, a
+-- reason and a code.
 local function font_of(level, path, options)
   level = level + 1
   core.check_range(level, options.program, 0, 127, "program")
   core.check_range(level, options.bank, 0, 16383, "bank")
-  local request = {file = path, font = full_path(level, path), name = options.name, program = options.program,
+  local full, reason, code = resolve(path, false)
+  if not full then return nil, reason, code end
+  local request = {file = path, font = full, name = options.name, program = options.program,
                    bank = options.bank}
-  local found = core.app(level, "instrument", request)
+  local found
+  found, reason, code = core.app(level, "instrument", request)
+  if not found then return nil, reason, code end
   request.program, request.bank = found.program, found.bank
   return request, found.name
 end
@@ -351,11 +356,14 @@ local function recordings_of(level, files, options)
     elseif note ~= false and type(note) ~= "string" then
       error("recordings need the name of a note or drum, as in {C4 = \"low.wav\"}", level)
     end
-    list[#list + 1] = {path = full_path(level, path), file = path, note = note or nil}
+    local full, reason, code = resolve(path, false)
+    if not full then return nil, reason, code end
+    list[#list + 1] = {path = full, file = path, note = note or nil}
   end
   if #list == 0 then error("there are no recordings", level) end
   local request = {recordings = list, loop = loop, release = options.release}
-  core.app(level, "instrument", request)
+  local _, reason, code = core.app(level, "instrument", request)
+  if code then return nil, reason, code end
   return request
 end
 
@@ -375,15 +383,15 @@ function music.instrument(path, recordings, options)
             (font and "recordings" or key == "note" and "a single recording" or "SoundFonts (.sf2)"), 2)
     end
   end
-  local request, name
+  local request, name, code
   if font then
-    request, name = font_of(2, path, options)
-  elseif path then
-    -- Without a note, the file may say which it is.
-    request, name = recordings_of(2, {[options.note or false] = path}, options), path
+    request, name, code = font_of(2, path, options)
   else
-    request, name = recordings_of(2, recordings, options), "recordings"
+    -- Without a note, the file may say which it is.
+    request, name, code = recordings_of(2, recordings or {[options.note or false] = path}, options)
   end
+  if not request then return nil, name, code end
+  name = name or path or "recordings"
   local instrument = setmetatable({name = name}, instrument_meta)
   made[instrument] = request
   return instrument

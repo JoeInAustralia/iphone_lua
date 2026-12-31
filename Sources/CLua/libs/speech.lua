@@ -7,30 +7,30 @@
 
 local core = ...
 
--- Calls are in parentheses where they return, so that they are not tail
--- calls: errors count the levels to the line of the script.
+-- What cannot be done is returned as nil, a reason and a code; see core.app
+-- for the levels of errors.
 local speech = {}
 
 function speech.say(text, options)
   core.check_range(2, options.speed, 0.25, 4, "speed")
   core.check_range(2, options.pitch, 0.5, 2, "pitch")
   core.check_range(2, options.volume, 0, 1, "volume")
-  core.app(2, "say", {
+  return core.act(1, "say", {
     text = text, voice = options.voice, language = options.language, speed = options.speed or 1,
     pitch = options.pitch or 1, volume = options.volume or 1, wait = options.wait ~= false,
   })
 end
 
 function speech.stop()
-  core.app(2, "stop")
+  return core.act(1, "stop")
 end
 
-function speech.speaking()
+function speech.is_speaking()
   return core.app(2, "speaking") == true
 end
 
 function speech.voices(language)
-  return (core.app(2, "voices", {language = language}))
+  return core.app(1, "voices", {language = language})
 end
 
 return speech, core.dispatch, core.idle

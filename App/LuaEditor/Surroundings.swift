@@ -118,7 +118,7 @@ final class AppSurroundings: LuaSurroundingsSource, @unchecked Sendable {
                 _ = await recentActivity()
             }
             if [.denied, .restricted].contains(CMMotionActivityManager.authorizationStatus()) {
-                throw LuaServiceError("this app may not use '\(sensor.rawValue)'; allow it in Settings, under Privacy & Security > Motion & Fitness")
+                throw LuaServiceError("this app may not use '\(sensor.rawValue)'; allow it in Settings, under Privacy & Security > Motion & Fitness", .permissionDenied)
             }
         }
     }
@@ -156,7 +156,8 @@ final class AppSurroundings: LuaSurroundingsSource, @unchecked Sendable {
             headphones.startDeviceMotionUpdates(to: queue) { motion, _ in
                 guard let attitude = motion?.attitude else { return }
                 let degrees = 180 / Double.pi
-                handler(.head(pitch: attitude.pitch * degrees, roll: attitude.roll * degrees, yaw: attitude.yaw * degrees))
+                // Core Motion counts the yaw counterclockwise.
+                handler(.head(pitch: attitude.pitch * degrees, roll: attitude.roll * degrees, yaw: -attitude.yaw * degrees))
             }
         }
     }

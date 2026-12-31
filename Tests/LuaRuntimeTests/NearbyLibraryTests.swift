@@ -282,7 +282,7 @@ final class NearbyLibraryTests: XCTestCase {
         let sam = try TestPhone("Sam", on: air) { _ in nil }
         try alex.run(echo)
         try sam.run("print(nearby.join('game')) print(nearby.join('game'))")
-        XCTAssertEqual(sam.text, String(repeating: "nil\tAlex refused the connection\n", count: 2))
+        XCTAssertEqual(sam.text, String(repeating: "nil\tAlex refused the connection\tpermission_denied\n", count: 2))
         XCTAssertEqual(alex.dialogs.count, 1, "asked again")
         XCTAssertEqual(alex.text, "")
         XCTAssertTrue(alex.memory.allowed.isEmpty)
@@ -295,7 +295,7 @@ final class NearbyLibraryTests: XCTestCase {
         let sam = try TestPhone("Sam", on: air) { _ in LuaDialogResponse(button: 1) }
         try alex.run(echo)
         try sam.run("print(nearby.join('game'))")
-        XCTAssertEqual(sam.text, "nil\tAlex was not connected\n")
+        XCTAssertEqual(sam.text, "nil\tAlex was not connected\tpermission_denied\n")
         XCTAssertTrue(alex.memory.allowed.isEmpty)
     }
 
@@ -315,7 +315,7 @@ final class NearbyLibraryTests: XCTestCase {
         try kim.run(trusting)
         waitFor("player") { alex.text == "Gandalf\n" }
         XCTAssertEqual(sam.text, "phone: Alex\n")
-        XCTAssertEqual(kim.text, "nil\tAlex refused the connection\n")
+        XCTAssertEqual(kim.text, "nil\tAlex refused the connection\tpermission_denied\n")
         XCTAssertTrue((alex.dialogs + sam.dialogs + kim.dialogs).isEmpty)
         XCTAssertTrue(alex.memory.allowed.isEmpty, "the script keeps its own list")
     }
@@ -341,7 +341,7 @@ final class NearbyLibraryTests: XCTestCase {
         let air = FakeAir()
         let sam = try TestPhone("Sam", on: air)
         try sam.run("print(nearby.join({'game', timeout = 0.1}))")
-        XCTAssertEqual(sam.text, "nil\tno phone nearby hosts 'game'\n")
+        XCTAssertEqual(sam.text, "nil\tno phone nearby hosts 'game'\tnot_found\n")
         air.isDenied = true
         try sam.then("print(nearby.join({'game', timeout = 0.1}))")
         XCTAssertTrue(sam.text.contains("may not use the local network"))
@@ -453,11 +453,11 @@ final class NearbyLibraryTests: XCTestCase {
         let alex = try TestPhone("Alex", on: air), sam = try TestPhone("Sam", on: air)
         try alex.run("nearby.host({'game', on_message = function() while not stop do end end})")
         try sam.run("p = assert(nearby.join('game')) print(p:ask(1, {timeout = 0.2}))")
-        XCTAssertEqual(sam.text, "nil\tno answer from Alex\n")
+        XCTAssertEqual(sam.text, "nil\tno answer from Alex\ttimeout\n")
         alex.lua.cancel()
         alex.nearby.stop()
         waitFor("end") { (try? sam.then("return p:send(1)")) != [.boolean(true)] }
-        XCTAssertEqual(try sam.then("return p:ask(1)"), [.nil, .string("not connected")])
+        XCTAssertEqual(try sam.then("return p:ask(1)"), [.nil, .string("not connected"), .string("disconnected")])
     }
 
     // MARK: Ending
@@ -494,9 +494,7 @@ final class NearbyLibraryTests: XCTestCase {
 
     func testNotAvailable() throws {
         let lua = try LuaInterpreter()
-        XCTAssertThrowsError(try lua.execute("nearby.join('game')")) {
-            XCTAssertTrue(($0 as? LuaError)?.message.contains("nearby is not available here") == true)
-        }
+        assertFailure(lua, "nearby.join('game')", .unavailable, contains: "nearby is not available here")
     }
 }
 

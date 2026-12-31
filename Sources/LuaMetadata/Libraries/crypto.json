@@ -271,7 +271,7 @@
       ]
     },
     {
-      "name": "crypto.base64encode",
+      "name": "crypto.base64_encode",
       "kind": "function",
       "category": "Encoding",
       "summary": "Encodes bytes as Base64 text.",
@@ -303,16 +303,16 @@
       ],
       "examples": [
         {
-          "code": "print(crypto.base64encode(\"hello\"))",
+          "code": "print(crypto.base64_encode(\"hello\"))",
           "output": "aGVsbG8=\n"
         }
       ],
       "seeAlso": [
-        "crypto.base64decode"
+        "crypto.base64_decode"
       ]
     },
     {
-      "name": "crypto.base64decode",
+      "name": "crypto.base64_decode",
       "kind": "function",
       "category": "Encoding",
       "summary": "Decodes Base64 text to bytes.",
@@ -335,22 +335,26 @@
             {
               "type": "string?",
               "description": "The reason, when it is not."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"invalid_data\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "print(crypto.base64decode(\"aGVsbG8=\"))",
+          "code": "print(crypto.base64_decode(\"aGVsbG8=\"))",
           "output": "hello\n"
         }
       ],
       "seeAlso": [
-        "crypto.base64encode"
+        "crypto.base64_encode"
       ]
     },
     {
-      "name": "crypto.hexencode",
+      "name": "crypto.hex_encode",
       "kind": "function",
       "category": "Encoding",
       "summary": "Encodes bytes as hexadecimal text.",
@@ -375,16 +379,16 @@
       ],
       "examples": [
         {
-          "code": "print(crypto.hexencode(\"Lua\"))",
+          "code": "print(crypto.hex_encode(\"Lua\"))",
           "output": "4c7561\n"
         }
       ],
       "seeAlso": [
-        "crypto.hexdecode"
+        "crypto.hex_decode"
       ]
     },
     {
-      "name": "crypto.hexdecode",
+      "name": "crypto.hex_decode",
       "kind": "function",
       "category": "Encoding",
       "summary": "Decodes hexadecimal text to bytes.",
@@ -407,22 +411,26 @@
             {
               "type": "string?",
               "description": "The reason, when it is not."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"invalid_data\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "print(crypto.hexdecode(\"4c7561\"))",
+          "code": "print(crypto.hex_decode(\"4c7561\"))",
           "output": "Lua\n"
         }
       ],
       "seeAlso": [
-        "crypto.hexencode"
+        "crypto.hex_encode"
       ]
     },
     {
-      "name": "crypto.randombytes",
+      "name": "crypto.random_bytes",
       "kind": "function",
       "category": "Random",
       "summary": "Returns cryptographically secure random bytes.",
@@ -447,7 +455,7 @@
       ],
       "examples": [
         {
-          "code": "print(#crypto.randombytes(16))",
+          "code": "print(#crypto.random_bytes(16))",
           "output": "16\n"
         }
       ],

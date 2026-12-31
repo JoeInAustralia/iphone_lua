@@ -58,7 +58,7 @@ public struct LuaBarcode: Sendable, Equatable {
     public var text: String
     /// Such as `qr` or `ean13`.
     public var kind: String
-    /// The centre, as a fraction of the picture from the top left.
+    /// The center, as a fraction of the picture from the top left.
     public var x: Double
     public var y: Double
 
@@ -132,10 +132,13 @@ public protocol LuaCameraSource: Sendable {
     /// Takes a photo, once the picture has settled if the camera has only
     /// just come on. The name's extension says which kind.
     func takePhoto(to url: URL) async throws
-    /// Returns once the recording has started.
-    func startRecording(to url: URL, withSound: Bool) async throws
-    /// Finishes the file and returns the seconds recorded.
-    func stopRecording() async throws -> TimeInterval
+    /// Records to a new file; returns once that has started. What has been
+    /// recorded must not be lost when the app ends. `onEnd` is called, on a
+    /// thread of its own, when the recording ends without `stopRecording`, as
+    /// when the camera is switched off; without an error, the file is complete.
+    func startRecording(to url: URL, withSound: Bool, onEnd: @escaping @Sendable (Error?) -> Void) async throws
+    /// Finishes the file.
+    func stopRecording() async throws
     /// Adds a copy of a photo or video to the photo library.
     func saveToPhotos(_ url: URL) async throws
 }
@@ -156,6 +159,7 @@ final class CameraService: @unchecked Sendable {
     private let source: any LuaCameraSource
     private let microphone: (any LuaMicrophone)?
     private let started: TimeInterval
+    private let recorder: LuaRecorder
     /// Sends an event for a listener.
     private let send: @Sendable (Int, [String: Any]) -> Void
 
@@ -186,11 +190,13 @@ final class CameraService: @unchecked Sendable {
     /// that takes photos in a loop does not wait for it each time.
     private static let linger: TimeInterval = 3
 
-    init(source: any LuaCameraSource, microphone: (any LuaMicrophone)?, started: TimeInterval,
+    init(source: any LuaCameraSource, microphone: (any LuaMicrophone)?, recordings: LuaRecordings,
+         started: TimeInterval,
          send: @escaping @Sendable (Int, [String: Any]) -> Void) {
         self.source = source
         self.microphone = microphone
         self.started = started
+        recorder = LuaRecorder(files: recordings)
         self.send = send
     }
 
@@ -322,7 +328,7 @@ final class CameraService: @unchecked Sendable {
     }
 
     private static func event(_ code: LuaBarcode, time: Double) -> [String: Any] {
-        ["time": time, "text": code.text, "kind": code.kind, "x": rounded(code.x), "y": rounded(code.y)]
+        ["time": time, "text": code.text, "type": code.kind, "x": rounded(code.x), "y": rounded(code.y)]
     }
 
     private static func rounded(_ value: Double) -> Double {
@@ -354,7 +360,7 @@ final class CameraService: @unchecked Sendable {
     // MARK: Requests
 
     private static let notAllowed =
-        LuaServiceError("this app may not use the camera; allow it in Settings, under Privacy & Security")
+        LuaServiceError("this app may not use the camera; allow it in Settings, under Privacy & Security", .permissionDenied)
 
     func handle(_ call: String, _ request: [String: Any], keepGoing: () -> Bool) throws -> Answer {
         let source = source
@@ -393,7 +399,7 @@ final class CameraService: @unchecked Sendable {
                 forEachMovement { $0.skip(0.5) }
             }
             try HostBridge.wait(keepGoing: keepGoing) { try await source.takePhoto(to: url) }
-            return Answer()
+            return Answer(value: name)
         case "record":
             let run = try startRecording(url, name, request, authorize, keepGoing)
             do {
@@ -401,21 +407,26 @@ final class CameraService: @unchecked Sendable {
             } catch {
                 // The script has been stopped, which its owner also tells
                 // us; finish the file without waiting.
-                Task { _ = try? await source.stopRecording() }
-                endRecording(run)
+                if let draft = recorder.draft {
+                    Task { [self] in
+                        _ = await finish(draft)
+                        endRecording(run)
+                    }
+                }
                 throw error
             }
-            _ = try stopRecording(keepGoing)
-            return Answer()
+            return try stopRecording(keepGoing)
         case "start_recording":
             _ = try startRecording(url, name, request, authorize, keepGoing)
-            return Answer()
+            return Answer(value: name)
+        case "recording":
+            return Answer(value: recorder.state)
         case "stop_recording":
-            return Answer(value: Self.rounded(try stopRecording(keepGoing)))
+            return try stopRecording(keepGoing)
         case "save_to_photos":
-            guard FileManager.default.fileExists(atPath: url.path) else { return .failure("\(name): no such file") }
+            guard FileManager.default.fileExists(atPath: url.path) else { return .failure("\(name): no such file", .notFound) }
             guard ["jpg", "jpeg", "heic", "png", "mov", "mp4"].contains(url.pathExtension.lowercased()) else {
-                return .failure("\(name): not a photo or a video")
+                return .failure("\(name): not a photo or a video", .invalidData)
             }
             try HostBridge.wait(keepGoing: keepGoing) { try await source.saveToPhotos(url) }
             return Answer()
@@ -499,7 +510,7 @@ final class CameraService: @unchecked Sendable {
         new.whiteBalance = number("white_balance", new.whiteBalance)
         guard new != settings else { return }
         if recording != nil, new.position != settings.position || new.isManual != settings.isManual {
-            throw LuaServiceError("this cannot be changed while recording")
+            throw LuaServiceError("this cannot be changed while recording", .busy)
         }
         try source.use(new)
         settings = new
@@ -520,20 +531,36 @@ final class CameraService: @unchecked Sendable {
             let microphone = microphone
             guard try HostBridge.wait(keepGoing: keepGoing, { await microphone?.authorize() ?? false }) else {
                 throw LuaServiceError("this app may not use the microphone; allow it in Settings, under "
-                    + "Privacy & Security, or record with sound = false")
+                    + "Privacy & Security, or record with sound = false", .permissionDenied)
             }
         }
         let user = newID()
-        let generation: Int = try control.withLock {
-            guard recording == nil else { throw LuaServiceError("already recording") }
-            try acquire(user)
+        let (draft, generation) = try control.withLock {
+            let draft = try recorder.begin(url, name: name, overwrites: request["overwrite"] as? Bool ?? false)
+            do {
+                try acquire(user)
+            } catch {
+                recorder.abandon(draft)
+                throw error
+            }
             recording = user
-            return self.generation
+            return (draft, self.generation)
         }
         do {
             let source = source
-            try HostBridge.wait(keepGoing: keepGoing) { try await source.startRecording(to: url, withSound: withSound) }
+            // The file is finished even if this object is gone.
+            let onEnd: @Sendable (Error?) -> Void = { [recorder, weak self] error in
+                if recorder.end(draft, error: error, byItself: true) != nil { self?.endRecording(user) }
+            }
+            try HostBridge.wait(keepGoing: keepGoing) {
+                try await source.startRecording(to: draft.file, withSound: withSound, onEnd: onEnd)
+            }
+        } catch is Stopped {
+            // It may start yet, and is finished by the source's `stop` then.
+            endRecording(user)
+            throw Stopped()
         } catch {
+            recorder.abandon(draft)
             endRecording(user)
             throw error
         }
@@ -549,11 +576,22 @@ final class CameraService: @unchecked Sendable {
         forEachMovement { $0.restart() }
     }
 
-    private func stopRecording(_ keepGoing: () -> Bool) throws -> TimeInterval {
-        guard let user = control.withLock({ recording }) else { throw LuaServiceError("not recording") }
+    private func stopRecording(_ keepGoing: () -> Bool) throws -> Answer {
+        guard let user = control.withLock({ recording }), let draft = recorder.draft else {
+            return try recorder.answer(nil)
+        }
         defer { endRecording(user) }
-        let source = source
-        return try HostBridge.wait(keepGoing: keepGoing) { try await source.stopRecording() }
+        return try recorder.answer(HostBridge.wait(keepGoing: keepGoing) { [self] in await finish(draft) })
+    }
+
+    /// Finishes the video's file.
+    private func finish(_ draft: LuaRecordings.Draft) async -> Result<String, LuaServiceError>? {
+        do {
+            try await source.stopRecording()
+            return recorder.end(draft)
+        } catch {
+            return recorder.end(draft, error: error)
+        }
     }
 
     /// A name that no file in the folder has, such as

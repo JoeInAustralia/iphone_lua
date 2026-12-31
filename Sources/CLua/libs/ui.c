@@ -34,8 +34,8 @@ int luart_script_exchange (lua_State *L) {
   lua_setfield(L, request, "call");
   if (!luart_host_request(L, payload, length)) {
     lua_pushboolean(L, 0);
-    lua_insert(L, -2);
-    return 2;
+    lua_insert(L, -3);
+    return 3;  /* false, reason, code */
   }
   lua_pushboolean(L, 1);
   lua_insert(L, -3);
@@ -44,7 +44,9 @@ int luart_script_exchange (lua_State *L) {
 
 
 int luart_script_request (lua_State *L) {
-  if (luart_script_exchange(L) == 3) lua_pop(L, 1);  /* bytes */
+  luart_script_exchange(L);
+  if (!lua_toboolean(L, -3)) return 3;
+  lua_pop(L, 1);  /* bytes */
   return 2;
 }
 
@@ -102,10 +104,11 @@ int luart_open_ui (lua_State *L) {
   lua_pushcfunction(L, ui_base64);
   lua_pushcfunction(L, luart_script_resolve);
   lua_pushcfunction(L, ui_drawing);
-  lua_pushcfunction(L, luart_script_colour);
+  lua_pushcfunction(L, luart_script_color);
   lua_pushcfunction(L, luart_script_closest);
   lua_pushcfunction(L, luart_script_name_arguments);
-  lua_call(L, 10, 4);  /* ui, dispatch, idle, describe */
+  lua_pushcfunction(L, luart_script_clock);
+  lua_call(L, 11, 4);  /* ui, dispatch, idle, describe */
   lua_setfield(L, LUA_REGISTRYINDEX, LUART_DESCRIBE_KEY);
   luart_set_events(L, "ui");
   return 1;

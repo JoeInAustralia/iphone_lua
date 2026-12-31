@@ -12,10 +12,10 @@ final class CompletionController {
     /// The Lua language and standard library descriptions.
     static let catalog: Catalog = (try? Catalog.standard()) ?? Catalog(libraries: [])
 
-    /// Asks for the catalogue. `query` is the word at the caret, when the
-    /// catalogue should replace it.
-    var onShowCatalogue: ((_ query: String?) -> Void)?
-    /// Asks for the documentation of a catalogue entry.
+    /// Asks for the catalog. `query` is the word at the caret, when the
+    /// catalog should replace it.
+    var onShowCatalog: ((_ query: String?) -> Void)?
+    /// Asks for the documentation of a catalog entry.
     var onShowDocumentation: ((_ entryName: String) -> Void)?
 
     /// Code that comes before the text, whose names can be completed too.
@@ -52,7 +52,7 @@ final class CompletionController {
             switch action {
             case .previousPlaceholder: self?.previousPlaceholder()
             case .nextPlaceholder: self?.nextPlaceholder()
-            case .catalogue: self?.showCatalogue()
+            case .catalog: self?.showCatalog()
             }
         }
     }
@@ -202,7 +202,7 @@ final class CompletionController {
         insert(snippet: item.snippet, parameters: item.parameters, over: range)
     }
 
-    /// Inserts a catalogue entry at the caret, or in place of the word at
+    /// Inserts a catalog entry at the caret, or in place of the word at
     /// the caret when `replacingWord` is set.
     func insert(entry: Entry, replacingWord: Bool) {
         guard let textView else { return }
@@ -248,11 +248,11 @@ final class CompletionController {
         return String(decoding: lastText[start..<end], as: UTF16.self)
     }
 
-    private func showCatalogue() {
+    private func showCatalog() {
         if case .completions(let context) = mode, !context.prefix.isEmpty {
-            onShowCatalogue?(context.prefix)
+            onShowCatalog?(context.prefix)
         } else {
-            onShowCatalogue?(nil)
+            onShowCatalog?(nil)
         }
     }
 
@@ -325,7 +325,7 @@ extension TextView {
     ///
     /// That scroll measures the caret before the edited line is laid out
     /// again. When the text view has not been laid out recently, as after
-    /// the catalogue sheet closes, the measurement asks for a location past
+    /// the catalog sheet closes, the measurement asks for a location past
     /// the line's old layout, which stops debug builds with a fatal error in
     /// `RedBlackTree.node(containingLocation:)`. The same happens when long
     /// text is pasted and the caret's line is only laid out as far as the
@@ -379,11 +379,11 @@ final class LuaTextView: TextView {
         let shiftTab = UIKeyCommand(input: "\t", modifierFlags: .shift, action: #selector(shiftTabPressed))
         shiftTab.wantsPriorityOverSystemBehavior = true
         let escape = UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(escapePressed))
-        let catalogue = UIKeyCommand(title: "Function Catalogue", action: #selector(cataloguePressed),
+        let catalog = UIKeyCommand(title: "Function Catalog", action: #selector(catalogPressed),
                                      input: " ", modifierFlags: .control)
         let reindent = UIKeyCommand(title: "Fix Indentation", action: #selector(fixIndentationPressed),
                                     input: "i", modifierFlags: .control)
-        var commands = (super.keyCommands ?? []) + [tab, shiftTab, escape, catalogue, reindent]
+        var commands = (super.keyCommands ?? []) + [tab, shiftTab, escape, catalog, reindent]
         // Only while there is an entry to go to, so that the arrows still
         // move the caret otherwise.
         if prompt?.canRecall(.previous) == true {
@@ -423,7 +423,7 @@ final class LuaTextView: TextView {
         onFixIndentation?()
     }
 
-    @objc private func cataloguePressed() {
-        completion?.onShowCatalogue?(nil)
+    @objc private func catalogPressed() {
+        completion?.onShowCatalog?(nil)
     }
 }

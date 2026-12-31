@@ -35,7 +35,7 @@ final class ArgumentCompletionTests: XCTestCase {
     }
 
     func testValues() {
-        let values = items("image:set_pixel({at = {1, 2}, colour = |})").map(\.label)
+        let values = items("image:set_pixel({at = {1, 2}, color = |})").map(\.label)
         XCTAssertTrue(values.contains("\"black\""), "\(values.prefix(9))")
         XCTAssertTrue(names("ui.label({text = |})").isEmpty)
     }

@@ -3,7 +3,7 @@ import Foundation
 /// What the phone counted while it was carried.
 public struct LuaSteps: Sendable, Equatable {
     public var steps: Int
-    /// In metres, if the phone estimates it.
+    /// In meters, if the phone estimates it.
     public var distance: Double?
     public var floorsUp: Int?
     public var floorsDown: Int?
@@ -93,7 +93,7 @@ final class StepService: @unchecked Sendable {
     }
 
     func add(_ id: Int, every: Int, keepGoing: () -> Bool, deliver: @escaping ([String: Any]) -> Void) throws {
-        guard source.isAvailable else { throw LuaServiceError("this device cannot count steps") }
+        guard source.isAvailable else { throw LuaServiceError("this device cannot count steps", .unsupported) }
         // Asks for permission, or says that there is none.
         let source = source
         _ = try HostBridge.wait(keepGoing: keepGoing) { try await source.steps(from: Date(timeIntervalSinceNow: -1), to: Date()) }
@@ -130,7 +130,7 @@ final class StepService: @unchecked Sendable {
 
     /// The steps of a time, by default of today until now.
     func steps(from: Double?, to: Double?, keepGoing: () -> Bool) throws -> Answer {
-        guard source.isAvailable else { throw LuaServiceError("this device cannot count steps") }
+        guard source.isAvailable else { throw LuaServiceError("this device cannot count steps", .unsupported) }
         let end = to.map(Date.init(timeIntervalSince1970:)) ?? Date()
         let start = from.map(Date.init(timeIntervalSince1970:)) ?? Calendar.current.startOfDay(for: end)
         guard start <= end else { throw LuaServiceError("the steps must be from an earlier time to a later one") }

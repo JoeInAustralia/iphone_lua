@@ -54,7 +54,7 @@
 		8A4838FD3B3146E1AB4731E0 /* LuaIndenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D91AA7D0E05993CDFF2DDBD7 /* LuaIndenter.swift */; };
 		8A7976F50AAB04033291FEF5 /* GraphicsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D689FB4C3070AB2A280F633 /* GraphicsUITests.swift */; };
 		7A1C5E20B84D4F3A96E0D103 /* Instruments.sf2 in Resources */ = {isa = PBXBuildFile; fileRef = 7A1C5E20B84D4F3A96E0D101 /* Instruments.sf2 */; };
-		7A1C5E20B84D4F3A96E0D104 /* Instruments-licence.txt in Resources */ = {isa = PBXBuildFile; fileRef = 7A1C5E20B84D4F3A96E0D102 /* Instruments-licence.txt */; };
+		7A1C5E20B84D4F3A96E0D104 /* Instruments-license.txt in Resources */ = {isa = PBXBuildFile; fileRef = 7A1C5E20B84D4F3A96E0D102 /* Instruments-license.txt */; };
 		8CE0BC8EE6FCC0DE609A5BFF /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = 459711139F12D9C8128B567B /* AppShortcuts.strings */; };
 		8D0366EF193F732DB028BF91 /* RunControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78C6B5758309C024EB680021 /* RunControllerTests.swift */; };
 		8EEF84CD854E50B1148C6D30 /* DeviceServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F89D6F7B87BAE13535572ADB /* DeviceServer.swift */; };
@@ -100,7 +100,7 @@
 		F154D2781A7C09CBA015BA11 /* LuaCompletion in Frameworks */ = {isa = PBXBuildFile; productRef = 8FAD975AF1E301822612CA23 /* LuaCompletion */; };
 		F8107CFC91EFE6D4712E9AEB /* Microphone.swift in Sources */ = {isa = PBXBuildFile; fileRef = C970FE6FCF206AB9FA95BA81 /* Microphone.swift */; };
 		F84973C314221644CC29DBC8 /* HomeKitUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99109EE4E0DA691A06B4D765 /* HomeKitUITests.swift */; };
-		FC4FF45EF287F031CF525A02 /* CatalogueView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 966733822CD9C7FCA20EEB40 /* CatalogueView.swift */; };
+		FC4FF45EF287F031CF525A02 /* CatalogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 966733822CD9C7FCA20EEB40 /* CatalogView.swift */; };
 		FDA115DA793D8481D52BBDEF /* HomeWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = C85AF469597B25B0085576AC /* HomeWidgets.swift */; };
 /* End PBXBuildFile section */
 
@@ -167,7 +167,7 @@
 		B1E7007400000000000000F2 /* BluetoothUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothUITests.swift; sourceTree = "<group>"; };
 		41E55587FC65A2CF02546052 /* SensorsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorsUITests.swift; sourceTree = "<group>"; };
 		7A1C5E20B84D4F3A96E0D101 /* Instruments.sf2 */ = {isa = PBXFileReference; lastKnownFileType = file; path = Instruments.sf2; sourceTree = "<group>"; };
-		7A1C5E20B84D4F3A96E0D102 /* Instruments-licence.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Instruments-licence.txt"; sourceTree = "<group>"; };
+		7A1C5E20B84D4F3A96E0D102 /* Instruments-license.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Instruments-license.txt"; sourceTree = "<group>"; };
 		4E8B21F6A37D40C5921FBE60 /* MusicPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicPlayer.swift; sourceTree = "<group>"; };
 		500F4D91C272C3F4506ADFC1 /* LuaEditorUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = LuaEditorUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5015FC137B63D95CDE369519 /* ScriptLibraryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptLibraryTests.swift; sourceTree = "<group>"; };
@@ -193,7 +193,7 @@
 		9596776BA330DFE196294A99 /* NearbyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyTests.swift; sourceTree = "<group>"; };
 		95B619B3EDC7B7E5AEF0EFDF /* en-SG */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en-SG"; path = "en-SG.lproj/AppShortcuts.strings"; sourceTree = "<group>"; };
 		95C4A291D9F92D36D0A49C01 /* KeyboardAccessoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardAccessoryView.swift; sourceTree = "<group>"; };
-		966733822CD9C7FCA20EEB40 /* CatalogueView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogueView.swift; sourceTree = "<group>"; };
+		966733822CD9C7FCA20EEB40 /* CatalogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogView.swift; sourceTree = "<group>"; };
 		9864CF53EB2FABB1788F63DF /* HomeWidgetUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWidgetUITests.swift; sourceTree = "<group>"; };
 		99109EE4E0DA691A06B4D765 /* HomeKitUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeKitUITests.swift; sourceTree = "<group>"; };
 		9C0AF8157AE87B1C23E74236 /* en-CA */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en-CA"; path = "en-CA.lproj/AppShortcuts.strings"; sourceTree = "<group>"; };
@@ -365,7 +365,7 @@
 				E0AED7F81D50D91B924F1389 /* BlockMarkers.swift */,
 				1D8BF32B161F3C8AEC5094EF /* Camera.swift */,
 				25113C5D211156329CBD397E /* CameraPreview.swift */,
-				966733822CD9C7FCA20EEB40 /* CatalogueView.swift */,
+				966733822CD9C7FCA20EEB40 /* CatalogView.swift */,
 				CD3D0D246EDFC3F408F500A5 /* CompletionBarView.swift */,
 				648C237A181D36BFC14FDCD5 /* CompletionController.swift */,
 				115F815C61A9A84B69823B93 /* ConsolePrompt.swift */,
@@ -475,7 +475,7 @@
 		7A1C5E20B84D4F3A96E0D105 /* Instruments */ = {
 			isa = PBXGroup;
 			children = (
-				7A1C5E20B84D4F3A96E0D102 /* Instruments-licence.txt */,
+				7A1C5E20B84D4F3A96E0D102 /* Instruments-license.txt */,
 				7A1C5E20B84D4F3A96E0D101 /* Instruments.sf2 */,
 			);
 			path = Instruments;
@@ -637,7 +637,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				8CE0BC8EE6FCC0DE609A5BFF /* AppShortcuts.strings in Resources */,
-				7A1C5E20B84D4F3A96E0D104 /* Instruments-licence.txt in Resources */,
+				7A1C5E20B84D4F3A96E0D104 /* Instruments-license.txt in Resources */,
 				7A1C5E20B84D4F3A96E0D103 /* Instruments.sf2 in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -708,7 +708,7 @@
 				87B972C981764832D7EDC1B0 /* BlockMarkers.swift in Sources */,
 				D0217E845C757E81D11516BF /* Camera.swift in Sources */,
 				DA900E820BEC690F0CDB5F94 /* CameraPreview.swift in Sources */,
-				FC4FF45EF287F031CF525A02 /* CatalogueView.swift in Sources */,
+				FC4FF45EF287F031CF525A02 /* CatalogView.swift in Sources */,
 				0DF0A2A75DC77C52C7C34CFD /* CompletionBarView.swift in Sources */,
 				A1909A78EA2648D2540ED315 /* CompletionController.swift in Sources */,
 				C70F32B65E009A39431845D3 /* ConsolePrompt.swift in Sources */,

@@ -16,13 +16,17 @@ local methods, new = core.class("server")
 
 function webserver.start(port, on_request)
   core.check_port(2, port, 0)
-  local found, problem = core.try(2, "start", {port = port, listens = true})
-  if not found then return nil, problem end
+  local found, reason, code = core.app(2, "start", {port = port, listens = true})
+  if not found then return nil, reason, code end
   return new(found.server, {port = found.port, url = found.url}, {on_request = on_request})
 end
 
+function methods:stop()
+  return core.close(self, "server", "stop")
+end
+
 function methods:close()
-  core.close(self, "server", "close")
+  error("server:close is now server:stop", 2)
 end
 
 
@@ -32,13 +36,13 @@ end
 
 local request_meta = {__index = {}, __name = "webserver.request"}
 
--- request:json(): the body, decoded, or nil and a message
+-- request:json(): the body, decoded, or nil, a reason and a code
 function request_meta.__index:json()
   if type(self) ~= "table" or type(self.body) ~= "string" then
     error("bad self to 'json' (a request expected; call it with a colon, as in request:json())", 2)
   end
   local ok, value = pcall(decode, self.body)
-  if not ok then return nil, value end
+  if not ok then return core.fail(value, "invalid_data") end
   return value
 end
 
@@ -92,10 +96,10 @@ end
 
 return webserver, core.dispatcher{
   request = function(_, mine, item, bytes)
-    local fields, body = answer(mine.options.on_request(setmetatable({
+    local fields, body = answer(mine.options.on_request(core.timed(setmetatable({
       method = item.method, path = item.path, query = item.query, headers = item.headers,
       form = item.form, address = item.address, body = bytes,
-    }, request_meta)))
+    }, request_meta), item)))
     fields.id, fields.request = item.id, item.request
     core.app(1, "respond", fields, body)
   end,

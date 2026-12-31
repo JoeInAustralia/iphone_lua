@@ -5,17 +5,17 @@
 -- This file is compiled into the runtime (sensors_script.h, made by
 -- Scripts/embed-lua.py) and runs once per Lua state, with:
 --   core      what it shares with 'sound' (sensing.lua)
---   resolve   the full path of a file, or nil and a message
---   write     writes a list of strings to a file; returns true, or nil and
---             a message
+--   resolve   the full path of a file, or nil, a reason and a code
+--   write     writes a list of strings to a file; returns true, or nil, a
+--             reason and a code
 -- It returns the library table, the event dispatcher and the idle function.
 
 local core, resolve, write = ...
 
 local type, ipairs, error = type, ipairs, error
 
--- Calls are in parentheses where they return, so that they are not tail
--- calls: errors count the levels to the line of the script.
+-- What cannot be done is returned as nil, a reason and a code; see core.app
+-- for the levels of errors.
 local sensors = {}
 
 local names = {"acceleration", "accelerometer", "gravity", "rotation", "tilt", "magnetic_field", "compass", "pressure", "height",
@@ -34,7 +34,7 @@ local units = {
   magnetic_field = {"microtesla", 100},
   compass = {"degrees from north"},
   pressure = {"hectopascals", 1},
-  height = {"metres from the start", 2},
+  height = {"meters from the start", 2},
   head = {"degrees", 90},
 }
 
@@ -73,35 +73,35 @@ local function check_trigger(name, options)
   return {trigger = name, every = name == "steps" and (options.every or 1) or nil, activity = options.activity}
 end
 
-function sensors.available(sensor)
+function sensors.is_available(sensor)
   check_sensor(sensor)
   return core.app(2, "available", {sensor = sensor}) == true
 end
 
 function sensors.read(sensor)
   check_sensor(sensor)
-  return (core.app(2, "read", {sensor = sensor}))
+  return core.reading(1, "read", {sensor = sensor})
 end
 
 function sensors.watch(sensor, on_event, rate)
   check_sensor(sensor)
   core.check_range(2, rate, 0.1, 100, "rate")
-  return (core.listen(2, "watch", {sensor = sensor, rate = rate or 10}, on_event))
+  return core.listen(1, "watch", {sensor = sensor, rate = rate or 10}, on_event)
 end
 
 function sensors.on(trigger, on_event, options)
-  return (core.listen(2, "on", check_trigger(trigger, options), on_event))
+  return core.listen(1, "on", check_trigger(trigger, options), on_event)
 end
 
 function sensors.wait_for(trigger, timeout, options)
   local request = check_trigger(trigger, options)
   request.timeout = timeout
-  return (core.app(2, "wait", request))
+  return core.reading(1, "wait", request)
 end
 
 function sensors.steps(from, to)
   if from and to and from > to then error("'from' must be an earlier time than 'to'", 2) end
-  return (core.app(2, "steps", {from = from, to = to}))
+  return core.app(1, "steps", {from = from, to = to})
 end
 
 function sensors.record(sensor, options)
@@ -113,12 +113,19 @@ function sensors.record(sensor, options)
   local path = options.save
   if path then
     -- Better now than after the recording.
-    local ok, message = resolve(path, true)
-    if not ok then error(message, 2) end
+    local full, reason, code = resolve(path, true)
+    if not full then return nil, reason, code end
   end
-  local readings = core.app(2, "record", {
+  local readings, reason, code = core.app(2, "record", {
     sensor = name, seconds = options.seconds or 5, rate = options.rate or 50,
   })
+  if not readings then return nil, reason, code end
+  -- These have a third time, from the first of them.
+  local first = readings[1] and readings[1].time
+  for _, reading in ipairs(readings) do
+    local time = ((reading.time - first) * 10000 + 0.5) // 1 / 10000
+    core.timed(reading).time = time
+  end
   if path then
     local columns = {"time"}
     for _, field in ipairs(fields_of(name)) do columns[#columns + 1] = field end
@@ -133,8 +140,8 @@ function sensors.record(sensor, options)
       for j, column in ipairs(columns) do line = line .. (j > 1 and "," or "") .. reading[column] end
       lines[i + 1] = line .. "\n"
     end
-    local ok, message = write(path, lines)
-    if not ok then error(message, 2) end
+    local written, wrong, kind = write(path, lines)
+    if not written then return nil, wrong, kind end
   end
   return readings
 end
@@ -144,14 +151,14 @@ function sensors.graph(sensor, seconds)
   check_sensor(name)
   check_measures(name, "graph")
   core.check_range(2, seconds, 1, 60, "seconds")
-  core.graph(2, {
+  return core.graph(1, {
     title = name, unit = units[name][1], smallest = units[name][2],
     series = fields_of(name), seconds = seconds or 10,
     low = name == "compass" and 0 or nil, high = name == "compass" and 360 or nil,
     step = name == "compass" and 90 or nil,
     around = name == "pressure", digits = name == "pressure" and 2 or 1,
     subscribe = function(fn)
-      return (core.listen(4, "watch", {sensor = name, rate = 30}, fn))
+      return core.listen(2, "watch", {sensor = name, rate = 30}, fn)
     end,
   })
 end

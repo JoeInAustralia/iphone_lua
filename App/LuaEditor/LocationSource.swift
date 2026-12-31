@@ -31,7 +31,7 @@ final class LocationController: NSObject {
         if manager.authorizationStatus == .notDetermined {
             // iOS asks only while the app is on screen.
             if isInBackground {
-                throw LuaServiceError("this script needs the location: run it in the app once, to be asked for access")
+                throw LuaServiceError("this script needs the location: run it in the app once, to be asked for access", .unavailable)
             }
             manager.requestWhenInUseAuthorization()
             // Stopping the script cancels the sleep.
@@ -125,9 +125,9 @@ final class AppLocationSource: LuaLocationSource, @unchecked Sendable {
                 return nil
             case .network:
                 throw LuaServiceError("addresses cannot be looked up now: there is no internet connection, "
-                                      + "or there were too many requests in a short time")
+                                      + "or there were too many requests in a short time", .connectionFailed)
             default:
-                throw LuaServiceError("addresses cannot be looked up now: \(error.localizedDescription)")
+                throw LuaServiceError("addresses cannot be looked up now: \(error.localizedDescription)", .failed)
             }
         }
     }
@@ -141,7 +141,7 @@ final class AppLocationSource: LuaLocationSource, @unchecked Sendable {
         parts["suburb"] = mark.subLocality
         parts["city"] = mark.locality
         parts["state"] = mark.administrativeArea
-        parts["postcode"] = mark.postalCode
+        parts["postal_code"] = mark.postalCode
         parts["country"] = mark.country
         parts["country_code"] = mark.isoCountryCode
         parts["timezone"] = mark.timeZone?.identifier

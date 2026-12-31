@@ -126,8 +126,16 @@
           ],
           "returns": [
             {
-              "type": "playback",
+              "type": "playback?",
               "description": "The music, to stop it or see how far it is."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
             }
           ]
         }
@@ -145,7 +153,7 @@
           "description": "Three instruments at once."
         },
         {
-          "code": "local notes = music.scale({\"A3\", kind = \"minor_pentatonic\", octaves = 2})\nlocal tune = {}\nfor i = 1, 24 do\n  tune[i] = {notes[math.random(#notes)], math.random(2) / 2}\nend\nmusic.play({tune = tune, instrument = \"marimba\"})",
+          "code": "local notes = music.scale({\"A3\", type = \"minor_pentatonic\", octaves = 2})\nlocal tune = {}\nfor i = 1, 24 do\n  tune[i] = {notes[math.random(#notes)], math.random(2) / 2}\nend\nmusic.play({tune = tune, instrument = \"marimba\"})",
           "description": "A tune made up by the script."
         },
         {
@@ -277,8 +285,16 @@
           ],
           "returns": [
             {
-              "type": "string",
+              "type": "string?",
               "description": "The path."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"write_failed\"."
             }
           ]
         }
@@ -288,7 +304,7 @@
           "code": "music.save({\"C5 E5 G5 C6:2\", path = \"done.wav\", instrument = \"bells\", tempo = 240})\nsound.play(\"done.wav\")"
         },
         {
-          "code": "local song = {tempo = 90, tracks = {\n  {tune = \"E4 G4 B4 D5\", instrument = \"piano\"},\n  {tune = \"E2:4\", instrument = \"bass\"},\n}}\nui.share({file = music.save({tune = song, path = \"sketch.mid\"})})",
+          "code": "local song = {tempo = 90, tracks = {\n  {tune = \"E4 G4 B4 D5\", instrument = \"piano\"},\n  {tune = \"E2:4\", instrument = \"bass\"},\n}}\nui.share({file = assert(music.save({tune = song, path = \"sketch.mid\"}))})",
           "description": "Sends the notes to another app."
         }
       ],
@@ -486,7 +502,7 @@
               "subject": true
             },
             {
-              "name": "kind",
+              "name": "type",
               "type": "string",
               "description": "Which scale.",
               "optional": true,
@@ -544,7 +560,7 @@
           "output": "F4 G4 A4 Bb4 C5 D5 E5 F5\n"
         },
         {
-          "code": "music.play({tune = music.scale({\"A3\", kind = \"blues\", octaves = 2}), instrument = \"guitar\", length = 1/3})"
+          "code": "music.play({tune = music.scale({\"A3\", type = \"blues\", octaves = 2}), instrument = \"guitar\", length = 1/3})"
         }
       ],
       "seeAlso": [
@@ -725,8 +741,16 @@
           ],
           "returns": [
             {
-              "type": "instrument",
+              "type": "instrument?",
               "description": "The instrument, to give as `instrument`. Its field `name` has the name from the SoundFont."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"invalid_data\"."
             }
           ]
         }
@@ -770,18 +794,26 @@
           ],
           "returns": [
             {
-              "type": "string[]",
+              "type": "string[]?",
               "description": "The names, to give as `instrument`; \"drums\" is for tunes of nothing but drums. Those from a file are to give as `name` to `music.instrument`."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"invalid_data\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "for _, name in ipairs(music.instruments()) do\n  if name ~= \"drums\" then\n    print(name)\n    music.play({\"C4 E4 G4 C5\", instrument = name, length = 1/2})\n  end\nend"
+          "code": "for _, name in ipairs(assert(music.instruments())) do\n  if name ~= \"drums\" then\n    print(name)\n    music.play({\"C4 E4 G4 C5\", instrument = name, length = 1/2})\n  end\nend"
         },
         {
-          "code": "for _, name in ipairs(music.instruments(\"orchestra.sf2\")) do print(name) end",
+          "code": "for _, name in ipairs(assert(music.instruments(\"orchestra.sf2\"))) do print(name) end",
           "description": "What a SoundFont has."
         }
       ],
@@ -831,7 +863,7 @@
       ],
       "examples": [
         {
-          "code": "local rain = music.play({\"hat shaker\", length = 1/4, loop = true, wait = false})\nmusic.play({\"C4 E4 G4 B4\", instrument = \"music_box\"})\nrain:stop()"
+          "code": "local rain = assert(music.play({\"hat shaker\", length = 1/4, loop = true, wait = false}))\nmusic.play({\"C4 E4 G4 B4\", instrument = \"music_box\"})\nrain:stop()"
         }
       ],
       "seeAlso": [
@@ -839,7 +871,7 @@
       ]
     },
     {
-      "name": "playback:playing",
+      "name": "playback:is_playing",
       "kind": "method",
       "category": "Playing",
       "summary": "Says whether this music is still playing.",
@@ -856,7 +888,7 @@
       ],
       "examples": [
         {
-          "code": "local tune = music.play({\"C4 D4 E4 F4 G4:4\", wait = false})\nui.every({interval = 0.5, call = function()\n  if not tune:playing() then ui.close() end\nend})\nui.show({ui.label({text = \"Listen\"})})"
+          "code": "local tune = assert(music.play({\"C4 D4 E4 F4 G4:4\", wait = false}))\nui.every({interval = 0.5, call = function()\n  if not tune:is_playing() then ui.close() end\nend})\nui.show({ui.label({text = \"Listen\"})})"
         }
       ],
       "seeAlso": [
@@ -881,12 +913,12 @@
       ],
       "examples": [
         {
-          "code": "local drums = music.play({\"kick snare\", loop = true, wait = false})\ngraphics.show({on_draw = function()\n  local beat = drums:beat() or 0\n  graphics.clear(beat < 1 and \"navy\" or \"maroon\")\nend})",
-          "description": "The colour changes with the drums."
+          "code": "local drums = assert(music.play({\"kick snare\", loop = true, wait = false}))\ngraphics.show({on_draw = function()\n  local beat = drums:beat() or 0\n  graphics.clear(beat < 1 and \"navy\" or \"maroon\")\nend})",
+          "description": "The color changes with the drums."
         }
       ],
       "seeAlso": [
-        "playback:playing"
+        "playback:is_playing"
       ]
     }
   ]

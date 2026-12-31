@@ -15,7 +15,7 @@ public indirect enum TypeExpression: Hashable, Sendable, CustomStringConvertible
     case optional(TypeExpression)
     case union([TypeExpression])
 
-    /// The types every catalogue knows. `integer` is a number with an exact
+    /// The types every catalog knows. `integer` is a number with an exact
     /// integer value; `any` is any value including `nil`.
     public static let builtinNames = Set([
         "nil", "boolean", "number", "integer", "string", "table", "function",
@@ -24,10 +24,10 @@ public indirect enum TypeExpression: Hashable, Sendable, CustomStringConvertible
 
     /// Types that the app's libraries share, and the interpreter checks: a
     /// `point` is `{10, 20}` or has `x` and `y`, a `size` is `{300, 200}` or
-    /// has `width` and `height`, a `rectangle` has all four, a `colour` is a
-    /// name, a hex colour or `{255, 136, 0}`, and a `position` has a
+    /// has `width` and `height`, a `rectangle` has all four, a `color` is a
+    /// name, a hex color or `{255, 136, 0}`, and a `position` has a
     /// `latitude` and `longitude`.
-    public static let shapeNames: Set<String> = ["point", "size", "rectangle", "colour", "position"]
+    public static let shapeNames: Set<String> = ["point", "size", "rectangle", "color", "position"]
 
     /// The fields of the shapes, as the libraries' own values have them.
     public static let shapeFields: [String: [Field]] = {

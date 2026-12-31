@@ -118,21 +118,21 @@ final class InterfaceLibraryTests: XCTestCase {
 
     func testChangeSetsTheValueBeforeTheCallback() throws {
         try lua.execute("""
-            name = ui.textfield({placeholder = "Name", on_change = function(field)
+            name = ui.text_field({placeholder = "Name", on_change = function(field)
               print(field.value, field.value)
             end})
             ui.show(ui.screen({name}))
             """)
-        let field = try XCTUnwrap(host.screens.first?.find("textfield"))
+        let field = try XCTUnwrap(host.screens.first?.find("text_field"))
         XCTAssertEqual(field.revision, 0)
         try lua.send(.change(field.id, .string("Ada")))
         XCTAssertEqual(output.text, "Ada\tAda\n")
         XCTAssertEqual(try string("return name.value"), "Ada")
         // The app's own edit does not count as the script setting the value.
-        XCTAssertEqual(host.screens.first?.find("textfield")?.revision, 0)
+        XCTAssertEqual(host.screens.first?.find("text_field")?.revision, 0)
         try lua.execute("name.value = 'Bob'")
-        XCTAssertEqual(host.screens.first?.find("textfield")?.revision, 1)
-        XCTAssertEqual(host.screens.first?.find("textfield")?.string("value"), "Bob")
+        XCTAssertEqual(host.screens.first?.find("text_field")?.revision, 1)
+        XCTAssertEqual(host.screens.first?.find("text_field")?.string("value"), "Bob")
     }
 
     func testValueKinds() throws {
@@ -140,14 +140,14 @@ final class InterfaceLibraryTests: XCTestCase {
             s = ui.slider({min = 0, max = 10, on_change = function(w) print("slider", w.value) end})
             t = ui.switch({title = "On", on_change = function(w) print("switch", w.value) end})
             p = ui.picker({items = {"Red", "Green"}, on_change = function(w) print("picker", w.value) end})
-            n = ui.numberfield({on_change = function(w) print("number", w.value) end})
+            n = ui.number_field({on_change = function(w) print("number", w.value) end})
             ui.show(ui.screen({ui.form({ui.section({title = "Settings", s, t, p, n})})}))
             """)
         let screen = try XCTUnwrap(host.screens.first)
         try lua.send(.change(try XCTUnwrap(screen.find("slider")).id, .number(2.5)))
         try lua.send(.change(try XCTUnwrap(screen.find("switch")).id, .boolean(true)))
         try lua.send(.change(try XCTUnwrap(screen.find("picker")).id, .number(2)))
-        try lua.send(.change(try XCTUnwrap(screen.find("numberfield")).id, .null))
+        try lua.send(.change(try XCTUnwrap(screen.find("number_field")).id, .null))
         XCTAssertEqual(output.text, "slider\t2.5\nswitch\ttrue\npicker\t2\nnumber\tnil\n")
         XCTAssertEqual(screen.find("picker")?.items.map(\.title), ["Red", "Green"])
         XCTAssertEqual(screen.find("section")?.string("title"), "Settings")
@@ -177,7 +177,7 @@ final class InterfaceLibraryTests: XCTestCase {
             ui.show(ui.screen({ui.list({items = {{title = "Inbox", detail = 3, icon = "tray"}}})}))
             """)
         let item = try XCTUnwrap(host.screens.first?.find("list")?.items.first)
-        XCTAssertEqual(item, LuaWidgetItem(title: "Inbox", subtitle: nil, detail: "3", icon: "tray", colour: nil))
+        XCTAssertEqual(item, LuaWidgetItem(title: "Inbox", subtitle: nil, detail: "3", icon: "tray", color: nil))
     }
 
     func testTreeEditing() throws {
@@ -286,9 +286,9 @@ final class InterfaceLibraryTests: XCTestCase {
             ui.show(ui.screen({title = "Home"}))
             ui.sheet({ui.screen({title = "New"}), size = "medium", locked = true,
               on_dismiss = function(s) print("closed " .. s.title) end})
-            ui.push(ui.screen({title = "Colour"}))
+            ui.push(ui.screen({title = "Color"}))
             """)
-        XCTAssertEqual(host.layers.map { titles($0.currentStack) }, [["Home"], ["New", "Colour"]])
+        XCTAssertEqual(host.layers.map { titles($0.currentStack) }, [["Home"], ["New", "Color"]])
         XCTAssertEqual(host.layers[1].size, "medium")
         XCTAssertTrue(host.layers[1].isLocked)
         XCTAssertFalse(host.layers[0].isLocked)
@@ -329,10 +329,10 @@ final class InterfaceLibraryTests: XCTestCase {
 
     func testRowsCardsAndDates() throws {
         try lua.execute("""
-            when = ui.datepicker({title = "Due", mode = "datetime", on_change = function(w) print(w.value) end})
+            when = ui.date_picker({title = "Due", mode = "datetime", on_change = function(w) print(w.value) end})
             assert(math.abs(when.value - os.time()) < 5)
             ui.show(ui.screen({
-              ui.card({ui.row({title = "Colour", detail = 3, on_tap = function(r) print(r.title) end})}),
+              ui.card({ui.row({title = "Color", detail = 3, on_tap = function(r) print(r.title) end})}),
               when,
               ui.empty({title = "Nothing here", ui.button({title = "Add"})}),
               ui.list({items = {{title = "Milk", section = "Shop"}, "Eggs"}}),
@@ -341,8 +341,8 @@ final class InterfaceLibraryTests: XCTestCase {
         let screen = try XCTUnwrap(host.screens.first)
         XCTAssertEqual(screen.find("row")?.string("detail"), "3")
         try lua.send(.tap(try XCTUnwrap(screen.find("row")).id))
-        try lua.send(.change(try XCTUnwrap(screen.find("datepicker")).id, .number(86400)))
-        XCTAssertEqual(output.text, "Colour\n86400\n")
+        try lua.send(.change(try XCTUnwrap(screen.find("date_picker")).id, .number(86400)))
+        XCTAssertEqual(output.text, "Color\n86400\n")
         XCTAssertEqual(screen.find("list")?.items.map(\.section), ["Shop", nil])
         XCTAssertEqual(screen.find("empty")?.children.count, 1)
     }
@@ -359,7 +359,7 @@ final class InterfaceLibraryTests: XCTestCase {
         XCTAssertEqual(host.screens.first?.find("empty")?.string("title"), "No Tasks")
         try lua.send(.tap(try XCTUnwrap(host.screens.first?.find("toolbar")?.find("button")).id))
         let sheet = try XCTUnwrap(host.layers.last?.currentStack.first)
-        try lua.send(.change(try XCTUnwrap(sheet.find("textfield")).id, .string("Buy milk")))
+        try lua.send(.change(try XCTUnwrap(sheet.find("text_field")).id, .string("Buy milk")))
         let add = try XCTUnwrap(sheet.children.filter { $0.type == "toolbar" }.last?.find("button"))
         try lua.send(.tap(add.id))
         XCTAssertEqual(host.layers.count, 1)
@@ -476,7 +476,7 @@ final class InterfaceLibraryTests: XCTestCase {
             ("ui.label({text = {}})", "label.text must be a string, got table"),
             ("ui.label({style = 'huge'})", "label.style must be one of 'large_title'"),
             ("ui.button({on_tap = 1})", "button.on_tap must be a function, got number"),
-            ("ui.label({colour = 'chartreuse'})", "label.colour must be a colour: a name such as"),
+            ("ui.label({color = 'chartreuse'})", "label.color must be a color: a name such as"),
             ("ui.label({ui.label()})", "ui.label cannot hold other widgets"),
             ("ui.vstack({ui.screen()})", "a screen cannot go inside another widget"),
             ("local v = ui.vstack(); v:add(v)", "a widget cannot go inside itself"),
@@ -507,8 +507,8 @@ final class InterfaceLibraryTests: XCTestCase {
     func testWidgetsReadBackTheirProperties() throws {
         XCTAssertEqual(try string("""
             local b = ui.button({title = 42, style = "prominent"})
-            b:set({enabled = false, colour = "#ff8800"})
-            return table.concat({b.type, b.title, b.style, tostring(b.enabled), b.colour, tostring(b.nothing)}, " ")
+            b:set({enabled = false, color = "#ff8800"})
+            return table.concat({b.type, b.title, b.style, tostring(b.enabled), b.color, tostring(b.nothing)}, " ")
             """), "button 42 prominent false #ff8800 nil")
         XCTAssertEqual(try string("local l = ui.label(); return tostring(ui.find(l.id) == l)"), "true")
         XCTAssertEqual(try string("return tostring(ui.label()):match('^ui.label %d+$') and 'ok'"), "ok")
@@ -516,9 +516,7 @@ final class InterfaceLibraryTests: XCTestCase {
 
     func testShowWithoutAnAppFails() throws {
         let plain = try LuaInterpreter(configuration: LuaConfiguration(libraries: .all))
-        XCTAssertThrowsError(try plain.execute("ui.show(ui.screen())", chunkName: "t")) { error in
-            XCTAssertEqual((error as? LuaError)?.message, "t:1: the interface is not available here")
-        }
+        assertFailure(plain, "ui.show(ui.screen())", .unavailable, contains: "the interface is not available here")
     }
 
     func testSendWithoutTheLibrary() throws {
@@ -533,7 +531,7 @@ final class InterfaceLibraryTests: XCTestCase {
         let bare = try LuaInterpreter(configuration: LuaConfiguration(libraries: .ui, interface: host))
         try bare.execute("""
             local l = ui.list({items = {"a", {title = "b", icon = "star"}}})
-            ui.show(ui.screen({ui.label({text = 1, colour = "#123"}), l}))
+            ui.show(ui.screen({ui.label({text = 1, color = "#123"}), l}))
             """)
         XCTAssertEqual(host.screens.first?.children.first?.string("text"), "1")
         XCTAssertEqual(host.screens.first?.find("list")?.items.last?.icon, "star")

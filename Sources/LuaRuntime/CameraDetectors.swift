@@ -1,6 +1,6 @@
 import Foundation
 
-// Recognises, in what the camera sees, the triggers of the `camera` library.
+// Recognizes, in what the camera sees, the triggers of the `camera` library.
 
 /// A part of the picture, in fractions of it from the top left.
 struct LuaCameraArea: Hashable {

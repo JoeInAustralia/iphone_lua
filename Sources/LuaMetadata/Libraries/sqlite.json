@@ -45,6 +45,10 @@
             {
               "type": "string?",
               "description": "The reason, when it fails."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"not_found\"."
             }
           ]
         }
@@ -115,7 +119,7 @@
           "output": "1\n"
         },
         {
-          "code": "local db = sqlite.open()\ndb:exec(\"create table t (k, v)\")\ndb:exec({\"insert into t values (:key, :value)\", values = {key = \"colour\", value = \"blue\"}})\nprint(db:value({\"select v from t where k = ?\", values = {\"colour\"}}))",
+          "code": "local db = sqlite.open()\ndb:exec(\"create table t (k, v)\")\ndb:exec({\"insert into t values (:key, :value)\", values = {key = \"color\", value = \"blue\"}})\nprint(db:value({\"select v from t where k = ?\", values = {\"color\"}}))",
           "output": "blue\n",
           "description": "Named parameters."
         }

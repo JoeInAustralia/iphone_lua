@@ -50,7 +50,7 @@ public final class HomeWidgetHost: LuaHomeWidgetHost, @unchecked Sendable {
         if update.script != nil {
             if !name.lowercased().hasSuffix(".lua") { name += ".lua" }
             guard let url = Self.file(name, in: scriptsDirectory), FileManager.default.fileExists(atPath: url.path) else {
-                throw LuaServiceError("there is no script named \(name)")
+                throw LuaServiceError("there is no script named \(name)", .notFound)
             }
         }
         var update = update
@@ -76,14 +76,14 @@ public final class HomeWidgetHost: LuaHomeWidgetHost, @unchecked Sendable {
         var data: Data?
         if let file = widget.string("file") {
             guard let url = Self.file(file, in: scriptsDirectory), let contents = try? Data(contentsOf: url) else {
-                throw LuaServiceError("\(file): there is no such image file in the scripts folder")
+                throw LuaServiceError("\(file): there is no such image file in the scripts folder", .notFound)
             }
             data = contents
         } else if let text = widget.string("data") {
             data = Data(base64Encoded: text)
         }
         guard let data else { return widget }
-        guard let small = Self.scaledDown(data) else { throw LuaServiceError("an image could not be read") }
+        guard let small = Self.scaledDown(data) else { throw LuaServiceError("an image could not be read", .invalidData) }
         widget.properties["file"] = nil
         widget.properties["data"] = .string(small.base64EncodedString())
         return widget

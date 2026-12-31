@@ -47,7 +47,7 @@ final class HomeKitController: NSObject {
         // There is no limit on the user's time to answer; stopping the
         // script cancels the sleep.
         while !manager.authorizationStatus.contains(.determined) {
-            if isInBackground { throw LuaServiceError(Self.backgroundMessage) }
+            if isInBackground { throw LuaServiceError(Self.backgroundMessage, .unavailable) }
             try await Task.sleep(for: .milliseconds(50))
         }
         return manager.authorizationStatus.contains(.authorized)
@@ -55,12 +55,12 @@ final class HomeKitController: NSObject {
 
     private func loadedHomes() async throws -> [HMHome] {
         guard try await authorize(), let manager else {
-            throw LuaServiceError("this app may not use HomeKit (allow it in Settings > Privacy & Security > HomeKit)")
+            throw LuaServiceError("this app may not use HomeKit (allow it in Settings > Privacy & Security > HomeKit)", .permissionDenied)
         }
         let deadline = Date(timeIntervalSinceNow: Self.loadingTime)
         while !isLoaded, manager.homes.isEmpty {
             if Date() > deadline {
-                throw LuaServiceError(isInBackground ? Self.backgroundMessage : "HomeKit did not answer")
+                throw LuaServiceError(isInBackground ? Self.backgroundMessage : "HomeKit did not answer", .unavailable)
             }
             try await Task.sleep(for: .milliseconds(50))
         }
@@ -81,7 +81,7 @@ final class HomeKitController: NSObject {
                 }
             }
         }
-        throw LuaHomeDeviceError("the accessory is no longer in the home")
+        throw LuaServiceError("the accessory is no longer in the home", .notFound)
     }
 
     func value(ofCharacteristic id: String) async throws -> LuaHomeValue? {
@@ -121,7 +121,7 @@ final class HomeKitController: NSObject {
             }
             return
         }
-        throw LuaHomeDeviceError("the scene is no longer in the home")
+        throw LuaServiceError("the scene is no longer in the home", .notFound)
     }
 
     // MARK: Changes
@@ -170,7 +170,7 @@ final class HomeKitController: NSObject {
                 try await characteristic.readValue()
             }
         } catch {
-            if let error = scriptError(error) as? LuaServiceError { throw error }
+            if let error = scriptError(error) as? LuaServiceError, error.code != .failed { throw error }
             try Task.checkCancellation()
         }
     }
@@ -238,17 +238,17 @@ final class HomeKitController: NSObject {
         }
     }
 
-    /// Losing access stops the script; trouble with one accessory does not.
+    /// What scripts are told: trouble with one accessory is just `failed`.
     private func scriptError(_ error: Error) -> Error {
         guard let error = error as? HMError else { return error }
         switch error.code {
         case .missingEntitlement:
             return LuaServiceError(UIApplication.shared.applicationState == .active
-                ? "this copy of the app was built without the HomeKit capability" : Self.backgroundMessage)
+                ? "this copy of the app was built without the HomeKit capability" : Self.backgroundMessage, .unavailable)
         case .homeAccessNotAuthorized:
-            return LuaServiceError("this app may not use HomeKit (allow it in Settings > Privacy & Security > HomeKit)")
+            return LuaServiceError("this app may not use HomeKit (allow it in Settings > Privacy & Security > HomeKit)", .permissionDenied)
         default:
-            return LuaHomeDeviceError(error.localizedDescription)
+            return LuaServiceError(error.localizedDescription, .failed)
         }
     }
 }
@@ -480,7 +480,7 @@ enum HomeKitNames {
         HMCharacteristicTypeCarbonMonoxideDetected: "carbon_monoxide_detected",
         HMCharacteristicTypeCarbonMonoxideLevel: "carbon_monoxide_level",
         HMCharacteristicTypeChargingState: "charging_state",
-        HMCharacteristicTypeColorTemperature: "colour_temperature",
+        HMCharacteristicTypeColorTemperature: "color_temperature",
         HMCharacteristicTypeContactState: "contact",
         HMCharacteristicTypeCoolingThreshold: "cooling_threshold",
         HMCharacteristicTypeCurrentAirPurifierState: "current_air_purifier",

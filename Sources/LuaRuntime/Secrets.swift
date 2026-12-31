@@ -89,7 +89,7 @@ public final class LuaMemorySecrets: LuaSecretStore, @unchecked Sendable {
 
 private extension LuaServiceError {
     static func unconfirmed(_ name: String) -> LuaServiceError {
-        LuaServiceError("you did not confirm the use of the secret '\(name)'")
+        LuaServiceError("you did not confirm the use of the secret '\(name)'", .permissionDenied)
     }
 }
 
@@ -159,7 +159,7 @@ public final class LuaKeychainSecrets: LuaSecretStore, @unchecked Sendable {
 
     private static func checkPasscode(_ context: LAContext) throws {
         guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else {
-            throw LuaServiceError("secrets that need your confirmation work only on a phone with a passcode")
+            throw LuaServiceError("secrets that need your confirmation work only on a phone with a passcode", .unavailable)
         }
     }
     #endif
@@ -187,7 +187,7 @@ public final class LuaKeychainSecrets: LuaSecretStore, @unchecked Sendable {
             #endif
             guard let control = SecAccessControlCreateWithFlags(
                 nil, kSecAttrAccessibleWhenUnlockedThisDeviceOnly, .userPresence, nil) else {
-                throw LuaServiceError("the keychain cannot be used")
+                throw LuaServiceError("the keychain cannot be used", .failed)
             }
             _ = try withQuery(service: confirmedService) { query -> (OSStatus, Void?) in
                 query[kSecAttrAccount] = name
@@ -269,10 +269,10 @@ public final class LuaKeychainSecrets: LuaSecretStore, @unchecked Sendable {
                 case errSecItemNotFound:
                     return nil
                 case errSecInteractionNotAllowed:
-                    throw LuaServiceError("the secrets cannot be read until the phone has been unlocked once")
+                    throw LuaServiceError("the secrets cannot be read until the phone has been unlocked once", .unavailable)
                 default:
                     let text = SecCopyErrorMessageString(status, nil) as String? ?? "error \(status)"
-                    throw LuaServiceError("the keychain cannot be used: \(text)")
+                    throw LuaServiceError("the keychain cannot be used: \(text)", .failed)
                 }
             }
         }
@@ -321,7 +321,7 @@ public final class LuaSecrets: @unchecked Sendable {
         var value: String?
         if saved != nil, call == "get" || call == "ask" || info.needsConfirmation {
             if info.needsConfirmation, interface == nil {
-                return .failure("the secret '\(name)' needs your confirmation, which works only on screen")
+                return .failure("the secret '\(name)' needs your confirmation, which works only on screen", .unavailable)
             }
             value = try store.secret(named: name, reason: "\(script) wants to use the secret “\(name)”.")
         }
@@ -343,7 +343,7 @@ public final class LuaSecrets: @unchecked Sendable {
             }
             guard let interface else {
                 return .failure("there is no secret '\(name)' yet, and it can only be asked for on screen; "
-                                + "run the script in the app once")
+                                + "run the script in the app once", .unavailable)
             }
             let dialog = LuaDialog(kind: .prompt, title: name,
                                    message: request["message"] as? String ?? "The script keeps it in the keychain.",
@@ -362,14 +362,14 @@ public final class LuaSecrets: @unchecked Sendable {
     /// Asks whether the script may use a secret of the scripts `owners`.
     /// Returns what to tell the script when it may not.
     private func askToUse(_ name: String, of owners: [String], interface: (any LuaInterfaceHost)?,
-                          keepGoing: () -> Bool) throws -> String? {
-        let refusal = "you did not allow \(script) to use the secret '\(name)'"
+                          keepGoing: () -> Bool) throws -> LuaServiceError? {
+        let refusal = LuaServiceError("you did not allow \(script) to use the secret '\(name)'", .permissionDenied)
         if lock.withLock({ refused.contains(name) }) { return refusal }
         guard let interface else {
-            return "the secret '\(name)' belongs to another script; "
+            return LuaServiceError("the secret '\(name)' belongs to another script; "
                 + (script == Self.shortcutCode
                     ? "to use it, save this code as a script, and run that in the app once to allow it"
-                    : "run \(script) in the app once to allow it")
+                    : "run \(script) in the app once to allow it"), .permissionDenied)
         }
         let users = owners.isEmpty ? "No script uses it now." : "It is used by \(owners.joined(separator: ", "))."
         let dialog = LuaDialog(kind: .confirm, title: "Let \(script) use the secret “\(name)”?",

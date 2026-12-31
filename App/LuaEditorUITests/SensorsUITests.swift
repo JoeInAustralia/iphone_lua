@@ -79,14 +79,14 @@ final class SensorsUITests: XCTestCase {
         attachScreenshot("sensors-explorer")
     }
 
-    /// Machines that run tests may have no microphone; the script then gets
-    /// an error, and the app must not crash.
+    /// Machines that run tests may have no microphone; the script then
+    /// hears why, and the app must not crash.
     func testMicrophone() {
         let app = launch("""
             print("access", sound.authorize())
-            print("level", pcall(sound.level))
-            print("recorded", pcall(sound.record, {"test.m4a", seconds = 1}))
-            print("played", pcall(sound.play, "test.m4a"))
+            print("level", sound.level())
+            print("recorded", sound.record({"test.m4a", seconds = 1, overwrite = true}))
+            print("played", sound.play("test.m4a"))
             print("done")
             """)
         allowMicrophone()

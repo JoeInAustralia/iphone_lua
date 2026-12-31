@@ -35,8 +35,8 @@ final class FieldCompletionTests: XCTestCase {
     }
 
     func testLongerExpressions() {
-        XCTAssertEqual(names("sensors.read(\"tilt\").|"), ["time", "pitch", "roll", "yaw"])
-        XCTAssertEqual(names("print(sensors.read({sensor = \"height\"}).|)"), ["time", "height"])
+        XCTAssertEqual(names("sensors.read(\"tilt\").|"), ["pitch", "roll", "yaw", "timestamp", "elapsed", "time"])
+        XCTAssertEqual(names("print(sensors.read({sensor = \"height\"}).|)"), ["height", "timestamp", "elapsed", "time"])
         XCTAssertEqual(names("vision.faces()[1].box.|"), ["x", "y", "width", "height"])
         XCTAssertEqual(names("vision.faces()[1].eyes[2].|"), ["x", "y"])
         XCTAssertEqual(names("local name = homekit.homes()[1].name\nname:upp|").first, "upper")
@@ -51,9 +51,9 @@ final class FieldCompletionTests: XCTestCase {
         XCTAssertTrue(names("local r = sensors.read(which)\nr.|").contains("heading"), "all that there can be")
         XCTAssertFalse(names("local r = sensors.read(\"tilt\")\nr.|").contains("heading"))
         XCTAssertEqual(names("camera.on({\"barcode\", on_event = function(event) event.| end})"),
-                       ["time", "text", "kind", "x", "y"])
+                       ["text", "type", "x", "y", "timestamp", "elapsed"])
         XCTAssertEqual(names("vision.on({trigger = \"object\", on_event = function(e) e.| end})"),
-                       ["time", "count", "name", "confidence"])
+                       ["count", "timestamp", "elapsed", "name", "confidence"])
         XCTAssertEqual(names("vision.watch({\"hands\", on_event = function(found)\n  found[1].joints.ind|\nend})").prefix(4).sorted(),
                        ["index_base", "index_lower", "index_tip", "index_upper"])
     }
@@ -67,7 +67,7 @@ final class FieldCompletionTests: XCTestCase {
     }
 
     func testCallbacks() {
-        XCTAssertEqual(names("graphics.show({on_draw = function(frame) x = frame.| end})"), ["dt"])
+        XCTAssertEqual(names("graphics.show({on_draw = function(frame) x = frame.| end})"), ["dt", "timestamp", "elapsed"])
         XCTAssertEqual(names("graphics.show({on_touch = function(touch)\n  if touch.ph|"), ["phase"], "not finished yet")
         XCTAssertEqual(names("nearby.host({\"game\", on_message = function(event)\n  event.phone.|\nend})"), ["id", "name"])
         XCTAssertTrue(names("nearby.host({\"game\", on_message = function(event)\n  event.phone:|\nend})").contains("send"))
@@ -80,7 +80,7 @@ final class FieldCompletionTests: XCTestCase {
 
     func testNamedFunctions() {
         XCTAssertEqual(names("local function key(event) event.sh| end\ngraphics.show({on_key = key})").first, "shift")
-        XCTAssertEqual(names("function draw(frame)\n  frame.|\nend\ngraphics.show({title = \"x\", on_draw = draw})"), ["dt"])
+        XCTAssertEqual(names("function draw(frame)\n  frame.|\nend\ngraphics.show({title = \"x\", on_draw = draw})"), ["dt", "timestamp", "elapsed"])
         XCTAssertEqual(names("local function key(event) event.| end\nkey(1)"), [])
     }
 
@@ -96,7 +96,7 @@ final class FieldCompletionTests: XCTestCase {
         XCTAssertTrue(names("local c = ui.canvas()\nc:draw(function(canvas) canvas.| end)").contains("frame_rate"))
         XCTAssertFalse(names("local all = ui.screens()\nall[1].|").contains("title"))
         XCTAssertTrue(names("local all = ui.screens()\nall[1].|").contains("hidden"), "those that all have")
-        XCTAssertEqual(names("local home = ui.screen()\nhome.on_search = function(event) event.te| end"), ["text"])
+        XCTAssertEqual(names("local home = ui.screen()\nhome.on_search = function(event) event.te| end").first, "text")
     }
 
     func testTablesOfTheScript() {

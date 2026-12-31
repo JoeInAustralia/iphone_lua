@@ -3,7 +3,7 @@
   "name": "sensors",
   "origin": "bundled",
   "summary": "The phone's motion, compass, air pressure, battery and more, and triggers such as being picked up.",
-  "description": "Measures how the phone moves and what is around it, and calls functions when something happens to the phone.\n\nA script that watches a sensor or waits for a trigger goes on after its last line. It ends when every listener is stopped, or when you tap Stop. The screen stays on meanwhile. iOS stops the sensors when the app leaves the screen. Scripts that a shortcut runs in the background can only use `sensors.steps`, and `sensors.read` for \"battery\", \"pressure\", \"height\" and \"activity\".\n\nWith the phone upright in front of you, x points to the right, y up and z out of the screen towards you. `time` in readings and events is in seconds since the script started, on the same clock as in `sound`.\n\n\"battery\", \"proximity\" and \"activity\" change only now and then: `sensors.watch` calls its function at once and at every change, and they cannot be recorded or drawn. Air pressure, height, activity and AirPods need access to Motion & Fitness; the first use asks for it. The compass asks for the location, as it needs that to know the true north.\n\nThe Simulator has no sensors. There, readings are made up.",
+  "description": "Measures how the phone moves and what is around it, and calls functions when something happens to the phone.\n\nA script that watches a sensor or waits for a trigger goes on after its last line. It ends when every listener is stopped, or when you tap Stop. The screen stays on meanwhile. iOS stops the sensors when the app leaves the screen. Scripts that a shortcut runs in the background can only use `sensors.steps`, and `sensors.read` for \"battery\", \"pressure\", \"height\" and \"activity\".\n\nWith the phone upright in front of you, x points to the right, y up and z out of the screen towards you. Readings and events say when they are from: `timestamp` in seconds since 1970, to compare with other scripts and phones, and `elapsed` in seconds since the script started.\n\nAngles are in degrees. `heading` counts clockwise from north. `yaw` counts to the right from where the phone, or your head, pointed when measuring began. `rotation` is the speed of turning around each axis, by the right-hand rule: counterclockwise seen from the end of the axis, so around z the other way than `yaw`.\n\n\"battery\", \"proximity\" and \"activity\" change only now and then: `sensors.watch` calls its function at once and at every change, and they cannot be recorded or drawn. Air pressure, height, activity and AirPods need access to Motion & Fitness; the first use asks for it. The compass asks for the location, as it needs that to know the true north.\n\nThe Simulator has no sensors. There, readings are made up.",
   "types": [
     {
       "name": "listener",
@@ -15,11 +15,6 @@
       "luaType": "table",
       "summary": "What a sensor measured.",
       "fields": [
-        {
-          "name": "time",
-          "type": "number",
-          "description": "Seconds since the script started. From 0 in a recording."
-        },
         {
           "name": "x",
           "type": "number",
@@ -79,7 +74,7 @@
         {
           "name": "pitch",
           "type": "number",
-          "description": "Degrees that it looks up or down.",
+          "description": "Degrees that it points or looks up, from -90 to 90.",
           "when": [
             "tilt",
             "head"
@@ -88,7 +83,7 @@
         {
           "name": "roll",
           "type": "number",
-          "description": "Degrees that it leans to the side.",
+          "description": "Degrees that it leans to the right, up to 180 either way.",
           "when": [
             "tilt",
             "head"
@@ -97,7 +92,7 @@
         {
           "name": "yaw",
           "type": "number",
-          "description": "Degrees that it is turned.",
+          "description": "Degrees that it has turned to the right since measuring began, up to 180 either way.",
           "when": [
             "tilt",
             "head"
@@ -106,7 +101,7 @@
         {
           "name": "heading",
           "type": "number",
-          "description": "Degrees from north: 90 is east.",
+          "description": "Degrees clockwise from north, from 0 up to 360: 90 is east.",
           "when": [
             "compass"
           ]
@@ -146,7 +141,7 @@
         {
           "name": "height",
           "type": "number",
-          "description": "Metres from the start.",
+          "description": "Meters from the start.",
           "when": [
             "height"
           ]
@@ -199,6 +194,21 @@
           "when": [
             "activity"
           ]
+        },
+        {
+          "name": "timestamp",
+          "type": "number",
+          "description": "When it was measured: seconds since 1970, as from `date.now`."
+        },
+        {
+          "name": "elapsed",
+          "type": "number",
+          "description": "Seconds since the script started, as from `app.elapsed`."
+        },
+        {
+          "name": "time",
+          "type": "number",
+          "description": "Only in a recording: seconds from its first reading."
         }
       ]
     },
@@ -207,11 +217,6 @@
       "luaType": "table",
       "summary": "Something that happened to the phone.",
       "fields": [
-        {
-          "name": "time",
-          "type": "number",
-          "description": "Seconds since the script started."
-        },
         {
           "name": "steps",
           "type": "integer",
@@ -227,6 +232,16 @@
           "when": [
             "activity"
           ]
+        },
+        {
+          "name": "timestamp",
+          "type": "number",
+          "description": "When it happened: seconds since 1970, as from `date.now`."
+        },
+        {
+          "name": "elapsed",
+          "type": "number",
+          "description": "Seconds since the script started, as from `app.elapsed`."
         }
       ]
     },
@@ -243,7 +258,7 @@
         {
           "name": "distance",
           "type": "number",
-          "description": "In metres.",
+          "description": "In meters.",
           "optional": true
         },
         {
@@ -307,7 +322,7 @@
                 },
                 {
                   "insert": "\"magnet\"",
-                  "description": "A magnet came within a few centimetres."
+                  "description": "A magnet came within a few centimeters."
                 },
                 {
                   "insert": "\"steps\"",
@@ -351,7 +366,7 @@
                   "type": "sensors.event"
                 }
               ],
-              "description": "Called each time, with a table that has the `time`, for \"steps\" the `steps` since you began to listen, and for \"activity\" the `activity`.",
+              "description": "Called each time, with a table that has the `timestamp` and `elapsed`, for \"steps\" the `steps` since you began to listen, and for \"activity\" the `activity`.",
               "suggestions": [
                 {
                   "insert": "function(event)\n  ${1:print(event.time)}\nend",
@@ -376,8 +391,16 @@
           ],
           "returns": [
             {
-              "type": "listener",
+              "type": "listener?",
               "description": "Call its `stop` method to stop."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"permission_denied\"."
             }
           ]
         }
@@ -455,7 +478,7 @@
                 },
                 {
                   "insert": "\"magnet\"",
-                  "description": "A magnet came within a few centimetres."
+                  "description": "A magnet came within a few centimeters."
                 },
                 {
                   "insert": "\"steps\"",
@@ -514,7 +537,15 @@
           "returns": [
             {
               "type": "sensors.event?",
-              "description": "A table with the `time`, or nil when nothing happened in the time given."
+              "description": "A table with the `timestamp` and `elapsed`, or nil when nothing happened in the time given."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"permission_denied\"."
             }
           ]
         }
@@ -554,18 +585,26 @@
           ],
           "returns": [
             {
-              "type": "sensors.walk",
-              "description": "`steps`; if known also `distance` in metres, `floors_up` and `floors_down`."
+              "type": "sensors.walk?",
+              "description": "`steps`; if known also `distance` in meters, `floors_up` and `floors_down`."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"permission_denied\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "print(sensors.steps().steps .. \" steps today\")"
+          "code": "print(assert(sensors.steps()).steps .. \" steps today\")"
         },
         {
-          "code": "local now = os.time()\nfor day = 6, 0, -1 do\n  local from = os.time{year = os.date(\"%Y\"), month = os.date(\"%m\"), day = os.date(\"%d\") - day, hour = 0}\n  local to = math.min(from + 24 * 3600, now)\n  print(os.date(\"%A\", from), sensors.steps({from = from, to = to}).steps)\nend",
+          "code": "local now = os.time()\nfor day = 6, 0, -1 do\n  local from = os.time{year = os.date(\"%Y\"), month = os.date(\"%m\"), day = os.date(\"%d\") - day, hour = 0}\n  local to = math.min(from + 24 * 3600, now)\n  print(os.date(\"%A\", from), assert(sensors.steps({from = from, to = to})).steps)\nend",
           "description": "The last seven days."
         }
       ],
@@ -622,7 +661,7 @@
                 },
                 {
                   "insert": "\"height\"",
-                  "description": "Metres up or down since the script first measured it."
+                  "description": "Meters up or down since the script first measured it."
                 },
                 {
                   "insert": "\"head\"",
@@ -645,30 +684,38 @@
           ],
           "returns": [
             {
-              "type": "sensors.reading",
-              "description": "The reading, with its `time`. For most: `x`, `y`, `z` and `total`, the size of the three together; for \"magnetic_field\" also `accuracy`: high, medium, low or uncalibrated. For \"tilt\" and \"head\": `pitch`, `roll` and `yaw`. For \"compass\": `heading` (0 is north, 90 east), `accuracy` (how many degrees it may be wrong), `north` (\"true\", or \"magnetic\" when the location is not known) and `magnetic`, the heading from the magnetic north. For \"pressure\": `pressure`. For \"height\": `height`. For \"battery\": `level` from 0 to 100, `state` (unplugged, charging, full or unknown) and `low_power`. For \"proximity\": `near`. For \"activity\": `activity` (still, walking, running, cycling, driving or unknown) and `confidence` (low, medium or high)."
+              "type": "sensors.reading?",
+              "description": "The reading, with its `timestamp` and `elapsed`. For most: `x`, `y`, `z` and `total`, the size of the three together; for \"magnetic_field\" also `accuracy`: high, medium, low or uncalibrated. For \"tilt\" and \"head\": `pitch`, `roll` and `yaw`. For \"compass\": `heading` (0 is north, 90 east), `accuracy` (how many degrees it may be wrong), `north` (\"true\", or \"magnetic\" when the location is not known) and `magnetic`, the heading from the magnetic north. For \"pressure\": `pressure`. For \"height\": `height`. For \"battery\": `level` from 0 to 100, `state` (unplugged, charging, full or unknown) and `low_power`. For \"proximity\": `near`. For \"activity\": `activity` (still, walking, running, cycling, driving or unknown) and `confidence` (low, medium or high)."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "local tilt = sensors.read(\"tilt\")\nprint(tilt.pitch, tilt.roll)"
+          "code": "local tilt = assert(sensors.read(\"tilt\"))\nprint(tilt.pitch, tilt.roll)"
         },
         {
-          "code": "local field = sensors.read(\"magnetic_field\")\nprint(field.total, field.accuracy)",
+          "code": "local field = assert(sensors.read(\"magnetic_field\"))\nprint(field.total, field.accuracy)",
           "description": "If it says uncalibrated, the phone's own magnetism is included; move the phone in a figure of eight."
         },
         {
-          "code": "local compass = sensors.read(\"compass\")\nprint(compass.heading // 1, \"degrees from \" .. compass.north .. \" north\")",
+          "code": "local compass = assert(sensors.read(\"compass\"))\nprint(compass.heading // 1, \"degrees from \" .. compass.north .. \" north\")",
           "description": "`location.bearing` also counts from the true north, so take away the one from the other to know which way to turn."
         },
         {
-          "code": "local start = sensors.read(\"height\").height\nprint(\"Climb the stairs, then shake me\")\nsensors.wait_for(\"shaken\")\nprint(sensors.read(\"height\").height - start, \"metres\")",
-          "description": "From the air pressure, good to about a metre. The weather changes it too, over hours."
+          "code": "local start = assert(sensors.read(\"height\")).height\nprint(\"Climb the stairs, then shake me\")\nsensors.wait_for(\"shaken\")\nprint(assert(sensors.read(\"height\")).height - start, \"meters\")",
+          "description": "From the air pressure, good to about a meter. The weather changes it too, over hours."
         },
         {
-          "code": "local battery = sensors.read(\"battery\")\nprint(battery.level, battery.state)",
+          "code": "local battery = assert(sensors.read(\"battery\"))\nprint(battery.level, battery.state)",
           "description": "iOS may round the level to 5."
         }
       ],
@@ -726,7 +773,7 @@
                 },
                 {
                   "insert": "\"height\"",
-                  "description": "Metres up or down since the script first measured it."
+                  "description": "Meters up or down since the script first measured it."
                 },
                 {
                   "insert": "\"head\"",
@@ -773,8 +820,16 @@
           ],
           "returns": [
             {
-              "type": "listener",
+              "type": "listener?",
               "description": "Call its `stop` method to stop."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"permission_denied\"."
             }
           ]
         }
@@ -833,8 +888,16 @@
           ],
           "returns": [
             {
-              "type": "sensors.reading[]",
-              "description": "The readings, like those of `sensors.read`. Their `time` starts at 0."
+              "type": "sensors.reading[]?",
+              "description": "The readings, like those of `sensors.read`. They also have the `time` since the first one."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
             }
           ]
         }
@@ -844,7 +907,7 @@
           "code": "sensors.record({\"acceleration\", seconds = 10, save = \"swing.csv\"})"
         },
         {
-          "code": "local fall = 0\nfor _, r in ipairs(sensors.record({\"accelerometer\", seconds = 3, rate = 100})) do\n  if r.total < 3 then fall = fall + 1 / 100 end\nend\nprint(\"fell for\", fall, \"seconds\")\nprint(\"from\", 9.81 * fall ^ 2 / 2, \"metres\")",
+          "code": "local fall = 0\nfor _, r in ipairs(assert(sensors.record({\"accelerometer\", seconds = 3, rate = 100}))) do\n  if r.total < 3 then fall = fall + 1 / 100 end\nend\nprint(\"fell for\", fall, \"seconds\")\nprint(\"from\", 9.81 * fall ^ 2 / 2, \"meters\")",
           "description": "Drop the phone onto a pillow. While it falls it feels no weight."
         }
       ],
@@ -903,7 +966,7 @@
                 },
                 {
                   "insert": "\"height\"",
-                  "description": "Metres up or down since the script first measured it."
+                  "description": "Meters up or down since the script first measured it."
                 },
                 {
                   "insert": "\"head\"",
@@ -919,7 +982,20 @@
               "default": "10"
             }
           ],
-          "returns": []
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "True, or nil when it could not be done."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
+            }
+          ]
         }
       ],
       "examples": [
@@ -941,7 +1017,7 @@
       ]
     },
     {
-      "name": "sensors.available",
+      "name": "sensors.is_available",
       "kind": "function",
       "category": "Measuring",
       "summary": "Whether this device has a sensor.",
@@ -990,7 +1066,7 @@
                 },
                 {
                   "insert": "\"height\"",
-                  "description": "Metres up or down since the script first measured it."
+                  "description": "Meters up or down since the script first measured it."
                 },
                 {
                   "insert": "\"head\"",
@@ -1021,7 +1097,7 @@
       ],
       "examples": [
         {
-          "code": "if not sensors.available(\"magnetic_field\") then\n  print(\"This device has no compass\")\nend"
+          "code": "if not sensors.is_available(\"magnetic_field\") then\n  print(\"This device has no compass\")\nend"
         }
       ],
       "seeAlso": [
@@ -1042,7 +1118,7 @@
       ],
       "examples": [
         {
-          "code": "local listener = sensors.watch({\"rotation\", on_event = function(r) print(r.total) end})\nif sensors.wait_for({\"put_down\", timeout = 60}) then print(\"done\") end\nlistener:stop()"
+          "code": "local listener = assert(sensors.watch({\"rotation\", on_event = function(r) print(r.total) end}))\nif sensors.wait_for({\"put_down\", timeout = 60}) then print(\"done\") end\nlistener:stop()"
         }
       ],
       "seeAlso": [

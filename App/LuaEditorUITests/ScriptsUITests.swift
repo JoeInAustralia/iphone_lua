@@ -228,10 +228,18 @@ final class ScriptsUITests: XCTestCase {
         XCTAssertTrue(file.waitForExistence(timeout: 10), outline(of: files))
         attachScreenshot("files-folder")
         file.tap()
-        // Files shows the script, with a button that opens it in the app.
+        // Files either opens the app itself, or shows the script, with a button
+        // that opens it in the app. A slow Simulator can take many seconds.
         let open = files.buttons["QLOverlayOpenInButtonAccessibilityIdentifier"]
-        if open.waitForExistence(timeout: 5) { open.tap() }
-        XCTAssertTrue(app.navigationBars["main.lua"].waitForExistence(timeout: 20), outline(of: files))
+        let opened = app.navigationBars["main.lua"]
+        let end = Date(timeIntervalSinceNow: 40)
+        while app.state != .runningForeground, Date() < end {
+            if open.waitForExistence(timeout: 2), open.isHittable {
+                open.tap()
+                _ = app.wait(for: .runningForeground, timeout: 10)
+            }
+        }
+        XCTAssertTrue(opened.waitForExistence(timeout: 20), outline(of: files))
         XCTAssertEqual(app.state, .runningForeground)
         attachScreenshot("opened-from-files")
     }

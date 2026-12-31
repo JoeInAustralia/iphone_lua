@@ -56,7 +56,7 @@ final class HapticController {
             // The next one starts afresh.
             engine = nil
             player = nil
-            throw LuaServiceError("the phone cannot vibrate now: \(error.localizedDescription)")
+            throw LuaServiceError("the phone cannot vibrate now: \(error.localizedDescription)", .unavailable)
         }
     }
 

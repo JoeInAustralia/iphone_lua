@@ -11,25 +11,29 @@
 -- This file is compiled into the runtime (ui_script.h, made by
 -- Scripts/embed-lua.py) and runs once per Lua state, with:
 --   request(call, fields, payload)  calls the app; returns true and its
---                                   answer's value, or false and an error
+--                                   answer's value, or false, a reason and
+--                                   its code (nil: the script is to blame)
 --   encode(value), decode(text)     JSON
 --   now()                           the time, in seconds since 1970
 --   base64(bytes)                   Base64 text
---   resolve(path, writing)          the full path, or nil and a message
+--   resolve(path, writing)          the full path, or nil, a reason and a
+--                                   code
 --   drawing()                       the 'graphics' library and a function that
 --                                   shows an image in a canvas widget, or nil
 --                                   when that library is not open
---   colour(value)                   the text of a colour, or nil
+--   color(value)                   the text of a color, or nil
 --   closest(name, ...)              the key in one of the tables that is most
 --                                   like the name, or nil
 --   name_arguments(methods, kind)   has the methods of a kind of object take
 --                                   their arguments by name
+--   clock(elapsed)                  the time since 1970 and the seconds since
+--                                   the script began
 -- It returns the library table, the event dispatcher, the idle function and
 -- the function that describes a widget tree for the 'widgets' library.
 -- Only the base library may be relied on: scripts can run without the
 -- others.
 
-local request, encode, decode, now, base64, resolve, drawing, colour_text, closest, name_arguments = ...
+local request, encode, decode, now, base64, resolve, drawing, color_text, closest, name_arguments, clock = ...
 
 local type, pairs, ipairs, next, error, tostring, select, setmetatable, rawequal =
       type, pairs, ipairs, next, error, tostring, select, setmetatable, rawequal
@@ -37,12 +41,20 @@ local find = type(string) == "table" and string.find or nil
 
 local ui = {}
 
--- Calls the app; raises its errors at 'level' (as for 'error', counted
--- from the caller), or without a position when 'level' is nil.
+-- Calls the app; returns nil, a reason and a code when it could not do it.
+-- Raises the errors of the script at 'level' (as for 'error', counted from the
+-- caller), or without a position when 'level' is nil.
 local function app(level, call, fields, payload)
-  local ok, value = request(call, fields, payload)
-  if not ok then error(value, level and level + 1 or 0) end
-  return value
+  local ok, value, code = request(call, fields, payload)
+  if ok then return value end
+  if code == nil then error(value, level and level + 1 or 0) end
+  return nil, value, code
+end
+
+-- Gives an event its two times: 'elapsed' is by the app, or now.
+local function timed(event, elapsed)
+  event.timestamp, event.elapsed = clock(elapsed)
+  return event
 end
 
 -- Widget records, by widget: {id, type, props, children, parent, rev}.
@@ -84,27 +96,27 @@ local function list(...)
   return {enum = set, names = names}
 end
 
-local colours = {}
+local colors = {}
 for _, name in ipairs{"red", "orange", "yellow", "green", "mint", "teal", "cyan",
                       "blue", "indigo", "purple", "pink", "brown", "white",
-                      "gray", "grey", "black", "clear", "primary", "secondary",
+                      "gray", "black", "clear", "primary", "secondary",
                       "accent"} do
-  colours[name] = true
+  colors[name] = true
 end
 
-local function is_colour(v)
-  if colours[v] then return true end
+local function is_color(v)
+  if colors[v] then return true end
   if find == nil then return true end   -- the app checks it
   return find(v, "^#%x%x%x$") ~= nil or find(v, "^#%x%x%x%x$") ~= nil
       or find(v, "^#%x%x%x%x%x%x$") ~= nil or find(v, "^#%x%x%x%x%x%x%x%x$") ~= nil
 end
 
--- A colour as the app gets it, for one written as a name, "#FF8800" or
+-- A color as the app gets it, for one written as a name, "#FF8800" or
 -- {255, 136, 0}; or nil.
-local function as_colour(v)
+local function as_color(v)
   if type(v) ~= "string" and type(v) ~= "table" then return nil end
-  v = colour_text(v)
-  return v and is_colour(v) and v or nil
+  v = color_text(v)
+  return v and is_color(v) and v or nil
 end
 
 local function is_finite(v)
@@ -162,7 +174,7 @@ end
 local chart_styles = list("line", "bar", "scatter")
 
 local function chart_series(v)
-  local expected = "a list of tables with 'values' and optional 'title', 'colour' and 'style'"
+  local expected = "a list of tables with 'values' and optional 'title', 'color' and 'style'"
   if type(v) ~= "table" then return nil, expected end
   local copy = {}
   for i, given in ipairs(v) do
@@ -171,9 +183,9 @@ local function chart_series(v)
     if values == nil then return nil, "a list of tables whose 'values' are " .. problem end
     local series = {values = values, style = given.style}
     if copy_texts(given, series, "title") then return nil, "a list of tables whose 'title' is a string" end
-    series.colour = as_colour(given.colour)
-    if given.colour ~= nil and series.colour == nil then
-      return nil, "a list of tables whose 'colour' is a colour"
+    series.color = as_color(given.color)
+    if given.color ~= nil and series.color == nil then
+      return nil, "a list of tables whose 'color' is a color"
     end
     if given.style ~= nil and not chart_styles.enum[given.style] then
       return nil, "a list of tables whose 'style' is one of " .. chart_styles.names
@@ -192,9 +204,9 @@ local function map_markers(v)
     if marker == nil then return nil, expected end
     local wrong = copy_texts(given, marker, "title", "icon")
     if wrong then return nil, "a list of tables whose '" .. wrong .. "' is a string" end
-    marker.colour = as_colour(given.colour)
-    if given.colour ~= nil and marker.colour == nil then
-      return nil, "a list of tables whose 'colour' is a colour"
+    marker.color = as_color(given.color)
+    if given.color ~= nil and marker.color == nil then
+      return nil, "a list of tables whose 'color' is a color"
     end
     copy[i] = marker
   end
@@ -223,10 +235,10 @@ local function convert(t, v)
   elseif t == "function" then
     if type(v) == "function" then return v end
     return nil, "a function"
-  elseif t == "colour" then
-    v = as_colour(v)
+  elseif t == "color" then
+    v = as_color(v)
     if v then return v end
-    return nil, "a colour: a name such as 'red', a hex colour such as '#FF8800', or {255, 136, 0}"
+    return nil, "a color: a name such as 'red', a hex color such as '#FF8800', or {255, 136, 0}"
   elseif t == "items" then
     if type(v) ~= "table" then return nil, "a table of items" end
     local copy = {}
@@ -234,11 +246,11 @@ local function convert(t, v)
       if type(item) == "number" then item = tostring(item) end
       if type(item) == "table" then
         local row = {}
-        for _, key in ipairs{"title", "subtitle", "detail", "icon", "colour", "section"} do
+        for _, key in ipairs{"title", "subtitle", "detail", "icon", "color", "section"} do
           local field = item[key]
           if field ~= nil then
             if type(field) == "number" then field = tostring(field) end
-            if key == "colour" then field = as_colour(field) end
+            if key == "color" then field = as_color(field) end
             if type(field) ~= "string" then
               return nil, "items whose '" .. key .. "' is a string"
             end
@@ -292,8 +304,8 @@ local keyboards = list("default", "email", "url", "number", "decimal", "phone")
 local common = {
   hidden = "boolean", enabled = "boolean", padding = "number",
   grow = "boolean", corner_radius = "number",
-  width = "number", height = "number", colour = "colour",
-  background = "colour",
+  width = "number", height = "number", color = "color",
+  background = "color",
 }
 
 -- Each kind of widget: its properties, whether it holds other widgets
@@ -301,13 +313,13 @@ local common = {
 -- value is (changed by the person using the app).
 local kinds = {
   screen = {container = true, props = {title = "text", spacing = "number", align = align_h,
-                                       large_title = "boolean", tint = "colour",
+                                       large_title = "boolean", tint = "color",
                                        icon = "text", tab_title = "text", badge = "text",
                                        close_button = "boolean",
                                        search_placeholder = "text", on_search = "function",
                                        on_refresh = "function"}},
   tabs = {container = true, only = {screen = true}, value = "integer",
-          props = {value = "integer", tint = "colour", on_change = "function"}},
+          props = {value = "integer", tint = "color", on_change = "function"}},
   toolbar = {container = true,
              only = {button = true, menu = true, label = true, spacer = true, progress = true},
              props = {place = list("trailing", "leading", "bottom")}},
@@ -334,10 +346,10 @@ local kinds = {
   button = {props = {title = "text", icon = "text", on_tap = "function", action = "text",
                      size = list("small", "regular", "large"),
                      style = list("plain", "bordered", "prominent", "destructive")}},
-  textfield = {value = "text", props = {value = "text", title = "text", placeholder = "text",
+  text_field = {value = "text", props = {value = "text", title = "text", placeholder = "text",
                                         secure = "boolean", keyboard = keyboards, lines = "number",
                                         on_change = "function", on_submit = "function"}},
-  numberfield = {value = "number", props = {value = "number", title = "text",
+  number_field = {value = "number", props = {value = "number", title = "text",
                                             placeholder = "text", min = "number",
                                             max = "number", integer = "boolean",
                                             on_change = "function", on_submit = "function"}},
@@ -354,11 +366,11 @@ local kinds = {
   picker = {value = "integer", props = {value = "integer", title = "text", items = "items",
                                         style = list("menu", "segmented", "wheel", "inline"),
                                         on_change = "function"}},
-  datepicker = {value = "number", props = {value = "number", title = "text", min = "number",
+  date_picker = {value = "number", props = {value = "number", title = "text", min = "number",
                                            max = "number", mode = list("date", "time", "datetime"),
                                            style = list("compact", "graphical", "wheel"),
                                            on_change = "function"}},
-  colourpicker = {value = "colour", props = {value = "colour", title = "text", opacity = "boolean",
+  color_picker = {value = "color", props = {value = "color", title = "text", opacity = "boolean",
                                              on_change = "function"}},
   list = {props = {items = "items", style = list("inset", "plain"), chevron = "boolean",
                    on_select = "function", on_delete = "function"}},
@@ -384,14 +396,14 @@ local kinds = {
 
 -- Starting values.
 local defaults = {
-  textfield = {value = ""},
+  text_field = {value = ""},
   slider = {value = 0, min = 0, max = 1},
   switch = {value = false},
   checkbox = {value = false},
   stepper = {value = 0},
   picker = {value = 1, items = {}},
   list = {items = {}},
-  colourpicker = {value = "#007AFF"},
+  color_picker = {value = "#007AFF"},
   tabs = {value = 1},
 }
 
@@ -400,7 +412,7 @@ local widget_mt = {}
 
 -- An item as scripts see it: its title alone, or a copy of its fields.
 local function plain_item(item)
-  if item.subtitle == nil and item.detail == nil and item.icon == nil and item.colour == nil
+  if item.subtitle == nil and item.detail == nil and item.icon == nil and item.color == nil
      and item.section == nil then
     return item.title
   end
@@ -577,7 +589,7 @@ local function new_widget(kind_name, props, level)
   records[w] = r
   by_id[r.id] = w
   for k, v in pairs(defaults[kind_name] or {}) do r.props[k] = v end
-  if kind_name == "datepicker" then r.props.value = now() end
+  if kind_name == "date_picker" then r.props.value = now() end
   if props then
     for k, v in pairs(props) do
       if not is_integer(k) then set_property(w, r, k, v, level + 1) end
@@ -768,10 +780,11 @@ end
 -- Sends the pictures of canvases; defined with them, below.
 local send_pictures
 
--- Sends what is shown to the app, if anything changed.
+-- Sends what is shown to the app, if anything changed. Returns true, or nil, a
+-- reason and a code.
 local function flush(level)
   send_pictures()
-  if not shown or not dirty then return end
+  if not shown or not dirty then return true end
   dirty = false
   local list = {}
   for i, layer in ipairs(layers) do
@@ -785,7 +798,9 @@ local function flush(level)
     if records[layer.root].type == "tabs" then entry.tabs = serialize(layer.root, true) end
     list[i] = entry
   end
-  app(level and level + 1, "render", nil, encode({layers = list}))
+  local _, reason, code = app(level and level + 1, "render", nil, encode({layers = list}))
+  if code then return nil, reason, code end
+  return true
 end
 
 local function as_screen(w, name)
@@ -803,7 +818,11 @@ function ui.show(screen)
   layers = {new_layer(0, w)}
   shown = true
   dirty = true
-  flush(2)
+  local ok, reason, code = flush(2)
+  if not ok then
+    shown, layers = false, {}
+    return nil, reason, code
+  end
   return w
 end
 
@@ -887,8 +906,9 @@ function ui.find(id)
 end
 
 local function dialog(fields)
-  flush(3)
-  return app(3, "dialog", fields)
+  local ok, reason, code = flush(3)
+  if not ok then return nil, reason, code end
+  return app(2, "dialog", fields)
 end
 
 -- ui.alert: shows a message and waits for a button; returns the button's
@@ -903,21 +923,24 @@ function ui.alert(title, message, buttons)
     names[i] = tostring(button)
   end
   if names[1] == nil then names[1] = "OK" end
-  local index = dialog({kind = "alert", title = title, message = message, buttons = names})
+  local index, reason, code = dialog({kind = "alert", title = title, message = message, buttons = names})
+  if code then return nil, reason, code end
   return names[index] or names[#names]
 end
 
 -- ui.confirm: asks a yes-or-no question.
 function ui.confirm(title, message, action)
-  local index = dialog({kind = "confirm", title = title, message = message,
-                        buttons = {"Cancel", action or "OK"}})
+  local index, reason, code = dialog({kind = "confirm", title = title, message = message,
+                                      buttons = {"Cancel", action or "OK"}})
+  if code then return nil, reason, code end
   return index == 2
 end
 
 -- ui.prompt: asks for text; returns it, or nil when cancelled.
 function ui.prompt(title, message, text, placeholder)
-  local answer = dialog({kind = "prompt", title = title, message = message, text = text or "",
-                         placeholder = placeholder or "", buttons = {"Cancel", "OK"}})
+  local answer, reason, code = dialog({kind = "prompt", title = title, message = message, text = text or "",
+                                       placeholder = placeholder or "", buttons = {"Cancel", "OK"}})
+  if code then return nil, reason, code end
   if type(answer) == "string" then return answer end
   return nil
 end
@@ -939,15 +962,27 @@ local function start_timer(seconds, call, repeating, name)
   next_timer = next_timer + 1
   local t = setmetatable({}, timer_mt)
   timers[next_timer] = {fn = call, repeating = repeating, object = t}
-  app(3, "timer", {id = next_timer, seconds = seconds, repeats = repeating})
+  local _, reason, code = app(3, "timer", {id = next_timer, seconds = seconds, repeats = repeating})
+  if code then
+    timers[next_timer] = nil
+    return nil, reason, code
+  end
   return t
 end
 
 -- ui.after: calls 'call' once, later, while the interface is open.
-function ui.after(delay, call) return (start_timer(delay, call, false, "delay")) end
+function ui.after(delay, call)
+  local timer, reason, code = start_timer(delay, call, false, "delay")
+  if not timer then return nil, reason, code end
+  return timer
+end
 
 -- ui.every: calls 'call' repeatedly while the interface is open.
-function ui.every(interval, call) return (start_timer(interval, call, true, "interval")) end
+function ui.every(interval, call)
+  local timer, reason, code = start_timer(interval, call, true, "interval")
+  if not timer then return nil, reason, code end
+  return timer
+end
 
 -- }======================================================
 
@@ -964,39 +999,43 @@ local function check_strings(value, name)
   return strings
 end
 
--- The full path of a file to share; errors point at the script.
-local function shared_file(path)
-  local full, message = resolve(path, false)
-  if not full then error(message, 3) end
-  return full
-end
-
--- ui.share: offers things to other apps. Returns whether the person shared
--- them.
+-- ui.share: offers things to other apps. Returns true, or nil when the person
+-- cancelled.
 function ui.share(text, options)
-  local files = {}
-  if options.file then files[1] = shared_file(options.file) end
-  for _, path in ipairs(check_strings(options.files, "files")) do files[#files + 1] = shared_file(path) end
+  local files, reason, code = {options.file}, nil, nil
+  for _, path in ipairs(check_strings(options.files, "files")) do files[#files + 1] = path end
+  for i, path in ipairs(files) do
+    files[i], reason, code = resolve(path, false)
+    if not files[i] then return nil, reason, code end
+  end
   if text == nil and options.url == nil and options.image == nil and files[1] == nil then
     error("ui.share needs a text, a url, a file or an image", 2)
   end
-  flush(2)
-  return app(2, "share", {text = text, url = options.url, files = files, has_image = options.image ~= nil},
-             options.image) == true
+  local ok
+  ok, reason, code = flush(2)
+  if not ok then return nil, reason, code end
+  ok, reason, code = app(2, "share", {text = text, url = options.url, files = files,
+                                      has_image = options.image ~= nil}, options.image)
+  if code then return nil, reason, code end
+  return ok or nil
 end
 
 -- Lets the person choose files, which are copied to a folder of the
 -- script's. Returns the path of the copy, or a list of them for 'multiple';
--- nil when cancelled.
+-- nil when cancelled. The library's functions end with it.
 local function pick(call, options, fields)
   local folder = options.folder or "Picked"
   -- Asked about something in it, since the script's own folder can be used too.
-  local allowed, message = resolve(folder .. "/file", true)
-  if not allowed then error(message, 3) end
+  local allowed, reason, code = resolve(folder .. "/file", true)
+  if not allowed then return nil, reason, code end
   fields.folder = resolve(folder, false)
   fields.multiple = options.multiple == true
-  flush(3)
-  local names = app(3, call, fields)
+  local ok
+  ok, reason, code = flush(2)
+  if not ok then return nil, reason, code end
+  local names
+  names, reason, code = app(2, call, fields)
+  if code then return nil, reason, code end
   if names == nil then return nil end
   for i, name in ipairs(names) do
     names[i] = folder == "." and name or folder .. "/" .. name
@@ -1007,14 +1046,14 @@ end
 
 local photo_kinds = list("photo", "video", "any")
 
-function ui.photopicker(options)
-  local kind = options.kind or "photo"
-  if not photo_kinds.enum[kind] then error("ui.photopicker: 'kind' must be one of " .. photo_kinds.names, 2) end
-  return (pick("pick_photos", options, {kind = kind}))
+function ui.photo_picker(options)
+  local kind = options.type or "photo"
+  if not photo_kinds.enum[kind] then error("ui.photo_picker: 'type' must be one of " .. photo_kinds.names, 2) end
+  return pick("pick_photos", options, {kind = kind})
 end
 
-function ui.filepicker(options)
-  return (pick("pick_files", options, {types = check_strings(options.types, "types")}))
+function ui.file_picker(options)
+  return pick("pick_files", options, {types = check_strings(options.types, "types")})
 end
 
 -- }======================================================
@@ -1049,7 +1088,7 @@ end
 local function draw_frame(r, dt)
   if r.image == nil or r.props.on_draw == nil then return end
   local fn, w = r.props.on_draw, by_id[r.id]
-  r.image:draw(function() fn({dt = dt, widget = w}) end)
+  r.image:draw(function() fn(timed({dt = dt, widget = w})) end)
   show_picture(r)
 end
 
@@ -1120,8 +1159,8 @@ local function event_value(r, v)
     return is_integer(v) and v or r.props.value
   elseif t == "boolean" then
     return v == true
-  elseif t == "colour" then
-    return as_colour(v) or r.props.value
+  elseif t == "color" then
+    return as_color(v) or r.props.value
   end
   return v
 end
@@ -1135,10 +1174,10 @@ local function touch(w, fn, event)
   local ends = event.phase == "ended" or event.phase == "cancelled"
   touches[id] = not ends and {x = x, y = y} or nil
   if fn == nil then return end
-  return fn({id = id, phase = event.phase, x = x, y = y,
-             dx = known and x - known.x or 0, dy = known and y - known.y or 0,
-             picture_x = event.picture_x, picture_y = event.picture_y,
-             taps = event.taps, time = event.time, radius = event.radius, widget = w})
+  return fn(timed({id = id, phase = event.phase, x = x, y = y,
+                   dx = known and x - known.x or 0, dy = known and y - known.y or 0,
+                   picture_x = event.picture_x, picture_y = event.picture_y,
+                   taps = event.taps, radius = event.radius, widget = w}, event.time))
 end
 
 local function item_at(r, index)
@@ -1185,7 +1224,7 @@ local function dispatch(text)
     if p.on_tap then return p.on_tap(w) end
   elseif name == "place" then
     local place = position(event)
-    if place and p.on_tap then return p.on_tap({place = place, widget = w}) end
+    if place and p.on_tap then return p.on_tap(timed({place = place, widget = w})) end
   elseif name == "size" then
     return resize_canvas(w, r, event.width, event.height, event.scale)
   elseif name == "draw" then
@@ -1213,7 +1252,7 @@ local function dispatch(text)
     if fn then return fn(w) end
   elseif name == "search" then
     if p.on_search then
-      return p.on_search({text = type(event.value) == "string" and event.value or "", widget = w})
+      return p.on_search(timed({text = type(event.value) == "string" and event.value or "", widget = w}))
     end
   elseif name == "refresh" then
     if p.on_refresh then return p.on_refresh(w) end
@@ -1227,14 +1266,15 @@ local function dispatch(text)
       else
         details.item = item_at(r, index)
       end
-      if details[what] ~= nil then return fn(details) end
+      if details[what] ~= nil then return fn(timed(details)) end
     end
   end
 end
 
 -- Called by the runtime at the end of every execution.
 local function idle()
-  flush()
+  local ok, reason = flush()
+  if not ok then error(reason, 0) end
 end
 
 -- }======================================================

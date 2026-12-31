@@ -54,9 +54,9 @@ final class InterfaceElementsTests: XCTestCase {
     }
     #endif
 
-    func testColoursAsText() {
-        XCTAssertEqual(ColourPickerWidget.hex(Color.Resolved(red: 1, green: 0.5, blue: 0)), "#FF8000")
-        XCTAssertEqual(ColourPickerWidget.hex(Color.Resolved(red: -0.1, green: 1.2, blue: 0, opacity: 0.5)),
+    func testColorsAsText() {
+        XCTAssertEqual(ColorPickerWidget.hex(Color.Resolved(red: 1, green: 0.5, blue: 0)), "#FF8000")
+        XCTAssertEqual(ColorPickerWidget.hex(Color.Resolved(red: -0.1, green: 1.2, blue: 0, opacity: 0.5)),
                        "#00FF0080")
     }
 

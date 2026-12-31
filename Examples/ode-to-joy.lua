@@ -8,7 +8,7 @@ local melody = [[
   E E F G | G F E D | C C D E | D:1.5 C:1/2 C:2
 ]]
 
--- Neighbouring chords share notes, so that nobody has to jump.
+-- Neighboring chords share notes, so that nobody has to jump.
 local chords = [[
   G3+C4+E4:4 | G3+B3+D4:4 | G3+C4+E4:4 | G3+C4+E4:2 G3+B3+D4:2 |
   G3+C4+E4:4 | G3+B3+D4:4 | G3+C4+E4:4 | G3+B3+D4:2 G3+C4+E4:2 |

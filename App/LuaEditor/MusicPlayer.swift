@@ -37,7 +37,7 @@ final class AppMusicPlayer: LuaMusicPlayer, @unchecked Sendable {
             first = try AVAudioPlayer(data: music.start)
             loop = try music.loop.map(AVAudioPlayer.init(data:))
         } catch {
-            throw LuaServiceError("the speaker cannot be used now: \(error.localizedDescription)")
+            throw LuaServiceError("the speaker cannot be used now: \(error.localizedDescription)", .unavailable)
         }
         // Both start by the same clock, so the second follows without a gap.
         // Music that ends need not be planned, and sounds sooner.
@@ -50,7 +50,7 @@ final class AppMusicPlayer: LuaMusicPlayer, @unchecked Sendable {
         guard plays else {
             first.stop()
             loop?.stop()
-            throw LuaServiceError("the speaker cannot be used now")
+            throw LuaServiceError("the speaker cannot be used now", .unavailable)
         }
         let piece = Piece(first: first, loop: loop, started: start, seconds: music.seconds)
         lock.withLock { pieces[id] = piece }

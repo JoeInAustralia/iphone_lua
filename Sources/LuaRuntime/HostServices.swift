@@ -74,7 +74,7 @@ public protocol LuaHTTPClient: Sendable {
 
 extension LuaHTTPClient {
     public func fingerprint(of url: URL, timeout: TimeInterval) async throws -> String {
-        throw LuaServiceError("reading certificates is not available here")
+        throw LuaServiceError("reading certificates is not available here", .unsupported)
     }
 }
 
@@ -107,14 +107,14 @@ public final class LuaURLSessionClient: LuaHTTPClient, @unchecked Sendable {
             let response = try await withSession(checkedBy: check) { try await Self.send(urlRequest, in: $0) }
             // Should the system ever connect without asking, do not pass the
             // answer off as the trusted device's.
-            guard check.hasAccepted else { throw LuaServiceError("the server's certificate could not be checked") }
+            guard check.hasAccepted else { throw LuaServiceError("the server's certificate could not be checked", .connectionFailed) }
             return response
         } catch {
             guard check.hasRefused else { throw error }
-            throw LuaServiceError("the server's certificate is not the one given in 'trust'")
+            throw LuaServiceError("the server's certificate is not the one given in 'trust'", .connectionFailed)
         }
         #else
-        throw LuaServiceError("the 'trust' option is not available on this system")
+        throw LuaServiceError("the 'trust' option is not available on this system", .unsupported)
         #endif
     }
 
@@ -129,7 +129,7 @@ public final class LuaURLSessionClient: LuaHTTPClient, @unchecked Sendable {
             // The check always ends the connection once it has the certificate.
             guard check.seen != nil else { throw error }
         }
-        guard let seen = check.seen else { throw LuaServiceError("the server showed no certificate") }
+        guard let seen = check.seen else { throw LuaServiceError("the server showed no certificate", .connectionFailed) }
         return seen
     }
 
@@ -187,7 +187,7 @@ private func explained(_ error: Error) -> Error {
     return LuaServiceError("""
         this app is not allowed to use the local network. Run the script in the app and choose Allow when asked, \
         or turn the app on in Settings > Privacy & Security > Local Network, then try again
-        """)
+        """, .permissionDenied)
 }
 
 #if canImport(Security)
@@ -410,13 +410,6 @@ public struct LuaNotificationButton: Sendable, Equatable {
     }
 }
 
-/// An error whose description is the message a script sees.
-public struct LuaServiceError: Error, LocalizedError, Equatable {
-    public var message: String
-    public init(_ message: String) { self.message = message }
-    public var errorDescription: String? { message }
-}
-
 /// Schedules the notifications of the `notifications` library.
 public protocol LuaNotificationScheduler: Sendable {
     /// Asks the user for permission, if they have not been asked; returns
@@ -463,7 +456,7 @@ private struct SystemNotifications: LuaNotificationScheduler {
 
     func schedule(_ notification: LuaNotification) async throws {
         guard try await requestAuthorization() else {
-            throw LuaServiceError("notifications are turned off for this app (see Settings)")
+            throw LuaServiceError("notifications are turned off for this app (see Settings)", .permissionDenied)
         }
         let content = UNMutableNotificationContent()
         content.title = notification.title
@@ -579,7 +572,7 @@ enum NotificationImage {
         let folder = FileManager.default.temporaryDirectory
         guard let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
               let source = CGImageSourceCreateWithURL(url as CFURL, nil), CGImageSourceGetCount(source) > 0 else {
-            throw LuaServiceError("\(name): not a picture")
+            throw LuaServiceError("\(name): not a picture", .invalidData)
         }
         if types.contains(url.pathExtension.lowercased()), size <= maximumSize {
             let copy = folder.appendingPathComponent(UUID().uuidString + "." + url.pathExtension.lowercased())
@@ -593,11 +586,11 @@ enum NotificationImage {
         let copy = folder.appendingPathComponent(UUID().uuidString + ".jpg")
         guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
               let file = CGImageDestinationCreateWithURL(copy as CFURL, "public.jpeg" as CFString, 1, nil) else {
-            throw LuaServiceError("\(name): not a picture")
+            throw LuaServiceError("\(name): not a picture", .invalidData)
         }
         CGImageDestinationAddImage(file, image, nil)
         guard CGImageDestinationFinalize(file) else {
-            throw LuaServiceError("\(name): could not be made into a picture for a notification")
+            throw LuaServiceError("\(name): could not be made into a picture for a notification", .failed)
         }
         return copy
     }

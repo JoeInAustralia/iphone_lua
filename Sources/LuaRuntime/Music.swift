@@ -351,7 +351,7 @@ private final class Samples {
 
     init(_ count: Int) throws {
         guard let memory = calloc(max(count, 1), MemoryLayout<Float>.stride) else {
-            throw LuaServiceError("there is not enough memory for the music")
+            throw LuaServiceError("there is not enough memory for the music", .failed)
         }
         self.count = count
         values = memory.bindMemory(to: Float.self, capacity: max(count, 1))
@@ -449,7 +449,7 @@ extension LuaSong {
         let seconds = Double(key.frames) / rate
         func computed(_ count: Int, _ make: (Samples) -> Int32) throws -> [Part] {
             let samples = try Samples(count)
-            guard make(samples) != 0 else { throw LuaServiceError("there is not enough memory for the music") }
+            guard make(samples) != 0 else { throw LuaServiceError("there is not enough memory for the music", .failed) }
             return [Part(samples: samples)]
         }
         func recorded(_ zones: [LuaZone], note: Double, seconds: Double) throws -> [Part] {
@@ -543,7 +543,7 @@ extension LuaSong {
             mix = larger
         }
         guard luart_sampler_room(mix.left.values, mix.right.values, end, rate, Self.echo) != 0 else {
-            throw LuaServiceError("there is not enough memory for the music")
+            throw LuaServiceError("there is not enough memory for the music", .failed)
         }
         guard keepGoing() else { throw Stopped() }
         let seconds = Double(length) / rate
@@ -648,7 +648,7 @@ extension HostBridge {
             found = named.isEmpty ? found.filter { $0.name.lowercased().contains(name) } : named
         }
         guard let preset = found.first else {
-            throw LuaServiceError("\(file) has no such instrument (music.instruments(\"\(file)\") lists them)")
+            throw LuaServiceError("\(file) has no such instrument (music.instruments(\"\(file)\") lists them)", .notFound)
         }
         var made = request
         made["bank"] = preset.bank
@@ -664,7 +664,7 @@ extension HostBridge {
         case "chord":
             return Answer(value: try LuaNote.chord(name, octave: Int(number(request["octave"]) ?? 4)))
         case "scale":
-            return Answer(value: try LuaNote.scale(name, kind: request["kind"] as? String ?? "major",
+            return Answer(value: try LuaNote.scale(name, kind: request["type"] as? String ?? "major",
                                                    octaves: Int(number(request["octaves"]) ?? 1)))
         case "number":
             guard let note = LuaNote.number(of: name) else { throw LuaNote.unknown(name) }
@@ -698,14 +698,14 @@ extension HostBridge {
             do {
                 try data.write(to: url)
             } catch {
-                return .failure("\(name): cannot be written: \(error.localizedDescription)")
+                return .failure("\(name): cannot be written: \(error.localizedDescription)", .writeFailed)
             }
-            return Answer()
+            return Answer(value: name)
         default:
             break
         }
 
-        guard let player else { return .failure("playing music is not available here") }
+        guard let player else { return .failure("playing music is not available here", .unavailable) }
         let id = request["id"] as? String
         switch call {
         case "play":

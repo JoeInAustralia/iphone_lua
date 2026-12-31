@@ -77,8 +77,28 @@ final class FakeMicrophone: LuaMicrophone, @unchecked Sendable {
         note("off")
     }
 
-    func startRecording(to url: URL) throws { note("record \(url.lastPathComponent)") }
-    func stopRecording() throws -> TimeInterval { note("recorded"); return 1.5 }
+    private var recording: (url: URL, onEnd: @Sendable (Error?) -> Void)?
+
+    func startRecording(to url: URL, onEnd: @escaping @Sendable (Error?) -> Void) throws {
+        note("record .\(url.pathExtension)")
+        lock.withLock { recording = (url, onEnd) }
+        try Data("half".utf8).write(to: url)
+    }
+
+    func stopRecording() throws {
+        note("recorded")
+        guard let recording = lock.withLock({ recording }) else { throw LuaServiceError("not recording") }
+        lock.withLock { self.recording = nil }
+        try Data("all".utf8).write(to: recording.url)
+    }
+
+    /// As when a call comes.
+    func loseMicrophone(_ error: Error? = nil) {
+        guard let recording = lock.withLock({ recording }) else { return }
+        lock.withLock { self.recording = nil }
+        try? Data("until then".utf8).write(to: recording.url)
+        recording.onEnd(error)
+    }
     func play(_ url: URL, waits: Bool) async throws { note("play \(url.lastPathComponent) \(waits)") }
     func play(_ sound: Data, waits: Bool) async throws { note("sound \(sound.count) \(waits)") }
     func stopPlaying() { note("silence") }
@@ -298,8 +318,7 @@ final class SensingLibraryTests: XCTestCase {
 
     private func message(_ lua: LuaInterpreter, _ code: String) -> String {
         do {
-            try lua.execute(code)
-            return "no error"
+            return try outcome(lua, code)
         } catch {
             return (error as? LuaError)?.message ?? "\(error)"
         }
@@ -318,12 +337,12 @@ final class SensingLibraryTests: XCTestCase {
         let result = try lua.execute("""
             local a, r = sensors.read("acceleration"), sensors.read("accelerometer")
             local t, m = sensors.read("tilt"), sensors.read("magnetic_field")
-            assert(a.x == 3 and a.z == 4 and a.total == 5 and a.time >= 5)
+            assert(a.x == 3 and a.z == 4 and a.total == 5 and a.elapsed >= 5)
             assert(r.z == -5.81)
             assert(sensors.read("gravity").total == 9.81 and sensors.read("rotation").total == 3)
-            assert(t.pitch == 10 and t.roll == 20 and t.yaw == 30 and t.x == nil)
+            assert(t.pitch == 10 and t.roll == 20 and t.yaw == 0 and t.x == nil)
             assert(m.total == 50 and m.accuracy == "uncalibrated")
-            return sensors.available("tilt")
+            return sensors.is_available("tilt")
             """)
         XCTAssertEqual(result, [.boolean(true)])
         XCTAssertFalse(sensing.isListening)
@@ -359,7 +378,7 @@ final class SensingLibraryTests: XCTestCase {
             slow, fast, moved = 0, 0, 0
             a = sensors.watch({"acceleration", on_event = function() slow = slow + 1 end})
             b = sensors.watch({"tilt", on_event = function(r) fast = fast + 1; last = r end, rate = 100})
-            c = sensors.on({"moved", on_event = function(e) moved = moved + 1; when = e.time end})
+            c = sensors.on({"moved", on_event = function(e) moved = moved + 1; when = e.elapsed end})
             """)
         XCTAssertTrue(sensing.isListening)
         XCTAssertEqual(motion.rate, 100)
@@ -387,8 +406,8 @@ final class SensingLibraryTests: XCTestCase {
         microphone.sound = Noise.make(2, Noise.clap(at: 1))
         let (lua, _) = try make(motion, microphone)
         let result = try lua.execute("""
-            return sensors.wait_for("face_down").time > 2, sensors.wait_for({"shaken", timeout = 0.2}),
-              math.abs(sound.wait_for("clap").time - 1) < 0.02
+            return sensors.wait_for("face_down").elapsed > 2, sensors.wait_for({"shaken", timeout = 0.2}),
+              math.abs(sound.wait_for("clap").elapsed - 1) < 0.02
             """)
         XCTAssertEqual(result, [.boolean(true), .nil, .boolean(true)])
     }
@@ -413,7 +432,7 @@ final class SensingLibraryTests: XCTestCase {
         microphone.hear(Noise.make(2, Noise.clap(at: 1)), from: 0)
         XCTAssertEqual(try lua.execute("""
             local r = levels[21]
-            return claps, level > -20 and level < 0, #levels, r.level > levels[5].level + 20, r.peak > r.level, r.time
+            return claps, level > -20 and level < 0, #levels, r.level > levels[5].level + 20, r.peak > r.level, r.elapsed
             """), [.integer(1), .boolean(true), .integer(40), .boolean(true), .boolean(true), .number(1.045)])
         sensing.stop()
         XCTAssertFalse(microphone.isOn)
@@ -425,14 +444,14 @@ final class SensingLibraryTests: XCTestCase {
         let (lua, _) = try make(nil, microphone)
         try Data([1]).write(to: directory.appendingPathComponent("a.m4a"))
         let result = try lua.execute("""
-            sound.play(sound.record({"a.m4a", seconds = 0.1}))
+            sound.play((sound.record({"new.m4a", seconds = 0.1})))
             sound.start_recording("b.WAV")
-            local ok, busy = pcall(sound.start_recording, "c.wav")
+            local _, busy, code = sound.start_recording("c.wav")
             sound.play({"a.m4a", wait = false})
-            return sound.stop_recording(), busy
+            return sound.stop_recording(), busy, code
             """)
-        XCTAssertEqual(result, [.number(1.5), .string("already recording")])
-        XCTAssertEqual(microphone.log, ["on", "record a.m4a", "recorded", "play a.m4a true", "record b.WAV",
+        XCTAssertEqual(result, [.string("b.WAV"), .string("already recording"), .string("busy")])
+        XCTAssertEqual(microphone.log, ["on", "record .m4a", "recorded", "play new.m4a true", "record .wav",
                                         "play a.m4a false", "recorded"])
     }
 
@@ -443,31 +462,30 @@ final class SensingLibraryTests: XCTestCase {
         let (lua, _) = try make(motion, microphone)
         let cases = [
             "sensors.read('heat')": "there is no sensor 'heat' (use acceleration, accelerometer, gravity, rotation, tilt, magnetic_field, compass, pressure, height, battery, proximity, activity, head)",
-            "x = sensors.read('magnetic_field')": "this device cannot measure 'magnetic_field'",
-            "x = sensors.on({'magnet', on_event = print})": "this device cannot feel 'magnet'",
+            "sensors.read('magnetic_field')": "this device cannot measure 'magnetic_field' [unsupported]",
+            "sensors.on({'magnet', on_event = print})": "this device cannot feel 'magnet' [unsupported]",
             "sensors.on({'jumped', on_event = print})": "there is no trigger 'jumped' (use moved, picked_up, put_down, shaken, dropped, face_down, face_up, magnet, steps, covered, uncovered, plugged_in, unplugged, activity, nod, head_shake)",
             "sensors.watch('tilt')": "sensors.watch: 'on_event' is missing",
             "sensors.watch({'tilt', on_event = print, rate = 1000})": "'rate' must be from 0.1 to 100, not 1000",
             "sensors.record({'tilt', second = 1})": "sensors.record: unknown argument 'second'. Did you mean 'seconds'?",
             "sensors.record({seconds = 1})": "sensors.record: 'sensor' is missing",
-            "sensors.record({'tilt', save = '/etc/x.csv'})": "/etc/x.csv: outside the permitted directories",
+            "sensors.record({'tilt', save = '/etc/x.csv'})": "/etc/x.csv: outside the permitted directories [permission_denied]",
             "sound.on({'clap', on_event = print, level = 5})": "'level' must be from -120 to 0, not 5",
             "sound.on({'bark', on_event = print})": "there is no sound trigger 'bark' (use clap, loud)",
             "sound.record('a.mp3')": "a.mp3: the name must end in .m4a, .wav or .caf",
-            "sound.play('none.wav')": "none.wav: no such file",
-            "x = sound.stop_recording()": "not recording",
-            "sensors.graph('tilt')": "the canvas is not available here; draw into an image instead",
-            "sensors.graph('magnetic_field')": "this device cannot measure 'magnetic_field'",
+            "sound.play('none.wav')": "none.wav: no such file [not_found]",
+            "sensors.graph('tilt')": "the canvas is not available here; draw into an image instead [unavailable]",
+            "sensors.graph('magnetic_field')": "this device cannot measure 'magnetic_field' [unsupported]",
         ]
         for (code, expected) in cases {
-            XCTAssertEqual(message(lua, "\n" + code), "main:2: " + expected, code)
+            XCTAssertEqual(message(lua, "\n" + code), located("main:2: ", expected), code)
         }
         microphone.isAllowed = false
-        XCTAssertTrue(message(lua, "x = sound.level()").hasPrefix("main:1: this app may not use the microphone"))
+        XCTAssertTrue(message(lua, "sound.level()").hasPrefix("this app may not use the microphone"))
         XCTAssertEqual(try lua.execute("return sound.authorize()"), [.boolean(false)])
         let bare = try LuaInterpreter()
-        XCTAssertEqual(message(bare, "sensors.read('tilt')"), "main:1: the sensors are not available here")
-        XCTAssertEqual(message(bare, "sound.level()"), "main:1: sound is not available here")
+        XCTAssertEqual(message(bare, "sensors.read('tilt')"), "the sensors are not available here [unavailable]")
+        XCTAssertEqual(message(bare, "sound.level()"), "sound is not available here [unavailable]")
     }
 
     func testCallbackErrorsReachTheHost() throws {

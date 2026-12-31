@@ -46,7 +46,7 @@ final class FakeRadio: LuaBluetoothRadio, @unchecked Sendable {
     func authorize() async throws -> Bool { isAllowed }
 
     private func check() throws {
-        if !isAllowed { throw LuaServiceError("this app may not use Bluetooth") }
+        if !isAllowed { throw LuaServiceError("this app may not use Bluetooth", .permissionDenied) }
     }
 
     func device(id: String) async throws -> LuaBluetoothDevice? {
@@ -114,7 +114,7 @@ final class FakeRadio: LuaBluetoothRadio, @unchecked Sendable {
     func comeBack(_ id: String) { withLock { _ = outOfReach.remove(id) } }
 
     private func checkLink(_ id: String) throws {
-        try withLock { if links[id] == nil { throw LuaBluetoothDeviceError("the device is not connected") } }
+        try withLock { if links[id] == nil { throw LuaServiceError("the device is not connected", .disconnected) } }
     }
 
     func value(of characteristic: String, device: String) async throws -> Data {
@@ -216,7 +216,7 @@ final class BluetoothLibraryTests: XCTestCase {
             return id, bluetooth.find(id).name, bluetooth.find({services = {"uart"}}).name, bluetooth.find("Watch").name
             """), [.string(FakeRadio.strap), "Heart Strap", "Board", "Watch"])
         XCTAssertEqual(try lua.execute("return bluetooth.find({'Nothing', timeout = 0.1})"),
-                       [nil, "no device named 'Nothing' was found"])
+                       [nil])
         assertError("bluetooth.find()", contains: "needs a 'name' or 'services'")
         assertError("bluetooth.find({'x', second = 1})", contains: "unknown argument 'second'")
         assertError("bluetooth.find({'x', services = {'nonsense'}})", contains: "'NONSENSE' is not a service")
@@ -227,15 +227,15 @@ final class BluetoothLibraryTests: XCTestCase {
     func testReads() throws {
         XCTAssertEqual(try lua.execute("""
             local board = assert(bluetooth.connect("Board"))
-            return board:connected(), board:read("temperature"), board:read("battery_level"), board:read("model_number"),
+            return board:is_connected(), board:read("temperature"), board:read("battery_level"), board:read("model_number"),
                    board:read({"FFE1", format = "uint16"}), board:read({"ffe1", format = ">I2"}), board:read("FFE1") == "\\255\\254\\1\\2",
                    board:read({"FFE1", format = "<bbI2"})[2], board:read({"0000FFE1-0000-1000-8000-00805F9B34FB", format = "bytes"}) == "\\255\\254\\1\\2",
                    board:read("battery/battery_level"), board:read_signal(), board.signal
             """), [true, 21.5, 85, "ESP32", 65279, 65534, true, -2, true, 85, -61, -61])
         XCTAssertEqual(try lua.execute("return bluetooth.connect('Board'):read('humidity')"),
-                       [nil, "the device sent 1 bytes that are not a humidity"])
+                       [nil, "the device sent 1 bytes that are not a humidity", "invalid_data"])
         XCTAssertEqual(try lua.execute("return bluetooth.connect('Board'):read({'humidity', format = 'uint32'})"),
-                       [nil, "the device sent 1 bytes that are not 'uint32'"])
+                       [nil, "the device sent 1 bytes that are not 'uint32'", "invalid_data"])
     }
 
     /// A heart rate is only sent; reading it waits for the next one.
@@ -253,7 +253,7 @@ final class BluetoothLibraryTests: XCTestCase {
         XCTAssertEqual(radio.written, ["raw=6f6e0a", "raw=0102", "raw=01ff", "alert=02", "in=6869"])
         XCTAssertEqual(radio.watched, [])
         XCTAssertEqual(try lua.execute("return board:ask({'FFE1', value = 'hi', timeout = 0.1})"),
-                       [nil, "the device sent nothing"])
+                       [nil, "the device sent nothing", "timeout"])
         assertError("board:write({'FFE1', value = 5})", contains: "a number needs a format to be sent")
         assertError("board:write({'FFE1', value = 300, format = 'uint8'})", contains: "cannot be sent as 'uint8'")
         assertError("board:write({'FFE1', value = 3, format = 'uint9'})", contains: "there is no format 'uint9'")
@@ -286,13 +286,13 @@ final class BluetoothLibraryTests: XCTestCase {
             seen = {}
             board = bluetooth.connect("Board")
             all = board:on_value({"FFE1", on_event = function(e) seen[#seen + 1] = e.value last = e end, format = "uint8"})
-            board:on_value({"FFE1", on_event = function(e) pressed = e.time end, format = "uint8", value = 1})
+            board:on_value({"FFE1", on_event = function(e) pressed = e.elapsed end, format = "uint8", value = 1})
             """)
         XCTAssertTrue(sensing.isListening)
         for byte: UInt8 in [0, 0, 255] { radio.send(Data([byte]), from: FakeRadio.board, "raw") }
         try deliver()
-        XCTAssertEqual(try lua.execute("return table.concat(seen, ' '), pressed, last.device, last.name, last.data == '\\255'"),
-                       ["0 0 255", nil, "Board", "FFE1", true])
+        XCTAssertEqual(try lua.execute("return table.concat(seen, ' '), pressed, tostring(last.device), last.name, last.data == '\\255'"),
+                       ["0 0 255", nil, "device: Board", "FFE1", true])
         radio.send(Data([1]), from: FakeRadio.board, "raw")
         try deliver()
         XCTAssertEqual(try lua.execute("return pressed > 0"), [true])
@@ -301,9 +301,9 @@ final class BluetoothLibraryTests: XCTestCase {
         try lua.execute("board:disconnect()")
         XCTAssertFalse(sensing.isListening)
         XCTAssertEqual(radio.connected, [])
-        XCTAssertEqual(try lua.execute("return board:connected(), board:read('temperature')"),
-                       [false, nil, "the device is not connected"])
-        XCTAssertEqual(try lua.execute("return board:on_value({'FFE1', on_event = print})"), [nil, "the device is not connected"])
+        XCTAssertEqual(try lua.execute("return board:is_connected(), board:read('temperature')"),
+                       [false, nil, "the device is not connected", "disconnected"])
+        XCTAssertEqual(try lua.execute("return board:on_value({'FFE1', on_event = print})"), [nil, "the device is not connected", "disconnected"])
         XCTAssertFalse(sensing.isListening)
     }
 
@@ -315,11 +315,11 @@ final class BluetoothLibraryTests: XCTestCase {
             board:on_connection(function(e) seen[#seen + 1] = tostring(e.connected) .. (e.reason and "!" or "") end)
             """)
         radio.lose(FakeRadio.board, comesBack: false)
-        XCTAssertEqual(try lua.execute("return board:connected()"), [false])
+        XCTAssertEqual(try lua.execute("return board:is_connected()"), [false])
         XCTAssertTrue(sensing.isListening)
         radio.comeBack(FakeRadio.board)
         wait("connected again") { radio.watched == ["\(FakeRadio.board)/raw"] }
-        wait("told so") { (try? lua.execute("return board:connected()")) == [true] }
+        wait("told so") { (try? lua.execute("return board:is_connected()")) == [true] }
         radio.send(Data("x".utf8), from: FakeRadio.board, "raw")
         // The event about the connection comes just after it is made.
         wait("events") {
@@ -354,16 +354,16 @@ final class BluetoothLibraryTests: XCTestCase {
     func testUnreachableDevice() throws {
         let start = Date()
         XCTAssertEqual(try lua.execute("return bluetooth.connect({'\(FakeRadio.far)', timeout = 0.2})"),
-                       [nil, "the device could not be reached"])
+                       [nil, "the device could not be reached", "timeout"])
         XCTAssertLessThan(Date().timeIntervalSince(start), 5)
         XCTAssertEqual(try lua.execute("return bluetooth.connect({'Nothing', timeout = 0.1})"),
-                       [nil, "no device named 'Nothing' was found"])
+                       [nil, "no device named 'Nothing' was found", "not_found"])
     }
 
     func testWatchesForDevices() throws {
         try lua.execute("""
             seen = {}
-            function note(d) seen[#seen + 1] = (d.name or "?") .. d.signal end
+            function note(event) local d = event.device seen[#seen + 1] = (d.name or "?") .. d.signal end
             near = bluetooth.watch({note, signal = -80})
             """)
         try deliver()
@@ -422,13 +422,13 @@ final class BluetoothLibraryTests: XCTestCase {
         radio.isAllowed = false
         XCTAssertEqual(try lua.execute("return bluetooth.state(), bluetooth.authorize()"), ["not_allowed", false])
         for call in ["devices({seconds = 0.1})", "find('x')", "connect('x')", "watch(print)"] {
-            assertError("bluetooth.\(call)", contains: "may not use Bluetooth")
+            assertFailure(lua, "bluetooth.\(call)", .permissionDenied, contains: "may not use Bluetooth")
         }
         XCTAssertFalse(sensing.isListening)
         try make(onScreen: false)
-        assertError("bluetooth.watch(print)", contains: "only works in a script on screen")
+        assertFailure(lua, "bluetooth.watch(print)", .unavailable, contains: "only works in a script on screen")
         lua = try LuaInterpreter()
-        assertError("bluetooth.devices()", contains: "Bluetooth only works in a script on screen")
+        assertFailure(lua, "bluetooth.devices()", .unavailable, contains: "Bluetooth only works in a script on screen")
     }
 
     func testWorksWithoutOtherLibraries() throws {

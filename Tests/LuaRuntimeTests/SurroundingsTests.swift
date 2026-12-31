@@ -3,7 +3,7 @@ import XCTest
 @testable import LuaRuntime
 
 /// Sensors that say what tests tell them to.
-private final class FakeSurroundings: LuaSurroundingsSource, @unchecked Sendable {
+final class FakeSurroundings: LuaSurroundingsSource, @unchecked Sendable {
     private let lock = NSLock()
     private var handlers: [LuaSurroundingsSensor: @Sendable (LuaSurroundingsReading) -> Void] = [:]
     private var _log: [String] = []
@@ -18,10 +18,10 @@ private final class FakeSurroundings: LuaSurroundingsSource, @unchecked Sendable
 
     func isAvailable(_ sensor: LuaSurroundingsSensor) -> Bool { !missing.contains(sensor) }
     func authorize(_ sensor: LuaSurroundingsSensor) async throws {
-        if let refusal { throw LuaServiceError(refusal) }
+        if let refusal { throw LuaServiceError(refusal, .permissionDenied) }
     }
     func start(_ sensor: LuaSurroundingsSensor, handler: @escaping @Sendable (LuaSurroundingsReading) -> Void) throws {
-        if let failure { throw LuaServiceError(failure) }
+        if let failure { throw LuaServiceError(failure, .failed) }
         lock.withLock {
             handlers[sensor] = handler
             _log.append("+\(sensor.rawValue)")
@@ -112,8 +112,7 @@ final class SurroundingsTests: XCTestCase {
 
     private func message(_ lua: LuaInterpreter, _ code: String) -> String {
         do {
-            try lua.execute(code, chunkName: "main")
-            return "no error"
+            return try outcome(lua, code)
         } catch {
             return (error as? LuaError)?.message ?? "\(error)"
         }
@@ -139,7 +138,7 @@ final class SurroundingsTests: XCTestCase {
         let (lua, sensing) = try make(source)
         XCTAssertEqual(try lua.execute("""
             local c, p, h = sensors.read("compass"), sensors.read("pressure"), sensors.read("height")
-            assert(c.heading == 3 and c.magnetic == 351.5 and c.north == "true" and c.accuracy == 10 and c.time > 0)
+            assert(c.heading == 3 and c.magnetic == 351.5 and c.north == "true" and c.accuracy == 10 and c.elapsed > 0)
             assert(p.pressure == 1013.251 and p.height == nil)
             assert(h.height == 0 and h.pressure == nil)
             local b, n = sensors.read("battery"), sensors.read("proximity")
@@ -147,8 +146,8 @@ final class SurroundingsTests: XCTestCase {
             assert(n.near == true)
             local a, d = sensors.read("activity"), sensors.read("head")
             assert(a.activity == "cycling" and a.confidence == "medium")
-            assert(d.pitch == -5 and d.roll == 1.23 and d.yaw == 90)
-            return sensors.available("head")
+            assert(d.pitch == -5 and d.roll == 1.23 and d.yaw == 0)
+            return sensors.is_available("head")
             """), [.boolean(true)])
         XCTAssertFalse(sensing.isListening)
         // Asking again does not switch them off and on.
@@ -180,7 +179,7 @@ final class SurroundingsTests: XCTestCase {
             """)
         try wait(lua, until: "height ~= nil")
         usleep(20_000)
-        // About 8.4 metres a hectopascal at 1000 hPa.
+        // About 8.4 meters a hectopascal at 1000 hPa.
         source.send(.pressure(998.8))
         guard case .number(let height)? = try lua.execute("return height").first else { return XCTFail("no height") }
         XCTAssertEqual(height, 10.1, accuracy: 0.1)
@@ -244,7 +243,7 @@ final class SurroundingsTests: XCTestCase {
         try lua.execute("""
             seen = {}
             for _, name in ipairs{"covered", "uncovered", "plugged_in", "unplugged"} do
-              sensors.on({name, on_event = function(e) assert(e.time > 0) seen[#seen + 1] = name end})
+              sensors.on({name, on_event = function(e) assert(e.elapsed > 0) seen[#seen + 1] = name end})
             end
             sensors.on({"activity", on_event = function(e) seen[#seen + 1] = e.activity end})
             sensors.on({"activity", on_event = function(e) seen[#seen + 1] = "drive!" end, activity = "driving"})
@@ -288,7 +287,7 @@ final class SurroundingsTests: XCTestCase {
         DispatchQueue.global().asyncAfter(deadline: .now() + 0.2) {
             source.send(.battery(level: 5, state: .charging, isLowPower: true))
         }
-        XCTAssertEqual(try lua.execute("return sensors.wait_for({'plugged_in', timeout = 10}).time > 0"), [.boolean(true)])
+        XCTAssertEqual(try lua.execute("return sensors.wait_for({'plugged_in', timeout = 10}).elapsed > 0"), [.boolean(true)])
         XCTAssertFalse(sensing.isListening)
     }
 
@@ -317,14 +316,14 @@ final class SurroundingsTests: XCTestCase {
         let (lua, _) = try make(source, isOnScreen: false)
         XCTAssertEqual(try lua.execute("""
             return sensors.read("battery").level, sensors.read("pressure").pressure, sensors.read("activity").activity,
-              sensors.available("battery"), sensors.available("compass")
+              sensors.is_available("battery"), sensors.is_available("compass")
             """), [.integer(80), .integer(1000), .string("still"), .boolean(true), .boolean(false)])
         for (code, expected) in [
-            "sensors.read('compass')": "the sensor 'compass' only works in a script on screen",
-            "sensors.watch({'battery', on_event = print})": "sensors.watch only works in a script on screen; use sensors.read here",
-            "sensors.on({'nod', on_event = print})": "the trigger 'nod' only works in a script on screen",
+            "sensors.read('compass')": "the sensor 'compass' only works in a script on screen [unavailable]",
+            "sensors.watch({'battery', on_event = print})": "sensors.watch only works in a script on screen; use sensors.read here [unavailable]",
+            "sensors.on({'nod', on_event = print})": "the trigger 'nod' only works in a script on screen [unavailable]",
         ] {
-            XCTAssertEqual(message(lua, code), "main:1: " + expected)
+            XCTAssertEqual(message(lua, code), located("main:1: ", expected))
         }
     }
 
@@ -333,8 +332,8 @@ final class SurroundingsTests: XCTestCase {
         source.missing = [.proximity]
         let (lua, sensing) = try make(source)
         for (code, expected) in [
-            "sensors.read('proximity')": "this device cannot measure 'proximity'",
-            "sensors.on({'covered', on_event = print})": "this device cannot notice 'covered'",
+            "sensors.read('proximity')": "this device cannot measure 'proximity' [unsupported]",
+            "sensors.on({'covered', on_event = print})": "this device cannot notice 'covered' [unsupported]",
             "sensors.graph('battery')": "sensors.graph cannot be used with 'battery', which only changes now and then; use sensors.watch",
             "sensors.record({'activity'})": "sensors.record cannot be used with 'activity', which only changes now and then; use sensors.watch",
             "sensors.on({'activity', on_event = print, activity = 'flying'})": "there is no activity 'flying' (use still, walking, running, cycling, driving)",
@@ -342,18 +341,18 @@ final class SurroundingsTests: XCTestCase {
             "trigger.use({'nod', every = 5})": "'every' does not go with \"nod\"",
             "trigger.use({'activity', activity = 'flying'})": "there is no activity 'flying' (use still, walking, running, cycling, driving)",
         ] {
-            XCTAssertEqual(message(lua, "\n" + code), "main:2: " + expected, code)
+            XCTAssertEqual(message(lua, "\n" + code), located("main:2: ", expected), code)
         }
-        XCTAssertEqual(try lua.execute("return sensors.available('proximity')"), [.boolean(false)])
+        XCTAssertEqual(try lua.execute("return sensors.is_available('proximity')"), [.boolean(false)])
         source.failure = "broken"
-        XCTAssertEqual(message(lua, "sensors.watch({'compass', on_event = print})"), "main:1: broken")
+        XCTAssertEqual(message(lua, "sensors.watch({'compass', on_event = print})"), "broken [failed]")
         source.failure = nil
         source.refusal = "not allowed"
-        XCTAssertEqual(message(lua, "sensors.read('pressure')"), "main:1: not allowed")
+        XCTAssertEqual(message(lua, "sensors.read('pressure')"), "not allowed [permission_denied]")
         XCTAssertFalse(sensing.isListening)
         let (bare, _) = try make(nil)
-        XCTAssertEqual(message(bare, "sensors.read('battery')"), "main:1: the sensors are not available here")
-        XCTAssertEqual(try bare.execute("return sensors.available('battery')"), [.boolean(false)])
+        XCTAssertEqual(message(bare, "sensors.read('battery')"), "the sensors are not available here [unavailable]")
+        XCTAssertEqual(try bare.execute("return sensors.is_available('battery')"), [.boolean(false)])
     }
 
     /// The graphs, and Examples/explorer.lua, draw without errors before and
@@ -371,7 +370,7 @@ final class SurroundingsTests: XCTestCase {
             sensing.onEvent = { event in
                 do { try lua.send(event) } catch { XCTFail("\(error)") }
             }
-            try lua.execute("haptics = {available = function() return false end}")
+            try lua.execute("haptics = {is_available = function() return false end}")
             try lua.execute(code, chunkName: "main")
             XCTAssertTrue(sensing.isListening)
             try lua.send(.frame(time: 0))
@@ -393,6 +392,6 @@ final class SurroundingsTests: XCTestCase {
     func testNoAirPods() throws {
         let (lua, _) = try make(FakeSurroundings())
         XCTAssertEqual(message(lua, "sensors.read('head')"),
-                       "main:1: no reading from 'head'; wear AirPods that can follow your head, connected to this device")
+                       "no reading from 'head'; wear AirPods that can follow your head, connected to this device [unavailable]")
     }
 }

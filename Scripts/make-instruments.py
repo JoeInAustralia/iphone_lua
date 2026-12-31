@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Makes App/LuaEditor/Instruments/Instruments.sf2, the instruments of the
-'music' library, from the FluidR3 GM SoundFont by Frank Wen (MIT licence):
+'music' library, from the FluidR3 GM SoundFont by Frank Wen (MIT license):
 
     apt-get download fluid-soundfont-gm && dpkg-deb -x fluid-*.deb fluid
     Scripts/make-instruments.py fluid/usr/share/sounds/sf2/FluidR3_GM.sf2
@@ -142,7 +142,7 @@ class Writer:
                                         start + loop[1], rate, root, 0, 0, 1))
         return len(self.headers) - 1
 
-    def save(self, path, licence):
+    def save(self, path, license):
         def chunk(name, body):
             return name + struct.pack("<I", len(body)) + body + b"\0" * (len(body) % 2)
 
@@ -171,7 +171,7 @@ class Writer:
         ibag += struct.pack("<HH", gens, 0)
         end, no_mods = b"\0" * 4, b"\0" * 10
         info = (chunk(b"ifil", struct.pack("<HH", 2, 1)) + text(b"isng", "EMU8000") + text(b"INAM", "LuaEditor instruments")
-                + text(b"ICOP", "Copyright (c) 2000-2002, 2008 Frank Wen") + text(b"ICMT", licence))
+                + text(b"ICOP", "Copyright (c) 2000-2002, 2008 Frank Wen") + text(b"ICMT", license))
         pdta = b"".join(chunk(name, body) for name, body in [
             (b"phdr", phdr), (b"pbag", pbag), (b"pmod", no_mods), (b"pgen", pgen + end), (b"inst", inst),
             (b"ibag", ibag), (b"imod", no_mods), (b"igen", igen + end),
@@ -230,7 +230,7 @@ def main():
     assert len(zones) == len(DRUMS), "a drum is missing"
     writer.instruments.append(("Drums", 128, 0, sorted(zones, key=lambda z: z[43])))
     FOLDER.mkdir(exist_ok=True)
-    writer.save(FOLDER / "Instruments.sf2", (FOLDER / "Instruments-licence.txt").read_text())
+    writer.save(FOLDER / "Instruments.sf2", (FOLDER / "Instruments-license.txt").read_text())
 
 
 main()

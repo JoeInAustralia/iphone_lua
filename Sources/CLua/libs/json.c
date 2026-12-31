@@ -658,7 +658,7 @@ static int json_encode (lua_State *L) {
 }
 
 
-/* Returns nil and a message for malformed text instead of raising. */
+/* Malformed text is a failure, not an error. */
 static int json_decode (lua_State *L) {
   int status;
   luaL_checkstring(L, 1);
@@ -668,9 +668,7 @@ static int json_decode (lua_State *L) {
   status = lua_pcall(L, 1, 1, 0);
   if (status == LUA_OK) return 1;
   if (status != LUA_ERRRUN) return lua_error(L);  /* memory errors */
-  lua_pushnil(L);
-  lua_insert(L, -2);
-  return 2;
+  return luart_fail(L, LUART_INVALID_DATA);
 }
 
 

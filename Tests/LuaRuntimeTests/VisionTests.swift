@@ -16,7 +16,7 @@ private final class FakeReader: LuaPictureReader, @unchecked Sendable {
         var source = "other"
         if case .file(let url) = picture { source = url.lastPathComponent }
         if case .data(let data) = picture { source = "\(data.count) bytes" }
-        if source == "bad.jpg" { throw LuaServiceError("bad.jpg: not a picture") }
+        if source == "bad.jpg" { throw LuaServiceError("bad.jpg: not a picture", .invalidData) }
         return lock.withLock {
             _log.append(([sight.rawValue, source] + options.languages + (options.isFast ? ["fast"] : []))
                 .joined(separator: " "))
@@ -50,8 +50,7 @@ final class VisionLibraryTests: XCTestCase {
 
     private func message(_ lua: LuaInterpreter, _ code: String) -> String {
         do {
-            try lua.execute(code, chunkName: "main")
-            return "no error"
+            return try outcome(lua, code)
         } catch {
             return (error as? LuaError)?.message ?? "\(error)"
         }
@@ -138,7 +137,7 @@ final class VisionLibraryTests: XCTestCase {
         reader.show(.text, [line("Password:"), line("Open Sésame!", top: 0.5)])
         try waitUntil(lua, "door == 1 and two == 1 and #any == 1")
         XCTAssertEqual(try lua.execute("""
-            return any[1], last.box.y, last.box.height, found.text, found.count == 1, hand.count == 2, hand.x, last.time > 0
+            return any[1], last.box.y, last.box.height, found.text, found.count == 1, hand.count == 2, hand.x, last.elapsed > 0
             """), [.string("Password:\nOpen Sésame!"), .number(0.25), .number(0.375), .string("Open Sésame!"),
                    .boolean(true), .boolean(true), .number(0.75), .boolean(true)])
         // While it stays in view it is not new; later it is.
@@ -203,18 +202,18 @@ final class VisionLibraryTests: XCTestCase {
     func testOutOfSight() throws {
         let (lua, _) = try make(FakeReader(), listens: false)
         XCTAssertEqual(try lua.execute("return #vision.faces('a.jpg')"), [.integer(0)])
-        XCTAssertEqual(message(lua, "vision.on({'face', on_event = print})"), "main:1: vision.on only works in a script on screen")
-        XCTAssertEqual(message(lua, "vision.faces()"), "main:1: the camera is not available here; give a picture")
+        XCTAssertEqual(message(lua, "vision.on({'face', on_event = print})"), "vision.on only works in a script on screen [unavailable]")
+        XCTAssertEqual(message(lua, "vision.faces()"), "the camera is not available here; give a picture [unavailable]")
     }
 
     func testErrorsNameTheLineOfTheScript() throws {
         let camera = FakeCamera()
         let (lua, _) = try make(FakeReader(), camera)
         for (code, expected) in [
-            "vision.text(5)": "5: no such file",
-            "vision.text('none.jpg')": "none.jpg: no such file",
-            "x = vision.faces('bad.jpg')": "bad.jpg: not a picture",
-            "vision.text('/etc/a.jpg')": "/etc/a.jpg: outside the permitted directories",
+            "vision.text(5)": "5: no such file [not_found]",
+            "vision.text('none.jpg')": "none.jpg: no such file [not_found]",
+            "vision.faces('bad.jpg')": "bad.jpg: not a picture [invalid_data]",
+            "vision.text('/etc/a.jpg')": "/etc/a.jpg: outside the permitted directories [permission_denied]",
             "vision.text({'a.jpg', speed = 1})": "vision.text: unknown argument 'speed' (it takes picture, languages and fast)",
             "vision.text({'a.jpg', languages = {5}})":
                 "'languages' must hold strings, such as \"fr\", not number",
@@ -235,13 +234,13 @@ final class VisionLibraryTests: XCTestCase {
             "vision.watch({'classify', on_event = print, confidence = 2})": "'confidence' must be from 0 to 1, not 2",
             "trigger.use({'hand', fingers = 9})": "'fingers' must be from 0 to 5, not 9",
         ] {
-            XCTAssertEqual(message(lua, "\n" + code), "main:2: " + expected, code)
+            XCTAssertEqual(message(lua, "\n" + code), located("main:2: ", expected), code)
         }
         camera.isAllowed = false
-        XCTAssertTrue(message(lua, "vision.on({'text', on_event = print})").hasPrefix("main:1: this app may not use the camera"))
-        XCTAssertEqual(message(try LuaInterpreter(), "vision.text()"), "main:1: vision is not available here")
+        XCTAssertTrue(message(lua, "vision.on({'text', on_event = print})").hasPrefix("this app may not use the camera"))
+        XCTAssertEqual(message(try LuaInterpreter(), "vision.text()"), "vision is not available here [unavailable]")
         let (blind, _) = try make(nil)
-        XCTAssertEqual(message(blind, "vision.text('a.jpg')"), "main:1: vision is not available here")
+        XCTAssertEqual(message(blind, "vision.text('a.jpg')"), "vision is not available here [unavailable]")
     }
 
     /// The example scripts start without an error.
@@ -310,8 +309,8 @@ final class SystemVisionTests: XCTestCase {
             picture:draw(function()
               graphics.clear("white")
               graphics.set_font({size = 48})
-              graphics.text({"Hello from Lua", at = {40, 30}, colour = "black"})
-              graphics.text({"Platform 42", at = {40, 200}, colour = "black"})
+              graphics.text({"Hello from Lua", at = {40, 30}, color = "black"})
+              graphics.text({"Platform 42", at = {40, 200}, color = "black"})
             end)
             local text, lines = vision.text(picture)
             print(text)
@@ -330,6 +329,26 @@ final class SystemVisionTests: XCTestCase {
               f.eyes[1].x < f.eyes[2].x, f.eyes[1].y < f.nose.y, f.nose.y < f.mouth.y
             """), [.integer(1), .boolean(true), .boolean(true), .integer(2), .boolean(true), .boolean(true),
                    .boolean(true)])
+    }
+
+    /// A head that leans clockwise in the picture has a positive roll, as a phone does.
+    func testRollOfAHead() throws {
+        XCTAssertEqual(try run("""
+            local photo = assert(graphics.load_image("astronaut.jpg"))
+            local function roll(angle)
+              local size = photo.width
+              local picture = graphics.new_image({size = {size, size}, scale = 1})
+              picture:draw(function()
+                graphics.clear("white")
+                graphics.rotate({angle, around = {size / 2, size / 2}})
+                graphics.draw_image({photo, at = {0, 0}})
+              end)
+              return assert(vision.faces(picture))[1].roll
+            end
+            local straight, leaning = roll(0), roll(20)
+            print("roll", straight, leaning)
+            return math.abs(leaning - straight - 20) < 12
+            """), [.boolean(true)])
     }
 
     func testCat() throws {
@@ -379,10 +398,11 @@ final class SystemVisionTests: XCTestCase {
         XCTAssertEqual(try run("""
             local all = table.concat(vision.languages(), " ")
             print(all)
-            local ok, message = pcall(vision.text, {"chelsea.jpg", languages = {"tlh"}})
-            return all:find("en-US", 1, true) ~= nil, ok, message
-            """), [.boolean(true), .boolean(false),
-                   .string("the language 'tlh' cannot be read; vision.languages lists those that can")])
+            local text, reason, code = vision.text({"chelsea.jpg", languages = {"tlh"}})
+            return all:find("en-US", 1, true) ~= nil, text, reason, code
+            """), [.boolean(true), .nil,
+                   .string("the language 'tlh' cannot be read; vision.languages lists those that can"),
+                   .string("unsupported")])
     }
 }
 #endif

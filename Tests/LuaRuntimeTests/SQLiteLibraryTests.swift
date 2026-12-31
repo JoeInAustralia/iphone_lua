@@ -147,11 +147,11 @@ final class SQLiteLibraryTests: XCTestCase {
         let outside = try TemporaryDirectory()
         let path = outside.url.appendingPathComponent("x.db").path
         XCTAssertEqual(try run("return sqlite.open('\(path)')"),
-                       [nil, .string("\(path): outside the permitted directories")])
+                       [nil, .string("\(path): outside the permitted directories"), "permission_denied"])
         XCTAssertEqual(try run("return sqlite.open('missing/dir/x.db')")[0], .nil)
         let readOnlyPath = readOnly.url.appendingPathComponent("r.db").path
         XCTAssertEqual(try run("return sqlite.open('\(readOnlyPath)')"),
-                       [nil, .string("\(readOnlyPath): the directory is read-only")])
+                       [nil, .string("\(readOnlyPath): the directory is read-only"), "permission_denied"])
         // An existing database in a read-only directory opens read-only.
         let setup = try LuaInterpreter(configuration: LuaConfiguration(fileAccess: [LuaFileAccess(readOnly.url)]))
         try setup.execute("local db = sqlite.open('r.db') db:exec('create table t (n)') db:close()")
@@ -162,7 +162,7 @@ final class SQLiteLibraryTests: XCTestCase {
             """), [0, false, true])
         let noFiles = try LuaInterpreter()
         XCTAssertEqual(try noFiles.execute("return sqlite.open('a.db')"),
-                       [nil, "a.db: file access is not available (no permitted directories)"])
+                       [nil, "a.db: file access is not available (no permitted directories)", "permission_denied"])
         XCTAssertEqual(try noFiles.execute("return sqlite.open(':memory:') ~= nil"), [true])
     }
 

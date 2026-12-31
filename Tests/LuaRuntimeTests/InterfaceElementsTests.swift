@@ -107,7 +107,7 @@ final class InterfaceElementsTests: XCTestCase {
                            image: Data("\0png".utf8)),
         ])
         host.shares = false
-        XCTAssertEqual(try lua.execute("return ui.share(5)"), [.boolean(false)])
+        XCTAssertEqual(try lua.execute("return ui.share(5)"), [.nil])
     }
 
     func testShareChecksWhatItIsGiven() throws {
@@ -115,9 +115,9 @@ final class InterfaceElementsTests: XCTestCase {
         assertError("ui.share({})", "t:1: ui.share needs a text, a url, a file or an image")
         assertError("ui.share({txt = 'a'})", "t:1: ui.share: unknown argument 'txt'. Did you mean 'text'?")
         assertError("ui.share({url = 'nowhere'})", "t:1: nowhere: not a valid address")
-        assertError("ui.share({file = 'none.txt'})", "t:1: none.txt: no such file")
-        assertError("ui.share({file = '../../etc/passwd'})",
-                    "t:1: ../../etc/passwd: outside the permitted directories")
+        assertFailure(lua, "ui.share({file = 'none.txt'})", .notFound, contains: "none.txt: no such file")
+        assertFailure(lua, "ui.share({file = '../../etc/passwd'})", .permissionDenied,
+                      contains: "../../etc/passwd: outside the permitted directories")
         XCTAssertTrue(host.shared.isEmpty)
     }
 
@@ -125,14 +125,14 @@ final class InterfaceElementsTests: XCTestCase {
 
     func testPickedPhotosAreCopiedToAFolder() throws {
         host.chosen = [("IMG_1.jpg", "one")]
-        XCTAssertEqual(try lua.execute("return ui.photopicker()"), [.string("Picked/IMG_1.jpg")])
+        XCTAssertEqual(try lua.execute("return ui.photo_picker()"), [.string("Picked/IMG_1.jpg")])
         XCTAssertEqual(read("Picked/IMG_1.jpg"), "one")
         // The same photo is not copied twice, and another with its name does
         // not replace it.
-        XCTAssertEqual(try lua.execute("return ui.photopicker()"), [.string("Picked/IMG_1.jpg")])
+        XCTAssertEqual(try lua.execute("return ui.photo_picker()"), [.string("Picked/IMG_1.jpg")])
         host.chosen = [("IMG_1.jpg", "two"), ("IMG_1.jpg", "one"), (".hidden", "three")]
         XCTAssertEqual(try lua.execute("""
-            return table.concat(ui.photopicker({multiple = true, kind = "any"}), " ")
+            return table.concat(ui.photo_picker({multiple = true, type = "any"}), " ")
             """), [.string("Picked/IMG_1 2.jpg Picked/IMG_1.jpg Picked/hidden")])
         XCTAssertEqual(read("Picked/IMG_1 2.jpg"), "two")
         XCTAssertEqual(host.requests, [.photos(.photo, multiple: false), .photos(.photo, multiple: false),
@@ -142,21 +142,21 @@ final class InterfaceElementsTests: XCTestCase {
     func testPickedFiles() throws {
         try write("print('mine')", to: "main.lua")
         host.chosen = [("main.lua", "print('other')")]
-        XCTAssertEqual(try lua.execute("return ui.filepicker({types = {'lua', '.txt'}, folder = '.'})"),
+        XCTAssertEqual(try lua.execute("return ui.file_picker({types = {'lua', '.txt'}, folder = '.'})"),
                        [.string("main 2.lua")])
         XCTAssertEqual(read("main.lua"), "print('mine')")
         XCTAssertEqual(host.requests, [.files(extensions: ["lua", "txt"], multiple: false)])
-        XCTAssertEqual(try lua.execute("return ui.filepicker({folder = 'a/b'})"), [.string("a/b/main.lua")])
+        XCTAssertEqual(try lua.execute("return ui.file_picker({folder = 'a/b'})"), [.string("a/b/main.lua")])
         host.chosen = []
-        XCTAssertEqual(try lua.execute("return ui.filepicker({multiple = true}) == nil"), [.boolean(true)])
+        XCTAssertEqual(try lua.execute("return ui.file_picker({multiple = true}) == nil"), [.boolean(true)])
     }
 
     func testPickersStayInThePermittedFolder() throws {
-        assertError("ui.filepicker({folder = '..'})", "t:1: ../file: outside the permitted directories")
-        assertError("ui.photopicker({kind = 'cat'})",
-                    "t:1: ui.photopicker: 'kind' must be one of 'photo', 'video', 'any'")
+        assertFailure(lua, "ui.file_picker({folder = '..'})", .permissionDenied, contains: "../file: outside the permitted directories")
+        assertError("ui.photo_picker({type = 'cat'})",
+                    "t:1: ui.photo_picker: 'type' must be one of 'photo', 'video', 'any'")
         lua = try makeLua(writable: false)
-        assertError("ui.filepicker({folder = '.'})", "t:1: ./file: the directory is read-only")
+        assertFailure(lua, "ui.file_picker({folder = '.'})", .permissionDenied, contains: "./file: the directory is read-only")
         XCTAssertTrue(host.requests.isEmpty)
     }
 
@@ -169,8 +169,8 @@ final class InterfaceElementsTests: XCTestCase {
             func close() {}
         }
         lua = try makeLua(interface: Plain())
-        assertError("ui.share('a')", "t:1: sharing is not available here")
-        assertError("ui.photopicker()", "t:1: choosing files is not available here")
+        assertFailure(lua, "ui.share('a')", .unavailable, contains: "sharing is not available here")
+        assertFailure(lua, "ui.photo_picker()", .unavailable, contains: "choosing files is not available here")
     }
 
     // MARK: Widgets
@@ -181,17 +181,17 @@ final class InterfaceElementsTests: XCTestCase {
         return try XCTUnwrap(host.screen?.children.first)
     }
 
-    func testColourPicker() throws {
+    func testColorPicker() throws {
         let picker = try show("""
-            ui.colourpicker({title = "Paint", value = "red", opacity = true, on_change = function(w) print(w.value) end})
+            ui.color_picker({title = "Paint", value = "red", opacity = true, on_change = function(w) print(w.value) end})
             """)
         XCTAssertEqual(picker.string("value"), "red")
         try lua.send(.change(picker.id, .string("#11223344")))
         try lua.send(.change(picker.id, .string("nonsense")))
         XCTAssertEqual(output.text, "#11223344\n#11223344\n")
         XCTAssertEqual(host.screen?.children.first?.revision, picker.revision)
-        assertError("w.value = 'reddish'", "t:1: colourpicker.value must be a colour: a name such as 'red', "
-                    + "a hex colour such as '#FF8800', or {255, 136, 0}, got string")
+        assertError("w.value = 'reddish'", "t:1: color_picker.value must be a color: a name such as 'red', "
+                    + "a hex color such as '#FF8800', or {255, 136, 0}, got string")
     }
 
     func testGridHoldsWidgets() throws {
@@ -210,13 +210,13 @@ final class InterfaceElementsTests: XCTestCase {
     func testChart() throws {
         let chart = try show("""
             ui.chart({style = "bar", values = {3, 5.5}, labels = {"Mon", "Tue"}, series = {
-              {title = "Max", colour = "red", style = "line", values = {{1, 2}, {"x", 4}}},
+              {title = "Max", color = "red", style = "line", values = {{1, 2}, {"x", 4}}},
               {values = {}},
             }})
             """)
         XCTAssertEqual(chart.chartSeries, [
             LuaChartSeries(style: "bar", points: [.init(x: .name("Mon"), y: 3), .init(x: .name("Tue"), y: 5.5)]),
-            LuaChartSeries(title: "Max", colour: "red", style: "line",
+            LuaChartSeries(title: "Max", color: "red", style: "line",
                            points: [.init(x: .number(1), y: 2), .init(x: .name("x"), y: 4)]),
             LuaChartSeries(style: "bar"),
         ])
@@ -239,14 +239,14 @@ final class InterfaceElementsTests: XCTestCase {
         let map = try show("""
             ui.map({
               center = {latitude = -37.8, longitude = 145, accuracy = 5}, distance = 2000,
-              markers = {{latitude = -37.81, longitude = 144.96, title = "Library", icon = "book", colour = "red"}},
+              markers = {{latitude = -37.81, longitude = 144.96, title = "Library", icon = "book", color = "red"}},
               on_select = function(event) print(event.index, event.marker.title, event.widget.type) end,
               on_tap = function(event) print(event.place.latitude, event.place.longitude) end,
             })
             """)
         XCTAssertEqual(map.center?.latitude, -37.8)
         XCTAssertEqual(map.markers, [LuaMapMarker(latitude: -37.81, longitude: 144.96, title: "Library",
-                                                  icon: "book", colour: "red")])
+                                                  icon: "book", color: "red")])
         try lua.send(.select(map.id, index: 1))
         try lua.send(.select(map.id, index: 2))
         try lua.send(.place(map.id, latitude: 1.5, longitude: 2.5))

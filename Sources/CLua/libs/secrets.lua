@@ -9,8 +9,8 @@ local core = ...
 
 local error = error
 
--- Calls are in parentheses where they return, so that they are not tail
--- calls: errors count the levels to the line of the script.
+-- What cannot be done is returned as nil, a reason and a code; see core.app
+-- for the levels of errors.
 local secrets = {}
 
 local function check_name(name)
@@ -19,26 +19,26 @@ end
 
 function secrets.get(name)
   check_name(name)
-  return (core.app(2, "get", {name = name}))
+  return core.app(1, "get", {name = name})
 end
 
 function secrets.set(name, value, confirm)
   check_name(name)
-  core.app(2, "set", {name = name, value = value, confirm = confirm})
+  return core.act(1, "set", {name = name, value = value, confirm = confirm})
 end
 
 function secrets.ask(name, message, confirm)
   check_name(name)
-  return (core.app(2, "ask", {name = name, message = message, confirm = confirm}))
+  return core.app(1, "ask", {name = name, message = message, confirm = confirm})
 end
 
 function secrets.remove(name)
   check_name(name)
-  return core.app(2, "remove", {name = name}) == true
+  return core.test(1, "remove", {name = name})
 end
 
 function secrets.names()
-  return (core.app(2, "names"))
+  return core.app(1, "names")
 end
 
 return secrets, core.dispatch, core.idle

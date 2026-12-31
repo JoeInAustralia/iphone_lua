@@ -40,19 +40,19 @@ local function host()
       end
     end,
   })
-  local me = nearby.me().name
+  local me = assert(nearby.me()).name
   show_table("Your Table", function(sides) roll(me, sides) end)
 end
 
 local function join()
-  local dice_table, problem = nearby.join({"dice table",
+  local dice_table, reason = nearby.join({"dice table",
     on_message = function(event) show_roll(event.message) end,
     on_leave = function()
       ui.alert("The table is closed")
       ui.pop()
     end,
   })
-  if not dice_table then return ui.alert({"Could not join", message = problem}) end
+  if not dice_table then return ui.alert({"Could not join", message = reason}) end
   show_table(dice_table.name .. "'s Table", function(sides) dice_table:send(sides) end)
 end
 

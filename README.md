@@ -9,11 +9,11 @@ A self-contained Lua programming environment for macOS and iPhone. This reposito
 - Editor: [Runestone](https://github.com/simonbs/Runestone) with tree-sitter Lua syntax highlighting, line numbers, bracket and quote pairing, Lua auto-indentation and find and replace (Command-F with a hardware keyboard). Light and dark appearance.
 - Completion bar, above the keyboard keys: completions for the word being typed (keywords, templates, standard library functions, local and global variables, your functions, table fields, the fields and methods of what functions return and give to callbacks, modules), best first, with the signature and summary of the top one. Tap one to insert it. Tab accepts the highlighted one with a hardware keyboard. Hold one to see its documentation.
 - Templates with placeholders: functions insert a call with the arguments it needs, by name, and a placeholder for each value (inside the table, completion offers the names of the others), and `if`, `for`, `while`, `function`, `local` and others insert the whole statement. The first placeholder is selected; type to replace it, and move with the ⇤ ⇥ keys on the keyboard bar (Tab and Shift-Tab on a hardware keyboard). Optional arguments sit in one placeholder with their comma, so deleting it removes them. While a placeholder is selected, the bar shows the argument's type and description and offers values for it.
-- Catalogue (the book button, in the toolbar and on the keyboard bar, or Control-Space): every function, template and keyword, by library and category, with search, signatures, arguments, return values and examples. The ⊕ button or Insert puts the entry in the editor.
-- Keyboard bar: previous and next placeholder, catalogue, outdent, indent, cursor arrows, common Lua punctuation, undo, redo and hide keyboard.
+- Catalog (the book button, in the toolbar and on the keyboard bar, or Control-Space): every function, template and keyword, by library and category, with search, signatures, arguments, return values and examples. The ⊕ button or Insert puts the entry in the editor.
+- Keyboard bar: previous and next placeholder, catalog, outdent, indent, cursor arrows, common Lua punctuation, undo, redo and hide keyboard.
 - Run and Stop: each run gets a fresh `LuaInterpreter`; Stop cancels it. Command-R runs on a hardware keyboard.
 - Console: standard output, standard error (orange) and errors (red). Tap an error to jump to its line. The console folds away while you type and opens again on Run.
-- Console prompt, under the output: type a line of Lua and press Return to run it and see its value (blue), with tables written out. It works in the interpreter of the last run, so it sees the script's globals (not its `local` variables), and variables, `local` ones included, are kept from one entry to the next. Run starts afresh. Return adds a line to an entry that needs more, such as `for i = 1, 3 do`; ↑ brings back earlier entries. It has the editor's keyboard bar, completions and catalogue.
+- Console prompt, under the output: type a line of Lua and press Return to run it and see its value (blue), with tables written out. It works in the interpreter of the last run, so it sees the script's globals (not its `local` variables), and variables, `local` ones included, are kept from one entry to the next. Run starts afresh. Return adds a line to an entry that needs more, such as `for i = 1, 3 do`; ↑ brings back earlier entries. It has the editor's keyboard bar, completions and catalog.
 - Interfaces and canvases: a script that shows a `ui` screen or a `graphics` canvas opens over the editor and keeps running until it is closed.
 - Scripts, the screen the app opens on: the `.lua` files in the app's Documents folder, which the Files app shows, and its folders. Tap a script to open it and go back to close it, which also stops it if it is running; + makes a new one. The ⋯ button beside a script (or touching and holding it) shares, renames, moves, duplicates or deletes it; swiping left renames or deletes. Deleting asks first. The open script is saved as you type and when you close it.
 - Folders: tap one to show or hide what is in it. New Folder is in the ⋯ menu at the top, and Move To in a script's own menu. `require` finds modules in the Documents folder and then those beside the script; a module in a folder is `require "folder.module"`. Relative paths in `files` and `io` start at the Documents folder, wherever the script is.
@@ -74,7 +74,7 @@ widgets.show({
   ui.vstack({
     ui.label({text = "Shabbat", style = "headline"}),
     ui.label({text = "Candles 7:49 PM"}),
-    ui.label({text = "Havdalah 8:51 PM", colour = "secondary"}),
+    ui.label({text = "Havdalah 8:51 PM", color = "secondary"}),
   }),
   refresh = 12 * 3600,
 })
@@ -187,15 +187,44 @@ Unlike Lua's own functions, theirs take their arguments by name, in one table:
 
 ```lua
 files.write({"notes.txt", data = "Milk"})
-local text = files.read("notes.txt")
+local text = assert(files.read("notes.txt"))
 ```
 
 - The value that a function acts on, such as the file here, may go first without its name, and without the table when it is the only one. It may also be named.
 - A table alone is always the arguments, so a list has a name: `music.play({tune = {60, 64, 67}})`. Functions that take any value (`json.encode`, `phone:ask`, `websocket:send`) have it in front, and the other arguments in a second table: `json.encode(data, {indent = 2})`.
-- Points and sizes are `{10, 20}` or `{x = 10, y = 20}`, rectangles `{x = , y = , width = , height = }`, colours a name, `"#FF8800"`, `{255, 136, 0}` or `{red = , green = , blue = , alpha = }`, and places `{latitude = , longitude = }`.
+- Points and sizes are `{10, 20}` or `{x = 10, y = 20}`, rectangles `{x = , y = , width = , height = }`, colors a name, `"#FF8800"`, `{255, 136, 0}` or `{red = , green = , blue = , alpha = }`, and places `{latitude = , longitude = }`.
 - `seconds` is how long something lasts, `timeout` the longest wait, `delay` the time before it starts, `interval` the time between repeats and `rate` how many a second.
 - A function of yours that is told more than one thing gets one table with named fields.
-- A missing, unknown or unsuitable argument is an error that names it, before the function does anything (`arguments.c`). A call with its values one after another stops with an error that shows how to write it.
+- A missing, unknown or unsuitable argument is an error that names it, before the function does anything (`arguments.c`). A call with its values one after another stops with an error that shows how to write it, and so does a name that a function had before.
+
+They fail alike too:
+
+```lua
+local here, reason, code = location.current()
+if not here then
+  if code == "permission_denied" then print("Allow it in Settings") else print(reason) end
+end
+local photo = assert(camera.take_photo())   -- a failure ends the script
+```
+
+- A mistake in the script, such as a missing argument, is an error. What the phone, the user or the network refuses returns `nil`, the reason in words and a code: `permission_denied`, `unavailable` (not now or not here), `unsupported` (never on this device), `timeout`, `not_found`, `connection_failed`, `disconnected`, `invalid_data`, `read_failed`, `write_failed`, `busy`, `already_exists` or `failed`. The list is `LuaFailureCode` in `Failures.swift`, and in `luart.c`.
+- When the script does not look at the results, the console shows the line and the reason, and the script goes on.
+- A search for one thing that finds nothing, and a dialog or picker that the user cancels, return just `nil`. A search for all returns an empty list.
+- Mistakes in SQL, and drawing where there is no canvas, stay errors.
+- Events and readings have `timestamp` (Unix time, for comparing with other devices) and `elapsed` (seconds since the script started, as `app.elapsed` tells). Events of an object have that object: `event.device`, `event.accessory`, `event.websocket`, `event.widget`.
+- Angles are in degrees, except in Lua's own `math`, and clockwise is positive:
+
+| Angle | 0 is | Positive | Range |
+|---|---|---|---|
+| `graphics.rotate` | not turned | clockwise | any |
+| `graphics.arc`, `graphics.sector` | to the right | clockwise: 90 is down | any |
+| Compass `heading`, `course`, `location.bearing` | north | clockwise: 90 is east | 0 up to 360 |
+| `yaw` of the phone and of AirPods | where it pointed when measuring began | clockwise, seen from above | above -180 to 180 |
+| `yaw` of a face | towards the camera | turned to its own right | above -180 to 180 |
+| `pitch` | level | up | -90 to 90 |
+| `roll` | level | clockwise | above -180 to 180 |
+
+The sensor "rotation" gives turning speeds around the phone's axes as physics has them, with the right-hand rule.
 
 | Library | What it does | Configuration |
 |---|---|---|
@@ -206,7 +235,7 @@ local text = files.read("notes.txt")
 | `calendar` | Dates in the Hebrew, Islamic, Chinese, Persian and other calendars: `convert`, `components`, `make`, `next`, `months`, `add`, `difference`, `format`, `names` | |
 | `regex` | ICU regular expressions with `string.find` conventions: `find`, `match`, `test`, `gmatch`, `gsub`, `split`, `escape` | |
 | `crypto` | MD5, SHA-1, SHA-256, SHA-512, HMAC, CRC-32, Base64, hex, random bytes, UUIDs | |
-| `http` | `get`, `post`, `request` (any method, headers, query, JSON or form bodies, timeout, `trust`), `fingerprint`, `urlencode`; responses with `status`, `ok`, `body`, `headers`, `url` and `:json()` | `http`: a `LuaHTTPClient`. By default `LuaURLSessionClient.shared` (an ephemeral `URLSession`) |
+| `http` | `get`, `post`, `request` (any method, headers, query, JSON or form bodies, timeout, `trust`), `fingerprint`, `url_encode`; responses with `status`, `ok`, `body`, `headers`, `url` and `:json()` | `http`: a `LuaHTTPClient`. By default `LuaURLSessionClient.shared` (an ephemeral `URLSession`) |
 | `sqlite` | `open` (file or memory); `exec`, `query`, `rows`, `first`, `value`, `transaction`, `last_insert_id`, `close` with `?` and `:name` parameters | Files are confined like `files` (`fileAccess`); `ATTACH` is refused. Uses the system SQLite |
 | `clipboard` | `get`, `set`, `clear`, `has_text` | `clipboard`: a `LuaClipboard`. By default the system's (`UIPasteboard`, `NSPasteboard`); none on Linux. `LuaMemoryClipboard` for tests |
 | `notifications` | `notify`, `schedule` (after seconds or at a time, with ids, a picture and buttons), `action` (what was tapped), `cancel`, `cancel_all`, `pending`, `authorize` | `notifications`: a `LuaNotificationScheduler`. By default the system's in an app (`UNUserNotificationCenter`); none on Linux or in test processes |
@@ -216,16 +245,16 @@ local text = files.read("notes.txt")
 | `homekit` | `find`, `accessories`, `homes`, `scenes`, `run_scene`, `authorize`; accessories with `get`, `set`, `has`, `turn_on`, `turn_off`, `toggle`, `characteristics`, `on_change` and their `services` | `homes`: a `LuaHomeController`; none by default. `on_change` also needs `sensing`. The app's uses HomeKit (`HomeKitController.swift`) |
 | `widgets` | What Home Screen widgets show: `show`, `timeline` and `action` | `widgets`: a `LuaHomeWidgetHost`, none by default. `HomeWidgetHost` in the `LuaHomeWidget` module keeps the contents in a `HomeWidgetStore`; `HomeWidgetRunner` runs due scripts in a widget extension, and `LuaHomeWidgetView` in `LuaInterface` draws them |
 | `sensors` | Motion, tilt, magnetic field, compass, air pressure, height, battery, proximity, activity and AirPods head movement: `read`, `watch`, `record` (with CSV), `graph`; triggers (`picked_up`, `shaken`, `dropped`, `steps`, `covered`, `activity`, `nod`...) with `on` and `wait_for`; `steps` taken | `sensing`: a `LuaSensing`, none by default, made with a `LuaMotionSource`, a `LuaPedometer` and a `LuaSurroundingsSource`. The app's use Core Motion, Core Location and UIDevice (`MotionSource.swift`, `Pedometer.swift`, `Surroundings.swift`) |
-| `sound` | Loudness (`level`, `watch`, `graph`), claps and loud noises with `on` and `wait_for`, recording, playing files and `beep` | `sensing`, made with a `LuaMicrophone`. The app's uses AVAudioEngine (`Microphone.swift`) |
+| `sound` | Loudness (`level`, `watch`, `graph`), claps and loud noises with `on` and `wait_for`, recordings (`record`, `start_recording`, `recording`), playing files and `beep` | `sensing`, made with a `LuaMicrophone`. The app's uses AVAudioEngine (`Microphone.swift`) |
 | `camera` | Photos (`take_photo`), videos (`record`, `start_recording`), movement and barcodes in view with `on` and `wait_for`, a live view (`show`, `ui.camera`), settings (`set`) and `save_to_photos` | `sensing`, made with a `LuaCameraSource`. The app's uses AVFoundation (`Camera.swift`) |
 | `nearby` | Messages between scripts on phones near each other: `host`, `join`, `me`; phones with `send`, `ask` and `disconnect` | `nearby`: a `LuaNearby`, none by default, made with a `LuaNearbyNetwork` (`LuaSystemNearbyNetwork.shared` uses the Network framework) and a `LuaNearbyMemory`. The app's keeps the phone's key and the allowed phones in the keychain (`NearbyPhones.swift`) |
 | `bluetooth` | Bluetooth Low Energy devices: `devices`, `find`, `connect`, `watch`, `state`, `authorize`; devices with `read`, `write`, `ask`, `on_value`, `on_connection`, `characteristics` and more | `sensing`, made with a `LuaBluetoothRadio`. The app's uses Core Bluetooth (`BluetoothController.swift`) |
 | `trigger` | Functions that respond to triggers (`on`), apart from the choice of what counts as one (`use`); `fire` for the script's own | `sensing`. `LuaSensing.signal(_:)` passes signals on from outside, such as Siri's |
-| `app` | How the script was started (`context`: "editor", "shortcut", "widget", "notification" or "timer") and whether it is `on_screen` | `execution`: a `LuaExecution` |
+| `app` | How the script was started (`context`: "editor", "shortcut", "widget", "notification" or "timer") and whether the app `is_on_screen`; how long it has run (`elapsed`) | `execution`: a `LuaExecution` |
 | `secrets` | Passwords and keys: `ask` (once, hidden as you type), `get`, `set`, `remove`, `names` | `secrets`: `LuaSecrets`, for one script, with a `LuaSecretStore`; none by default. The app's store is `LuaKeychainSecrets`, in a keychain group that it shares with its widgets |
-| `haptics` | Taps and vibrations: `play`, `vibrate`, `pattern`, `stop`, `available` | `haptics`: a `LuaHapticPlayer`, none by default. The app's uses Core Haptics (`Haptics.swift`) |
+| `haptics` | Taps and vibrations: `play`, `vibrate`, `pattern`, `stop`, `is_available` | `haptics`: a `LuaHapticPlayer`, none by default. The app's uses Core Haptics (`Haptics.swift`) |
 | `music` | Tunes and songs from text or lists of notes, on several instruments and drums: `play`, `stop`, `length`, `save` (WAV and MIDI); `chord`, `scale`, `number`, `name`, `pitch`, `instruments`, `drums` | `music`: a `LuaMusicPlayer`, for playing only; none by default. The app's uses AVAudioPlayer (`MusicPlayer.swift`) |
-| `speech` | Reads text aloud: `say`, `stop`, `speaking`, `voices` | `speech`: a `LuaSpeaker`, none by default. The app's uses `AVSpeechSynthesizer` (`Speaker.swift`) |
+| `speech` | Reads text aloud: `say`, `stop`, `is_speaking`, `voices` | `speech`: a `LuaSpeaker`, none by default. The app's uses `AVSpeechSynthesizer` (`Speaker.swift`) |
 | `location` | Where the phone is (`current`, `watch`), `distance`, `bearing`, `destination`, and addresses (`find`, `address`) | `sensing`, made with a `LuaLocationSource`. The app's uses Core Location (`LocationSource.swift`). Distances need none |
 | `timers` | Timers and alarms that ring when the phone is silent and the app closed: `start`, `at` (once or weekly), `action`, `pending`, `cancel`, `cancel_all`, `authorize` | `timers`: a `LuaTimerScheduler`, none by default. The app's uses AlarmKit (`AppTimers.swift`) |
 | `vision` | Reads text (`text`), says what a picture shows (`classify`) and finds `faces`, `animals`, `bodies` and `hands`, in files, images and the camera's view; triggers with `on` and `wait_for`, and `watch` | `sensing`, with a `LuaPictureReader`: by default Apple's Vision framework (`SystemVision.swift`), none on Linux |
@@ -233,7 +262,7 @@ local text = files.read("notes.txt")
 | `websocket` | WebSocket connections: `connect`, then `send`, `receive` and `close` | `networking` |
 | `mqtt` | Messages through an MQTT broker: `connect`, then `publish`, `subscribe`, `unsubscribe` and `receive` | `networking` |
 | `webserver` | Web pages that the script makes, for browsers on the same network: `start` | `networking` |
-| `bonjour` | Finding services on the network (`find`, `watch`) and announcing one (`advertise`) | `networking` |
+| `bonjour` | Finding services on the network (`services`, `watch`) and announcing one (`advertise`) | `networking` |
 
 They are written in C (`Sources/CLua/libs`) so that Lua errors never unwind through Swift frames. The one exception is matching in `regex`, which calls NSRegularExpression through a C callback that does not touch the Lua state, so patterns behave the same on Apple platforms and Linux. `calendar`, `http`, `clipboard`, `notifications`, `ui`, `graphics`, `homekit`, `sensors`, `sound`, `camera`, `vision`, `nearby`, `bluetooth` and `shortcuts.run` reach Swift through one host callback that exchanges JSON (and raw bytes for HTTP bodies); while the host waits, stopping the script or its time limit ends the wait. Long SQLite queries are stopped the same way.
 
@@ -248,7 +277,7 @@ print(calendar.format({"gregorian", time = purim, style = "full"}))
 ```
 
 - All arithmetic is Foundation's `Calendar` (`CalendarConversions.swift`), so it needs no internet or permission and works in shortcuts and widgets. Times are the same numbers as in `date`.
-- Foundation moves dates that do not exist, such as 30 February, on to another day. The library returns nil and a message instead.
+- Foundation moves dates that do not exist, such as 30 February, on to another day. The library returns nil and the reason instead.
 - Days change at midnight in every calendar, not at sunset.
 - The calendars `dangi` and `vietnamese` need iOS 26. Left out are the Ethiopic calendar with Amete Alem years, which Foundation does not have everywhere, and the Indian regional calendars of iOS 26, in which a day can come twice.
 - `Examples/calendars.lua` shows a day in several calendars, and the holidays to come.
@@ -258,7 +287,7 @@ print(calendar.format({"gregorian", time = purim, style = "full"}))
 ```lua
 local trust = storage.get("hub") or assert(http.fingerprint("https://192.168.1.20:8443"))
 storage.set({"hub", value = trust})
-local r = http.get({"https://192.168.1.20:8443/status", trust = trust})
+local r = assert(http.get({"https://192.168.1.20:8443/status", trust = trust}))
 ```
 
 - Many home devices make their own certificate, which iOS refuses. A request with `trust` accepts the certificate with that SHA-256 fingerprint and no other, even one that iOS trusts. It is checked before anything is sent.
@@ -270,18 +299,18 @@ local r = http.get({"https://192.168.1.20:8443/status", trust = trust})
 ### Connections, web pages and MQTT
 
 ```lua
-local server = webserver.start({port = 8080, on_request = function(request)
+local server = assert(webserver.start({port = 8080, on_request = function(request)
   if request.path == "/" then return "<h1>Hello</h1>" end
-end})
+end}))
 print(server.url)
 
 local client = assert(mqtt.connect("192.168.1.5"))
 client:subscribe({"home/+/temperature", on_message = function(event) print(event.topic, event.message) end})
 client:publish({"home/lamp/set", message = "ON"})
 
-websocket.connect({"wss://example.com/live", on_message = function(event) print(event.message) end})
+assert(websocket.connect({"wss://example.com/live", on_message = function(event) print(event.message) end}))
 
-for _, service in ipairs(bonjour.find("_http._tcp")) do print(service.name, service.host, service.port) end
+for _, service in ipairs(assert(bonjour.services("_http._tcp"))) do print(service.name, service.host, service.port) end
 
 local c = assert(socket.connect({"192.168.1.20", port = 7000}))
 c:send("status\n")
@@ -289,7 +318,7 @@ print(c:read_line())
 ```
 
 - What arrives goes to the script's functions, or, without any, waits for calls such as `receive`. Functions need the app on screen; the calls that wait also work in shortcuts and widgets. `webserver` always needs the screen.
-- What may fail as networks do returns nil and a message. Mistakes in the script are errors.
+- UDP messages, WebSockets and MQTT give `receive` the same table as `on_message`. TCP has no messages, only a stream of `data`.
 - `LuaNetworking` keeps what a script has open, and `WebSocket.swift`, `MQTT.swift` and `WebServer.swift` speak the protocols (RFC 6455; MQTT 3.1.1 with qualities of service 0 and 1; HTTP/1.1). They only need a `LuaNetwork`, so `NetworkingTests` runs them on Linux too. UDP uses the system's sockets directly (`DatagramSocket.swift`), as the Network framework has only connections between two addresses.
 - `trust` accepts one certificate, as in `http`.
 - When a script takes nothing in, the other side is slowed down after 1 MB; for UDP, messages are lost instead.
@@ -311,14 +340,14 @@ sensors.on({"activity", on_event = function(event) print("You are " .. event.act
 sensors.on({"nod", on_event = function() print("Yes!") end}) -- with AirPods
 ```
 
-- The app gives the package raw samples; the package recognises the triggers (`MotionDetector.swift`, `SoundDetector.swift`), so they are tested without a phone.
+- The app gives the package raw samples; the package recognizes the triggers (`MotionDetector.swift`, `SoundDetector.swift`), so they are tested without a phone.
 - A script that listens keeps running after its last line. `LuaInterfaceSession` delivers its events: give the session the `LuaSensing`, and the interpreter `session.sensing`.
 - iOS stops the sensors and the microphone when the app leaves the screen, so scripts that a shortcut runs in the background can use neither the motion sensors nor `sound`'s microphone. In the Simulator the motion readings are made up.
 - The compass gives the heading from the true north once the app may know the location, and otherwise from the magnetic north; `north` says which. It asks for the location the first time.
 - `height` is worked out from the air pressure, from where the script first measured it. iOS measures the pressure once a second.
 - Air pressure, activity and head movement need the Motion & Fitness permission. While a script uses the proximity sensor, iOS turns the screen off when something is close.
 - Scripts that a shortcut runs in the background can read the battery, the air pressure and the activity, but not listen to them.
-- `HeadGestureDetector` recognises nodding and shaking the head. Its limits are estimates, tested with made-up movements.
+- `HeadGestureDetector` recognizes nodding and shaking the head. Its limits are estimates, tested with made-up movements.
 - `Examples/dont-wake-the-dragon.lua` is a game made with both, and `Examples/explorer.lua` shows the compass and the rest at once.
 
 ### Beeps, taps, speech, steps and location
@@ -337,7 +366,7 @@ print(location.distance({from = here, to = home}), location.bearing({from = here
 
 - `LuaTone` makes the beeps as samples, so they are tested without a phone. A note is a letter, an accidental and an octave, tuned to A4 = 440 Hz. Beeps sound over each other and over other apps' music.
 - Distances and directions use Vincenty's formulas on the WGS 84 ellipsoid (`LuaCoordinate`), which agree with GPS.
-- A position is the best one that iOS gives within about four seconds of the first, or the first that is good to 20 metres. Positions older than 10 seconds are ignored.
+- A position is the best one that iOS gives within about four seconds of the first, or the first that is good to 20 meters. Positions older than 10 seconds are ignored.
 - Addresses come from Apple's geocoder, which needs the internet and limits how often it answers.
 - `sensors.steps`, `location.current` and addresses also work in scripts that a shortcut runs in the background, as far as iOS allows; it may refuse the location there. The trigger "steps" and `location.watch` need the app on screen.
 - None of these needs a paid developer account. The Simulator makes up the steps, and has no haptics.
@@ -359,7 +388,7 @@ music.play({"C4 E4 G4", instrument = music.instrument({"me.m4a", note = "A3"})})
 music.play({"C4 E4 G4", instrument = music.instrument({"big.sf2", name = "harp"})})  -- a SoundFont
 ```
 
-- The instruments are recordings from the Fluid SoundFont by Frank Wen ([MIT licence](App/LuaEditor/Instruments/Instruments-licence.txt)), in `Instruments.sf2` (13 MB), which `Scripts/make-instruments.py` made. Only the app has it: widgets, and "synth", use computed sounds (`synth.c`).
+- The instruments are recordings from the Fluid SoundFont by Frank Wen ([MIT license](App/LuaEditor/Instruments/Instruments-license.txt)), in `Instruments.sf2` (13 MB), which `Scripts/make-instruments.py` made. Only the app has it: widgets, and "synth", use computed sounds (`synth.c`).
 - Scripts can add their own: recordings of one or more notes or drums, or any SoundFont 2 file (`Recordings.swift`), which goes in the app's folder with the Files app. Filters that change during a note, and the modulators of SoundFonts, are left out.
 - Notes come from the recordings in C (`sampler.c`), so that a song is ready at once in a debug build too. The players sit at different places, are never quite exactly in time or equally loud, and the room has a little echo. MIDI files have none of that.
 - The package reads the notes (`Music.swift`, `MusicTheory.swift`) and makes a whole piece as one WAV file before it plays, so the timing is exact. All of that is tested without a phone; the app only plays the result.
@@ -396,7 +425,7 @@ local key = secrets.ask({"weather key", message = "It is on your account page."}
 ```
 
 - The first run asks for the secret; later ones, also in shortcuts and widgets, read it from the keychain. So the key is never in the script, which can be shared.
-- A secret belongs to the script that saved it. When another script wants to read, change or remove it, the app asks once whether it may (`LuaSecrets`). In shortcuts and widgets nobody can be asked, so there it is an error until you have run the script in the app. `secrets.names` leaves out what the script may not use.
+- A secret belongs to the script that saved it. When another script wants to read, change or remove it, the app asks once whether it may (`LuaSecrets`). In shortcuts and widgets nobody can be asked, so there it is refused until you have run the script in the app. `secrets.names` leaves out what the script may not use.
 - Scripts keep their secrets when you rename or move them in the app. A deleted, replaced or duplicated script has to ask again. The console counts as the open script, and all code in "Run Lua Code" actions as one script.
 - Settings lists the secrets and who may use them, and deletes them.
 - `secrets.ask({name, message = ..., confirm = true})`, or `secrets.set` with the same option, makes a secret that needs Face ID, Touch ID or the passcode every time a script reads, changes or removes it. Its value is in a keychain item that iOS itself protects this way (`.userPresence`). It works only on screen, on a phone with a passcode.
@@ -411,7 +440,7 @@ camera.take_photo()                                 -- all automatic
 camera.take_photo({"group.jpg", delay = 10})
 sound.on({"clap", on_event = function() camera.take_photo() end})
 camera.on({"movement", on_event = function() camera.record({seconds = 20}) end, sensitivity = 0.7, area = {y = 0.5}})
-camera.on({"barcode", on_event = function(code) print(code.kind, code.text) end})
+camera.on({"barcode", on_event = function(code) print(code.type, code.text) end})
 camera.set({camera = "front", zoom = 2, shutter = 1/500})
 ```
 
@@ -422,17 +451,31 @@ camera.set({camera = "front", zoom = 2, shutter = 1/500})
 - `camera.set({focus = {x = 0.5, y = 0.2}})` focuses on a place in the picture. `on_touch` of `ui.camera` gives such places as `picture_x` and `picture_y`: `Examples/touch-camera.lua` focuses where you touch.
 - `Examples/camera-triggers.lua` takes photos on a tap, a clap, a request to Siri, movement or a QR code.
 
+### Recordings
+
+```lua
+local path = assert(sound.start_recording())      -- its name, at once
+print(sound.recording().elapsed)
+print(assert(sound.stop_recording()))             -- the finished file
+camera.record({"door.mov", seconds = 10, overwrite = true})
+```
+
+- `sound` and `camera` record alike. Without a name a recording gets one of its own. A file that is there already is never replaced without `overwrite = true` (`already_exists`), and a second recording at the same time is `busy`.
+- A recording ends by itself when the script does, however that comes, when another app or a call takes the microphone, when the app leaves the screen and when there is no room left. `stop_recording` still returns its path then, and `nil` if there was none.
+- What has been recorded is on the disk all the time (`RecordingFiles.swift`): sound as a WAV file next to the M4A file, which is worth nothing without its end, and videos in pieces of two seconds. If iOS or a crash ends the app, the next start saves what there is under the name it was to have, or with a number after it.
+- Until it is complete a recording is in the app's own folder, so half of one never replaces a file.
+
 ### Vision
 
 ```lua
 print(vision.text("receipt.jpg"))
-print(vision.classify()[1].name)                    -- what the camera sees now
+print(assert(vision.classify())[1].name)                    -- what the camera sees now
 vision.on({"hand", on_event = function() camera.take_photo() end, fingers = 2})
 vision.on({"text", on_event = function(event) print(event.text) end, text = "open sesame"})
 vision.watch({"bodies", on_event = function(people) print(#people) end})
 ```
 
-- Everything is recognised on the phone by Apple's Vision framework. It finds faces but does not say whose they are.
+- Everything is recognized on the phone by Apple's Vision framework. It finds faces but does not say whose they are.
 - `SystemVision.swift` turns Vision's results into `LuaSeen`. What counts as coming into view, how many fingers are stretched out and which listeners share a look is in `Vision.swift`, which is tested without a phone.
 - For triggers the camera's picture is looked at about four times a second, one request at a time, and only for what the listeners want.
 - Files and images also work in scripts that a shortcut runs in the background; if iOS refuses the graphics chip there, the processor does the work. The camera needs the app on screen.
@@ -494,7 +537,7 @@ board:on_value({"FFE1", on_event = function() print("pressed") end, format = "ui
 
 - The phone is the one that connects; it does not offer services of its own. Phones reach each other with `nearby`.
 - bluetooth.lua knows the names and layouts of common standard values. Others go by UUID, with a format: "text", "uint16" or anything `string.unpack` takes.
-- A device that does not answer gives nil and a message. A name the device does not have is an error that lists what it has.
+- A device that does not answer is a failure. A name the device does not have is an error that lists what it has.
 - While a script listens to a device, `BluetoothService` makes a lost connection again and listens anew. That, finding, time limits and formats are in the package, so they are tested without a radio.
 - `trigger.use({"bluetooth", device = "My Board", name = "FFE1", format = "uint8", value = 1})` makes a value a trigger.
 - iOS neither finds devices nor passes on their values while the app is in the background, so scripts that a shortcut runs there do without the library.
@@ -508,15 +551,15 @@ board:on_value({"FFE1", on_event = function() print("pressed") end, format = "ui
 local lamp = assert(homekit.find("Desk Lamp"))
 lamp:turn_on()
 lamp:set({brightness = 40})
-print(homekit.find("Hall Sensor"):get("temperature"))
+print(assert(homekit.find("Hall Sensor")):get("temperature"))
 homekit.run_scene("Good Night")
-homekit.find("Front Door"):on_change({"contact", on_event = function(event)
+assert(homekit.find("Front Door")):on_change({"contact", on_event = function(event)
   print(event.value and "closed" or "open")
 end})
 ```
 
-- iOS lets apps reach accessories only while they are on screen. In a script that a shortcut runs in the background, `homekit` functions raise an error. There, return a value and let Shortcuts' own Home actions act on it, or use the Run Lua Script on Screen action, which opens the app.
-- An accessory that does not answer gives nil and a message. A name or value the accessory does not have is an error that lists what it has.
+- iOS lets apps reach accessories only while they are on screen. In a script that a shortcut runs in the background, `homekit` functions fail as `unavailable`. There, return a value and let Shortcuts' own Home actions act on it, or use the Run Lua Script on Screen action, which opens the app.
+- An accessory that does not answer is a failure. A name or value the accessory does not have is an error that lists what it has.
 - `on_change` uses HomeKit's notifications (`HMAccessoryDelegate`), which leave out what the app itself changes and come only while it is on screen. Coming back to the app, or an accessory that can be reached again, has the values read anew. The package decides which values are changes (`HomeWatchService`), so that is tested without a home.
 - `button_press` is an event rather than a state: every press counts, and there is nothing to read.
 - `trigger.use({"homekit", accessory = "Front Door", name = "contact", value = false})` makes a change a trigger.
@@ -533,13 +576,13 @@ graphics.show({
   on_draw = function(frame)
     x = (x + 120 * frame.dt) % graphics.width()
     graphics.clear()
-    graphics.circle({center = {x, 200}, radius = 30, colour = "blue"})
+    graphics.circle({center = {x, 200}, radius = 30, color = "blue"})
   end,
 })
 ```
 
-- Coordinates are in points from the top left, y downwards. Angles are in radians, clockwise, as `math.sin` and `math.cos` take them.
-- Shapes take an optional colour and line width: `graphics.circle({center = {x, y}, radius = 30, colour = "red", line_width = 2})`. With a line width they are outlined, otherwise filled.
+- Coordinates are in points from the top left, y downwards. Angles are in degrees, clockwise from the right. `math.sin` and `math.cos` take radians: `math.sin(math.rad(90))`.
+- Shapes take an optional color and line width: `graphics.circle({center = {x, y}, radius = 30, color = "red", line_width = 2})`. With a line width they are outlined, otherwise filled.
 - The canvas keeps what is drawn until `graphics.clear`. Transformations and clipping end with each callback.
 - `graphics.new_image({size = {w, h}}):draw(function() ... end)` draws into memory. It needs no canvas, so it works in scripts that shortcuts run.
 - Drawing functions append binary commands to a buffer (`graphics.c`), which goes to the renderer in one piece at the end of each callback. The renderer (`CoreGraphicsRenderer`) draws on the script's thread and hands the finished picture to the main thread. A frame that is late is skipped, not queued.
@@ -555,7 +598,7 @@ ui.show(ui.tabs({
     title = "Notes", icon = "note.text", large_title = true,
     on_search = function() end,
     ui.toolbar({ui.button({title = "Add", icon = "plus", on_tap = function()
-      ui.sheet({ui.screen({title = "New Note", ui.textfield({lines = 4})}), size = "medium"})
+      ui.sheet({ui.screen({title = "New Note", ui.text_field({lines = 4})}), size = "medium"})
     end})}),
     ui.list({items = {"Shopping", "Ideas"}, on_select = function(event)
       ui.push(ui.screen({title = event.item}))
@@ -570,10 +613,10 @@ ui.show(ui.tabs({
 | Moving around | `ui.tabs`, `ui.push` and `ui.pop`, `ui.sheet` and `ui.dismiss` |
 | Bars | `ui.toolbar`, `ui.menu`; a screen's `large_title`, `on_search` and `on_refresh` |
 | Layout | `ui.vstack`, `ui.hstack`, `ui.scroll`, `ui.grid`, `ui.form`, `ui.section`, `ui.card`, `ui.empty`, `ui.spacer`, `ui.divider` |
-| Contents | `ui.label`, `ui.button`, `ui.row`, `ui.list`, `ui.textfield`, `ui.numberfield`, `ui.slider`, `ui.switch`, `ui.checkbox`, `ui.stepper`, `ui.picker`, `ui.datepicker`, `ui.colourpicker`, `ui.image`, `ui.progress` |
+| Contents | `ui.label`, `ui.button`, `ui.row`, `ui.list`, `ui.text_field`, `ui.number_field`, `ui.slider`, `ui.switch`, `ui.checkbox`, `ui.stepper`, `ui.picker`, `ui.date_picker`, `ui.color_picker`, `ui.image`, `ui.progress` |
 | Richer contents | `ui.chart`, `ui.canvas`, `ui.map`, `ui.video`, `ui.webview`, `ui.qrcode`, `ui.camera` |
 | Questions | `ui.alert`, `ui.confirm`, `ui.prompt` |
-| Sharing and choosing | `ui.share`, `ui.photopicker`, `ui.filepicker` |
+| Sharing and choosing | `ui.share`, `ui.photo_picker`, `ui.file_picker` |
 
 - The pickers and `ui.share` are functions that wait for the person, as `ui.alert` does. The pickers are the system's own, so they need no permission: the script gets copies of what was chosen, in the folder `Picked`.
 - `ui.canvas` draws with the `graphics` library inside a screen. Its `on_draw` runs when it appears, when its size changes, on `canvas:redraw()`, and `frame_rate` times a second if it has one. `canvas:draw(fn)` adds to the picture.
@@ -604,7 +647,7 @@ To update Lua, replace the files in `Sources/CLua/lua` and the four public heade
 
 ## LuaMetadata module
 
-Machine-readable descriptions of functions, from which the IDE builds documentation, the function catalogue, completion lists, call templates with placeholders, and argument checks. It depends only on Foundation. The format is described in [Docs/function-metadata.md](Docs/function-metadata.md).
+Machine-readable descriptions of functions, from which the IDE builds documentation, the function catalog, completion lists, call templates with placeholders, and argument checks. It depends only on Foundation. The format is described in [Docs/function-metadata.md](Docs/function-metadata.md).
 
 ```swift
 import LuaMetadata
@@ -614,7 +657,7 @@ let find = catalog.entry(named: "string.find")!
 find.callLabel()      // "string.find(s, pattern [, init [, plain]])"
 find.snippet()        // "string.find(${1:s}, ${2:pattern}${3:, ${4:init}${5:, ${6:plain}}})"
 let insertion = try Snippet(parsing: find.snippet()).expand()   // text and placeholder ranges
-catalog.search("sqrt")                               // catalogue search
+catalog.search("sqrt")                               // catalog search
 catalog.members(of: "math")                          // completions after "math."
 catalog.checkArguments([.string("x")], toFunction: "string.find")
 // bad argument #2 to 'find' (string expected, got no value)

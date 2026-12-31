@@ -3,7 +3,7 @@
   "name": "ui",
   "origin": "bundled",
   "summary": "Native interface controls: screens of labels, buttons, fields and lists tied to Lua functions.",
-  "description": "Build widgets with `ui.label({...})`, `ui.button({...})` and the rest, put them on a screen and show it with `ui.show`. The app draws them with its own controls. When the person taps a button or changes a field, the widget's callback (`on_tap`, `on_change`...) runs, and gets the widget; changing a widget's properties, as in `label.text = \"Done\"`, updates the screen when the callback finishes.\n\nEvery widget has `id`, `type` and `parent`, which cannot be changed. Assigning a property a widget does not have is an error. Besides the properties listed with each, every widget takes `hidden`, `enabled`, `padding`, `width`, `height`, `grow`, `colour`, `background` and `corner_radius`.\n\nFor an app of several pages use `ui.tabs`, `ui.push` and `ui.sheet`; `ui.toolbar` puts buttons in the bars, and `tint` on the tabs or first screen sets the app's colour.\n\nThe interface stays open after the script ends, until it is closed.",
+  "description": "Build widgets with `ui.label({...})`, `ui.button({...})` and the rest, put them on a screen and show it with `ui.show`. The app draws them with its own controls. When the person taps a button or changes a field, the widget's callback (`on_tap`, `on_change`...) runs, and gets the widget; changing a widget's properties, as in `label.text = \"Done\"`, updates the screen when the callback finishes.\n\nEvery widget has `id`, `type` and `parent`, which cannot be changed. Assigning a property a widget does not have is an error. Besides the properties listed with each, every widget takes `hidden`, `enabled`, `padding`, `width`, `height`, `grow`, `color`, `background` and `corner_radius`.\n\nFor an app of several pages use `ui.tabs`, `ui.push` and `ui.sheet`; `ui.toolbar` puts buttons in the bars, and `tint` on the tabs or first screen sets the app's color.\n\nThe interface stays open after the script ends, until it is closed.",
   "types": [
     {
       "name": "widget",
@@ -48,6 +48,16 @@
           "name": "widget",
           "type": "widget",
           "description": "The screen."
+        },
+        {
+          "name": "timestamp",
+          "type": "number",
+          "description": "When it happened: seconds since 1970, as from `date.now`."
+        },
+        {
+          "name": "elapsed",
+          "type": "number",
+          "description": "Seconds since the script started, as from `app.elapsed`."
         }
       ]
     },
@@ -70,6 +80,16 @@
           "name": "widget",
           "type": "widget",
           "description": "The list."
+        },
+        {
+          "name": "timestamp",
+          "type": "number",
+          "description": "When it happened: seconds since 1970, as from `date.now`."
+        },
+        {
+          "name": "elapsed",
+          "type": "number",
+          "description": "Seconds since the script started, as from `app.elapsed`."
         }
       ]
     },
@@ -102,9 +122,9 @@
           "optional": true
         },
         {
-          "name": "colour",
-          "type": "colour",
-          "description": "The colour of the icon.",
+          "name": "color",
+          "type": "color",
+          "description": "The color of the icon.",
           "optional": true
         },
         {
@@ -136,6 +156,16 @@
           "name": "widget",
           "type": "widget",
           "description": "What was touched."
+        },
+        {
+          "name": "timestamp",
+          "type": "number",
+          "description": "When it happened: seconds since 1970, as from `date.now`."
+        },
+        {
+          "name": "elapsed",
+          "type": "number",
+          "description": "Seconds since the script started, as from `app.elapsed`."
         }
       ]
     },
@@ -153,6 +183,16 @@
           "name": "widget",
           "type": "widget",
           "description": "The canvas."
+        },
+        {
+          "name": "timestamp",
+          "type": "number",
+          "description": "When it happened: seconds since 1970, as from `date.now`."
+        },
+        {
+          "name": "elapsed",
+          "type": "number",
+          "description": "Seconds since the script started, as from `app.elapsed`."
         }
       ]
     },
@@ -175,6 +215,16 @@
           "name": "widget",
           "type": "widget",
           "description": "The map."
+        },
+        {
+          "name": "timestamp",
+          "type": "number",
+          "description": "When it happened: seconds since 1970, as from `date.now`."
+        },
+        {
+          "name": "elapsed",
+          "type": "number",
+          "description": "Seconds since the script started, as from `app.elapsed`."
         }
       ]
     },
@@ -206,9 +256,9 @@
           "optional": true
         },
         {
-          "name": "colour",
-          "type": "colour",
-          "description": "Its colour.",
+          "name": "color",
+          "type": "color",
+          "description": "Its color.",
           "optional": true
         }
       ]
@@ -227,6 +277,16 @@
           "name": "widget",
           "type": "widget",
           "description": "The map."
+        },
+        {
+          "name": "timestamp",
+          "type": "number",
+          "description": "When it happened: seconds since 1970, as from `date.now`."
+        },
+        {
+          "name": "elapsed",
+          "type": "number",
+          "description": "Seconds since the script started, as from `app.elapsed`."
         }
       ]
     }
@@ -243,7 +303,7 @@
       {
         "name": "enabled",
         "type": "boolean",
-        "description": "False greys it out.",
+        "description": "False grays it out.",
         "optional": true,
         "default": "true"
       },
@@ -273,15 +333,15 @@
         "default": "false"
       },
       {
-        "name": "colour",
-        "type": "colour",
-        "description": "The colour of its text or drawing.",
+        "name": "color",
+        "type": "color",
+        "description": "The color of its text or drawing.",
         "optional": true
       },
       {
         "name": "background",
-        "type": "colour",
-        "description": "The colour behind it.",
+        "type": "color",
+        "description": "The color behind it.",
         "optional": true
       },
       {
@@ -325,8 +385,8 @@
             },
             {
               "name": "tint",
-              "type": "colour",
-              "description": "The colour of buttons and switches.",
+              "type": "color",
+              "description": "The color of buttons and switches.",
               "optional": true
             },
             {
@@ -637,7 +697,7 @@
       "name": "ui.form",
       "kind": "function",
       "category": "Layout",
-      "summary": "Groups controls the way Settings does, in sections on a grey background.",
+      "summary": "Groups controls the way Settings does, in sections on a gray background.",
       "description": "Put `ui.section`s inside, or controls directly.",
       "signatures": [
         {
@@ -760,7 +820,7 @@
       "snippet": "ui.card({\n\t$0\n})",
       "examples": [
         {
-          "code": "local card = ui.card({\n  ui.label({text = \"Steps today\", colour = \"secondary\"}),\n  ui.label({text = \"8,240\", style = \"title\", bold = true}),\n})"
+          "code": "local card = ui.card({\n  ui.label({text = \"Steps today\", color = \"secondary\"}),\n  ui.label({text = \"8,240\", style = \"title\", bold = true}),\n})"
         }
       ],
       "seeAlso": [
@@ -772,7 +832,7 @@
       "kind": "function",
       "category": "Layout",
       "summary": "A message for a page with nothing on it, such as a list with no items.",
-      "description": "Alone on a screen, it is centred: hide either it or the list with `hidden`.",
+      "description": "Alone on a screen, it is centerd: hide either it or the list with `hidden`.",
       "signatures": [
         {
           "arguments": "fields",
@@ -965,7 +1025,7 @@
       "kind": "function",
       "category": "Controls",
       "summary": "A line of a form, as in Settings: an icon, a title, a detail at the right.",
-      "description": "Its `colour` is that of the icon.",
+      "description": "Its `color` is that of the icon.",
       "signatures": [
         {
           "arguments": "fields",
@@ -1033,7 +1093,7 @@
       ]
     },
     {
-      "name": "ui.textfield",
+      "name": "ui.text_field",
       "kind": "function",
       "category": "Controls",
       "summary": "A box for typing text.",
@@ -1112,15 +1172,15 @@
           ]
         }
       ],
-      "snippet": "ui.textfield({\n\tplaceholder = \"${1:placeholder}\",\n\ton_change = function(field)\n\t\t$0\n\tend,\n})",
+      "snippet": "ui.text_field({\n\tplaceholder = \"${1:placeholder}\",\n\ton_change = function(field)\n\t\t$0\n\tend,\n})",
       "examples": [
         {
-          "code": "local name = ui.textfield({placeholder = \"Your name\"})\nlocal greet = ui.button({title = \"Greet\", on_tap = function()\n  ui.alert(\"Hello, \" .. name.value)\nend})"
+          "code": "local name = ui.text_field({placeholder = \"Your name\"})\nlocal greet = ui.button({title = \"Greet\", on_tap = function()\n  ui.alert(\"Hello, \" .. name.value)\nend})"
         }
       ]
     },
     {
-      "name": "ui.numberfield",
+      "name": "ui.number_field",
       "kind": "function",
       "category": "Controls",
       "summary": "A box for typing a number.",
@@ -1197,10 +1257,10 @@
           ]
         }
       ],
-      "snippet": "ui.numberfield({\n\tvalue = ${1:0},\n\ton_change = function(field)\n\t\t$0\n\tend,\n})",
+      "snippet": "ui.number_field({\n\tvalue = ${1:0},\n\ton_change = function(field)\n\t\t$0\n\tend,\n})",
       "examples": [
         {
-          "code": "local age = ui.numberfield({title = \"Age\", integer = true, min = 0})"
+          "code": "local age = ui.number_field({title = \"Age\", integer = true, min = 0})"
         }
       ]
     },
@@ -1515,7 +1575,7 @@
       ]
     },
     {
-      "name": "ui.datepicker",
+      "name": "ui.date_picker",
       "kind": "function",
       "category": "Controls",
       "summary": "Chooses a date, a time or both.",
@@ -1580,10 +1640,10 @@
           ]
         }
       ],
-      "snippet": "ui.datepicker({\n\ttitle = \"${1:Date}\",\n\ton_change = function(picker)\n\t\t$0\n\tend,\n})",
+      "snippet": "ui.date_picker({\n\ttitle = \"${1:Date}\",\n\ton_change = function(picker)\n\t\t$0\n\tend,\n})",
       "examples": [
         {
-          "code": "local due = ui.datepicker({title = \"Due\", value = 86400, mode = \"date\"})\nprint(due.value)",
+          "code": "local due = ui.date_picker({title = \"Due\", value = 86400, mode = \"date\"})\nprint(due.value)",
           "output": "86400\n"
         }
       ],
@@ -1592,11 +1652,11 @@
       ]
     },
     {
-      "name": "ui.colourpicker",
+      "name": "ui.color_picker",
       "kind": "function",
       "category": "Controls",
-      "summary": "Chooses a colour.",
-      "description": "A colour that the person chose is `\"#RRGGBB\"`, or `\"#RRGGBBAA\"` when it is see-through; `graphics` functions and the `colour` of widgets take these.",
+      "summary": "Chooses a color.",
+      "description": "A color that the person chose is `\"#RRGGBB\"`, or `\"#RRGGBBAA\"` when it is see-through; `graphics` functions and the `color` of widgets take these.",
       "signatures": [
         {
           "arguments": "fields",
@@ -1604,8 +1664,8 @@
           "parameters": [
             {
               "name": "value",
-              "type": "colour",
-              "description": "The chosen colour. Blue when left out.",
+              "type": "color",
+              "description": "The chosen color. Blue when left out.",
               "optional": true
             },
             {
@@ -1641,10 +1701,10 @@
           ]
         }
       ],
-      "snippet": "ui.colourpicker({\n\ttitle = \"${1:Colour}\",\n\ton_change = function(picker)\n\t\t$0\n\tend,\n})",
+      "snippet": "ui.color_picker({\n\ttitle = \"${1:Color}\",\n\ton_change = function(picker)\n\t\t$0\n\tend,\n})",
       "examples": [
         {
-          "code": "local sample = ui.label({text = \"Sample\", style = \"title\"})\nui.show(ui.screen({\n  sample,\n  ui.colourpicker({title = \"Text\", value = \"#FF8800\", on_change = function(w)\n    sample.colour = w.value\n  end}),\n}))"
+          "code": "local sample = ui.label({text = \"Sample\", style = \"title\"})\nui.show(ui.screen({\n  sample,\n  ui.color_picker({title = \"Text\", value = \"#FF8800\", on_change = function(w)\n    sample.color = w.value\n  end}),\n}))"
         }
       ],
       "seeAlso": [
@@ -1665,7 +1725,7 @@
             {
               "name": "items",
               "type": "table",
-              "description": "The rows: strings, or tables with a `title` and, if you like, `subtitle`, `detail` (shown at the right), `icon` (an SF Symbol name), `colour` (the icon's) and `section` (neighbouring rows with the same one are grouped under it).",
+              "description": "The rows: strings, or tables with a `title` and, if you like, `subtitle`, `detail` (shown at the right), `icon` (an SF Symbol name), `color` (the icon's) and `section` (neighboring rows with the same one are grouped under it).",
               "optional": true
             },
             {
@@ -1734,7 +1794,7 @@
             {
               "name": "symbol",
               "type": "string",
-              "description": "The name of an SF Symbol, such as `\"star.fill\"`. `colour` tints it.",
+              "description": "The name of an SF Symbol, such as `\"star.fill\"`. `color` tints it.",
               "optional": true
             },
             {
@@ -1793,7 +1853,7 @@
       "snippet": "ui.image({symbol = \"${1:star.fill}\"})",
       "examples": [
         {
-          "code": "local logo = ui.image({symbol = \"leaf.fill\", colour = \"green\", width = 60, height = 60})"
+          "code": "local logo = ui.image({symbol = \"leaf.fill\", color = \"green\", width = 60, height = 60})"
         },
         {
           "code": "local spot = ui.label({text = \"Touch the leaf\"})\nui.show(ui.screen({\n  ui.image({symbol = \"leaf\", width = 300, height = 300, on_touch = function(touch)\n    if touch.picture_x then\n      spot.text = (\"%.2f, %.2f\"):format(touch.picture_x, touch.picture_y)\n    end\n  end}),\n  spot,\n}))",
@@ -1862,7 +1922,7 @@
       "kind": "function",
       "category": "Media",
       "summary": "Draws a line, bar or scatter chart.",
-      "description": "It is 220 points high unless you give a `height`. Its `colour` is that of `values`. Reading `values` or `series` gives a copy: assign a new list to change the chart.",
+      "description": "It is 220 points high unless you give a `height`. Its `color` is that of `values`. Reading `values` or `series` gives a copy: assign a new list to change the chart.",
       "signatures": [
         {
           "arguments": "fields",
@@ -1890,7 +1950,7 @@
             {
               "name": "series",
               "type": "table",
-              "description": "Several sets of numbers in one chart: a list of tables with `values` and, if you like, a `title` (shown in a legend), `colour` and `style`.",
+              "description": "Several sets of numbers in one chart: a list of tables with `values` and, if you like, a `title` (shown in a legend), `color` and `style`.",
               "optional": true
             },
             {
@@ -1939,7 +1999,7 @@
           "code": "ui.show(ui.screen({\n  ui.chart({style = \"bar\", values = {21, 25, 19}, labels = {\"Mon\", \"Tue\", \"Wed\"}, y_title = \"°C\"}),\n}))"
         },
         {
-          "code": "local chart = ui.chart({series = {\n  {title = \"Highest\", colour = \"red\", values = {21, 25, 19}},\n  {title = \"Lowest\", colour = \"blue\", values = {11, 14, 9}},\n}})\nprint(chart.series[1].title, chart.series[2].values[3])",
+          "code": "local chart = ui.chart({series = {\n  {title = \"Highest\", color = \"red\", values = {21, 25, 19}},\n  {title = \"Lowest\", color = \"blue\", values = {11, 14, 9}},\n}})\nprint(chart.series[1].title, chart.series[2].values[3])",
           "output": "Highest\t9\n",
           "description": "Two lines with a legend."
         },
@@ -1957,7 +2017,7 @@
       "kind": "function",
       "category": "Media",
       "summary": "Shows a QR code.",
-      "description": "It is black on white in dark mode too, because many readers need that. `colour` and `background` change it.",
+      "description": "It is black on white in dark mode too, because many readers need that. `color` and `background` change it.",
       "signatures": [
         {
           "arguments": "fields",
@@ -2052,10 +2112,10 @@
       "snippet": "ui.canvas({\n\theight = ${1:200},\n\ton_draw = function(frame)\n\t\tgraphics.clear()\n\t\t$0\n\tend,\n})",
       "examples": [
         {
-          "code": "local level = 0.3\nlocal gauge = ui.canvas({height = 40, on_draw = function()\n  local w, h = graphics.width(), graphics.height()\n  graphics.clear()\n  graphics.rounded_rect({x = 0, y = 0, width = w, height = h, corner_radius = 10, colour = \"#DDDDDD\"})\n  graphics.rounded_rect({x = 0, y = 0, width = w * level, height = h, corner_radius = 10, colour = \"green\"})\nend})\nui.show(ui.screen({gauge, ui.slider({value = level, on_change = function(w)\n  level = w.value\n  gauge:redraw()\nend})}))"
+          "code": "local level = 0.3\nlocal gauge = ui.canvas({height = 40, on_draw = function()\n  local w, h = graphics.width(), graphics.height()\n  graphics.clear()\n  graphics.rounded_rect({x = 0, y = 0, width = w, height = h, corner_radius = 10, color = \"#DDDDDD\"})\n  graphics.rounded_rect({x = 0, y = 0, width = w * level, height = h, corner_radius = 10, color = \"green\"})\nend})\nui.show(ui.screen({gauge, ui.slider({value = level, on_change = function(w)\n  level = w.value\n  gauge:redraw()\nend})}))"
         },
         {
-          "code": "local pad = ui.canvas({height = 300, background = \"white\", on_touch = function(touch)\n  touch.widget:draw(function()\n    graphics.line({from = {touch.x - touch.dx, touch.y - touch.dy}, to = touch, colour = \"blue\", line_width = 6})\n  end)\nend})\nui.show(ui.screen({pad}))",
+          "code": "local pad = ui.canvas({height = 300, background = \"white\", on_touch = function(touch)\n  touch.widget:draw(function()\n    graphics.line({from = {touch.x - touch.dx, touch.y - touch.dy}, to = touch, color = \"blue\", line_width = 6})\n  end)\nend})\nui.show(ui.screen({pad}))",
           "description": "A pad to draw on with a finger."
         }
       ],
@@ -2085,14 +2145,14 @@
             {
               "name": "distance",
               "type": "number",
-              "description": "How many metres across the map shows.",
+              "description": "How many meters across the map shows.",
               "optional": true,
               "default": "1000"
             },
             {
               "name": "markers",
               "type": "table",
-              "description": "Places to mark: a list of tables with `latitude`, `longitude` and, if you like, `title`, `icon` (an SF Symbol name) and `colour`.",
+              "description": "Places to mark: a list of tables with `latitude`, `longitude` and, if you like, `title`, `icon` (an SF Symbol name) and `color`.",
               "optional": true
             },
             {
@@ -2143,7 +2203,7 @@
       "snippet": "ui.map({\n\tmarkers = {{latitude = ${1:-37.8136}, longitude = ${2:144.9631}, title = \"${3:Melbourne}\"}},\n})",
       "examples": [
         {
-          "code": "ui.show(ui.screen({title = \"Melbourne\", ui.map({\n  markers = {\n    {latitude = -37.8098, longitude = 144.9652, title = \"State Library\", icon = \"book.fill\", colour = \"indigo\"},\n    {latitude = -37.8183, longitude = 144.9671, title = \"Flinders Street\", icon = \"tram.fill\", colour = \"orange\"},\n  },\n  on_select = function(event) print(event.marker.title) end,\n})}))"
+          "code": "ui.show(ui.screen({title = \"Melbourne\", ui.map({\n  markers = {\n    {latitude = -37.8098, longitude = 144.9652, title = \"State Library\", icon = \"book.fill\", color = \"indigo\"},\n    {latitude = -37.8183, longitude = 144.9671, title = \"Flinders Street\", icon = \"tram.fill\", color = \"orange\"},\n  },\n  on_select = function(event) print(event.marker.title) end,\n})}))"
         },
         {
           "code": "local places = {}\nui.show(ui.screen({ui.map({\n  center = {latitude = -37.8136, longitude = 144.9631}, distance = 5000,\n  on_tap = function(event)\n    local place = event.place\n    places[#places + 1] = {latitude = place.latitude, longitude = place.longitude, title = #places + 1}\n    event.widget.markers = places\n  end,\n})}))",
@@ -2234,7 +2294,7 @@
       ],
       "seeAlso": [
         "camera.record",
-        "ui.photopicker"
+        "ui.photo_picker"
       ]
     },
     {
@@ -2500,8 +2560,8 @@
             },
             {
               "name": "tint",
-              "type": "colour",
-              "description": "The app's colour.",
+              "type": "color",
+              "description": "The app's color.",
               "optional": true
             },
             {
@@ -2553,8 +2613,16 @@
           ],
           "returns": [
             {
-              "type": "widget",
+              "type": "widget?",
               "description": "The screen shown."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
             }
           ]
         }
@@ -2590,8 +2658,16 @@
           ],
           "returns": [
             {
-              "type": "widget",
+              "type": "widget?",
               "description": "The screen shown."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
             }
           ]
         }
@@ -2675,8 +2751,16 @@
           ],
           "returns": [
             {
-              "type": "widget",
+              "type": "widget?",
               "description": "The screen shown."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
             }
           ]
         }
@@ -2684,7 +2768,7 @@
       "snippet": "ui.sheet(ui.screen({\n\ttitle = \"${1:Title}\",\n\tui.toolbar({ui.button({title = \"Done\", style = \"prominent\", on_tap = function() ui.dismiss() end})}),\n\t$0\n}))",
       "examples": [
         {
-          "code": "local function add_note()\n  local text = ui.textfield({placeholder = \"Note\"})\n  ui.sheet({ui.screen({\n    title = \"New Note\",\n    ui.toolbar({ui.button({title = \"Save\", style = \"prominent\", on_tap = function()\n      print(text.value)\n      ui.dismiss()\n    end})}),\n    text,\n  }), size = \"medium\"})\nend"
+          "code": "local function add_note()\n  local text = ui.text_field({placeholder = \"Note\"})\n  ui.sheet({ui.screen({\n    title = \"New Note\",\n    ui.toolbar({ui.button({title = \"Save\", style = \"prominent\", on_tap = function()\n      print(text.value)\n      ui.dismiss()\n    end})}),\n    text,\n  }), size = \"medium\"})\nend"
         }
       ],
       "seeAlso": [
@@ -2819,8 +2903,16 @@
           ],
           "returns": [
             {
-              "type": "string",
+              "type": "string?",
               "description": "The title of the button chosen."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
             }
           ]
         }
@@ -2868,8 +2960,16 @@
           ],
           "returns": [
             {
-              "type": "boolean",
+              "type": "boolean?",
               "description": "True if the person chose the action, false for Cancel."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
             }
           ]
         }
@@ -2923,6 +3023,14 @@
             {
               "type": "string?",
               "description": "The text, or nil if the person cancelled."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
             }
           ]
         }
@@ -2981,8 +3089,16 @@
           ],
           "returns": [
             {
-              "type": "boolean",
-              "description": "Whether the person shared it, not just closed the sheet."
+              "type": "boolean?",
+              "description": "True if the person shared it; nil if they just closed the screen."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"not_found\"."
             }
           ]
         }
@@ -2996,7 +3112,7 @@
           "code": "files.write({\"scores.csv\", data = \"name,score\\nAda,12\\n\"})\nui.share({file = \"scores.csv\"})"
         },
         {
-          "code": "local badge = graphics.new_image({size = {200, 200}})\nbadge:draw(function() graphics.circle({center = {100, 100}, radius = 90, colour = \"orange\"}) end)\nui.share({image = badge:encode(), text = \"My badge\"})"
+          "code": "local badge = graphics.new_image({size = {200, 200}})\nbadge:draw(function() graphics.circle({center = {100, 100}, radius = 90, color = \"orange\"}) end)\nui.share({image = badge:encode(), text = \"My badge\"})"
         }
       ],
       "seeAlso": [
@@ -3005,7 +3121,7 @@
       ]
     },
     {
-      "name": "ui.photopicker",
+      "name": "ui.photo_picker",
       "kind": "function",
       "category": "Sharing and choosing",
       "summary": "Lets the person choose photos or videos from their library.",
@@ -3015,7 +3131,7 @@
           "arguments": "named",
           "parameters": [
             {
-              "name": "kind",
+              "name": "type",
               "type": "string",
               "description": "What to choose from: \"photo\", \"video\" or \"any\".",
               "optional": true,
@@ -3040,29 +3156,37 @@
             {
               "type": "string|string[]|nil",
               "description": "The path of the copy, or a list of them with `multiple`; nil if the person cancelled."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
             }
           ]
         }
       ],
-      "snippet": "ui.photopicker()",
+      "snippet": "ui.photo_picker()",
       "examples": [
         {
-          "code": "local photo = ui.photopicker()\nif photo then\n  ui.show(ui.screen({ui.image({file = photo})}))\nend"
+          "code": "local photo = ui.photo_picker()\nif photo then\n  ui.show(ui.screen({ui.image({file = photo})}))\nend"
         },
         {
-          "code": "local grid = ui.grid({columns = 3, spacing = 4})\nfor _, photo in ipairs(ui.photopicker({multiple = true}) or {}) do\n  grid:add(ui.image({file = photo, height = 110, fit = \"fill\"}))\nend\nui.show(ui.screen({grid}))",
+          "code": "local grid = ui.grid({columns = 3, spacing = 4})\nfor _, photo in ipairs(ui.photo_picker({multiple = true}) or {}) do\n  grid:add(ui.image({file = photo, height = 110, fit = \"fill\"}))\nend\nui.show(ui.screen({grid}))",
           "description": "A grid of the photos chosen."
         }
       ],
       "seeAlso": [
-        "ui.filepicker",
+        "ui.file_picker",
         "ui.image",
         "graphics.load_image",
         "camera.take_photo"
       ]
     },
     {
-      "name": "ui.filepicker",
+      "name": "ui.file_picker",
       "kind": "function",
       "category": "Sharing and choosing",
       "summary": "Lets the person choose files from the Files app, iCloud included.",
@@ -3096,18 +3220,26 @@
             {
               "type": "string|string[]|nil",
               "description": "The path of the copy, or a list of them with `multiple`; nil if the person cancelled."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
             }
           ]
         }
       ],
-      "snippet": "ui.filepicker({types = {${1:\"csv\"}}})",
+      "snippet": "ui.file_picker({types = {${1:\"csv\"}}})",
       "examples": [
         {
-          "code": "local path = ui.filepicker({types = {\"txt\", \"csv\"}})\nif path then print(files.read(path)) end"
+          "code": "local path = ui.file_picker({types = {\"txt\", \"csv\"}})\nif path then print(files.read(path)) end"
         }
       ],
       "seeAlso": [
-        "ui.photopicker",
+        "ui.photo_picker",
         "files.read"
       ]
     },
@@ -3144,8 +3276,16 @@
           ],
           "returns": [
             {
-              "type": "timer",
+              "type": "timer?",
               "description": "The timer, which `timer:cancel` stops."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
             }
           ]
         }
@@ -3192,8 +3332,16 @@
           ],
           "returns": [
             {
-              "type": "timer",
+              "type": "timer?",
               "description": "The timer, which `timer:cancel` stops."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
             }
           ]
         }
@@ -3409,7 +3557,7 @@
       ],
       "examples": [
         {
-          "code": "local dots = ui.canvas({height = 200})\ndots:draw(function() graphics.circle({center = {50, 50}, radius = 20, colour = \"red\"}) end)\nui.show(ui.screen({dots}))"
+          "code": "local dots = ui.canvas({height = 200})\ndots:draw(function() graphics.circle({center = {50, 50}, radius = 20, color = \"red\"}) end)\nui.show(ui.screen({dots}))"
         }
       ],
       "seeAlso": [
@@ -3435,7 +3583,7 @@
       ],
       "examples": [
         {
-          "code": "local radius = 10\nlocal circle = ui.canvas({height = 200, on_draw = function()\n  graphics.clear()\n  graphics.circle({center = {100, 100}, radius = radius, colour = \"teal\"})\nend})\nui.show(ui.screen({circle, ui.button({title = \"Grow\", on_tap = function()\n  radius = radius + 10\n  circle:redraw()\nend})}))"
+          "code": "local radius = 10\nlocal circle = ui.canvas({height = 200, on_draw = function()\n  graphics.clear()\n  graphics.circle({center = {100, 100}, radius = radius, color = \"teal\"})\nend})\nui.show(ui.screen({circle, ui.button({title = \"Grow\", on_tap = function()\n  radius = radius + 10\n  circle:redraw()\nend})}))"
         }
       ],
       "seeAlso": [

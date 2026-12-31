@@ -61,7 +61,7 @@ final class PhoneLibraryUITests: XCTestCase {
         XCTAssertTrue(output(app, containing: "saved").waitForExistence(timeout: 10))
         app.terminate()
 
-        app = launch("print(pcall(secrets.get, 'test key'))")
+        app = launch("print('got', secrets.get('test key'))")
         let question = app.alerts.firstMatch
         XCTAssertTrue(question.waitForExistence(timeout: 10))
         XCTAssertTrue(question.label.contains("test key"), question.label)
@@ -71,9 +71,9 @@ final class PhoneLibraryUITests: XCTestCase {
         app.buttons["Run"].tap()
         XCTAssertTrue(question.waitForExistence(timeout: 10))
         question.buttons["Allow"].tap()
-        XCTAssertTrue(output(app, containing: "true\tabc").waitForExistence(timeout: 10))
+        XCTAssertTrue(output(app, containing: "got\tabc").waitForExistence(timeout: 10))
         app.buttons["Run"].tap()
-        XCTAssertTrue(output(app, containing: "true\tabc").waitForExistence(timeout: 10))
+        XCTAssertTrue(output(app, containing: "got\tabc").waitForExistence(timeout: 10))
         XCTAssertFalse(question.waitForExistence(timeout: 2), "asked again")
 
         app.buttons["moreMenu"].firstMatch.tap()
@@ -91,8 +91,8 @@ final class PhoneLibraryUITests: XCTestCase {
     /// iOS asks for the passcode, where there is one.
     func testSecretThatNeedsConfirmation() {
         let app = launch("""
-            print(pcall(secrets.set, {"locked key", value = "abc", confirm = true}))
-            print("read", pcall(secrets.get, "locked key"))
+            print(secrets.set({"locked key", value = "abc", confirm = true}))
+            print("read", secrets.get("locked key"))
             """)
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let isAsked = springboard.secureTextFields.firstMatch.waitForExistence(timeout: 10)
@@ -100,7 +100,7 @@ final class PhoneLibraryUITests: XCTestCase {
         print("PHONE asked \(isAsked) \(springboard.debugDescription.prefix(3000).replacingOccurrences(of: "\n", with: " | "))")
         if isAsked {
             springboard.secureTextFields.firstMatch.typeText("1\n")
-            XCTAssertTrue(output(app, containing: "read\ttrue\tabc").waitForExistence(timeout: 10))
+            XCTAssertTrue(output(app, containing: "read\tabc").waitForExistence(timeout: 10))
         } else {
             XCTAssertTrue(output(app, containing: "work only on a phone with a passcode").exists)
         }
@@ -112,7 +112,7 @@ final class PhoneLibraryUITests: XCTestCase {
         let app = launch("""
             local here = location.current({timeout = 60})
             print(("at %.3f %.3f"):format(here.latitude, here.longitude))
-            print("address", pcall(location.address))
+            print("address", location.address())
             """)
         allowLocation()
         XCTAssertTrue(output(app, containing: "at -33.857 151.215").waitForExistence(timeout: 70))

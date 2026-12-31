@@ -60,7 +60,7 @@ final class FilesLibraryTests: XCTestCase {
             "files.remove({'tools', recursive = true})": "tools: " + folder,
             "sqlite.open('a.lua')": "a.lua: " + file,
         ] {
-            XCTAssertEqual(try run("return \(call)"), [.nil, .string(problem)], call)
+            XCTAssertEqual(try run("return \(call)"), [.nil, .string(problem), "permission_denied"], call)
         }
         for (call, problem) in [
             "io.open('a.lua', 'w')": file, "io.open('a.lua', 'a')": file, "io.open('a.lua', 'r+b')": file,
@@ -120,7 +120,8 @@ final class FilesLibraryTests: XCTestCase {
             for line in files.lines('l.txt') do out[#out + 1] = '[' .. line .. ']' end
             return table.concat(out)
             """), ["[a][b][][c]"])
-        XCTAssertThrowsError(try run("for l in files.lines('missing.txt') do end")) { error in
+        assertFailure(lua, "files.lines('missing.txt')", .notFound, contains: "missing.txt")
+        XCTAssertThrowsError(try run("for l in assert(files.lines('missing.txt')) do end")) { error in
             XCTAssertTrue((error as? LuaError)?.message.contains("missing.txt") == true, "\(error)")
         }
     }
@@ -128,7 +129,7 @@ final class FilesLibraryTests: XCTestCase {
     func testMissingFilesReturnNilAndMessage() throws {
         let values = try run("return files.read('missing.txt')")
         XCTAssertEqual(values.first, .nil)
-        XCTAssertEqual(values.last?.description, "missing.txt: No such file or directory")
+        XCTAssertEqual(values[1].description, "missing.txt: No such file or directory")
     }
 
     func testDirectories() throws {
@@ -165,7 +166,8 @@ final class FilesLibraryTests: XCTestCase {
         ] {
             let values = try run(code)
             XCTAssertEqual(values.first, .nil, code)
-            XCTAssertTrue(values.last?.description.hasSuffix("outside the permitted directories") == true, "\(code): \(values)")
+            XCTAssertEqual(values.last, "permission_denied")
+            XCTAssertTrue(values[1].description.hasSuffix("outside the permitted directories"), "\(code): \(values)")
         }
         XCTAssertEqual(try run("return files.exists('\(outsidePath)')"), [false])
         XCTAssertFalse(FileManager.default.fileExists(atPath: "/tmp/luart-escape.txt"))
@@ -177,7 +179,7 @@ final class FilesLibraryTests: XCTestCase {
                                                    withDestinationURL: outside.url)
         let values = try run("return files.read('link/secret.txt')")
         XCTAssertEqual(values.first, .nil)
-        XCTAssertTrue(values.last?.description.hasSuffix("outside the permitted directories") == true, "\(values)")
+        XCTAssertTrue(values[1].description.hasSuffix("outside the permitted directories"), "\(values)")
         XCTAssertEqual(try run("return files.write({'link/new.txt', data = 'x'})").first, .nil)
         XCTAssertFalse(FileManager.default.fileExists(atPath: outside.url.appendingPathComponent("new.txt").path))
 
@@ -196,7 +198,7 @@ final class FilesLibraryTests: XCTestCase {
                      "files.move({from = '\(path)', to = 'moved.txt'})", "files.copy({from = 'notes', to = '\(other.url.path)/c.txt'})"] {
             let values = try run("return " + code)
             XCTAssertEqual(values.first, .nil, code)
-            XCTAssertTrue(values.last?.description.hasSuffix("the directory is read-only") == true, "\(code): \(values)")
+            XCTAssertTrue(values[1].description.hasSuffix("the directory is read-only"), "\(code): \(values)")
         }
         XCTAssertEqual(try String(contentsOf: other.url.appendingPathComponent("r.txt"), encoding: .utf8), "shared")
     }
@@ -218,7 +220,7 @@ final class FilesLibraryTests: XCTestCase {
         let lua = try LuaInterpreter()
         let values = try lua.execute("return files.read('x')")
         XCTAssertEqual(values.first, .nil)
-        XCTAssertEqual(values.last, "x: file access is not available (no permitted directories)")
+        XCTAssertEqual(values[1], "x: file access is not available (no permitted directories)")
         XCTAssertEqual(try lua.execute("return files.join({'a', 'b'})"), ["a/b"])
     }
 

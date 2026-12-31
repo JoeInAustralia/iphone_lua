@@ -68,17 +68,17 @@ final class HomeWidgetTests: XCTestCase {
         let lua = try LuaInterpreter(configuration: LuaConfiguration(widgets: host))
         try lua.execute("""
             local picture = graphics.new_image({size = {40, 40}})
-            picture:draw(function() graphics.circle({center = {20, 20}, radius = 18, colour = "orange"}) end)
+            picture:draw(function() graphics.circle({center = {20, 20}, radius = 18, color = "orange"}) end)
             widgets.show({
               ui.vstack({
                 spacing = 6,
                 ui.hstack({ui.image({data = picture:encode("png"), width = 24, height = 24}),
                           ui.label({text = "Shabbat", style = "headline"})}),
                 ui.label({text = "Candles 7:49 PM"}),
-                ui.label({text = "Havdalah 8:51 PM", colour = "secondary"}),
+                ui.label({text = "Havdalah 8:51 PM", color = "secondary"}),
                 ui.progress({value = 0.6}),
                 ui.hstack({ui.button({title = "Done", action = "done", style = "prominent", size = "small"}),
-                          ui.spacer(), ui.image({symbol = "flame.fill", colour = "red", width = 16, height = 16})}),
+                          ui.spacer(), ui.image({symbol = "flame.fill", color = "red", width = 16, height = 16})}),
               }),
             })
             """)

@@ -1,7 +1,7 @@
 import Foundation
 
-/// A colour of the `graphics` library: sRGB, 0 to 255 for each component.
-public struct LuaColour: Sendable, Equatable {
+/// A color of the `graphics` library: sRGB, 0 to 255 for each component.
+public struct LuaColor: Sendable, Equatable {
     public var red: UInt8
     public var green: UInt8
     public var blue: UInt8
@@ -20,20 +20,20 @@ public struct LuaColour: Sendable, Equatable {
                   alpha: UInt8(rgba & 0xFF))
     }
 
-    public static let black = LuaColour(red: 0, green: 0, blue: 0)
+    public static let black = LuaColor(red: 0, green: 0, blue: 0)
 }
 
 /// How a shape is painted.
 public struct LuaPaint: Sendable, Equatable {
-    /// `nil` for the current colour (`setColour`).
-    public var colour: LuaColour?
+    /// `nil` for the current color (`setColor`).
+    public var color: LuaColor?
     /// `nil` for the current line width (`setLineWidth`).
     public var lineWidth: Double?
     /// Drawn as a line along the shape's edge rather than filled.
     public var isOutline: Bool
 
-    public init(colour: LuaColour? = nil, lineWidth: Double? = nil, isOutline: Bool = false) {
-        self.colour = colour
+    public init(color: LuaColor? = nil, lineWidth: Double? = nil, isOutline: Bool = false) {
+        self.color = color
         self.lineWidth = lineWidth
         self.isOutline = isOutline
     }
@@ -91,18 +91,18 @@ public struct LuaFont: Sendable, Equatable {
 /// on the screen.
 public enum LuaGraphicsCommand: Sendable, Equatable {
     /// Fills the whole target (within the clip), replacing what was there.
-    case clear(LuaColour)
+    case clear(LuaColor)
     case line(from: LuaPoint, to: LuaPoint, LuaPaint)
     case polygon([LuaPoint], isClosed: Bool, LuaPaint)
     case rect(LuaRect, cornerRadius: Double, LuaPaint)
     case ellipse(center: LuaPoint, radiusX: Double, radiusY: Double, LuaPaint)
-    /// A closed arc is a sector: it includes the lines to the centre.
+    /// A closed arc is a sector: it includes the lines to the center.
     case arc(center: LuaPoint, radius: Double, from: Double, to: Double, isClosed: Bool, LuaPaint)
-    case text(String, at: LuaPoint, colour: LuaColour?)
+    case text(String, at: LuaPoint, color: LuaColor?)
     /// `source` is the part of the image to draw, or `nil` for all of it.
     case image(id: Int, source: LuaRect?, destination: LuaRect)
 
-    case setColour(LuaColour)
+    case setColor(LuaColor)
     case setLineWidth(Double)
     case setLineCap(LuaLineCap)
     case setLineJoin(LuaLineJoin)
@@ -162,7 +162,7 @@ extension LuaGraphicsCommand {
         mutating func byte() throws -> UInt8 { try value(UInt8.self) }
         mutating func number() throws -> Double { try value(Double.self) }
         mutating func count() throws -> Int { Int(try value(UInt32.self)) }
-        mutating func colour() throws -> LuaColour { LuaColour(rgba: try value(UInt32.self)) }
+        mutating func color() throws -> LuaColor { LuaColor(rgba: try value(UInt32.self)) }
         mutating func point() throws -> LuaPoint { LuaPoint(try number(), try number()) }
         mutating func rect() throws -> LuaRect { LuaRect(try number(), try number(), try number(), try number()) }
 
@@ -180,15 +180,15 @@ extension LuaGraphicsCommand {
         /// The flags and paint that start every shape.
         mutating func paint() throws -> (LuaPaint, isClosed: Bool) {
             let flags = try byte()
-            let colour = flags & 1 != 0 ? try colour() : nil
+            let color = flags & 1 != 0 ? try color() : nil
             let width = flags & 2 != 0 ? try number() : nil
-            return (LuaPaint(colour: colour, lineWidth: width, isOutline: flags & 4 != 0), flags & 8 != 0)
+            return (LuaPaint(color: color, lineWidth: width, isOutline: flags & 4 != 0), flags & 8 != 0)
         }
 
         mutating func command() throws -> LuaGraphicsCommand {
             switch try byte() {
             case 1:
-                return .clear(try colour())
+                return .clear(try color())
             case 2:
                 let (paint, _) = try paint()
                 return .line(from: try point(), to: try point(), paint)
@@ -213,12 +213,12 @@ extension LuaGraphicsCommand {
             case 7:
                 let (paint, _) = try paint()
                 let point = try point()
-                return .text(try string(try count()), at: point, colour: paint.colour)
+                return .text(try string(try count()), at: point, color: paint.color)
             case 8:
                 let id = try count()
                 let source = try rect()
                 return .image(id: id, source: source.width < 0 ? nil : source, destination: try rect())
-            case 20: return .setColour(try colour())
+            case 20: return .setColor(try color())
             case 21: return .setLineWidth(try number())
             case 22: return .setLineCap(try choice(LuaLineCap.self))
             case 23: return .setLineJoin(try choice(LuaLineJoin.self))

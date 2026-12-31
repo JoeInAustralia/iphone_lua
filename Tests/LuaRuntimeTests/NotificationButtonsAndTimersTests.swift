@@ -18,7 +18,7 @@ private final class FakeTimers: LuaTimerScheduler, @unchecked Sendable {
 
     func requestAuthorization() async throws -> Bool { allowed }
     func start(_ timer: LuaTimer) async throws {
-        guard allowed else { throw LuaServiceError("not allowed") }
+        guard allowed else { throw LuaServiceError("not allowed", .permissionDenied) }
         lock.withLock {
             stored.removeAll { $0.id == timer.id }
             stored.append(timer)
@@ -33,8 +33,7 @@ private final class FakeTimers: LuaTimerScheduler, @unchecked Sendable {
 
 private func message(_ lua: LuaInterpreter, _ code: String) -> String {
     do {
-        try lua.execute(code, chunkName: "main")
-        return "no error"
+        return try outcome(lua, code)
     } catch {
         return (error as? LuaError)?.message ?? "\(error)"
     }
@@ -92,7 +91,7 @@ final class NotificationButtonsTests: XCTestCase {
             "buttons = {5}": "a button must be a title or a table, not number",
             "buttons = {{}}": "a button needs a title",
             "buttons = {''}": "a button needs a title",
-            "buttons = {{title = 'A', colour = 'red'}}": "a button has no 'colour'",
+            "buttons = {{title = 'A', color = 'red'}}": "a button has no 'color'",
             "buttons = {{title = 'A', open = 1}}": "'open' of a button must be a boolean, not number",
             "buttons = {{title = 'A', placeholder = 'x'}}": "'placeholder' of a button needs 'reply = true'",
             "buttons = {'A', 'B', 'A'}": "two buttons have the id 'A'",
@@ -100,12 +99,12 @@ final class NotificationButtonsTests: XCTestCase {
             "run = 'yes'": "notifications.schedule: 'run' must be true or false, not a string",
             "image = true": "notifications.schedule: 'image' must be a string, not true",
         ] {
-            XCTAssertEqual(message(lua, "notifications.schedule({title = 'x', \(options)})"), "main:1: " + expected, options)
+            XCTAssertEqual(message(lua, "notifications.schedule({title = 'x', \(options)})"), located("main:1: ", expected), options)
         }
         XCTAssertTrue(scheduler.pendingList.isEmpty)
         // Nothing could be run by the button.
         XCTAssertEqual(try make(script: nil).execute("return notifications.schedule({title = 'x', buttons = {'A'}})"),
-                       [nil, "only a script with a name can be run by a tap, not code typed into a shortcut"])
+                       [nil, "only a script with a name can be run by a tap, not code typed into a shortcut", "unavailable"])
     }
 
     func testImage() throws {
@@ -114,7 +113,7 @@ final class NotificationButtonsTests: XCTestCase {
         try lua.execute("assert(notifications.schedule({title = 'Cat', image = 'cat.png'}))")
         XCTAssertEqual(scheduler.pendingList.first?.image?.lastPathComponent, "cat.png")
         XCTAssertEqual(try lua.execute("return notifications.schedule({title = 'Dog', image = 'dog.png'})"),
-                       [nil, "dog.png: No such file or directory"])
+                       [nil, "dog.png: No such file or directory", "not_found"])
         XCTAssertEqual(try lua.execute("return (notifications.schedule({title = 'Dog', image = '../dog.png'}))"), [nil])
         XCTAssertEqual(scheduler.pendingList.count, 1)
     }
@@ -150,7 +149,7 @@ final class NotificationButtonsTests: XCTestCase {
             LuaAction(.notification, id: "tea", button: "Answer", text: "Yes"), isOnScreen: false)))
         XCTAssertEqual(try lua.execute("""
             local action = notifications.action()
-            return action.id, action.button, action.text, timers.action(), app.context(), app.on_screen()
+            return action.id, action.button, action.text, timers.action(), app.context(), app.is_on_screen()
             """), ["tea", "Answer", "Yes", nil, "notification", false])
     }
 
@@ -275,8 +274,8 @@ final class TimersLibraryTests: XCTestCase {
     func testNotAllowed() throws {
         let timers = FakeTimers()
         timers.allowed = false
-        XCTAssertEqual(try make(timers).execute("return timers.start({seconds = 5})"), [nil, "not allowed"])
-        XCTAssertEqual(try make(nil).execute("return timers.start({seconds = 5})"), [nil, "timers are not available here"])
+        XCTAssertEqual(try make(timers).execute("return timers.start({seconds = 5})"), [nil, "not allowed", "permission_denied"])
+        XCTAssertEqual(try make(nil).execute("return timers.start({seconds = 5})"), [nil, "timers are not available here", "unavailable"])
         XCTAssertEqual(try make(FakeTimers(), script: nil).execute("return (timers.start({seconds = 5, button = 'Go'}))"), [nil])
     }
 
@@ -304,7 +303,7 @@ final class TimersLibraryTests: XCTestCase {
                 "there is no day 'funday' (use sunday, monday, tuesday, wednesday, thursday, friday, saturday)",
             "timers.cancel()": "timers.cancel: 'id' is missing",
         ] {
-            XCTAssertEqual(message(lua, "\n" + code), "main:2: " + expected, code)
+            XCTAssertEqual(message(lua, "\n" + code), located("main:2: ", expected), code)
         }
         XCTAssertTrue(timers.timers.isEmpty)
     }
