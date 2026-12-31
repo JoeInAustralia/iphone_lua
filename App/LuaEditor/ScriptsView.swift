@@ -23,6 +23,11 @@ struct ScriptsView: View {
         case folder(String)
     }
 
+    private struct Inspected: Identifiable {
+        var script: String
+        var id: String { script }
+    }
+
     private struct Notice {
         var title: String
         var message: String
@@ -35,6 +40,11 @@ struct ScriptsView: View {
     /// The script or folder to delete.
     @State private var condemned = ScriptContents.Row(path: "", isFolder: false, depth: 0)
     @State private var isDeleting = false
+    /// Whether stored values would be deleted with it.
+    @State private var condemnsValues = false
+    @State private var isShowingStorage = false
+    /// The script whose stored values show.
+    @State private var inspected: Inspected?
     @State private var notice: Notice?
     @State private var isImporting = false
     /// The folder being shared, zipped.
@@ -87,6 +97,11 @@ struct ScriptsView: View {
                     } label: {
                         Label("Import Scripts or Zip", systemImage: "square.and.arrow.down")
                     }
+                    Button {
+                        isShowingStorage = true
+                    } label: {
+                        Label("Stored Values", systemImage: "tray.full")
+                    }
                 } label: {
                     Label("More", systemImage: "ellipsis.circle")
                 }
@@ -113,6 +128,8 @@ struct ScriptsView: View {
                 .presentationDetents([.medium, .large])
                 .ignoresSafeArea()
         }
+        .sheet(isPresented: $isShowingStorage) { StorageView() }
+        .sheet(item: $inspected) { ScriptValuesSheet(script: $0.script) }
         .alert(namingTitle, isPresented: $isNaming) {
             TextField("Name", text: $typedName)
                 .textInputAutocapitalization(.never)
@@ -263,6 +280,11 @@ struct ScriptsView: View {
         } label: {
             Label("Duplicate", systemImage: "plus.square.on.square")
         }
+        Button {
+            inspected = Inspected(script: row.path)
+        } label: {
+            Label("Stored Values", systemImage: "tray.full")
+        }
         Button(role: .destructive) {
             askToDelete(row)
         } label: {
@@ -329,11 +351,14 @@ struct ScriptsView: View {
     }
 
     private var deletingMessage: String {
-        guard condemned.isFolder else { return "You can't undo this." }
+        guard condemned.isFolder else {
+            return (condemnsValues ? "The values it has stored are deleted too. " : "") + "You can't undo this."
+        }
+        let values = condemnsValues ? ", with the values its scripts have stored" : ""
         switch ScriptLibrary.fileCount(inFolder: condemned.path) {
         case 0: return "The folder is empty."
-        case 1: return "The file in it is deleted too. You can't undo this."
-        case let count: return "The \(count) files in it are deleted too. You can't undo this."
+        case 1: return "The file in it is deleted too\(values). You can't undo this."
+        case let count: return "The \(count) files in it are deleted too\(values). You can't undo this."
         }
     }
 
@@ -353,6 +378,8 @@ struct ScriptsView: View {
 
     private func askToDelete(_ row: ScriptContents.Row) {
         condemned = row
+        condemnsValues = ScriptLibrary.hasStoredValues(
+            row.isFolder ? contents.scripts.filter { $0.hasPrefix(row.path + "/") } : [row.path])
         isDeleting = true
     }
 

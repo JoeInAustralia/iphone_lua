@@ -18,7 +18,7 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
 
     /// JSON encoding and decoding.
     public static let json = LuaLibraries(rawValue: 1 << 10)
-    /// Persistent key-value storage, kept in `storageURL`.
+    /// Persistent key-value storage, kept in `storageURL` and `sharedStorageURL`.
     public static let storage = LuaLibraries(rawValue: 1 << 12)
     /// File operations, confined to `fileAccess` directories.
     public static let files = LuaLibraries(rawValue: 1 << 11)
@@ -157,11 +157,15 @@ public struct LuaConfiguration: Sendable {
     /// new ones.
     public var protectsScripts: Bool
 
-    /// The file where the `storage` library keeps its values, as JSON. Its
-    /// directory is created when needed. Interpreters (and processes) that
-    /// name the same file share the values. `nil` keeps the values in
-    /// memory for the life of the interpreter.
+    /// The file where the `storage` library keeps the script's own values, as
+    /// JSON. Its directory is created when needed. Interpreters (and
+    /// processes) that name the same file share the values. `nil` keeps the
+    /// values in memory for the life of the interpreter.
     public var storageURL: URL?
+
+    /// The same for the values that all scripts share, which `storage` uses
+    /// with `scope = "shared"`.
+    public var sharedStorageURL: URL?
 
     /// Makes the `http` library's requests. `nil` makes them fail with
     /// "not available".
@@ -265,6 +269,7 @@ public struct LuaConfiguration: Sendable {
                 workingDirectory: URL? = nil,
                 protectsScripts: Bool = false,
                 storageURL: URL? = nil,
+                sharedStorageURL: URL? = nil,
                 http: (any LuaHTTPClient)? = LuaURLSessionClient.shared,
                 clipboard: (any LuaClipboard)? = LuaSystemClipboard.available,
                 notifications: (any LuaNotificationScheduler)? = LuaSystemNotifications.available,
@@ -294,6 +299,7 @@ public struct LuaConfiguration: Sendable {
         self.workingDirectory = workingDirectory
         self.protectsScripts = protectsScripts
         self.storageURL = storageURL
+        self.sharedStorageURL = sharedStorageURL
         self.http = http
         self.clipboard = clipboard
         self.notifications = notifications

@@ -99,11 +99,28 @@ enum ScriptLibrary {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
                                                 withIntermediateDirectories: true)
         // One deleted in the Files app may have had the name.
-        if !exists(name) { NearbyPhones.shared.forget(scripts: [name]) }
+        if !exists(name) {
+            NearbyPhones.shared.forget(scripts: [name])
+            startStorageAnew([name])
+        }
         // Text that replaces a script may be from someone else.
         SharedFolder.secrets.forget(scripts: [name])
         try text.write(to: url, atomically: true, encoding: .utf8)
         try? SharedFolder.moves.forget(name)
+    }
+
+    /// Gives new scripts no stored values of ones that had their names. Those
+    /// may have other names now, given in the Files app.
+    private static func startStorageAnew(_ names: [String]) {
+        SharedFolder.storage.refresh(scripts(), in: directory)
+        for name in names { SharedFolder.storage.startAnew(name) }
+    }
+
+    /// Whether any of the scripts keeps anything with the `storage` library.
+    static func hasStoredValues(_ names: [String]) -> Bool {
+        SharedFolder.storage.places(of: names).present.contains {
+            (try? LuaStoredValues(url: $0.url).items().isEmpty) != true
+        }
     }
 
     /// Renames the script `name` to what the user typed, which may move it to
@@ -137,6 +154,7 @@ enum ScriptLibrary {
         HomeWidgets.scriptsMoved(moves)
         NearbyPhones.shared.scriptsMoved(moves)
         SharedFolder.secrets.scriptsMoved(moves)
+        SharedFolder.storage.scriptsMoved(moves)
     }
 
     /// Copies the script `name` beside itself, as `main copy.lua`, then
@@ -153,6 +171,7 @@ enum ScriptLibrary {
         guard let source = url(for: name), let destination = url(for: copy) else {
             throw ScriptLibraryError("\(name) is not a usable name.")
         }
+        startStorageAnew([copy])
         try FileManager.default.copyItem(at: source, to: destination)
         try? SharedFolder.moves.forget(copy)
         NearbyPhones.shared.forget(scripts: [copy])
@@ -198,6 +217,7 @@ enum ScriptLibrary {
         try? SharedFolder.moves.forget(deleted: [name])
         NearbyPhones.shared.forget(scripts: [name])
         SharedFolder.secrets.forget(scripts: [name])
+        SharedFolder.storage.forget(scripts: [name])
     }
 
     // MARK: Folders
@@ -252,6 +272,7 @@ enum ScriptLibrary {
         try? SharedFolder.moves.forget(deleted: inside)
         NearbyPhones.shared.forget(scripts: inside)
         SharedFolder.secrets.forget(scripts: inside)
+        SharedFolder.storage.forget(scripts: inside)
     }
 
     /// Whether there is a folder with this path.
@@ -268,6 +289,9 @@ enum ScriptLibrary {
         let old = Set(scripts().filter { $0.hasPrefix(name + "/") })
         let new = Set(new.map { name + "/" + $0 })
         let aside = source.deletingLastPathComponent().appending(path: "replaced")
+        // One deleted in the Files app may have had a script's name.
+        let added = Array(new.subtracting(old))
+        startStorageAnew(added)
         if exists(name) { try manager.moveItem(at: destination, to: aside) }
         do {
             try manager.moveItem(at: source, to: destination)
@@ -277,12 +301,16 @@ enum ScriptLibrary {
         }
         try? manager.removeItem(at: aside)
         // As for single scripts: those that are gone take what was theirs with
-        // them, and those with another text get no secrets.
+        // them, and those with another text keep their stored values but get no
+        // secrets.
         let gone = Array(old.subtracting(new))
         try? SharedFolder.moves.forget(deleted: gone)
         for script in new { try? SharedFolder.moves.forget(script) }
-        NearbyPhones.shared.forget(scripts: gone + new.subtracting(old))
+        NearbyPhones.shared.forget(scripts: gone + added)
         SharedFolder.secrets.forget(scripts: gone + new)
+        SharedFolder.storage.forget(scripts: gone)
+        // The scripts' files are other ones now.
+        SharedFolder.storage.refresh(scripts(), in: directory)
     }
 
     /// How many files a folder holds, those in its folders included.

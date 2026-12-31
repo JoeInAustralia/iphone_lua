@@ -101,6 +101,33 @@ final class ScriptImportTests: XCTestCase {
         try ScriptLibrary.deleteFolder("\(folder) 2")
     }
 
+    /// Scripts that a new version of a folder still has keep their stored
+    /// values. Others end or start without any.
+    func testStoredValuesOfAReplacedFolder() throws {
+        func url(_ name: String) -> URL { SharedFolder.storage.url(for: "\(folder)/\(name)", in: ScriptLibrary.directory) }
+        func value(_ name: String) throws -> String? { try LuaStoredValues(url: url(name)).items().first?.text }
+        for name in ["kept.lua", "gone.lua"] {
+            try ScriptLibrary.create("\(folder)/\(name)", text: "return 1")
+            try LuaInterpreter(configuration: LuaConfiguration(storageURL: url(name)))
+                .execute("storage.set({'x', value = '\(name)'})")
+        }
+        let gone = url("gone.lua")
+        let offer = try FolderImport(contentsOf: archive("\(folder).zip", ["kept.lua": "return 2", "new.lua": "return 2"]))
+        XCTAssertEqual(try offer.replace(), folder)
+        XCTAssertEqual(try value("kept.lua"), "kept.lua")
+        XCTAssertNil(try value("new.lua"))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: gone.path))
+
+        // The copy beside it has none, and moves in the Files app are noticed.
+        let copy = try FolderImport(contentsOf: archive("\(folder).zip", ["kept.lua": "return 3"])).add()
+        defer { try? ScriptLibrary.deleteFolder(copy) }
+        let other = SharedFolder.storage.url(for: "\(copy)/kept.lua", in: ScriptLibrary.directory)
+        XCTAssertEqual(try LuaStoredValues(url: other).items(), [])
+        try FileManager.default.moveItem(at: XCTUnwrap(ScriptLibrary.url(for: "\(folder)/kept.lua")),
+                                         to: XCTUnwrap(ScriptLibrary.url(for: "\(folder)/moved.lua")))
+        XCTAssertEqual(try value("moved.lua"), "kept.lua")
+    }
+
     func testUnusableArchives() throws {
         XCTAssertThrowsError(try FolderImport(contentsOf: archive("a.zip", [:])))
         XCTAssertThrowsError(try FolderImport(contentsOf: archive("a.zip", [".hidden": "x"])))

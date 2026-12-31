@@ -20,7 +20,7 @@ struct FolderImportView: View {
                         Text("You already have a different folder named \(folder.name).")
                             .textCase(nil)
                     } footer: {
-                        Text("Replacing deletes everything in your folder, with the files that its scripts have made. Shortcuts and widgets that use its scripts run the new ones.")
+                        Text("Replacing deletes everything in your folder, with the files that its scripts have made. Scripts with the same name keep their stored values. Shortcuts and widgets that use its scripts run the new ones.")
                     }
                 }
                 Section {

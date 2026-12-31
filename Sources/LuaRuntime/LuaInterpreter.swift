@@ -270,13 +270,12 @@ public final class LuaInterpreter: @unchecked Sendable {
         } else {
             _ = luart_set_shortcut_input(runtime, nil, 0)
         }
-        if let storageURL = configuration.storageURL?.standardizedFileURL {
-            try? FileManager.default.createDirectory(at: storageURL.deletingLastPathComponent(),
+        let storage = [configuration.storageURL, configuration.sharedStorageURL].map { $0?.standardizedFileURL }
+        for url in storage.compactMap({ $0 }) {
+            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
                                                      withIntermediateDirectories: true)
-            luart_set_storage_path(runtime, storageURL.path)
-        } else {
-            luart_set_storage_path(runtime, nil)
         }
+        luart_set_storage_path(runtime, storage[0]?.path, storage[1]?.path)
     }
 
     private static func readSource(_ url: URL) throws -> (String, String) {

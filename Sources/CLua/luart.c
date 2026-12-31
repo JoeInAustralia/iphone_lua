@@ -81,7 +81,8 @@ struct luart_runtime {
   /* the functions of 'io' and 'os' that change files: here, where a script
      cannot get at them */
   struct { lua_CFunction open, output, remove, rename; } unguarded;
-  char *storage_path;
+  char *storage_path;         /* the script's own values */
+  char *shared_storage_path;  /* those of all scripts */
   char *shortcut_input;       /* NULL when there is none */
   size_t shortcut_input_len;
 
@@ -839,6 +840,7 @@ void luart_close (luart_runtime *rt) {
   luart_clear_file_roots(rt);
   free(rt->home);
   free(rt->storage_path);
+  free(rt->shared_storage_path);
   free(rt->shortcut_input);
   free(rt);
 }
@@ -896,9 +898,12 @@ void luart_set_protects_scripts (luart_runtime *rt, int protects) {
 }
 
 
-void luart_set_storage_path (luart_runtime *rt, const char *path) {
+void luart_set_storage_path (luart_runtime *rt, const char *path,
+                             const char *shared_path) {
   free(rt->storage_path);
+  free(rt->shared_storage_path);
   rt->storage_path = dup_string(path);
+  rt->shared_storage_path = dup_string(shared_path);
 }
 
 
@@ -953,8 +958,9 @@ int luart_protects_scripts (lua_State *L) {
 }
 
 
-const char *luart_storage_file (lua_State *L) {
-  return getrt(L)->storage_path;
+const char *luart_storage_file (lua_State *L, int shared) {
+  luart_runtime *rt = getrt(L);
+  return shared ? rt->shared_storage_path : rt->storage_path;
 }
 
 
@@ -1063,6 +1069,19 @@ static void note_ignored (lua_State *L) {
     emit(rt, LUART_STDERR, text, length);
   }
   lua_settop(L, top);
+}
+
+
+void luart_note (lua_State *L) {
+  size_t length;
+  const char *text;
+  luaL_where(L, 1);
+  lua_insert(L, -2);
+  lua_pushliteral(L, "\n");
+  lua_concat(L, 3);
+  text = lua_tolstring(L, -1, &length);
+  emit(getrt(L), LUART_STDERR, text, length);
+  lua_pop(L, 1);
 }
 
 
