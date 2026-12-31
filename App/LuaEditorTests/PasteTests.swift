@@ -181,7 +181,8 @@ final class PasteTests: XCTestCase {
         -- Fetches one Hebcal page and decodes its JSON.
         local function hebcal(page, query)
           query.cfg = "json"
-          local response, err = http.get({"https://www.hebcal.com/" .. page, query = query, timeout = 7})
+          local response, err = http.get({"https://www.hebcal.com/" .. page,
+                                          query = query, timeout = 7})
           if not response then
             error("Could not reach Hebcal: " .. err, 0)
           end
