@@ -26,6 +26,8 @@ final class NotificationUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment["LUA_EDITOR_SOURCE"] = script
         app.launch()
+        // A busy Simulator can take long to show the first screen.
+        XCTAssertTrue(app.buttons["Run"].waitForExistence(timeout: 30), app.debugDescription)
         app.buttons["Run"].tap()
         let allow = springboard.alerts.buttons["Allow"]
         let started = output(app, containing: text)
