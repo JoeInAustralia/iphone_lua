@@ -57,7 +57,7 @@ void luart_set_events (lua_State *L, const char *library);
 int luart_file_root_count (lua_State *L);
 const char *luart_file_root (lua_State *L, int i, int *writable);
 int luart_protects_scripts (lua_State *L);
-const char *luart_storage_file (lua_State *L);
+const char *luart_storage_file (lua_State *L, int shared);
 const char *luart_shortcut_input (lua_State *L, size_t *length);
 luart_regex_fn luart_regex_engine (void);
 
@@ -129,6 +129,10 @@ int luart_fail (lua_State *L, const char *code);
 /* The same for what a failed luart_host_request left; raises an error when
    the script is to blame. */
 int luart_host_failed (lua_State *L);
+
+/* Pops a message and shows it in the console, with the line of the script that
+   called the running function. The script goes on. */
+void luart_note (lua_State *L);
 
 /* For libraries written in Lua: fail(reason, code) returns the three. */
 int luart_script_fail (lua_State *L);

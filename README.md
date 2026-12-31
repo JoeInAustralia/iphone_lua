@@ -33,8 +33,8 @@ The app adds these actions to the Shortcuts app. The first and the last three ru
 | Open Lua | Opens the app |
 | Trigger Lua Script | Opens the app and signals the running script, if it uses the trigger "siri" (see Triggers) |
 | Run Lua Code | Does what Run Lua Script does, for code typed into the action |
-| Get Lua Value | Reads a value kept with `storage.set` (text as it is, other values as JSON) |
-| Set Lua Value | Keeps text under a name for `storage.get`; without a value, removes it |
+| Get Lua Value | Reads a value kept with `storage.set` (text as it is, other values as JSON): a script's own, or without a script one that all scripts share |
+| Set Lua Value | Keeps text under a name for `storage.get`; without a value, removes it. A script's own, or without a script one that all scripts share, which they read with `scope = "shared"` |
 
 Input and result, with the `shortcuts` library:
 
@@ -95,7 +95,7 @@ When iOS refreshes the widget the script runs in the widget extension, with 20 s
 
 [Examples/shabbat-widget.lua](Examples/shabbat-widget.lua) shows the next Shabbat and holiday times.
 
-The app and the extension share an app group, `group.<prefix>.LuaEditor`, whose name comes from `App/Config` like the bundle identifiers. The values of `storage` are kept there; values from before there were widgets are copied over the first time the app runs. A free Personal Team can sign both.
+The app and the extension share an app group, `group.<prefix>.LuaEditor`, whose name comes from `App/Config` like the bundle identifiers. The values of `storage` are kept there, in a file for each script and `storage.json` for the shared ones, where values from before scripts had their own are. A free Personal Team can sign both.
 
 ### Run it in the iOS Simulator
 
@@ -230,7 +230,7 @@ The sensor "rotation" gives turning speeds around the phone's axes as physics ha
 |---|---|---|
 | `json` | `encode` (sorted keys, optional indent) and `decode`; `json.null`, `json.array`, `json.object` | |
 | `files` | read, write, append, lines, list, info, mkdir, remove, move, copy, path helpers | `fileAccess`: the permitted directories, each writable or read-only. Relative paths start in the first. Paths are resolved, symbolic links included, and refused outside them. Relative paths given to `io`, `os`, `loadfile` and `dofile` also start in the first, though those are not confined |
-| `storage` | Persistent key-value store: `get`, `set`, `remove`, `keys`, `clear` | `storageURL`: a JSON file, shared by interpreters and processes that name it (file lock, atomic replace). In memory when `nil` |
+| `storage` | Persistent key-value store: `get`, `set`, `update` (atomic, by compare and retry), `remove`, `keys`, `clear`, each for the script's own values or with `scope = "shared"` | `storageURL` for the script's own values, `sharedStorageURL` for the shared ones: JSON files, shared by interpreters and processes that name them (file lock, atomic replace). In memory when `nil`. `ScriptStorage` in `LuaHomeWidget` gives each script its file, by an identifier that outlasts its name |
 | `date` | ISO 8601 and strftime formatting and parsing, components, calendar arithmetic, local time or UTC | |
 | `calendar` | Dates in the Hebrew, Islamic, Chinese, Persian and other calendars: `convert`, `components`, `make`, `next`, `months`, `add`, `difference`, `format`, `names` | |
 | `regex` | ICU regular expressions with `string.find` conventions: `find`, `match`, `test`, `gmatch`, `gsub`, `split`, `escape` | |

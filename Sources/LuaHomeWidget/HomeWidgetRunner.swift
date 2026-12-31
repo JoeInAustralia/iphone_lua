@@ -7,7 +7,7 @@ import LuaRuntime
 public actor HomeWidgetRunner {
     private let store: HomeWidgetStore
     private let scriptsDirectory: URL
-    private let storageURL: URL
+    private let storage: ScriptStorage
     private let http: (any LuaHTTPClient)?
     private let secrets: (any LuaSecretStore)?
     /// Widgets that show the same script share one run.
@@ -17,12 +17,12 @@ public actor HomeWidgetRunner {
     static let memoryLimit = 12 * 1024 * 1024
     static let timeLimit: TimeInterval = 20
 
-    public init(store: HomeWidgetStore, scriptsDirectory: URL, storageURL: URL,
+    public init(store: HomeWidgetStore, scriptsDirectory: URL, storage: ScriptStorage,
                 http: (any LuaHTTPClient)? = LuaURLSessionClient.shared,
                 secrets: (any LuaSecretStore)? = nil) {
         self.store = store
         self.scriptsDirectory = scriptsDirectory
-        self.storageURL = storageURL
+        self.storage = storage
         self.http = http
         self.secrets = secrets
     }
@@ -54,7 +54,8 @@ public actor HomeWidgetRunner {
             moduleDirectories: [scriptsDirectory],
             fileAccess: [LuaFileAccess(scriptsDirectory, writable: false)],
             protectsScripts: true,
-            storageURL: storageURL,
+            storageURL: storage.url(for: script, in: nil),
+            sharedStorageURL: storage.shared,
             http: http,
             clipboard: nil,
             notifications: nil,

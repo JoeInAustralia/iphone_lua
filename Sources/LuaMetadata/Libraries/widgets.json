@@ -165,7 +165,7 @@
       ],
       "examples": [
         {
-          "code": "local count = storage.get({\"count\", default = 0})\nif widgets.action() == \"add\" then\n  count = count + 1\n  storage.set({\"count\", value = count})\nend\nwidgets.show({\n  ui.vstack({\n    ui.label({text = count, style = \"large_title\"}),\n    ui.button({title = \"Add one\", action = \"add\"}),\n  }),\n})"
+          "code": "local count = storage.get({\"count\", default = 0})\nif widgets.action() == \"add\" then\n  count = storage.update({\"count\", change = function(n) return (n or 0) + 1 end})\nend\nwidgets.show({\n  ui.vstack({\n    ui.label({text = count, style = \"large_title\"}),\n    ui.button({title = \"Add one\", action = \"add\"}),\n  }),\n})"
         }
       ],
       "seeAlso": [

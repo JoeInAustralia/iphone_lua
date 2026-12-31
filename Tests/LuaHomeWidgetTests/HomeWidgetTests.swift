@@ -8,6 +8,9 @@ final class HomeWidgetTests: XCTestCase {
     private var documents: URL { folder.appendingPathComponent("Documents") }
     private var mirror: URL { folder.appendingPathComponent("Mirror") }
     private var storage: URL { folder.appendingPathComponent("Shared/storage.json") }
+    private var values: ScriptStorage {
+        ScriptStorage(directory: folder.appendingPathComponent("Shared/Storage"), shared: storage)
+    }
     private var store: HomeWidgetStore { HomeWidgetStore(directory: folder.appendingPathComponent("Widgets")) }
 
     override func setUpWithError() throws {
@@ -30,7 +33,7 @@ final class HomeWidgetTests: XCTestCase {
     }
 
     private func runner(secrets: LuaMemorySecrets? = nil) -> HomeWidgetRunner {
-        HomeWidgetRunner(store: store, scriptsDirectory: mirror, storageURL: storage, http: nil, secrets: secrets)
+        HomeWidgetRunner(store: store, scriptsDirectory: mirror, storage: values, http: nil, secrets: secrets)
     }
 
     // MARK: Moves
