@@ -3,7 +3,8 @@
 ** The 'files' library: file operations confined to the directories the
 ** host permits (luart_add_file_root).
 **
-** Relative paths start in the first permitted directory. Every path is
+** Relative paths start in the script's directory (luart_set_home) or the
+** first permitted one. Every path is
 ** resolved, symbolic links included, before it is used, and refused if it
 ** leads outside the permitted directories; the resolved path is the one
 ** used. Failures return nil, a message and a code.
@@ -182,7 +183,7 @@ static const char *resolve (lua_State *L, const char *given, int mode,
     strcpy(joined, given);
   }
   else {
-    const char *home = luart_file_root(L, 0, NULL);
+    const char *home = luart_home(L);
     if (snprintf(joined, sizeof(joined), "%s/%s", home, given) >= (int)sizeof(joined)) {
       *why = "path too long";
       return NULL;

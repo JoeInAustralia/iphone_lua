@@ -76,6 +76,7 @@ struct luart_runtime {
   /* bundled library configuration */
   struct { char *path; int writable; } *roots;
   int nroots;
+  char *home;  /* where relative paths start; NULL for the first root */
   int protects_scripts;
   /* the functions of 'io' and 'os' that change files: here, where a script
      cannot get at them */
@@ -517,8 +518,8 @@ static int rt_provider_searcher (lua_State *L) {
 */
 
 /*
-** Makes a relative path absolute by prefixing the first permitted
-** directory (luart_add_file_root), so that 'io' and 'os' agree with
+** Makes a relative path absolute by prefixing the directory where these
+** start (luart_set_home), so that 'io' and 'os' agree with
 ** 'files'. Absolute paths, and every path when no directory is
 ** permitted, are returned unchanged.
 */
@@ -530,7 +531,7 @@ static int rt_abspath (lua_State *L) {
     lua_settop(L, 1);
     return 1;
   }
-  lua_pushfstring(L, "%s/%s", rt->roots[0].path, path);
+  lua_pushfstring(L, "%s/%s", luart_home(L), path);
   return 1;
 }
 
@@ -708,6 +709,7 @@ static int rt_open (lua_State *L) {
     {LUART_LIB_JSON, "json", luart_open_json},
     {LUART_LIB_STORAGE, "storage", luart_open_storage},
     {LUART_LIB_FILES, "files", luart_open_files},
+    {LUART_LIB_ZIP, "zip", luart_open_zip},
     {LUART_LIB_REGEX, "regex", luart_open_regex},
     {LUART_LIB_DATE, "date", luart_open_date},
     {LUART_LIB_CRYPTO, "crypto", luart_open_crypto},
@@ -835,6 +837,7 @@ void luart_close (luart_runtime *rt) {
   free(rt->err_traceback);
   free(rt->err_source);
   luart_clear_file_roots(rt);
+  free(rt->home);
   free(rt->storage_path);
   free(rt->shortcut_input);
   free(rt);
@@ -879,6 +882,12 @@ int luart_add_file_root (luart_runtime *rt, const char *path, int writable) {
   rt->roots[rt->nroots].writable = writable;
   rt->nroots++;
   return 1;
+}
+
+
+void luart_set_home (luart_runtime *rt, const char *path) {
+  free(rt->home);
+  rt->home = dup_string(path);
 }
 
 
@@ -930,6 +939,12 @@ const char *luart_file_root (lua_State *L, int i, int *writable) {
   if (i < 0 || i >= rt->nroots) return NULL;
   if (writable != NULL) *writable = rt->roots[i].writable;
   return rt->roots[i].path;
+}
+
+
+const char *luart_home (lua_State *L) {
+  luart_runtime *rt = getrt(L);
+  return rt->home != NULL ? rt->home : luart_file_root(L, 0, NULL);
 }
 
 

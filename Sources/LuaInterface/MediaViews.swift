@@ -6,10 +6,11 @@ import MapKit
 import SwiftUI
 import WebKit
 
-/// A script's file, if it is inside the folder.
-func localFile(_ name: String?, in folder: URL?) -> URL? {
+/// A script's file, if it is inside the folder. Relative names start in
+/// `start`, or else in the folder.
+func localFile(_ name: String?, in folder: URL?, from start: URL?) -> URL? {
     guard let name, let base = folder?.standardizedFileURL.resolvingSymlinksInPath() else { return nil }
-    let url = name.hasPrefix("/") ? URL(fileURLWithPath: name) : base.appendingPathComponent(name)
+    let url = name.hasPrefix("/") ? URL(fileURLWithPath: name) : (start ?? base).appendingPathComponent(name)
     let path = url.standardizedFileURL.resolvingSymlinksInPath().path
     guard path == base.path || path.hasPrefix(base.path.hasSuffix("/") ? base.path : base.path + "/") else { return nil }
     return URL(fileURLWithPath: path)
@@ -159,7 +160,7 @@ struct VideoWidget: View {
 
     private var source: URL? {
         if let file = widget.string("file") {
-            return localFile(file, in: session.fileDirectory).flatMap {
+            return localFile(file, in: session.fileDirectory, from: session.workingDirectory).flatMap {
                 FileManager.default.fileExists(atPath: $0.path) ? $0 : nil
             }
         }
@@ -295,7 +296,7 @@ struct WebWidget: View {
     private var contents: WebContents {
         if let html = widget.string("html") { return .html(html) }
         if let name = widget.string("file") {
-            guard let file = localFile(name, in: session.fileDirectory),
+            guard let file = localFile(name, in: session.fileDirectory, from: session.workingDirectory),
                   FileManager.default.fileExists(atPath: file.path) else { return .missing("\(name): no such file") }
             return .file(file)
         }

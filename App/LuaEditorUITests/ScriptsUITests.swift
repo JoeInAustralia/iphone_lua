@@ -191,10 +191,10 @@ final class ScriptsUITests: XCTestCase {
         attachScreenshot("after-sharing")
 
         app.buttons["scriptsMenu"].tap()
-        XCTAssertTrue(app.buttons["Import Scripts"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Import Scripts or Zip"].waitForExistence(timeout: 5))
         sleep(1)
         attachScreenshot("import-menu")
-        app.buttons["Import Scripts"].tap()
+        app.buttons["Import Scripts or Zip"].tap()
         XCTAssertTrue(app.buttons["Browse"].waitForExistence(timeout: 20), outline(of: app))
     }
 
@@ -300,6 +300,74 @@ final class ScriptsUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["\(name).lua"].waitForExistence(timeout: 10), outline(of: app))
         app.buttons["Run"].tap()
         XCTAssertTrue(output("version 3", in: app).waitForExistence(timeout: 10))
+    }
+
+    /// Archives of a folder "Zip Game": main.lua, words.lua and
+    /// data/greeting.txt, which holds "hello" and "good evening".
+    private static let game =
+        "UEsDBBQAAAAAAABgn12Y2/KzOwAAADsAAAARAAAAWmlwIEdhbWUvbWFpbi5sdWFwcmludChyZXF1aXJlKCJ3b3JkcyIpIC4uIGZpbGVzLnJlYW" +
+        "QoImRhdGEvZ3JlZXRpbmcudHh0IikpClBLAwQUAAAAAAAAYJ9d3koS8BQAAAAUAAAAEgAAAFppcCBHYW1lL3dvcmRzLmx1YXJldHVybiAiZ3Jl" +
+        "ZXRpbmc6ICIKUEsDBBQAAAAAAABgn12GphA2BQAAAAUAAAAaAAAAWmlwIEdhbWUvZGF0YS9ncmVldGluZy50eHRoZWxsb1BLAQIUAxQAAAAAAA" +
+        "Bgn12Y2/KzOwAAADsAAAARAAAAAAAAAAAAAACAAQAAAABaaXAgR2FtZS9tYWluLmx1YVBLAQIUAxQAAAAAAABgn13eShLwFAAAABQAAAASAAAA" +
+        "AAAAAAAAAACAAWoAAABaaXAgR2FtZS93b3Jkcy5sdWFQSwECFAMUAAAAAAAAYJ9dhqYQNgUAAAAFAAAAGgAAAAAAAAAAAAAAgAGuAAAAWmlwIE" +
+        "dhbWUvZGF0YS9ncmVldGluZy50eHRQSwUGAAAAAAMAAwDHAAAA6wAAAAAA"
+    private static let laterGame =
+        "UEsDBBQAAAAAAABgn12Y2/KzOwAAADsAAAARAAAAWmlwIEdhbWUvbWFpbi5sdWFwcmludChyZXF1aXJlKCJ3b3JkcyIpIC4uIGZpbGVzLnJlYW" +
+        "QoImRhdGEvZ3JlZXRpbmcudHh0IikpClBLAwQUAAAAAAAAYJ9d3koS8BQAAAAUAAAAEgAAAFppcCBHYW1lL3dvcmRzLmx1YXJldHVybiAiZ3Jl" +
+        "ZXRpbmc6ICIKUEsDBBQAAAAAAABgn137e1bdDAAAAAwAAAAaAAAAWmlwIEdhbWUvZGF0YS9ncmVldGluZy50eHRnb29kIGV2ZW5pbmdQSwECFA" +
+        "MUAAAAAAAAYJ9dmNvyszsAAAA7AAAAEQAAAAAAAAAAAAAAgAEAAAAAWmlwIEdhbWUvbWFpbi5sdWFQSwECFAMUAAAAAAAAYJ9d3koS8BQAAAAU" +
+        "AAAAEgAAAAAAAAAAAAAAgAFqAAAAWmlwIEdhbWUvd29yZHMubHVhUEsBAhQDFAAAAAAAAGCfXft7Vt0MAAAADAAAABoAAAAAAAAAAAAAAIABrg" +
+        "AAAFppcCBHYW1lL2RhdGEvZ3JlZXRpbmcudHh0UEsFBgAAAAADAAMAxwAAAPIAAAAAAA=="
+
+    func testImportingAndSharingAFolder() {
+        // The archive's files show, and nothing is added yet.
+        var app = launch(importing: Self.game, as: "game.zip")
+        let add = app.buttons["Import"]
+        XCTAssertTrue(add.waitForExistence(timeout: 15), outline(of: app))
+        XCTAssertTrue(app.navigationBars["Zip Game"].exists)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'data/greeting.txt'")).firstMatch.exists,
+                      outline(of: app))
+        sleep(1)
+        attachScreenshot("import-zip")
+        add.tap()
+
+        // The script finds its module and its file in the folder.
+        var script = app.buttons["script-Zip Game/main.lua"]
+        XCTAssertTrue(script.waitForExistence(timeout: 10), outline(of: app))
+        sleep(1)
+        attachScreenshot("imported-folder")
+        script.tap()
+        XCTAssertTrue(app.buttons["Run"].waitForExistence(timeout: 5))
+        app.buttons["Run"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'greeting: hello'")).firstMatch
+            .waitForExistence(timeout: 10), outline(of: app))
+        goBack(app)
+
+        // Share it.
+        let actions = app.buttons["actions-Zip Game"]
+        actions.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons["Share"].waitForExistence(timeout: 5))
+        app.buttons["Share"].tap()
+        XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 20), outline(of: app))
+        sleep(2)
+        attachScreenshot("share-folder")
+
+        // Another version asks what to do.
+        app = launch(importing: Self.laterGame, as: "game.zip")
+        XCTAssertTrue(app.buttons["Replace"].waitForExistence(timeout: 15), outline(of: app))
+        XCTAssertFalse(app.buttons["Import"].exists)
+        sleep(1)
+        attachScreenshot("import-zip-question")
+        app.buttons["Keep Both"].tap()
+        XCTAssertTrue(app.buttons["folder-Zip Game 2"].waitForExistence(timeout: 10), outline(of: app))
+
+        // The first version again changes nothing.
+        app = launch(importing: Self.game, as: "game.zip")
+        script = app.buttons["script-Zip Game/main.lua"]
+        XCTAssertTrue(script.waitForExistence(timeout: 15), outline(of: app))
+        sleep(2)
+        XCTAssertFalse(app.buttons["Replace"].exists)
+        XCTAssertFalse(app.buttons["folder-Zip Game 3"].exists)
     }
 
     func testImportingOtherFiles() {

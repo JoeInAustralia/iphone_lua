@@ -88,6 +88,7 @@ final class FieldDescriptionTests: XCTestCase {
             ("calendar.month", "return calendar.months({\"gregorian\", year = 2026})[1]"),
             ("calendar.span", "return calendar.difference({\"gregorian\", from = 0, to = 1e9})"),
             ("files.details", "files.write({\"a.txt\", data = \"a\"}) return files.info(\"a.txt\")"),
+            ("zip.entry", "zip.create({\"a.zip\", files = {\"a.txt\"}}) return zip.list(\"a.zip\")[1]"),
         ] {
             let result = try lua.execute("""
                 local result, names = (function() \(code) end)(), {}

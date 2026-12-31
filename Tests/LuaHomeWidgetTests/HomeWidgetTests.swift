@@ -84,11 +84,16 @@ final class HomeWidgetTests: XCTestCase {
         try write("tools/both.lua", "return 'beside'")
         try write("tools/beside.lua", "return 'beside'")
         try write("both.lua", "return 'top'")
-        try write("tools/main.lua", "widgets.show(ui.label({text = require('beside') .. ' ' .. require('both')}))")
+        try write("top.lua", "return 'top'")
+        try write("tools/note.txt", "note")
+        try write("tools/main.lua", """
+            local words = {require('beside'), require('both'), require('top'), files.read('note.txt')}
+            widgets.show(ui.label({text = table.concat(words, ' ')}))
+            """)
         try ScriptMirror.sync(from: documents, to: mirror)
         let record = await runner().record(for: "tools/main.lua")
         XCTAssertNil(record?.problem)
-        XCTAssertEqual(record?.entries.first?.view?.string("text"), "beside top")
+        XCTAssertEqual(record?.entries.first?.view?.string("text"), "beside beside top note")
     }
 
     func testScriptsKnowTheyRunForAWidgetAndCanReadSecrets() async throws {
@@ -177,6 +182,15 @@ final class HomeWidgetTests: XCTestCase {
         let image = try XCTUnwrap(store.record(for: "a.lua")?.entries.first?.view?.children.first)
         XCTAssertEqual(image.string("data"), png.base64EncodedString())
         XCTAssertNil(image.string("file"))
+        // For a script in a folder, names start there.
+        let inFolder = HomeWidgetHost(script: "tools/b.lua", store: store, scriptsDirectory: documents)
+        try write("tools/b.lua", "")
+        try png.write(to: documents.appendingPathComponent("tools/own.png"))
+        let other = try LuaInterpreter(configuration: LuaConfiguration(widgets: inFolder))
+        for file in ["own.png", "../dot.png"] {
+            XCTAssertEqual(try other.execute("return widgets.show({ui.image({file = '\(file)'})}) ~= nil"), [.boolean(true)], file)
+        }
+        XCTAssertEqual(try other.execute("return (widgets.show({ui.image({file = '../../secret.png'})}))"), [.nil])
         XCTAssertEqual(try lua.execute("return (widgets.show({ui.image({file = '../secret.png'})}))"), [.nil])
         XCTAssertEqual(try lua.execute("return (widgets.show({ui.image({file = 'missing.png'})}))"), [.nil])
         try lua.execute("widgets.show({ui.label({text = 'x'}), script = 'other'})")

@@ -47,6 +47,7 @@ final class ConsolePrompt {
         var display = BlockDisplay()
         display.showsMarkers = false
         editor.blockDisplay = display
+        editor.completion.setFolder((scriptName as NSString).deletingLastPathComponent)
         editor.completion.earlierCode = { [weak runner] in runner?.environmentSource ?? "" }
         editor.onReturn = { [weak self] in self?.returnPressed() ?? false }
         editor.onTextChange = { [weak self] in self?.textDidChange() }

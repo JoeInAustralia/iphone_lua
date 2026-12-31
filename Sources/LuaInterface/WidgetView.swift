@@ -1115,7 +1115,7 @@ struct ImageWidget: View {
             return nil
             #endif
         }
-        guard let path = localFile(widget.string("file"), in: fileDirectory)?.path else { return nil }
+        guard let path = localFile(widget.string("file"), in: fileDirectory, from: session?.workingDirectory)?.path else { return nil }
         #if canImport(UIKit)
         return UIImage(contentsOfFile: path).map { (Image(uiImage: $0), $0.size) }
         #elseif canImport(AppKit)

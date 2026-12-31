@@ -23,7 +23,7 @@ final class CompletionController {
 
     private weak var textView: TextView?
     private weak var accessory: KeyboardAccessoryView?
-    private let engine: CompletionEngine
+    private var engine: CompletionEngine
     private var navigator = SnippetNavigator()
     private var lastText: [UInt16] = []
     /// Set while this controller changes the text itself.
@@ -55,6 +55,11 @@ final class CompletionController {
             case .catalog: self?.showCatalog()
             }
         }
+    }
+
+    /// The folder of the open script, whose modules `require` finds first.
+    func setFolder(_ folder: String) {
+        engine.modules = DocumentsModules(scriptFolder: folder)
     }
 
     /// Call after the whole text is replaced.
@@ -304,19 +309,28 @@ final class CompletionController {
 
 /// The user's other Lua files, which `require` can load.
 private struct DocumentsModules: ModuleSource {
-    private var folder: URL { URL.documentsDirectory }
+    /// The path of the open script's folder, or "" for none.
+    var scriptFolder = ""
+
+    /// Where `require` looks, in this order.
+    private var folders: [URL] {
+        let main = URL.documentsDirectory
+        return scriptFolder.isEmpty ? [main] : [main.appending(path: scriptFolder), main]
+    }
 
     var moduleNames: [String] {
-        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-        return files.filter { $0.pathExtension == "lua" }
+        let files = folders.flatMap {
+            (try? FileManager.default.contentsOfDirectory(at: $0, includingPropertiesForKeys: nil)) ?? []
+        }
+        return Set(files.filter { $0.pathExtension == "lua" }
             .map { $0.deletingPathExtension().lastPathComponent }
-            .filter { $0 != "main" }
+            .filter { $0 != "main" })
             .sorted()
     }
 
     func source(ofModule name: String) -> String? {
         let path = name.replacingOccurrences(of: ".", with: "/") + ".lua"
-        return try? String(contentsOf: folder.appending(path: path), encoding: .utf8)
+        return folders.lazy.compactMap { try? String(contentsOf: $0.appending(path: path), encoding: .utf8) }.first
     }
 }
 

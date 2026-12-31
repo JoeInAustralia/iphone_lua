@@ -32,7 +32,7 @@ final class StandardLibraryTests: XCTestCase {
                         "app", "bluetooth", "bonjour", "calendar", "camera", "clipboard", "crypto", "date", "files", "graphics", "haptics", "homekit",
                         "http", "json", "location", "mqtt", "music", "nearby", "notifications", "regex", "secrets", "sensors",
                         "shortcuts", "socket", "sound", "speech", "sqlite", "storage", "timers", "trigger", "ui",
-                        "vision", "webserver", "websocket", "widgets"])
+                        "vision", "webserver", "websocket", "widgets", "zip"])
         let issues = catalog.validate()
         XCTAssertTrue(issues.isEmpty, issues.map(\.description).joined(separator: "\n"))
     }

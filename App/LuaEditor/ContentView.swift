@@ -18,6 +18,12 @@ struct ContentView: View {
     @State private var arrivalProblems: [String] = []
     /// The arrival that the user is asked about.
     @State private var conflict: Conflict?
+    /// The zipped folder that the user is asked about, and again until its
+    /// screen has gone.
+    @State private var offered: FolderImport?
+    @State private var lastOffered: FolderImport?
+    /// Whether an archive is being unpacked.
+    @State private var isUnpacking = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
 
@@ -68,6 +74,18 @@ struct ContentView: View {
                 follow(link)
             }
         }
+        .overlay {
+            if isUnpacking {
+                ProgressView("Opening the archive")
+                    .padding(24)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+            }
+        }
+        .sheet(item: $offered, onDismiss: folderSettled) { folder in
+            FolderImportView(folder: folder) { choice in
+                settle(folder, choice)
+            }
+        }
         .alert("Could Not Open the Script", isPresented: Binding {
             openProblem != nil
         } set: { if !$0 { openProblem = nil } }) {
@@ -106,7 +124,9 @@ struct ContentView: View {
         let environment = ProcessInfo.processInfo.environment
         guard let text = environment["LUA_EDITOR_IMPORT"], let name = environment["LUA_EDITOR_IMPORT_NAME"] else { return }
         let file = FileManager.default.temporaryDirectory.appending(path: name)
-        try? text.write(to: file, atomically: true, encoding: .utf8)
+        // Archives come as Base64.
+        let data = FolderImport.isArchive(file) ? Data(base64Encoded: text) : Data(text.utf8)
+        try? data?.write(to: file)
         await receive(file)
     }
 
@@ -131,14 +151,19 @@ struct ContentView: View {
 
     // MARK: Scripts from other apps
 
-    private struct Arrival {
+    private enum Arrival {
+        case script(ScriptArrival)
+        case folder(FolderImport)
+    }
+
+    private struct ScriptArrival {
         var script: ScriptImport
         /// Whether to show it in the editor once it is added.
         var opens: Bool
     }
 
     private struct Conflict {
-        var arrival: Arrival
+        var arrival: ScriptArrival
         /// The user's own script that has other contents.
         var existing: String
 
@@ -153,24 +178,31 @@ struct ContentView: View {
     /// Opens a file that another app gives, as one attached to a message.
     private func receive(_ url: URL) async {
         // The Files app can also open the user's own scripts.
-        if let name = ScriptLibrary.path(of: url), !ScriptImport.isInboxCopy(url), ScriptLibrary.exists(name) {
+        if !FolderImport.isArchive(url), let name = ScriptLibrary.path(of: url),
+           !ScriptImport.isInboxCopy(url), ScriptLibrary.exists(name) {
             show(name)
             return
         }
         await add([url], opening: true)
     }
 
-    /// Adds scripts to the user's. Nothing is replaced without asking, and
-    /// nothing runs.
+    /// Adds scripts and zipped folders to the user's. Nothing is replaced
+    /// without asking, and nothing runs.
     private func add(_ urls: [URL], opening: Bool) async {
         for url in urls {
             do {
                 // Away from the main thread: the file may come from iCloud.
-                let script = try await Task.detached { try ScriptImport(contentsOf: url) }.value
-                arrivals.append(Arrival(script: script, opens: opening))
+                if FolderImport.isArchive(url) {
+                    isUnpacking = true
+                    arrivals.append(.folder(try await Task.detached { try FolderImport(contentsOf: url) }.value))
+                } else {
+                    let script = try await Task.detached { try ScriptImport(contentsOf: url) }.value
+                    arrivals.append(.script(ScriptArrival(script: script, opens: opening)))
+                }
             } catch {
                 arrivalProblems.append(error.localizedDescription)
             }
+            isUnpacking = false
         }
         if !path.isEmpty {
             // Saves the open script, and closes an interface that would
@@ -184,10 +216,24 @@ struct ContentView: View {
     /// Adds the arrivals up to one that needs a question. After the last,
     /// says what went wrong or else opens `added`, the last one added.
     private func addArrivals(after added: String? = nil) {
-        guard conflict == nil else { return }
+        guard conflict == nil, lastOffered == nil else { return }
         var added = added
         while !arrivals.isEmpty {
-            let arrival = arrivals.removeFirst()
+            let arrival: ScriptArrival
+            switch arrivals.removeFirst() {
+            case .script(let script):
+                arrival = script
+            case .folder(let folder):
+                if folder.isPresent {
+                    ScriptsView.reveal(folder.name)
+                    folder.discard()
+                    continue
+                }
+                lastOffered = folder
+                offered = folder
+                reload()
+                return
+            }
             let existing = arrival.script.existing
             if let existing, (try? ScriptLibrary.source(of: existing)) != arrival.script.text {
                 conflict = Conflict(arrival: arrival, existing: existing)
@@ -225,6 +271,30 @@ struct ContentView: View {
             try? await Task.sleep(for: .seconds(0.6))
             addArrivals(after: added)
         }
+    }
+
+    /// Adds the folder, if that is what the user chose, and closes the
+    /// question.
+    private func settle(_ folder: FolderImport, _ choice: FolderImportView.Choice?) {
+        do {
+            switch choice {
+            case .add: ScriptsView.reveal(try folder.add())
+            case .replace: ScriptsView.reveal(try folder.replace())
+            case nil: break
+            }
+        } catch {
+            arrivalProblems.append(error.localizedDescription)
+        }
+        reload()
+        offered = nil
+    }
+
+    /// Goes on with the other arrivals once the question has gone, which the
+    /// user may also have swiped away.
+    private func folderSettled() {
+        lastOffered?.discard()
+        lastOffered = nil
+        addArrivals()
     }
 
     /// Does what tapping a widget asks for.

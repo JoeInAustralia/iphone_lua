@@ -92,7 +92,8 @@ enum {
 #define LUART_LIB_BONJOUR   (UINT64_C(1) << 41)
 #define LUART_LIB_BLUETOOTH (UINT64_C(1) << 42)
 #define LUART_LIB_CALENDAR  (UINT64_C(1) << 44)
-#define LUART_LIB_ALL       ((UINT64_C(1) << 45) - 1)
+#define LUART_LIB_ZIP       (UINT64_C(1) << 45)
+#define LUART_LIB_ALL       ((UINT64_C(1) << 46) - 1)
 #define LUART_LIB_BUNDLED   (LUART_LIB_ALL & ~(uint64_t)LUART_LIB_STANDARD)
 
 /* Receives text written by print, io.write, io.stdout and io.stderr. */
@@ -208,12 +209,18 @@ const char *luart_json_text(luart_runtime *rt, int index, size_t *length);
 */
 
 /*
-** Directories the 'files' library may use. The first one added is where
-** relative paths start. Paths are resolved (symbolic links included) when
+** Directories the 'files' library may use. Relative paths start in the first
+** one added, unless luart_set_home says otherwise. Paths are resolved (symbolic links included) when
 ** added. 'writable' zero makes a directory read-only.
 */
 void luart_clear_file_roots(luart_runtime *rt);
 int luart_add_file_root(luart_runtime *rt, const char *path, int writable);
+
+/*
+** The directory in which relative paths start, such as the script's own. It
+** gives no access by itself. NULL for the first permitted directory.
+*/
+void luart_set_home(luart_runtime *rt, const char *path);
 
 /*
 ** Whether to keep the script from changing, replacing, moving or deleting

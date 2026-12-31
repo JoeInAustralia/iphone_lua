@@ -65,11 +65,13 @@ public struct ScriptMoves: Sendable {
 }
 
 extension LuaConfiguration {
-    /// Lets `require` in a script that is in a folder of the scripts folder
-    /// find the modules beside it, after those in the scripts folder.
-    public mutating func findModules(besideScript name: String, in directory: URL) {
+    /// Lets a script that is in a folder of the scripts folder find its files
+    /// and modules there, wherever the folder is: relative paths start in it,
+    /// and `require` looks in it before the scripts folder.
+    public mutating func startInFolder(ofScript name: String, in directory: URL) {
         let folder = (name as NSString).deletingLastPathComponent
         guard !folder.isEmpty else { return }
-        moduleDirectories.append(directory.appendingPathComponent(folder))
+        workingDirectory = directory.appendingPathComponent(folder)
+        moduleDirectories.insert(directory.appendingPathComponent(folder), at: 0)
     }
 }

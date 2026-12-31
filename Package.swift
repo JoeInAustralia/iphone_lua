@@ -35,8 +35,8 @@ let package = Package(
                 .headerSearchPath("include"),
             ],
             // The system SQLite, for the 'sqlite' library. On Linux it needs
-            // the libsqlite3-dev package.
-            linkerSettings: [.linkedLibrary("sqlite3")]
+            // the libsqlite3-dev package. zlib, for 'zip', is there too.
+            linkerSettings: [.linkedLibrary("sqlite3"), .linkedLibrary("z")]
         ),
         .target(
             name: "LuaRuntime",

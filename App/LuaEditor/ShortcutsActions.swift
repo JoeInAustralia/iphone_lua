@@ -372,7 +372,7 @@ enum ShortcutScriptRun {
         configuration.timeLimit = timeLimit
         configuration.memoryLimit = 128 * 1024 * 1024
         configuration.shortcutInput = input
-        if let script { configuration.findModules(besideScript: script, in: ScriptLibrary.directory) }
+        if let script { configuration.startInFolder(ofScript: script, in: ScriptLibrary.directory) }
         configuration.widgets = HomeWidgets.host(for: script, action: action)
         configuration.execution = tapped.map { LuaExecution($0, isOnScreen: false, script: script) }
             ?? LuaExecution(action == nil ? .shortcut : .widget, isOnScreen: false, script: script)

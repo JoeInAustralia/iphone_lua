@@ -254,6 +254,37 @@ enum ScriptLibrary {
         SharedFolder.secrets.forget(scripts: inside)
     }
 
+    /// Whether there is a folder with this path.
+    static func isFolder(_ name: String) -> Bool {
+        guard let url = url(for: name) else { return false }
+        return (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
+    }
+
+    /// Moves a folder that is ready elsewhere to `name`, in place of any that
+    /// is there. `new` are the paths of the scripts in it.
+    static func addFolder(_ name: String, from source: URL, scripts new: [String]) throws {
+        guard let destination = url(for: name) else { throw ScriptLibraryError("\(name) is not a usable name.") }
+        let manager = FileManager.default
+        let old = Set(scripts().filter { $0.hasPrefix(name + "/") })
+        let new = Set(new.map { name + "/" + $0 })
+        let aside = source.deletingLastPathComponent().appending(path: "replaced")
+        if exists(name) { try manager.moveItem(at: destination, to: aside) }
+        do {
+            try manager.moveItem(at: source, to: destination)
+        } catch {
+            if manager.fileExists(atPath: aside.path) { try? manager.moveItem(at: aside, to: destination) }
+            throw error
+        }
+        try? manager.removeItem(at: aside)
+        // As for single scripts: those that are gone take what was theirs with
+        // them, and those with another text get no secrets.
+        let gone = Array(old.subtracting(new))
+        try? SharedFolder.moves.forget(deleted: gone)
+        for script in new { try? SharedFolder.moves.forget(script) }
+        NearbyPhones.shared.forget(scripts: gone + new.subtracting(old))
+        SharedFolder.secrets.forget(scripts: gone + new)
+    }
+
     /// How many files a folder holds, those in its folders included.
     static func fileCount(inFolder name: String) -> Int {
         guard let url = url(for: name), let enumerator = FileManager.default.enumerator(
