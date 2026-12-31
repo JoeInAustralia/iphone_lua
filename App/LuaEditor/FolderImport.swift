@@ -13,7 +13,7 @@ struct FolderImport: Identifiable, Sendable {
         var isScript: Bool { path.lowercased().hasSuffix(".lua") }
     }
 
-    let id = UUID()
+    let id: UUID
     /// The folder's name, such as `game`.
     let name: String
     let files: [File]
@@ -63,11 +63,11 @@ struct FolderImport: Identifiable, Sendable {
         let unpacked = try TemporaryFolder.make().appending(path: "contents")
         do {
             try FileManager.default.createDirectory(at: unpacked, withIntermediateDirectories: true)
-            try archive.extract(to: unpacked) { entry in
+            try archive.extract(to: unpacked, place: { entry in
                 guard isWanted(entry) else { return nil }
                 guard let top else { return entry.name }
                 return entry.name == top ? nil : String(entry.name.dropFirst(top.count + 1))
-            }
+            })
             let paths = try Self.paths(in: unpacked)
             for path in paths where path.lowercased().hasSuffix(".lua") {
                 try Self.useUnicode(unpacked.appending(path: path))
@@ -82,6 +82,7 @@ struct FolderImport: Identifiable, Sendable {
             try? FileManager.default.removeItem(at: unpacked.deletingLastPathComponent())
             throw error
         }
+        id = UUID()
         self.name = name
         self.unpacked = unpacked
     }

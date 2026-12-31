@@ -8,7 +8,7 @@ import WebKit
 
 /// A script's file, if it is inside the folder. Relative names start in
 /// `start`, or else in the folder.
-func localFile(_ name: String?, in folder: URL?, from start: URL?) -> URL? {
+func localFile(_ name: String?, in folder: URL?, from start: URL? = nil) -> URL? {
     guard let name, let base = folder?.standardizedFileURL.resolvingSymlinksInPath() else { return nil }
     let url = name.hasPrefix("/") ? URL(fileURLWithPath: name) : (start ?? base).appendingPathComponent(name)
     let path = url.standardizedFileURL.resolvingSymlinksInPath().path
