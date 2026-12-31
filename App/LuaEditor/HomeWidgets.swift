@@ -37,6 +37,7 @@ enum HomeWidgets {
         // The extension writes to the shared storage once it has scripts to
         // run, so the values kept before then must be there first.
         _ = SharedFolder.storage
+        SharedFolder.storage.refresh(ScriptLibrary.scripts(), in: ScriptLibrary.directory)
         _ = try? ScriptMirror.sync(from: ScriptLibrary.directory, to: SharedFolder.scripts)
         SharedFolder.widgets.removeRecords(ofScriptsMissingFrom: ScriptLibrary.directory)
     }

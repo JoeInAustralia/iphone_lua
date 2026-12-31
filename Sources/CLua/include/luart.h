@@ -223,10 +223,12 @@ int luart_add_file_root(luart_runtime *rt, const char *path, int writable);
 void luart_set_protects_scripts(luart_runtime *rt, int protects);
 
 /*
-** File holding the 'storage' library's values (a JSON object). NULL keeps
-** the values in memory for the life of the runtime.
+** Files holding the 'storage' library's values (a JSON object each): the
+** script's own, and those that all scripts share. NULL keeps the values in
+** memory for the life of the runtime.
 */
-void luart_set_storage_path(luart_runtime *rt, const char *path);
+void luart_set_storage_path(luart_runtime *rt, const char *path,
+                            const char *shared_path);
 
 /*
 ** The input that a shortcut passed to the script, which 'shortcuts.input'

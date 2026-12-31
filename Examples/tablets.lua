@@ -26,14 +26,17 @@ for day = today.day, today.day + 7 do
   end
 end
 
-local taken = storage.get({"tablets taken", default = {}})
 local event = app.event()
 if event.button == "Taken" then
-  taken[#taken + 1] = os.date("%Y-%m-%d %H:%M")
-  storage.set({"tablets taken", value = taken})
+  storage.update({"tablets taken", change = function(taken)
+    taken = taken or {}
+    taken[#taken + 1] = os.date("%Y-%m-%d %H:%M")
+    return taken
+  end})
 elseif event.source == "notification" then
   ask("tablets again", {delay = again})
 else
+  local taken = storage.get({"tablets taken", default = {}})
   print("Taken " .. #taken .. " times" .. (#taken > 0 and ", last on " .. taken[#taken] or ""))
   print("The next question is on " .. os.date("%A at %H:%M", first))
 end

@@ -58,12 +58,36 @@ final class ShortcutsTests: XCTestCase {
         set.key = key
         set.value = "Jerusalem"
         _ = try await set.perform()
-        let read = try await ShortcutScriptRun.run("return storage.get(shortcuts.input())", chunkName: "code", input: key)
+        let read = try await ShortcutScriptRun.run("return storage.get({shortcuts.input(), scope = 'shared'})", chunkName: "code", input: key)
         XCTAssertEqual(read, "Jerusalem")
         set.value = nil
         _ = try await set.perform()
-        let removed = try await ShortcutScriptRun.run("return storage.get(shortcuts.input())", chunkName: "code", input: key)
+        let removed = try await ShortcutScriptRun.run("return storage.get({shortcuts.input(), scope = 'shared'})", chunkName: "code", input: key)
         XCTAssertEqual(removed, "")
+    }
+
+    /// With a script, the actions reach its own values.
+    func testValuesOfAScript() async throws {
+        let id = UUID().uuidString
+        let name = "ShortcutsTests-\(id).lua"
+        try ScriptLibrary.create(name, text: "return storage.get('\(id)')")
+        defer { try? ScriptLibrary.delete(name) }
+        let set = SetLuaValueIntent()
+        set.key = id
+        set.value = "mine"
+        set.script = LuaScriptEntity(id: name)
+        _ = try await set.perform()
+        let read = try await ShortcutScriptRun.run(ScriptLibrary.source(of: name), chunkName: name, input: nil, script: name)
+        XCTAssertEqual(read, "mine")
+        let get = GetLuaValueIntent()
+        get.key = id
+        let shared = try await get.perform().value
+        XCTAssertEqual(shared, "")
+        get.script = LuaScriptEntity(id: name)
+        let own = try await get.perform().value
+        XCTAssertEqual(own, "mine")
+        let code = try await ShortcutScriptRun.run("return storage.get('\(id)')", chunkName: "code", input: nil)
+        XCTAssertEqual(code, "", "Run Lua Code has values of its own")
     }
 
     func testScriptLibrary() throws {
@@ -115,7 +139,7 @@ final class ShortcutsTests: XCTestCase {
     func testOpenActionRunsTheScriptOnScreen() async throws {
         let id = UUID().uuidString
         let name = "ShortcutsTests-\(id).lua"
-        try ScriptLibrary.create(name, text: "storage.set({'\(id)', value = app.event().input .. ' ' .. app.event().source .. ' ' .. tostring(app.is_on_screen())})")
+        try ScriptLibrary.create(name, text: "storage.set({'\(id)', scope = 'shared', value = app.event().input .. ' ' .. app.event().source .. ' ' .. tostring(app.is_on_screen())})")
         defer { try? ScriptLibrary.delete(name) }
         let open = OpenLuaScriptIntent()
         open.script = LuaScriptEntity(id: name)
@@ -124,11 +148,11 @@ final class ShortcutsTests: XCTestCase {
         var stored = ""
         for _ in 0..<100 where stored.isEmpty {
             try await Task.sleep(for: .seconds(0.2))
-            stored = try await ShortcutScriptRun.run("return storage.get('\(id)')", chunkName: "code", input: nil)
+            stored = try await ShortcutScriptRun.run("return storage.get({'\(id)', scope = 'shared'})", chunkName: "code", input: nil)
         }
         XCTAssertEqual(stored, "from Siri shortcut true")
         XCTAssertNil(ScriptRequests.shared.pending)
-        _ = try await ShortcutScriptRun.run("storage.remove('\(id)')", chunkName: "code", input: nil)
+        _ = try await ShortcutScriptRun.run("storage.remove({'\(id)', scope = 'shared'})", chunkName: "code", input: nil)
     }
 
     /// "Open" shows a script without running it; "run" without a name then
@@ -137,10 +161,10 @@ final class ShortcutsTests: XCTestCase {
     func testOpenThenRunTheOpenScript() async throws {
         let id = UUID().uuidString
         let name = "ShortcutsTests-\(id).lua"
-        try ScriptLibrary.create(name, text: "storage.set({'\(id)', value = 'ran'})")
+        try ScriptLibrary.create(name, text: "storage.set({'\(id)', scope = 'shared', value = 'ran'})")
         defer { try? ScriptLibrary.delete(name) }
         func stored() async throws -> String {
-            try await ShortcutScriptRun.run("return storage.get('\(id)')", chunkName: "code", input: nil)
+            try await ShortcutScriptRun.run("return storage.get({'\(id)', scope = 'shared'})", chunkName: "code", input: nil)
         }
         let show = ShowLuaScriptIntent()
         show.script = LuaScriptEntity(id: name)
@@ -160,7 +184,7 @@ final class ShortcutsTests: XCTestCase {
             after = try await stored()
         }
         XCTAssertEqual(after, "ran")
-        _ = try await ShortcutScriptRun.run("storage.remove('\(id)')", chunkName: "code", input: nil)
+        _ = try await ShortcutScriptRun.run("storage.remove({'\(id)', scope = 'shared'})", chunkName: "code", input: nil)
     }
 
     /// The tests run inside the app, whose screen passes the signal on.
@@ -169,7 +193,7 @@ final class ShortcutsTests: XCTestCase {
         let id = UUID().uuidString
         let name = "ShortcutsTests-\(id).lua"
         try ScriptLibrary.create(name, text: """
-            trigger.on(function(event) storage.set({'\(id)', value = event.source}) end)
+            trigger.on(function(event) storage.set({'\(id)', scope = 'shared', value = event.source}) end)
             trigger.use("siri")
             """)
         defer { try? ScriptLibrary.delete(name) }
@@ -189,10 +213,10 @@ final class ShortcutsTests: XCTestCase {
         var source = ""
         for _ in 0..<100 where source.isEmpty {
             try await Task.sleep(for: .seconds(0.2))
-            source = try await ShortcutScriptRun.run("return storage.get('\(id)')", chunkName: "code", input: nil)
+            source = try await ShortcutScriptRun.run("return storage.get({'\(id)', scope = 'shared'})", chunkName: "code", input: nil)
         }
         XCTAssertEqual(source, "siri")
-        _ = try await ShortcutScriptRun.run("storage.remove('\(id)')", chunkName: "code", input: nil)
+        _ = try await ShortcutScriptRun.run("storage.remove({'\(id)', scope = 'shared'})", chunkName: "code", input: nil)
 
         ScriptRequests.shared.runner?.stop()
         do {

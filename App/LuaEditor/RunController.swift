@@ -68,7 +68,7 @@ final class RunController {
             moduleDirectories: [URL.documentsDirectory],
             fileAccess: [LuaFileAccess(URL.documentsDirectory)],
             protectsScripts: true,
-            storageURL: SharedFolder.storage,
+            sharedStorageURL: SharedFolder.storage.shared,
             shortcuts: AppShortcutRunner(),
             homes: AppHomeController()
         )
@@ -262,6 +262,7 @@ final class RunController {
         configuration.nearby = session.nearby
         configuration.networking = session.networking
         configuration.widgets = widgets
+        configuration.storageURL = SharedFolder.storage.url(for: chunkName, in: ScriptLibrary.directory)
         configuration.secrets = LuaSecrets(script: chunkName, store: SharedFolder.secrets)
         configuration.haptics = haptics
         configuration.music = music

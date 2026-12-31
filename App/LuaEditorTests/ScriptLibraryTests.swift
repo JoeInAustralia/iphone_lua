@@ -1,3 +1,4 @@
+import LuaRuntime
 import Runestone
 import XCTest
 @testable import LuaEditor
@@ -109,5 +110,33 @@ final class ScriptLibraryTests: XCTestCase {
         try ScriptLibrary.create(name, text: "changed elsewhere")
         editor.close()
         XCTAssertEqual(try ScriptLibrary.source(of: name), "changed elsewhere")
+    }
+
+    /// Stored values go where the script goes, and end with it.
+    func testStoredValues() throws {
+        func url(_ name: String) -> URL { SharedFolder.storage.url(for: name, in: ScriptLibrary.directory) }
+        func value(_ name: String) throws -> String? { try LuaStoredValues(url: url(name)).items().first?.text }
+        let name = try script("a.lua")
+        try LuaInterpreter(configuration: LuaConfiguration(storageURL: url(name))).execute("storage.set({'x', value = 'kept'})")
+        XCTAssertTrue(ScriptLibrary.hasStoredValues([name]))
+
+        let copy = try ScriptLibrary.duplicate(name)
+        XCTAssertNil(try value(copy))
+        try ScriptLibrary.create(name, text: "return 2")  // as an import that replaces it
+        let renamed = try ScriptLibrary.rename(name, to: "\(folder)/sub/b")
+        XCTAssertEqual(try value(renamed), "kept")
+        XCTAssertNil(try value(name))
+        let new = try ScriptLibrary.renameFolder("\(folder)/sub", to: "\(folder)/other") + "/b.lua"
+        XCTAssertEqual(try value(new), "kept")
+
+        // Renamed in the Files app, which tells the app nothing.
+        let moved = "\(folder)/moved.lua"
+        try FileManager.default.moveItem(at: XCTUnwrap(ScriptLibrary.url(for: new)),
+                                         to: XCTUnwrap(ScriptLibrary.url(for: moved)))
+        XCTAssertEqual(try value(moved), "kept")
+
+        let file = url(moved)
+        try ScriptLibrary.delete(moved)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
     }
 }

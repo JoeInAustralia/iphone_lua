@@ -27,9 +27,13 @@ enum SharedFolder {
     /// Where scripts went that were renamed or moved to another folder.
     static let moves = ScriptMoves(file: base.appending(path: "moves.json"))
 
-    /// The values of the `storage` library. Before there were widgets the
-    /// app kept them in its own folder; the first use copies them here.
-    static let storage: URL = {
+    /// The values of the `storage` library.
+    static let storage = ScriptStorage(directory: base.appending(path: "Storage"), shared: sharedValues)
+
+    /// Those that all scripts share: every value from before scripts had
+    /// their own. Before there were widgets the app kept them in its own
+    /// folder; the first use copies them here.
+    private static let sharedValues: URL = {
         let shared = base.appending(path: "storage.json")
         #if !WIDGET_EXTENSION
         let old = URL.applicationSupportDirectory.appending(path: "storage.json")

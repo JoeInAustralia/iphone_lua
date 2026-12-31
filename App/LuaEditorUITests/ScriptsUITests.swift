@@ -309,4 +309,51 @@ final class ScriptsUITests: XCTestCase {
         app.alerts.buttons["OK"].tap()
         XCTAssertTrue(app.navigationBars["Scripts"].waitForExistence(timeout: 5))
     }
+
+    /// What a script stores can be seen and deleted, and goes with the script.
+    func testStoredValues() {
+        let app = XCUIApplication()
+        app.launchEnvironment["LUA_EDITOR_SOURCE"] = """
+            storage.clear()
+            storage.set({"city", value = "Jerusalem"})
+            storage.set({"scores", value = {Ada = 12, Ben = 7}})
+            print("stored", #storage.keys())
+            """
+        app.launch()
+        app.buttons["Run"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'stored\t2'")).firstMatch
+            .waitForExistence(timeout: 15))
+        goBack(app)
+
+        openActions(app, of: "main.lua")
+        app.buttons["Stored Values"].tap()
+        let city = app.staticTexts["city"]
+        XCTAssertTrue(city.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Jerusalem"].exists)
+        sleep(1)
+        attachScreenshot("stored-values")
+        // The text itself is too narrow for a swipe that shows the button.
+        app.cells.containing(.staticText, identifier: "city").firstMatch.swipeLeft()
+        XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5), app.debugDescription)
+        app.buttons["Delete"].tap()
+        XCTAssertTrue(city.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["scores"].exists)
+        app.buttons["Done"].tap()
+
+        // All scripts, from the menu above the list.
+        XCTAssertTrue(app.buttons["scriptsMenu"].waitForExistence(timeout: 5))
+        app.buttons["scriptsMenu"].tap()
+        app.buttons["Stored Values"].tap()
+        XCTAssertTrue(app.staticTexts["Shared by All Scripts"].waitForExistence(timeout: 5))
+        sleep(1)
+        attachScreenshot("stored-values-all")
+        app.buttons["Done"].tap()
+
+        openActions(app, of: "main.lua")
+        app.buttons["Delete"].tap()
+        XCTAssertTrue(app.alerts.staticTexts["The values it has stored are deleted too. You can't undo this."]
+            .waitForExistence(timeout: 5))
+        attachScreenshot("delete-with-values")
+        app.alerts.buttons["Cancel"].tap()
+    }
 }

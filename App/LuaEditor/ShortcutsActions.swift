@@ -259,12 +259,27 @@ struct RunLuaCodeIntent: AppIntent {
     }
 }
 
+/// Whose values an action works with: the chosen script's, or without one
+/// those that all scripts share.
+private struct StoragePlace {
+    var script: String?
+    var scope: String { script == nil ? "shared" : "script" }
+
+    init(_ entity: LuaScriptEntity?) throws {
+        guard let entity else { return }
+        let name = ScriptLibrary.current(entity.id)
+        guard ScriptLibrary.exists(name) else { throw ShortcutActionError("There is no script named \(name).") }
+        script = name
+    }
+}
+
 struct GetLuaValueIntent: AppIntent {
     static var title: LocalizedStringResource = "Get Lua Value"
     static var description = IntentDescription(
         """
         Gets a value that scripts keep with storage.set. Text comes back as it is; \
-        numbers, booleans and tables as JSON. Nothing is stored under a name that was never set.
+        numbers, booleans and tables as JSON. Nothing is stored under a name that was never set. \
+        Choose a script for one of its own values; without one, this gets a value that all scripts share.
         """,
         categoryName: "Values")
     static var openAppWhenRun = false
@@ -272,13 +287,20 @@ struct GetLuaValueIntent: AppIntent {
     @Parameter(title: "Name")
     var key: String
 
+    @Parameter(title: "Script")
+    var script: LuaScriptEntity?
+
     static var parameterSummary: some ParameterSummary {
-        Summary("Get the Lua value named \(\.$key)")
+        Summary("Get the Lua value named \(\.$key)") {
+            \.$script
+        }
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
-        .result(value: try await ShortcutScriptRun.run("return storage.get(shortcuts.input())",
-                                                       chunkName: "Get Lua Value", input: key))
+        let place = try StoragePlace(script)
+        return .result(value: try await ShortcutScriptRun.run(
+            "return storage.get({shortcuts.input(), scope = '\(place.scope)'})",
+            chunkName: "Get Lua Value", input: key, script: place.script))
     }
 }
 
@@ -287,7 +309,8 @@ struct SetLuaValueIntent: AppIntent {
     static var description = IntentDescription(
         """
         Keeps text under a name, for scripts to read with storage.get. \
-        Without a value, removes the name.
+        Without a value, removes the name. Choose a script for one of its own values; \
+        without one, all scripts share it and read it with scope = "shared".
         """,
         categoryName: "Values")
     static var openAppWhenRun = false
@@ -298,22 +321,28 @@ struct SetLuaValueIntent: AppIntent {
     @Parameter(title: "Value", inputOptions: String.IntentInputOptions(multiline: true))
     var value: String?
 
+    @Parameter(title: "Script")
+    var script: LuaScriptEntity?
+
     static var parameterSummary: some ParameterSummary {
-        Summary("Set the Lua value named \(\.$key) to \(\.$value)")
+        Summary("Set the Lua value named \(\.$key) to \(\.$value)") {
+            \.$script
+        }
     }
 
     func perform() async throws -> some IntentResult {
-        var arguments: [String: Any] = ["key": key]
+        let place = try StoragePlace(script)
+        var arguments: [String: Any] = ["key": key, "scope": place.scope]
         if let value { arguments["value"] = value }
         let input = String(decoding: try JSONSerialization.data(withJSONObject: arguments), as: UTF8.self)
         _ = try await ShortcutScriptRun.run("""
             local arguments = shortcuts.input_json()
             if arguments.value == nil then
-              storage.remove(arguments.key)
+              assert(storage.remove({arguments.key, scope = arguments.scope}))
             else
-              storage.set({arguments.key, value = arguments.value})
+              assert(storage.set({arguments.key, value = arguments.value, scope = arguments.scope}))
             end
-            """, chunkName: "Set Lua Value", input: input)
+            """, chunkName: "Set Lua Value", input: input, script: place.script)
         return .result()
     }
 }
@@ -364,9 +393,9 @@ enum ShortcutScriptRun {
     /// Shortcuts gives an action about 30 seconds in the background.
     static let timeLimit: TimeInterval = 25
 
-    /// `script` names the script, for its Home Screen widgets and its
-    /// secrets; `execution` says what started it, when that was not a
-    /// shortcut.
+    /// `script` names the script, for its Home Screen widgets, its secrets
+    /// and its stored values; `execution` says what started it, when that was
+    /// not a shortcut.
     static func run(_ code: String, chunkName: String, input: String?,
                     script: String? = nil, execution: LuaExecution? = nil,
                     timeLimit: TimeInterval = timeLimit) async throws -> String {
@@ -379,6 +408,8 @@ enum ShortcutScriptRun {
         configuration.execution = execution ?? LuaExecution(.shortcut, isOnScreen: false, date: Date())
         configuration.execution.script = script
         configuration.timers = AppTimers.shared
+        configuration.storageURL = script.map { SharedFolder.storage.url(for: $0, in: ScriptLibrary.directory) }
+            ?? SharedFolder.storage.code
         configuration.secrets = LuaSecrets(script: script ?? LuaSecrets.shortcutCode, store: SharedFolder.secrets)
         let sensing = LuaSensing(motion: nil, microphone: nil, pedometer: AppPedometer.shared,
                                  surroundings: AppSurroundings.shared,
