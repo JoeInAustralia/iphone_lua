@@ -22,6 +22,7 @@ jobs:
   apple:
     name: Tests (iOS Simulator)
     runs-on: macos-15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Toolchain
@@ -46,9 +47,12 @@ jobs:
           ios.sort(key=lambda item: item[0])
           print(ios[-1][1]["udid"])')
           echo "Using simulator $udid"
-          # Shows why a test failed, which -quiet does not.
-          xcodebuild test -scheme LuaRuntime-Package -destination "id=$udid" 2>&1 \
-            | { grep -E "error:|Executed [0-9]+ test|Test Case .* failed|\*\* TEST" || true; }
+          # Shows why a test failed, which -quiet does not. A test that hangs
+          # fails by name instead of holding the Mac for hours.
+          xcodebuild test -scheme LuaRuntime-Package -destination "id=$udid" \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 120 \
+            -maximum-test-execution-time-allowance 300 2>&1 \
+            | { grep --line-buffered -E "error:|Executed [0-9]+ test|Test Case .* failed|\*\* TEST" || true; }
 
   app:
     name: Editor app (iOS Simulator)
