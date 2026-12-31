@@ -6,7 +6,7 @@
 ** Relative paths start in the first permitted directory. Every path is
 ** resolved, symbolic links included, before it is used, and refused if it
 ** leads outside the permitted directories; the resolved path is the one
-** used. Failures return nil and a message, as io.open does.
+** used. Failures return nil, a message and a code.
 */
 
 #if defined(__linux__)
@@ -31,16 +31,25 @@
 #define WRITE 1
 
 
-static int fail (lua_State *L, const char *path, const char *what) {
-  lua_pushnil(L);
-  if (path != NULL) lua_pushfstring(L, "%s: %s", path, what);
-  else lua_pushstring(L, what);
-  return 2;
+const char *luart_file_code (int error, int writing) {
+  if (error == ENOENT || error == ENOTDIR) return LUART_NOT_FOUND;
+  if (error == EEXIST) return LUART_ALREADY_EXISTS;
+  if (error == EACCES || error == EPERM || error == EROFS) return LUART_PERMISSION_DENIED;
+  return writing ? LUART_WRITE_FAILED : LUART_READ_FAILED;
 }
 
 
-static int fail_errno (lua_State *L, const char *path) {
-  return fail(L, path, strerror(errno));
+/* The app does not let the script use the path. */
+static int refuse (lua_State *L, const char *path, const char *why) {
+  lua_pushfstring(L, "%s: %s", path, why);
+  return luart_fail(L, LUART_PERMISSION_DENIED);
+}
+
+
+static int fail_errno (lua_State *L, const char *path, int mode) {
+  int error = errno;
+  lua_pushfstring(L, "%s: %s", path, strerror(error));
+  return luart_fail(L, luart_file_code(error, mode & WRITE));
 }
 
 
@@ -207,7 +216,7 @@ static const char *resolve (lua_State *L, const char *given, int mode,
   const char *var##_given = luaL_checkstring(L, arg); \
   const char *var##_why = NULL; \
   const char *var = resolve(L, var##_given, mode, &var##_why); \
-  if (var == NULL) return fail(L, var##_given, var##_why)
+  if (var == NULL) return refuse(L, var##_given, var##_why)
 
 
 /*
@@ -253,7 +262,7 @@ static int read_all (lua_State *L, const char *path) {
 
 static int files_read (lua_State *L) {
   RESOLVE(path, 1, 0);
-  if (!read_all(L, path)) return fail_errno(L, path_given);
+  if (!read_all(L, path)) return fail_errno(L, path_given, 0);
   return 1;
 }
 
@@ -279,10 +288,10 @@ static int write_file (lua_State *L, int flags) {
   RESOLVE(path, 1, WRITE);
   data = luaL_checklstring(L, 2, &len);
   fd = open(path, O_WRONLY | O_CREAT | O_CLOEXEC | flags, 0644);
-  if (fd < 0) return fail_errno(L, path_given);
+  if (fd < 0) return fail_errno(L, path_given, WRITE);
   ok = write_all(fd, data, len);
   if (close(fd) != 0) ok = 0;
-  if (!ok) return fail_errno(L, path_given);
+  if (!ok) return fail_errno(L, path_given, WRITE);
   lua_pushboolean(L, 1);
   return 1;
 }
@@ -310,13 +319,9 @@ static int lines_next (lua_State *L) {
 }
 
 
-/* Unlike the others, raises errors: its result goes straight into 'for'. */
 static int files_lines (lua_State *L) {
-  const char *given = luaL_checkstring(L, 1);
-  const char *why = NULL;
-  const char *path = resolve(L, given, 0, &why);
-  if (path == NULL) return luaL_error(L, "%s: %s", given, why);
-  if (!read_all(L, path)) return luaL_error(L, "%s: %s", given, strerror(errno));
+  RESOLVE(path, 1, 0);
+  if (!read_all(L, path)) return fail_errno(L, path_given, 0);
   lua_pushinteger(L, 0);
   lua_pushcclosure(L, lines_next, 2);
   return 1;
@@ -343,7 +348,7 @@ static int files_exists (lua_State *L) {
 static int files_info (lua_State *L) {
   struct stat st;
   RESOLVE(path, 1, 0);
-  if (stat(path, &st) != 0) return fail_errno(L, path_given);
+  if (stat(path, &st) != 0) return fail_errno(L, path_given, 0);
   lua_createtable(L, 0, 3);
   lua_pushstring(L, S_ISDIR(st.st_mode) ? "directory" :
                     S_ISREG(st.st_mode) ? "file" : "other");
@@ -369,9 +374,9 @@ static int files_list (lua_State *L) {
   const char *given = luaL_optstring(L, 1, ".");
   const char *why = NULL;
   const char *path = resolve(L, given, 0, &why);
-  if (path == NULL) return fail(L, given, why);
+  if (path == NULL) return refuse(L, given, why);
   dir = opendir(path);
-  if (dir == NULL) return fail_errno(L, given);
+  if (dir == NULL) return fail_errno(L, given, 0);
   lua_newtable(L);
   list = lua_gettop(L);
   errno = 0;
@@ -419,7 +424,7 @@ static int files_mkdir (lua_State *L) {
   char buf[PATH_MAX];
   RESOLVE(path, 1, WRITE);
   strcpy(buf, path);
-  if (!make_dirs(buf)) return fail_errno(L, path_given);
+  if (!make_dirs(buf)) return fail_errno(L, path_given, WRITE);
   lua_pushboolean(L, 1);
   return 1;
 }
@@ -457,14 +462,14 @@ static int files_remove (lua_State *L) {
   struct stat st;
   int recursive = lua_toboolean(L, 2);
   RESOLVE(path, 1, WRITE);
-  if (lstat(path, &st) != 0) return fail_errno(L, path_given);
+  if (lstat(path, &st) != 0) return fail_errno(L, path_given, WRITE);
   if (S_ISDIR(st.st_mode)) {
     const char *why = recursive ? luart_script_guard(L, path, 1) : NULL;
-    if (why != NULL) return fail(L, path_given, why);
+    if (why != NULL) return refuse(L, path_given, why);
     if (recursive ? !remove_tree(path) : rmdir(path) != 0)
-      return fail_errno(L, path_given);
+      return fail_errno(L, path_given, WRITE);
   }
-  else if (unlink(path) != 0) return fail_errno(L, path_given);
+  else if (unlink(path) != 0) return fail_errno(L, path_given, WRITE);
   lua_pushboolean(L, 1);
   return 1;
 }
@@ -475,8 +480,8 @@ static int files_move (lua_State *L) {
   {
     const char *why = luart_script_guard(L, from, 1);
     RESOLVE(to, 2, WRITE);
-    if (why != NULL) return fail(L, from_given, why);
-    if (rename(from, to) != 0) return fail_errno(L, from_given);
+    if (why != NULL) return refuse(L, from_given, why);
+    if (rename(from, to) != 0) return fail_errno(L, from_given, WRITE);
   }
   lua_pushboolean(L, 1);
   return 1;
@@ -490,13 +495,13 @@ static int files_copy (lua_State *L) {
   {
     RESOLVE(to, 2, WRITE);
     in = open(from, O_RDONLY | O_CLOEXEC);
-    if (in < 0) return fail_errno(L, from_given);
+    if (in < 0) return fail_errno(L, from_given, 0);
     {
       struct stat st;
       if (fstat(in, &st) == 0 && S_ISDIR(st.st_mode)) {
         close(in);
         errno = EISDIR;
-        return fail_errno(L, from_given);
+        return fail_errno(L, from_given, 0);
       }
     }
     out = open(to, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
@@ -504,7 +509,7 @@ static int files_copy (lua_State *L) {
       int saved = errno;
       close(in);
       errno = saved;
-      return fail_errno(L, to_given);
+      return fail_errno(L, to_given, WRITE);
     }
     for (;;) {
       ssize_t n = read(in, buf, sizeof(buf));
@@ -518,7 +523,7 @@ static int files_copy (lua_State *L) {
       if (close(out) != 0) ok = 0;
       else errno = saved;
     }
-    if (!ok) return fail_errno(L, to_given);
+    if (!ok) return fail_errno(L, to_given, WRITE);
   }
   lua_pushboolean(L, 1);
   return 1;

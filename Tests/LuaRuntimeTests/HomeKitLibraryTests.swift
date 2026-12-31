@@ -34,7 +34,7 @@ final class FakeHomes: LuaHomeController, @unchecked Sendable {
     func authorize() async throws -> Bool { isAllowed }
 
     func homes() async throws -> [LuaHome] {
-        guard isAllowed else { throw LuaServiceError("this app may not use HomeKit") }
+        guard isAllowed else { throw LuaServiceError("this app may not use HomeKit", .permissionDenied) }
         func on(_ id: String) -> LuaHomeCharacteristic { LuaHomeCharacteristic(id: id, name: "on", format: .bool) }
         let lamp = LuaHomeAccessory(id: "lamp", name: "Desk Lamp", room: "Study", manufacturer: "Acme", model: "L1", services: [
             LuaHomeService(id: "lamp.s", name: "Desk Lamp", type: "lightbulb", characteristics: [
@@ -86,8 +86,8 @@ final class FakeHomes: LuaHomeController, @unchecked Sendable {
 
     private func reach(_ id: String) async throws {
         if delay > 0 { try await Task.sleep(nanoseconds: UInt64(delay * 1e9)) }
-        if isInBackground { throw LuaServiceError("HomeKit only works while the app is open on screen") }
-        if id.hasPrefix("dead") { throw LuaHomeDeviceError("the accessory is not reachable") }
+        if isInBackground { throw LuaServiceError("HomeKit only works while the app is open on screen", .unavailable) }
+        if id.hasPrefix("dead") { throw LuaServiceError("the accessory is not reachable", .failed) }
     }
 
     func value(ofCharacteristic id: String) async throws -> LuaHomeValue? {
@@ -102,7 +102,7 @@ final class FakeHomes: LuaHomeController, @unchecked Sendable {
 
     func runScene(id: String) async throws {
         try await reach(id)
-        if id == "broken" { throw LuaHomeDeviceError("the scene failed") }
+        if id == "broken" { throw LuaServiceError("the scene failed", .failed) }
         withLock { scenesRun.append(id) }
     }
 
@@ -110,7 +110,7 @@ final class FakeHomes: LuaHomeController, @unchecked Sendable {
 
     func watch(characteristic id: String,
                handler: @escaping @Sendable (LuaHomeValue) -> Void) async throws -> LuaHomeWatch {
-        if isInBackground { throw LuaServiceError("HomeKit only works while the app is open on screen") }
+        if isInBackground { throw LuaServiceError("HomeKit only works while the app is open on screen", .unavailable) }
         if delay > 0 { try await Task.sleep(nanoseconds: UInt64(delay * 1e9)) }
         let token = UUID()
         let value = withLock {
@@ -248,13 +248,13 @@ final class HomeKitLibraryTests: XCTestCase {
     }
 
     func testNotFound() throws {
-        XCTAssertEqual(try lua.execute("return homekit.find('Nothing')"), [nil, "no accessory named 'Nothing'"])
-        XCTAssertEqual(try lua.execute("return homekit.find({'Desk Lamp', room = 'Hall'})"), [nil, "no accessory named 'Desk Lamp' in 'Hall'"])
-        XCTAssertEqual(try lua.execute("return homekit.run_scene('Nothing')"), [nil, "no scene named 'Nothing'"])
+        XCTAssertEqual(try lua.execute("return homekit.find('Nothing')"), [nil])
+        XCTAssertEqual(try lua.execute("return homekit.find({'Desk Lamp', room = 'Hall'})"), [nil])
+        XCTAssertEqual(try lua.execute("return homekit.run_scene('Nothing')"), [nil, "no scene named 'Nothing'", "not_found"])
     }
 
     func testUnreachableAccessoryDoesNotStopTheScript() throws {
-        let failure: [LuaValue] = [nil, "the accessory is not reachable"]
+        let failure: [LuaValue] = [nil, "the accessory is not reachable", "failed"]
         for call in ["get('on')", "set({on = true})", "turn_on()", "turn_off()", "toggle()"] {
             XCTAssertEqual(try lua.execute("return homekit.find('Old Lamp'):\(call)"), failure, call)
         }
@@ -265,22 +265,22 @@ final class HomeKitLibraryTests: XCTestCase {
         XCTAssertEqual(try lua.execute("return homekit.run_scene('good night')"), [true])
         XCTAssertEqual(try lua.execute("return homekit.run_scene({'Good Night', home = 'Lake'})"), [true])
         XCTAssertEqual(homes.ran, ["night", "lake-night"])
-        XCTAssertEqual(try lua.execute("return homekit.run_scene('Broken')"), [nil, "the scene failed"])
+        XCTAssertEqual(try lua.execute("return homekit.run_scene('Broken')"), [nil, "the scene failed", "failed"])
     }
 
-    func testNoAccessStopsTheScript() throws {
+    func testNoAccess() throws {
         homes.isInBackground = true
         for call in ["get('on')", "set({on = true})", "turn_on()", "turn_off()", "toggle()"] {
-            assertError("homekit.find('Desk Lamp'):\(call)", contains: "only works while the app is open")
+            assertFailure(lua, "homekit.find('Desk Lamp'):\(call)", .unavailable, contains: "only works while the app is open")
         }
-        assertError("homekit.run_scene('Good Night')", contains: "only works while the app is open")
+        assertFailure(lua, "homekit.run_scene('Good Night')", .unavailable, contains: "only works while the app is open")
         homes.isAllowed = false
         XCTAssertEqual(try lua.execute("return homekit.authorize()"), [false])
         for call in ["homes()", "accessories()", "find('x')", "scenes()", "run_scene('x')"] {
-            assertError("homekit.\(call)", contains: "may not use HomeKit")
+            assertFailure(lua, "homekit.\(call)", .permissionDenied, contains: "may not use HomeKit")
         }
         lua = try LuaInterpreter()
-        assertError("homekit.homes()", contains: "HomeKit is not available here")
+        assertFailure(lua, "homekit.homes()", .unavailable, contains: "HomeKit is not available here")
     }
 
     func testWorksWithoutOtherLibraries() throws {
@@ -347,8 +347,7 @@ final class HomeKitChangeTests: XCTestCase {
 
     private func message(_ code: String) -> String {
         do {
-            try lua.execute(code, chunkName: "main")
-            return "no error"
+            return try outcome(lua, code)
         } catch {
             return (error as? LuaError)?.message ?? "\(error)"
         }
@@ -362,7 +361,7 @@ final class HomeKitChangeTests: XCTestCase {
         homes.report("sensor.contact", .number(1))
         for event in events.take() { try lua.send(event) }
         XCTAssertEqual(try lua.execute("""
-            return event.accessory, event.room, event.name, event.value, event.previous, event.time >= 0
+            return event.accessory.name, event.accessory.room, event.name, event.value, event.previous, event.elapsed >= 0
             """), ["Window", "Hall", "contact", false, true, true])
     }
 
@@ -471,7 +470,7 @@ final class HomeKitChangeTests: XCTestCase {
 
     func testAsATrigger() throws {
         try lua.execute(note + """
-            trigger.on(function(e) seen[#seen + 1] = e.source .. ":" .. e.accessory .. ":" .. tostring(e.value) end)
+            trigger.on(function(e) seen[#seen + 1] = e.source .. ":" .. e.accessory.name .. ":" .. tostring(e.value) end)
             door = trigger.use({"homekit", accessory = "window", room = "Hall", name = "contact", value = false})
             trigger.use({"homekit", accessory = homekit.find("Remote").services[2], name = "button_press"})
             """)
@@ -502,22 +501,22 @@ final class HomeKitChangeTests: XCTestCase {
                 "the trigger 'homekit' needs the 'name' of a value, such as \"motion\" or \"on\"",
             "trigger.use({'homekit', accessory = 'Window', name = 'contact', to = 1})":
                 "trigger.use: unknown argument 'to' (it takes source, level, sensitivity, area, gap, text, languages, fast, name, confidence, count, side, fingers, every, activity, accessory, room, device, value and format)",
-            "trigger.use({'homekit', accessory = 'Attic', name = 'contact'})": "no accessory named 'Attic'",
+            "trigger.use({'homekit', accessory = 'Attic', name = 'contact'})": "there is no accessory named 'Attic' [not_found]",
             "trigger.use({'homekit', accessory = 'Window', name = 'on'})":
                 "'Window' has no 'on' (it has: temperature, contact)",
         ] {
-            XCTAssertEqual(message("\n" + code), "main:2: " + expected, code)
+            XCTAssertEqual(message("\n" + code), located("main:2: ", expected), code)
         }
         homes.isInBackground = true
         XCTAssertEqual(message("homekit.find('Desk Lamp'):on_change({'on', on_event = print})"),
-                       "main:1: HomeKit only works while the app is open on screen")
+                       "HomeKit only works while the app is open on screen [unavailable]")
         XCTAssertFalse(sensing.isListening)
         sensing.onEvent = nil
         XCTAssertEqual(message("homekit.find('Desk Lamp'):on_change({'on', on_event = print})"),
-                       "main:1: accessory:on_change only works in a script on screen")
+                       "accessory:on_change only works in a script on screen [unavailable]")
         lua = try LuaInterpreter(configuration: LuaConfiguration(homes: homes))
         XCTAssertEqual(message("homekit.find('Desk Lamp'):on_change({'on', on_event = print})"),
-                       "main:1: accessory:on_change only works in a script on screen")
+                       "accessory:on_change only works in a script on screen [unavailable]")
         try make(libraries: [.trigger])
         XCTAssertEqual(message("trigger.use({'homekit', accessory = 'Window', name = 'contact'})"),
                        "main:1: the trigger 'homekit' needs the 'homekit' library")

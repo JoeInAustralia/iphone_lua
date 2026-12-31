@@ -20,7 +20,7 @@ final class RecordingRenderer: LuaGraphicsRenderer {
         log.append("make \(id)")
     }
     func decodeImage(_ id: Int, from data: Data, scale: Double) throws -> LuaBitmapSize {
-        guard data == Data("picture".utf8) else { throw LuaGraphicsError("not an image that can be read") }
+        guard data == Data("picture".utf8) else { throw LuaGraphicsError("not an image that can be read", .invalidData) }
         let size = LuaBitmapSize(width: 40, height: 20, scale: scale)
         try makeImage(id, size: size)
         return size
@@ -29,7 +29,7 @@ final class RecordingRenderer: LuaGraphicsRenderer {
         try makeImage(id, size: sizes[source]!)
         return sizes[id]!
     }
-    func resizeImage(_ id: Int, to size: LuaBitmapSize, background: LuaColour) throws { sizes[id] = size }
+    func resizeImage(_ id: Int, to size: LuaBitmapSize, background: LuaColor) throws { sizes[id] = size }
     func release(_ id: Int) {
         sizes[id] = nil
         released.append(id)
@@ -109,9 +109,7 @@ final class GraphicsLibraryTests: XCTestCase {
 
     private func message(_ code: String, file: StaticString = #filePath, line: UInt = #line) -> String {
         do {
-            try lua.execute(code)
-            XCTFail("no error", file: file, line: line)
-            return ""
+            return try outcome(lua, code)
         } catch {
             return (error as? LuaError)?.message ?? "\(error)"
         }
@@ -122,36 +120,36 @@ final class GraphicsLibraryTests: XCTestCase {
     func testShapesBecomeCommands() throws {
         try lua.execute("""
             graphics.show({background = "black"})
-            graphics.line({from = {1, 2}, to = {3, 4}, colour = "red", line_width = 5})
+            graphics.line({from = {1, 2}, to = {3, 4}, color = "red", line_width = 5})
             graphics.polyline({points = {{1, 2}, {3, 4}}})
-            graphics.polygon({points = {{0, 0}, {10, 0}, {0, 10}}, colour = "#0F0"})
-            graphics.rect({x = 1, y = 2, width = 30, height = 40, colour = "#11223344", line_width = 2})
+            graphics.polygon({points = {{0, 0}, {10, 0}, {0, 10}}, color = "#0F0"})
+            graphics.rect({x = 1, y = 2, width = 30, height = 40, color = "#11223344", line_width = 2})
             graphics.rounded_rect({x = 1, y = 2, width = 30, height = 40, corner_radius = 5})
-            graphics.circle({center = {5, 6}, radius = 7, colour = graphics.rgb({1, 2, 3})})
-            graphics.ellipse({center = {5, 6}, radii = {7, 8}, colour = nil, line_width = 1.5})
-            graphics.arc({center = {5, 6}, radius = 7, start_angle = 0, end_angle = 1})
-            graphics.sector({center = {5, 6}, radius = 7, start_angle = 0, end_angle = 1})
-            graphics.text({"héllo", at = {9, 10}, colour = "white"})
+            graphics.circle({center = {5, 6}, radius = 7, color = graphics.rgb({1, 2, 3})})
+            graphics.ellipse({center = {5, 6}, radii = {7, 8}, color = nil, line_width = 1.5})
+            graphics.arc({center = {5, 6}, radius = 7, start_angle = 0, end_angle = 180})
+            graphics.sector({center = {5, 6}, radius = 7, start_angle = 0, end_angle = 180})
+            graphics.text({"héllo", at = {9, 10}, color = "white"})
             graphics.text({42, at = {1, 1}})
             """)
-        let red = LuaColour(red: 0xFF, green: 0x3B, blue: 0x30)
+        let red = LuaColor(red: 0xFF, green: 0x3B, blue: 0x30)
         XCTAssertEqual(renderer.commands[1], [
             .clear(.black),
-            .line(from: LuaPoint(1, 2), to: LuaPoint(3, 4), LuaPaint(colour: red, lineWidth: 5, isOutline: true)),
+            .line(from: LuaPoint(1, 2), to: LuaPoint(3, 4), LuaPaint(color: red, lineWidth: 5, isOutline: true)),
             .polygon([LuaPoint(1, 2), LuaPoint(3, 4)], isClosed: false, LuaPaint(isOutline: true)),
             .polygon([LuaPoint(0, 0), LuaPoint(10, 0), LuaPoint(0, 10)], isClosed: true,
-                     LuaPaint(colour: LuaColour(red: 0, green: 255, blue: 0))),
+                     LuaPaint(color: LuaColor(red: 0, green: 255, blue: 0))),
             .rect(LuaRect(1, 2, 30, 40), cornerRadius: 0,
-                  LuaPaint(colour: LuaColour(red: 0x11, green: 0x22, blue: 0x33, alpha: 0x44), lineWidth: 2,
+                  LuaPaint(color: LuaColor(red: 0x11, green: 0x22, blue: 0x33, alpha: 0x44), lineWidth: 2,
                            isOutline: true)),
             .rect(LuaRect(1, 2, 30, 40), cornerRadius: 5, LuaPaint()),
             .ellipse(center: LuaPoint(5, 6), radiusX: 7, radiusY: 7,
-                     LuaPaint(colour: LuaColour(red: 1, green: 2, blue: 3))),
+                     LuaPaint(color: LuaColor(red: 1, green: 2, blue: 3))),
             .ellipse(center: LuaPoint(5, 6), radiusX: 7, radiusY: 8, LuaPaint(lineWidth: 1.5, isOutline: true)),
-            .arc(center: LuaPoint(5, 6), radius: 7, from: 0, to: 1, isClosed: false, LuaPaint(isOutline: true)),
-            .arc(center: LuaPoint(5, 6), radius: 7, from: 0, to: 1, isClosed: true, LuaPaint()),
-            .text("héllo", at: LuaPoint(9, 10), colour: LuaColour(red: 255, green: 255, blue: 255)),
-            .text("42", at: LuaPoint(1, 1), colour: nil),
+            .arc(center: LuaPoint(5, 6), radius: 7, from: 0, to: .pi, isClosed: false, LuaPaint(isOutline: true)),
+            .arc(center: LuaPoint(5, 6), radius: 7, from: 0, to: .pi, isClosed: true, LuaPaint()),
+            .text("héllo", at: LuaPoint(9, 10), color: LuaColor(red: 255, green: 255, blue: 255)),
+            .text("42", at: LuaPoint(1, 1), color: nil),
             .reset,
         ])
         XCTAssertEqual(renderer.batches, 1)
@@ -162,23 +160,23 @@ final class GraphicsLibraryTests: XCTestCase {
     func testStyleAndTransformationCommands() throws {
         try lua.execute("""
             graphics.show()
-            graphics.set_colour("white") graphics.set_line_width(3)
+            graphics.set_color("white") graphics.set_line_width(3)
             graphics.set_line_cap("round") graphics.set_line_join("bevel")
             graphics.set_dash({4, 2}) graphics.set_dash()
             graphics.set_alpha(0.5) graphics.set_blend("erase")
             graphics.set_font({size = 20}) graphics.set_font({"Georgia", size = 12, style = "bold italic"})
-            graphics.set_text_align({horizontal = "centre", vertical = "baseline"}) graphics.set_smoothing(false)
-            graphics.push() graphics.translate({1, 2}) graphics.rotate({3, around = {10, 20}}) graphics.scale({2})
+            graphics.set_text_align({horizontal = "center", vertical = "baseline"}) graphics.set_smoothing(false)
+            graphics.push() graphics.translate({1, 2}) graphics.rotate({90, around = {10, 20}}) graphics.scale({2})
             graphics.clip({x = 1, y = 2, width = 3, height = 4, corner_radius = 5}) graphics.pop()
             """)
         XCTAssertEqual(renderer.commands[1], [
-            .clear(LuaColour(red: 255, green: 255, blue: 255)),
-            .setColour(LuaColour(red: 255, green: 255, blue: 255)), .setLineWidth(3),
+            .clear(LuaColor(red: 255, green: 255, blue: 255)),
+            .setColor(LuaColor(red: 255, green: 255, blue: 255)), .setLineWidth(3),
             .setLineCap(.round), .setLineJoin(.bevel), .setDash([4, 2]), .setDash([]),
             .setAlpha(0.5), .setBlendMode(.erase), .setFont(LuaFont(size: 20)),
             .setFont(LuaFont(name: "Georgia", size: 12, isBold: true, isItalic: true)),
             .setTextAlignment(.center, .baseline), .setSmoothing(false),
-            .save, .translate(1, 2), .translate(10, 20), .rotate(3), .translate(-10, -20), .scale(2, 2),
+            .save, .translate(1, 2), .translate(10, 20), .rotate(.pi / 2), .translate(-10, -20), .scale(2, 2),
             .clip(LuaRect(1, 2, 3, 4), cornerRadius: 5), .restore, .reset,
         ])
     }
@@ -187,8 +185,8 @@ final class GraphicsLibraryTests: XCTestCase {
         XCTAssertEqual(message("graphics.circle({center = {1, 2}, radius = 3})"),
                        "main:1: there is no canvas to draw on: call graphics.show first, or draw into an image with image:draw")
         try lua.execute("graphics.show()")
-        XCTAssertTrue(message("graphics.circle({center = {1, 2}, radius = 3, colour = 'rde'})").hasPrefix(
-            "main:1: graphics.circle: 'colour': 'rde' is not a colour"))
+        XCTAssertTrue(message("graphics.circle({center = {1, 2}, radius = 3, color = 'rde'})").hasPrefix(
+            "main:1: graphics.circle: 'color': 'rde' is not a color"))
         XCTAssertEqual(message("graphics.rect({x = 1, y = 0/0, width = 3, height = 4})"),
                        "main:1: graphics.rect: 'y': the number is nan")
         XCTAssertEqual(message("graphics.text({'x', at = {1}})"),
@@ -209,7 +207,7 @@ final class GraphicsLibraryTests: XCTestCase {
     func testLargeDrawingsAreSentInPieces() throws {
         try lua.execute("""
             graphics.show()
-            for i = 1, 60000 do graphics.circle({center = {i, i}, radius = 1, colour = "red"}) end
+            for i = 1, 60000 do graphics.circle({center = {i, i}, radius = 1, color = "red"}) end
             """)
         XCTAssertGreaterThan(renderer.batches, 1)
         XCTAssertEqual(renderer.commands[1]?.count, 60002)
@@ -313,7 +311,7 @@ final class GraphicsLibraryTests: XCTestCase {
     func testNotAvailable() throws {
         lua.configuration = LuaConfiguration(graphics: nil)
         XCTAssertEqual(message("graphics.show()"),
-                       "main:1: the canvas is not available here; draw into an image instead")
+                       "the canvas is not available here; draw into an image instead [unavailable]")
         XCTAssertEqual(message("graphics.new_image({size = {1, 1}})"), "main:1: drawing is not available here")
     }
 
@@ -337,7 +335,7 @@ final class GraphicsLibraryTests: XCTestCase {
             graphics.draw_image_part({image, part = {x = 1, y = 2, width = 3, height = 4}, at = {5, 6}})
             """)
         XCTAssertEqual(try lua.execute("return table.concat(size, ' ')"), [.string("10 20 2 20 40")])
-        XCTAssertEqual(renderer.commands[2], [.resetAll, .save, .clear(LuaColour(rgba: 0))])
+        XCTAssertEqual(renderer.commands[2], [.resetAll, .save, .clear(LuaColor(rgba: 0))])
         XCTAssertEqual(renderer.commands[1]?.dropLast().suffix(4), [
             .image(id: 2, source: nil, destination: LuaRect(5, 6, 10, 20)),
             .image(id: 2, source: nil, destination: LuaRect(5, 6, 20, 40)),
@@ -370,8 +368,8 @@ final class GraphicsLibraryTests: XCTestCase {
     func testPixels() throws {
         try lua.execute("""
             local image = graphics.new_image({size = {2, 1}})
-            image:set_pixel({at = {0, 0}, colour = "#FF8000"})
-            image:set_pixel({at = {1, 0}, colour = {200, 100, 50, 0.5}})
+            image:set_pixel({at = {0, 0}, color = "#FF8000"})
+            image:set_pixel({at = {1, 0}, color = {200, 100, 50, 0.5}})
             local c = image:pixel({0, 0})
             assert(c.red == 255 and c.green == 128 and c.blue == 0 and c.alpha == 1)
             c = image:pixel({x = 1, y = 0})
@@ -394,9 +392,9 @@ final class GraphicsLibraryTests: XCTestCase {
         try lua.execute("""
             graphics.show()
             local image = graphics.new_image({size = {1, 1}})
-            image:set_pixel({at = {0, 0}, colour = "red"})
+            image:set_pixel({at = {0, 0}, color = "red"})
             graphics.draw_image({image, at = {0, 0}})
-            image:set_pixel({at = {0, 0}, colour = "blue"})
+            image:set_pixel({at = {0, 0}, color = "blue"})
             graphics.draw_image({image, at = {1, 0}})
             """)
         XCTAssertEqual(renderer.log, ["make 1", "draw 1", "make 2", "read 2", "write 2", "draw 1", "write 2", "draw 1",
@@ -444,8 +442,8 @@ final class GraphicsLibraryTests: XCTestCase {
             end, pages = 2}))
             """)
         XCTAssertEqual(renderer.commands[2], [
-            .resetAll, .beginPage, .text("1", at: LuaPoint(1, 1), colour: nil),
-            .beginPage, .text("2", at: LuaPoint(1, 1), colour: nil),
+            .resetAll, .beginPage, .text("1", at: LuaPoint(1, 1), color: nil),
+            .beginPage, .text("2", at: LuaPoint(1, 1), color: nil),
         ])
         XCTAssertEqual(try String(contentsOf: directory.appendingPathComponent("doc.pdf"), encoding: .utf8), "%PDF")
     }

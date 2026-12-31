@@ -10,7 +10,7 @@ public enum ArgumentValue: Hashable, Sendable {
     case table
     case function
     case thread
-    /// `typeName` is the catalogue type the value belongs to (`file`), when
+    /// `typeName` is the catalog type the value belongs to (`file`), when
     /// the host knows it.
     case userdata(typeName: String?)
 
@@ -145,7 +145,7 @@ extension TypeExpression {
             case ("integer", .string(let text)):
                 guard let number = Self.numericValue(text) else { return false }
                 return number.rounded() == number
-            case ("string", .string), ("string", .integer), ("string", .float), ("colour", .string):
+            case ("string", .string), ("string", .integer), ("string", .float), ("color", .string):
                 return true
             case (_, .table) where Self.shapeNames.contains(name):
                 return true

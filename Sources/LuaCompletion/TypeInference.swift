@@ -1,13 +1,13 @@
 import LuaMetadata
 
-/// Finds out what values in a document are, from what the catalogue says that
+/// Finds out what values in a document are, from what the catalog says that
 /// functions return and call their callbacks with.
 ///
 /// It reads the code of an expression when it is asked about one, and follows
 /// the names in it to where they get their values. It never runs anything and
 /// needs no complete code; what it cannot tell is `nil`.
 struct TypeInference {
-    /// A call of a function that the catalogue describes.
+    /// A call of a function that the catalog describes.
     struct Call {
         var entry: Entry
         /// Where the arguments begin: `(`, `{` or a string.

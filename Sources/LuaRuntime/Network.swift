@@ -84,10 +84,9 @@ let localNetworkDenied = """
     or turn the app on in Settings > Privacy & Security > Local Network, then try again
     """
 
-/// Why a network operation failed, in words for the script.
-func networkProblem(_ error: Error) -> String {
-    if let error = error as? LocalizedError, let description = error.errorDescription { return description }
-    return error is CancellationError ? "closed" : error.localizedDescription
+/// Why a network operation failed.
+func networkProblem(_ error: Error) -> LuaServiceError {
+    error is CancellationError ? LuaServiceError("closed", .disconnected) : LuaServiceError(error)
 }
 
 /// Runs `body`, and calls `cancel`, which must make it throw, when it takes
@@ -104,7 +103,7 @@ func withNetworkDeadline<T: Sendable>(_ seconds: TimeInterval, cancel: @escaping
     do {
         return try await withTaskCancellationHandler { try await body() } onCancel: { cancel() }
     } catch {
-        throw expired.value == true ? LuaServiceError("timeout") : error
+        throw expired.value == true ? LuaServiceError("timeout", .timeout) : error
     }
 }
 
@@ -126,7 +125,7 @@ final class NetworkReader: @unchecked Sendable {
 
     func read(_ count: Int) async throws -> Data {
         while buffer.count < count {
-            guard try await fill() else { throw LuaServiceError("closed") }
+            guard try await fill() else { throw LuaServiceError("closed", .disconnected) }
         }
         defer { buffer = Data(buffer.dropFirst(count)) }
         return Data(buffer.prefix(count))
@@ -142,8 +141,8 @@ final class NetworkReader: @unchecked Sendable {
                 return Data(buffer[..<range.lowerBound])
             }
             searched = buffer.count
-            guard searched <= limit else { throw LuaServiceError("the other side sent too much") }
-            guard try await fill() else { throw LuaServiceError("closed") }
+            guard searched <= limit else { throw LuaServiceError("the other side sent too much", .invalidData) }
+            guard try await fill() else { throw LuaServiceError("closed", .disconnected) }
         }
     }
 }

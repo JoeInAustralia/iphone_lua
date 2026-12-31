@@ -115,7 +115,7 @@ final class BlockMarkersTests: XCTestCase {
                 XCTAssertLessThan(x("func"), x("if a"))
                 XCTAssertLessThan(x("if a"), x("for "))
                 XCTAssertGreaterThan(margin("for "), x("for "))
-                // The strip is outside the grey gutter, before the code.
+                // The strip is outside the gray gutter, before the code.
                 XCTAssertGreaterThanOrEqual(x("func"), editor.textView.gutterWidth)
                 XCTAssertEqual(editor.textView.gutterTrailingPadding, 6)
             }

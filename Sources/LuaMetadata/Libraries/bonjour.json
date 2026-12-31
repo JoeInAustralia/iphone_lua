@@ -52,7 +52,7 @@
   ],
   "entries": [
     {
-      "name": "bonjour.find",
+      "name": "bonjour.services",
       "kind": "function",
       "category": "Finding",
       "summary": "Looks for services and returns those that answered.",
@@ -109,13 +109,17 @@
             {
               "type": "string?",
               "description": "What went wrong."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"permission_denied\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "for _, service in ipairs(assert(bonjour.find(\"_http._tcp\"))) do\n  print(service.name, \"http://\" .. service.host .. \":\" .. service.port)\nend"
+          "code": "for _, service in ipairs(assert(bonjour.services(\"_http._tcp\"))) do\n  print(service.name, \"http://\" .. service.host .. \":\" .. service.port)\nend"
         }
       ],
       "seeAlso": [
@@ -147,7 +151,7 @@
                   "type": "bonjour.found[]"
                 }
               ],
-              "description": "Called with a list of all there are, as `bonjour.find` returns it.",
+              "description": "Called with a list of all there are, as `bonjour.services` returns it.",
               "suggestions": [
                 {
                   "insert": "function(services)\n  ${1:print(#services)}\nend",
@@ -165,6 +169,10 @@
             {
               "type": "string?",
               "description": "What went wrong."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"permission_denied\"."
             }
           ]
         }
@@ -175,7 +183,7 @@
         }
       ],
       "seeAlso": [
-        "bonjour.find",
+        "bonjour.services",
         "listener:stop"
       ]
     },
@@ -232,6 +240,10 @@
             {
               "type": "string?",
               "description": "What went wrong."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"permission_denied\"."
             }
           ]
         }
@@ -244,7 +256,7 @@
       "seeAlso": [
         "webserver.start",
         "socket.listen",
-        "bonjour.find"
+        "bonjour.services"
       ]
     },
     {
@@ -255,7 +267,12 @@
       "signatures": [
         {
           "parameters": [],
-          "returns": []
+          "returns": [
+            {
+              "type": "boolean",
+              "description": "True, also when it had ended already."
+            }
+          ]
         }
       ],
       "examples": [
@@ -286,11 +303,11 @@
       ],
       "examples": [
         {
-          "code": "for _, kind in ipairs(bonjour.types() or {}) do\n  for _, service in ipairs(bonjour.find({kind, seconds = 0.5}) or {}) do print(kind, service.name) end\nend"
+          "code": "for _, type in ipairs(bonjour.types() or {}) do\n  for _, service in ipairs(bonjour.services({type, seconds = 0.5}) or {}) do print(type, service.name) end\nend"
         }
       ],
       "seeAlso": [
-        "bonjour.find"
+        "bonjour.services"
       ]
     }
   ]

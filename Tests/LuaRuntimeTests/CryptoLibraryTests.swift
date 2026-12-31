@@ -48,7 +48,7 @@ final class CryptoLibraryTests: XCTestCase {
     }
 
     func testBinaryDigests() throws {
-        XCTAssertEqual(try run("return #crypto.sha256({'x', binary = true}), crypto.hexencode(crypto.md5({'abc', binary = true}))"),
+        XCTAssertEqual(try run("return #crypto.sha256({'x', binary = true}), crypto.hex_encode(crypto.md5({'abc', binary = true}))"),
                        [32, "900150983cd24fb0d6963f7d28e17f72"])
     }
 
@@ -77,36 +77,36 @@ final class CryptoLibraryTests: XCTestCase {
 
     func testBase64() throws {
         XCTAssertEqual(try run("""
-            return crypto.base64encode(''), crypto.base64encode('f'), crypto.base64encode('fo'),
-                   crypto.base64encode('foo'), crypto.base64encode('foob'), crypto.base64encode('\\251\\255'),
-                   crypto.base64encode({'\\251\\255', urlsafe = true})
+            return crypto.base64_encode(''), crypto.base64_encode('f'), crypto.base64_encode('fo'),
+                   crypto.base64_encode('foo'), crypto.base64_encode('foob'), crypto.base64_encode('\\251\\255'),
+                   crypto.base64_encode({'\\251\\255', urlsafe = true})
             """), ["", "Zg==", "Zm8=", "Zm9v", "Zm9vYg==", "+/8=", "-_8"])
         XCTAssertEqual(try run("""
-            return crypto.base64decode('Zm9vYg=='), crypto.base64decode('Zm9vYg'),
-                   crypto.base64decode('Zm9v\\nYmFy'), crypto.base64decode('-_8') == '\\251\\255'
+            return crypto.base64_decode('Zm9vYg=='), crypto.base64_decode('Zm9vYg'),
+                   crypto.base64_decode('Zm9v\\nYmFy'), crypto.base64_decode('-_8') == '\\251\\255'
             """), ["foob", "foob", "foobar", true])
-        XCTAssertEqual(try run("return crypto.base64decode('Zm9v!')"), [nil, "invalid Base64 at position 5"])
-        XCTAssertEqual(try run("return crypto.base64decode('Z')"), [nil, "invalid Base64 length"])
-        XCTAssertEqual(try run("local s = crypto.randombytes(1000) return crypto.base64decode(crypto.base64encode(s)) == s"), [true])
+        XCTAssertEqual(try run("return crypto.base64_decode('Zm9v!')"), [nil, "invalid Base64 at position 5", "invalid_data"])
+        XCTAssertEqual(try run("return crypto.base64_decode('Z')"), [nil, "invalid Base64 length", "invalid_data"])
+        XCTAssertEqual(try run("local s = crypto.random_bytes(1000) return crypto.base64_decode(crypto.base64_encode(s)) == s"), [true])
     }
 
     func testHex() throws {
         XCTAssertEqual(try run("""
-            return crypto.hexencode('\\0\\255A'), crypto.hexdecode('00ff41') == '\\0\\255A',
-                   crypto.hexdecode('DE:AD be ef') == '\\222\\173\\190\\239'
+            return crypto.hex_encode('\\0\\255A'), crypto.hex_decode('00ff41') == '\\0\\255A',
+                   crypto.hex_decode('DE:AD be ef') == '\\222\\173\\190\\239'
             """), ["00ff41", true, true])
-        XCTAssertEqual(try run("return crypto.hexdecode('abc')"), [nil, "odd number of hexadecimal digits"])
-        XCTAssertEqual(try run("return crypto.hexdecode('zz')"), [nil, "invalid hexadecimal digit at position 1"])
+        XCTAssertEqual(try run("return crypto.hex_decode('abc')"), [nil, "odd number of hexadecimal digits", "invalid_data"])
+        XCTAssertEqual(try run("return crypto.hex_decode('zz')"), [nil, "invalid hexadecimal digit at position 1", "invalid_data"])
     }
 
     func testRandomBytesAndUUID() throws {
-        XCTAssertEqual(try run("return #crypto.randombytes(0), #crypto.randombytes(33)"), [0, 33])
-        XCTAssertEqual(try run("return crypto.randombytes(16) ~= crypto.randombytes(16)"), [true])
+        XCTAssertEqual(try run("return #crypto.random_bytes(0), #crypto.random_bytes(33)"), [0, 33])
+        XCTAssertEqual(try run("return crypto.random_bytes(16) ~= crypto.random_bytes(16)"), [true])
         let values = try run("return crypto.uuid(), crypto.uuid()")
         XCTAssertNotEqual(values[0], values[1])
         let uuid = values[0].description
         XCTAssertNotNil(uuid.range(of: "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
                                    options: .regularExpression), uuid)
-        XCTAssertThrowsError(try run("crypto.randombytes(-1)"))
+        XCTAssertThrowsError(try run("crypto.random_bytes(-1)"))
     }
 }

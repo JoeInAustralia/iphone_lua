@@ -24,9 +24,9 @@ public struct LuaHomeWidgetView<Control: View>: View {
                                         vertical: .center))
     }
 
-    /// A colour as scripts name it: `"red"` or `"#FF8800"`.
-    public static func colour(named name: String?) -> Color? {
-        LuaInterface.colour(name)
+    /// A color as scripts name it: `"red"` or `"#FF8800"`.
+    public static func color(named name: String?) -> Color? {
+        LuaInterface.color(name)
     }
 }
 
@@ -62,14 +62,14 @@ private struct HomeWidgetPart<Control: View>: View {
                 .frame(maxWidth: .infinity, alignment: Alignment(
                     horizontal: horizontalAlignment(widget.string("align")), vertical: .center))
                 .padding(10)
-                .background(colour(widget.string("background")) ?? Color.gray.opacity(0.15),
+                .background(color(widget.string("background")) ?? Color.gray.opacity(0.15),
                             in: RoundedRectangle(cornerRadius: widget.number("corner_radius").map { CGFloat($0) } ?? 10))
         case "label":
             LabelWidget(widget: widget)
         case "row":
             RowView(item: LuaWidgetItem(title: widget.string("title") ?? "", subtitle: widget.string("subtitle"),
                                         detail: widget.string("detail"), icon: widget.string("icon"),
-                                        colour: widget.string("colour")),
+                                        color: widget.string("color")),
                     chevron: widget.boolean("chevron") ?? false, onTap: nil)
         case "button":
             styledButton

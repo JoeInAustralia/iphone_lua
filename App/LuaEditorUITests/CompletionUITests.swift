@@ -113,20 +113,20 @@ final class CompletionUITests: XCTestCase {
         XCTAssertTrue(waitForOutput(app, "30"))
     }
 
-    /// Finds a function in the catalogue and inserts it.
-    func testCatalogue() {
+    /// Finds a function in the catalog and inserts it.
+    func testCatalog() {
         let app = launch(source: "")
-        app.buttons["catalogueButton"].tap()
+        app.buttons["catalogButton"].tap()
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 5))
-        attachScreenshot("catalogue")
+        attachScreenshot("catalog")
         search.tap()
         search.typeText("gsub")
         let row = app.buttons["insert.string.gsub"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         app.staticTexts["string.gsub(s, pattern, repl [, n])"].firstMatch.tap()
         XCTAssertTrue(app.buttons["insertEntry"].waitForExistence(timeout: 5))
-        attachScreenshot("catalogue-entry")
+        attachScreenshot("catalog-entry")
         app.buttons["insertEntry"].tap()
         let onboarding = app.buttons["Continue"]
         if onboarding.waitForExistence(timeout: 2) {
@@ -135,15 +135,15 @@ final class CompletionUITests: XCTestCase {
         XCTAssertTrue(app.buttons["nextPlaceholder"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["nextPlaceholder"].isEnabled)
         sleep(1)
-        attachScreenshot("catalogue-inserted")
+        attachScreenshot("catalog-inserted")
     }
 
-    /// The ⊕ button of a catalogue row inserts the entry. This crashed
+    /// The ⊕ button of a catalog row inserts the entry. This crashed
     /// debug builds when the text view had not been edited yet.
-    func testCatalogueRowInsertButton() {
+    func testCatalogRowInsertButton() {
         let source = (1...40).map { "print(\($0))  -- line \($0) of a longer program" }.joined(separator: "\n")
         let app = launch(source: source)
-        app.buttons["catalogueButton"].tap()
+        app.buttons["catalogButton"].tap()
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.tap()
@@ -159,14 +159,14 @@ final class CompletionUITests: XCTestCase {
         XCTAssertTrue(app.buttons["nextPlaceholder"].isEnabled)
         app.typeText("5")
         sleep(1)
-        attachScreenshot("catalogue-row-insert")
+        attachScreenshot("catalog-row-insert")
         XCTAssertEqual(app.state, .runningForeground)
     }
 
     /// The same, from a category list rather than from a search.
-    func testCatalogueLibraryRowInsertButton() {
+    func testCatalogLibraryRowInsertButton() {
         let app = launch(source: EditorSample.text)
-        app.buttons["catalogueButton"].tap()
+        app.buttons["catalogButton"].tap()
         // The first section, so it is on screen in the half-height sheet.
         let templates = app.staticTexts["Templates"].firstMatch
         XCTAssertTrue(templates.waitForExistence(timeout: 5))

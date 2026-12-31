@@ -1,7 +1,7 @@
 -- Treasure hunt: a treasure is buried somewhere near you, outdoors. The
 -- beeps get higher and faster as you come closer.
 
-local reach = 8  -- metres; the GPS is not much better than this
+local reach = 8  -- meters; the GPS is not much better than this
 
 local function round(x) return math.floor(x + 0.5) end
 
@@ -9,11 +9,11 @@ local directions = {"north", "north-east", "east", "south-east", "south", "south
 local function direction(bearing) return directions[round(bearing / 45) % 8 + 1] end
 
 local status = ui.label({text = "Finding out where you are...", style = "title", align = "center"})
-local detail = ui.label({text = "", colour = "secondary", align = "center"})
+local detail = ui.label({text = "", color = "secondary", align = "center"})
 ui.show(ui.screen({title = "Treasure Hunt", ui.spacer(), status, detail, ui.spacer()}))
 
 local here = location.current({timeout = 30})
-local treasure = location.destination({from = here, bearing = math.random(0, 359), metres = math.random(40, 80)})
+local treasure = location.destination({from = here, bearing = math.random(0, 359), meters = math.random(40, 80)})
 local distance = location.distance({from = here, to = treasure})
 local best = distance
 local steps = 0
@@ -24,7 +24,7 @@ local function show()
   detail.text = steps .. " steps, to within " .. round(here.accuracy) .. " m"
 end
 show()
-speech.say({"The treasure is " .. round(distance) .. " metres to the "
+speech.say({"The treasure is " .. round(distance) .. " meters to the "
            .. direction(location.bearing({from = here, to = treasure})), language = "en", wait = false})
 
 local watching, counting

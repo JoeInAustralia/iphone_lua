@@ -26,6 +26,9 @@
 #include <string.h>
 #include <time.h>
 
+/* Scripts give angles in degrees, clockwise; the app gets radians. */
+#define RADIANS (3.14159265358979323846 / 180)
+
 #define IMAGE_META "graphics.image"
 #define GUARD_META "graphics.target"
 
@@ -46,14 +49,14 @@
 enum {
   OP_CLEAR = 1, OP_LINE, OP_POLY, OP_RECT, OP_ELLIPSE, OP_ARC, OP_TEXT,
   OP_IMAGE,
-  OP_SET_COLOUR = 20, OP_SET_LINE_WIDTH, OP_SET_CAP, OP_SET_JOIN, OP_SET_DASH,
+  OP_SET_COLOR = 20, OP_SET_LINE_WIDTH, OP_SET_CAP, OP_SET_JOIN, OP_SET_DASH,
   OP_SET_ALPHA, OP_SET_BLEND, OP_SET_FONT, OP_SET_ALIGN, OP_SET_SMOOTHING,
   OP_SAVE = 40, OP_RESTORE, OP_RESET, OP_RESET_ALL, OP_TRANSLATE, OP_ROTATE,
   OP_SCALE, OP_CLIP, OP_PAGE
 };
 
 /* Flags of the shape commands. */
-#define HAS_COLOUR 1   /* a colour follows; otherwise the current one */
+#define HAS_COLOR 1   /* a color follows; otherwise the current one */
 #define HAS_WIDTH 2    /* a line width follows; otherwise the current one */
 #define OUTLINE 4      /* drawn as a line, not filled */
 #define CLOSED 8       /* polygon or sector, not polyline or arc */
@@ -129,10 +132,12 @@ static void field (lua_State *L, const char *name, double value) {
 }
 
 
-/* Sends the request, raising the app's error; leaves value and bytes. */
+/* Sends the request and leaves value and bytes. Failures raise errors: they
+   can come long after the drawing that they are about, which has nothing to
+   return. */
 static void ask (lua_State *L, const char *payload, size_t length) {
   if (!luart_host_request(L, payload, length))
-    luaL_error(L, "%s", lua_tostring(L, -1));
+    luaL_error(L, "%s", lua_tostring(L, -2));
 }
 
 
@@ -283,24 +288,24 @@ static void numbers (lua_State *L, int first, double *v, int n) {
 }
 
 
-/* Colours are 0xRRGGBBAA. */
-static const struct { const char *name; uint32_t value; } colours[] = {
+/* Colors are 0xRRGGBBAA. */
+static const struct { const char *name; uint32_t value; } colors[] = {
   {"red", 0xFF3B30FF}, {"orange", 0xFF9500FF}, {"yellow", 0xFFCC00FF},
   {"green", 0x34C759FF}, {"mint", 0x00C7BEFF}, {"teal", 0x30B0C7FF},
   {"cyan", 0x32ADE6FF}, {"blue", 0x007AFFFF}, {"indigo", 0x5856D6FF},
   {"purple", 0xAF52DEFF}, {"pink", 0xFF2D55FF}, {"brown", 0xA2845EFF},
-  {"white", 0xFFFFFFFF}, {"gray", 0x8E8E93FF}, {"grey", 0x8E8E93FF},
+  {"white", 0xFFFFFFFF}, {"gray", 0x8E8E93FF},
   {"black", 0x000000FF}, {"clear", 0x00000000},
 };
 
 
-static int parse_colour (const char *s, uint32_t *out) {
+static int parse_color (const char *s, uint32_t *out) {
   size_t i, n;
   uint32_t v = 0;
   if (s[0] != '#') {
-    for (i = 0; i < sizeof(colours) / sizeof(colours[0]); i++) {
-      if (strcmp(s, colours[i].name) == 0) {
-        *out = colours[i].value;
+    for (i = 0; i < sizeof(colors) / sizeof(colors[0]); i++) {
+      if (strcmp(s, colors[i].name) == 0) {
+        *out = colors[i].value;
         return 1;
       }
     }
@@ -323,25 +328,25 @@ static int parse_colour (const char *s, uint32_t *out) {
 }
 
 
-static uint32_t colour_arg (lua_State *L, int arg) {
+static uint32_t color_arg (lua_State *L, int arg) {
   uint32_t c = 0;
   const char *s = luaL_checkstring(L, arg);
-  if (!parse_colour(s, &c))
+  if (!parse_color(s, &c))
     luaL_argerror(L, arg, lua_pushfstring(L,
-      "'%s' is not a colour: use a name such as 'red', a hex colour such as "
+      "'%s' is not a color: use a name such as 'red', a hex color such as "
       "'#FF8800', or {255, 136, 0}", s));
   return c;
 }
 
 
 /*
-** The options at the end of every shape: a colour at 'arg' and a line width
+** The options at the end of every shape: a color at 'arg' and a line width
 ** after it. Closed shapes are outlined when they have a line width and
 ** filled otherwise.
 */
 typedef struct paint {
   int flags;
-  uint32_t colour;
+  uint32_t color;
   double width;
 } paint;
 
@@ -350,8 +355,8 @@ typedef struct paint {
 static void paint_args (lua_State *L, int arg, paint *p) {
   p->flags = 0;
   if (!lua_isnoneornil(L, arg)) {
-    p->colour = colour_arg(L, arg);
-    p->flags |= HAS_COLOUR;
+    p->color = color_arg(L, arg);
+    p->flags |= HAS_COLOR;
   }
   if (!lua_isnoneornil(L, arg + 1)) {
     p->width = size_arg(L, arg + 1);
@@ -363,11 +368,11 @@ static void paint_args (lua_State *L, int arg, paint *p) {
 /* Starts a shape with room for 'extra' more bytes. */
 static unsigned char *shape (lua_State *L, gfx *g, int op, const paint *s,
                              size_t extra) {
-  size_t size = 2 + extra + ((s->flags & HAS_COLOUR) ? 4 : 0) +
+  size_t size = 2 + extra + ((s->flags & HAS_COLOR) ? 4 : 0) +
                 ((s->flags & HAS_WIDTH) ? 8 : 0);
   unsigned char *p = reserve(L, g, size);
   p = put8(put8(p, op), s->flags);
-  if (s->flags & HAS_COLOUR) p = put32(p, s->colour);
+  if (s->flags & HAS_COLOR) p = put32(p, s->color);
   if (s->flags & HAS_WIDTH) p = putd(p, s->width);
   return p;
 }
@@ -397,17 +402,17 @@ static int option (lua_State *L, int arg, const char *def,
 ** =======================================================
 */
 
-/* clear([colour]) */
+/* clear([color]) */
 static int g_clear (lua_State *L) {
   gfx *g = getgfx(L);
-  uint32_t c = lua_isnoneornil(L, 1) ? g->background : colour_arg(L, 1);
+  uint32_t c = lua_isnoneornil(L, 1) ? g->background : color_arg(L, 1);
   unsigned char *p = reserve(L, g, 5);
   put32(put8(p, OP_CLEAR), c);
   return 0;
 }
 
 
-/* line(x1, y1, x2, y2 [, colour [, width]]) */
+/* line(x1, y1, x2, y2 [, color [, width]]) */
 static int g_line (lua_State *L) {
   double v[4];
   paint s;
@@ -470,14 +475,14 @@ static int poly (lua_State *L, int closed) {
   return 0;
 }
 
-/* polyline(points [, colour [, width]]) */
+/* polyline(points [, color [, width]]) */
 static int g_polyline (lua_State *L) { return poly(L, 0); }
 
-/* polygon(points [, colour [, line_width]]) */
+/* polygon(points [, color [, line_width]]) */
 static int g_polygon (lua_State *L) { return poly(L, 1); }
 
 
-/* rect(x, y, width, height [, colour [, line_width]]) */
+/* rect(x, y, width, height [, color [, line_width]]) */
 static int g_rect (lua_State *L) {
   double v[5];
   paint s;
@@ -488,7 +493,7 @@ static int g_rect (lua_State *L) {
 }
 
 
-/* rounded_rect(x, y, width, height, radius [, colour [, line_width]]) */
+/* rounded_rect(x, y, width, height, radius [, color [, line_width]]) */
 static int g_rounded_rect (lua_State *L) {
   double v[5];
   paint s;
@@ -499,7 +504,7 @@ static int g_rounded_rect (lua_State *L) {
 }
 
 
-/* circle(x, y, radius [, colour [, line_width]]) */
+/* circle(x, y, radius [, color [, line_width]]) */
 static int g_circle (lua_State *L) {
   double v[4];
   paint s;
@@ -510,7 +515,7 @@ static int g_circle (lua_State *L) {
 }
 
 
-/* ellipse(x, y, radius_x, radius_y [, colour [, line_width]]) */
+/* ellipse(x, y, radius_x, radius_y [, color [, line_width]]) */
 static int g_ellipse (lua_State *L) {
   double v[4];
   paint s;
@@ -528,19 +533,21 @@ static int arc (lua_State *L, int closed) {
   numbers(L, 1, v, 2);
   v[2] = size_arg(L, 3);
   numbers(L, 4, v + 3, 2);
+  v[3] *= RADIANS;
+  v[4] *= RADIANS;
   paint_args(L, 6, &s);
   s.flags |= closed ? CLOSED : OUTLINE;
   return number_shape(L, getgfx(L), OP_ARC, &s, v, 5);
 }
 
-/* arc(x, y, radius, from, to [, colour [, width]]) */
+/* arc(x, y, radius, from, to [, color [, width]]) */
 static int g_arc (lua_State *L) { return arc(L, 0); }
 
-/* sector(x, y, radius, from, to [, colour [, line_width]]) */
+/* sector(x, y, radius, from, to [, color [, line_width]]) */
 static int g_sector (lua_State *L) { return arc(L, 1); }
 
 
-/* text(text, x, y [, colour]) */
+/* text(text, x, y [, color]) */
 static int g_text (lua_State *L) {
   gfx *g = getgfx(L);
   size_t len;
@@ -554,8 +561,8 @@ static int g_text (lua_State *L) {
   numbers(L, 2, v, 2);
   s.flags = 0;
   if (!lua_isnil(L, 4)) {
-    s.colour = colour_arg(L, 4);
-    s.flags = HAS_COLOUR;
+    s.color = color_arg(L, 4);
+    s.flags = HAS_COLOR;
   }
   luaL_argcheck(L, len < 1000000, 1, "the text is too long");
   p = shape(L, g, OP_TEXT, &s, 2 * sizeof(double) + 4 + len);
@@ -593,11 +600,11 @@ static int g_text_size (lua_State *L) {
 ** =======================================================
 */
 
-/* set_colour(colour) */
-static int g_set_colour (lua_State *L) {
-  uint32_t c = colour_arg(L, 1);
+/* set_color(color) */
+static int g_set_color (lua_State *L) {
+  uint32_t c = color_arg(L, 1);
   unsigned char *p = reserve(L, getgfx(L), 5);
-  put32(put8(p, OP_SET_COLOUR), c);
+  put32(put8(p, OP_SET_COLOR), c);
   return 0;
 }
 
@@ -682,11 +689,11 @@ static int g_set_font (lua_State *L) {
 
 /* set_text_align(horizontal [, vertical]) */
 static int g_set_text_align (lua_State *L) {
-  static const char *const across[] = {"left", "center", "right", "centre", NULL};
+  static const char *const across[] = {"left", "center", "right", NULL};
   static const char *const down[] = {"top", "middle", "baseline", "bottom", NULL};
   int h = option(L, 1, NULL, across), v = option(L, 2, "top", down);
   unsigned char *p = reserve(L, getgfx(L), 3);
-  put8(put8(put8(p, OP_SET_ALIGN), h == 3 ? 1 : h), v);
+  put8(put8(put8(p, OP_SET_ALIGN), h), v);
   return 0;
 }
 
@@ -729,7 +736,7 @@ static int g_translate (lua_State *L) {
 /* rotate(angle [, x, y]): around the origin, or around a point */
 static int g_rotate (lua_State *L) {
   gfx *g = getgfx(L);
-  double angle = number(L, 1), v[2];
+  double angle = number(L, 1) * RADIANS, v[2];
   int around = !lua_isnoneornil(L, 2);
   if (around) {
     numbers(L, 2, v, 2);
@@ -812,7 +819,7 @@ static int image_gc (lua_State *L) {
 ** Sends the request on top of the stack, which makes an image. When it
 ** fails, images that are no longer used may be what fills the memory: they
 ** are collected and it is sent again. Returns 1 with the answer's value on
-** the stack, or 0 with the message.
+** the stack, or 0 with the reason and its code.
 */
 static int ask_for_image (lua_State *L, gfx *g, const char *payload,
                           size_t length) {
@@ -820,14 +827,14 @@ static int ask_for_image (lua_State *L, gfx *g, const char *payload,
   lua_pushvalue(L, -1);
   ok = luart_host_request(L, payload, length);
   if (!ok) {
-    lua_pop(L, 1);
+    lua_pop(L, 2);
     lua_gc(L, LUA_GCCOLLECT);
     if (g->nreleased > 0) release(L, g);
     lua_pushvalue(L, -1);
     ok = luart_host_request(L, payload, length);
   }
-  if (ok) lua_pop(L, 1);  /* bytes */
-  lua_remove(L, -2);      /* request */
+  if (ok) lua_pop(L, 1);          /* bytes */
+  lua_remove(L, ok ? -2 : -3);    /* request */
   return ok;
 }
 
@@ -868,7 +875,7 @@ static int g_new_image (lua_State *L) {
   field(L, "pixel_height", ph);
   field(L, "scale", scale);
   if (!ask_for_image(L, g, NULL, 0))
-    return luaL_error(L, "%s", lua_tostring(L, -1));
+    return luaL_error(L, "%s", lua_tostring(L, -2));
   lua_pop(L, 1);
   im->id = id;
   set_size(im, pw, ph, scale);
@@ -878,8 +885,8 @@ static int g_new_image (lua_State *L) {
 }
 
 
-/* Makes an image from a file's contents; returns 0, with a message pushed,
-   when they are not an image. */
+/* Makes an image from a file's contents; returns 0, with a reason and its
+   code pushed, when they are not an image. */
 static int decode (lua_State *L, gfx *g, const char *data, size_t length,
                    double scale) {
   int id = g->next_id++;
@@ -912,16 +919,14 @@ static int g_decode_image (lua_State *L) {
   const char *data = luaL_checklstring(L, 1, &length);
   double scale = scale_arg(L, 2);
   if (decode(L, getgfx(L), data, length, scale)) return 1;
-  lua_pushnil(L);
-  lua_insert(L, -2);
-  return 2;
+  return luart_host_failed(L);
 }
 
 
-static int failure (lua_State *L, const char *path, const char *why) {
-  lua_pushnil(L);
+static int failure (lua_State *L, const char *path, const char *why,
+                    const char *code) {
   lua_pushfstring(L, "%s: %s", path, why);
-  return 2;
+  return luart_fail(L, code);
 }
 
 
@@ -935,9 +940,9 @@ static int g_load_image (lua_State *L) {
   size_t n, length;
   const char *data;
   int bad;
-  if (path == NULL) return failure(L, given, why);
+  if (path == NULL) return failure(L, given, why, LUART_PERMISSION_DENIED);
   f = fopen(path, "rb");
-  if (f == NULL) return failure(L, given, strerror(errno));
+  if (f == NULL) return failure(L, given, strerror(errno), luart_file_code(errno, 0));
   /* The size is not trusted: reads in pieces, into memory that is freed if
      Lua runs out. */
   {
@@ -950,7 +955,7 @@ static int g_load_image (lua_State *L) {
         if (grown == NULL) {
           free(all);
           fclose(f);
-          return failure(L, given, "not enough memory");
+          return failure(L, given, "not enough memory", LUART_FAILED);
         }
         all = grown;
       }
@@ -970,10 +975,11 @@ static int g_load_image (lua_State *L) {
     }
     else free(all);
   }
-  if (bad != 0) return failure(L, given, strerror(bad));
+  if (bad != 0) return failure(L, given, strerror(bad), luart_file_code(bad, 0));
   data = lua_tolstring(L, -1, &length);
   if (decode(L, getgfx(L), data, length, scale)) return 1;
-  return failure(L, given, lua_tostring(L, -1));
+  if (lua_isnil(L, -1)) return luart_host_failed(L);
+  return failure(L, given, lua_tostring(L, -2), lua_tostring(L, -1));
 }
 
 
@@ -989,7 +995,7 @@ static int g_snapshot (lua_State *L) {
   request(L, "copy", id);
   field(L, "source", g->target);
   if (!ask_for_image(L, g, NULL, 0))
-    return luaL_error(L, "%s", lua_tostring(L, -1));
+    return luaL_error(L, "%s", lua_tostring(L, -2));
   im->id = id;
   luaL_checktype(L, -1, LUA_TTABLE);
   lua_getfield(L, -1, "width");
@@ -1055,7 +1061,7 @@ static int g_draw_image_part (lua_State *L) { return draw_image(L, 1); }
 
 
 /* Fetches the pixels: 4 bytes each (blue, green, red, alpha, with the
-   colours multiplied by the alpha), rows from the top. */
+   colors multiplied by the alpha), rows from the top. */
 static unsigned char *pixels (lua_State *L, image *im, int arg) {
   if (im->drawing)
     luaL_error(L, "cannot use an image's pixels while drawing into it");
@@ -1095,7 +1101,7 @@ static void put_pixel (unsigned char *p, const int v[4]) {
 }
 
 
-/* A colour component, rounded and kept within 0 to 255. */
+/* A color component, rounded and kept within 0 to 255. */
 static int component (lua_State *L, int arg) {
   double v = number(L, arg);
   return v <= 0 ? 0 : v >= 255 ? 255 : (int)(v + 0.5);
@@ -1141,12 +1147,12 @@ static int image_pixel (lua_State *L) {
 }
 
 
-/* image:set_pixel(x, y, colour) */
+/* image:set_pixel(x, y, color) */
 static int image_set_pixel (lua_State *L) {
   image *im = image_arg(L, 1);
   int v[4];
   unsigned char *p;
-  uint32_t c = colour_arg(L, 4);
+  uint32_t c = color_arg(L, 4);
   v[0] = (int)(c >> 24);
   v[1] = (int)(c >> 16) & 0xFF;
   v[2] = (int)(c >> 8) & 0xFF;
@@ -1254,11 +1260,11 @@ static int write_file (lua_State *L, const char *given, const char *path) {
   const char *data = lua_tolstring(L, -1, &length);
   FILE *f = fopen(path, "wb");
   int ok;
-  if (f == NULL) return failure(L, given, strerror(errno));
+  if (f == NULL) return failure(L, given, strerror(errno), luart_file_code(errno, 1));
   ok = fwrite(data, 1, length, f) == length;
   if (fclose(f) != 0) ok = 0;
-  if (!ok) return failure(L, given, strerror(errno));
-  lua_pushboolean(L, 1);
+  if (!ok) return failure(L, given, strerror(errno), luart_file_code(errno, 1));
+  lua_pushstring(L, given);
   return 1;
 }
 
@@ -1285,7 +1291,7 @@ static int image_save (lua_State *L) {
   else if (ends_with(given, ".jpg") || ends_with(given, ".jpeg")) format = 1;
   else return luaL_argerror(L, 2, "the name must end in .png or .jpg");
   path = luart_resolve_path(L, given, 1, &why);
-  if (path == NULL) return failure(L, given, why);
+  if (path == NULL) return failure(L, given, why, LUART_PERMISSION_DENIED);
   encode(L, im, format, quality);
   return write_file(L, given, path);
 }
@@ -1415,14 +1421,14 @@ static int guard_close (lua_State *L) {
 static int n_open_canvas (lua_State *L) {
   gfx *g = getgfx(L);
   double w = number(L, 1), h = number(L, 2), scale = number(L, 3);
-  uint32_t background = colour_arg(L, 4);
+  uint32_t background = color_arg(L, 4);
   release(L, g);
   request(L, "new", CANVAS);
   field(L, "pixel_width", ceil(w * scale - 1e-6));
   field(L, "pixel_height", ceil(h * scale - 1e-6));
   field(L, "scale", scale);
   if (!ask_for_image(L, g, NULL, 0))
-    return luaL_error(L, "%s", lua_tostring(L, -1));
+    return luaL_error(L, "%s", lua_tostring(L, -2));
   lua_pop(L, 1);
   g->canvas_open = 1;
   g->canvas_width = w;
@@ -1554,7 +1560,7 @@ static int n_pdf_save (lua_State *L) {
   image *im = image_arg(L, 1);
   const char *given = luaL_checkstring(L, 2), *path, *why = NULL;
   path = luart_resolve_path(L, given, 1, &why);
-  if (path == NULL) return failure(L, given, why);
+  if (path == NULL) return failure(L, given, why, LUART_PERMISSION_DENIED);
   flush(L, g);
   request(L, "finish_pdf", im->id);
   ask(L, NULL, 0);
@@ -1601,7 +1607,7 @@ static int g_time (lua_State *L) {
 }
 
 
-/* rgb(red, green, blue [, alpha]): the colour as '#RRGGBB[AA]' */
+/* rgb(red, green, blue [, alpha]): the color as '#RRGGBB[AA]' */
 static int g_rgb (lua_State *L) {
   char text[16];
   int r = component(L, 1), g = component(L, 2), b = component(L, 3);
@@ -1639,7 +1645,7 @@ static int g_hsb (lua_State *L) {
 /* }====================================================== */
 
 
-/* native.request(call, fields): value, or nil and the error message. */
+/* native.request(call, fields): value, or nil, the reason and its code. */
 static int n_request (lua_State *L) {
   const char *call = luaL_checkstring(L, 1);
   lua_settop(L, 2);
@@ -1652,20 +1658,17 @@ static int n_request (lua_State *L) {
       lua_settable(L, 3);
     }
   }
-  if (!luart_host_request(L, NULL, 0)) {
-    lua_pushnil(L);
-    lua_insert(L, -2);
-    return 2;
-  }
+  if (!luart_host_request(L, NULL, 0))
+    return luart_host_failed(L);
   lua_pop(L, 1);
   return 1;
 }
 
 
-/* native.colour(name): its value, 0xRRGGBBAA, or nil. */
-static int n_colour (lua_State *L) {
+/* native.color(name): its value, 0xRRGGBBAA, or nil. */
+static int n_color (lua_State *L) {
   uint32_t c;
-  if (lua_type(L, 1) != LUA_TSTRING || !parse_colour(lua_tostring(L, 1), &c))
+  if (lua_type(L, 1) != LUA_TSTRING || !parse_color(lua_tostring(L, 1), &c))
     return 0;
   lua_pushinteger(L, (lua_Integer)c);
   return 1;
@@ -1698,7 +1701,7 @@ int luart_open_graphics (lua_State *L) {
     {"sector", g_sector},
     {"text", g_text},
     {"text_size", g_text_size},
-    {"set_colour", g_set_colour},
+    {"set_color", g_set_color},
     {"set_line_width", g_set_line_width},
     {"set_line_cap", g_set_line_cap},
     {"set_line_join", g_set_line_join},
@@ -1747,7 +1750,8 @@ int luart_open_graphics (lua_State *L) {
     {"pdf_page", n_pdf_page},
     {"pdf_save", n_pdf_save},
     {"request", n_request},
-    {"colour", n_colour},
+    {"clock", luart_script_clock},
+    {"color", n_color},
     {NULL, NULL}
   };
   gfx *g;

@@ -3,7 +3,7 @@
   "name": "nearby",
   "origin": "bundled",
   "summary": "Messages between scripts on phones near each other.",
-  "description": "One script hosts under a name and others join it. They send each other strings, numbers and tables, and can ask each other questions.\n\nThe phones find each other on the same Wi-Fi network, or directly when there is none; Wi-Fi must be switched on, but no server or account is involved. Every phone needs the script open on screen.\n\nThe first time two phones meet, both show the same six-digit code and ask. After that they know each other and connect without a question, in that script only: a phone allowed in your game cannot use your camera script. Settings, in the editor's ··· menu, lists the phones and removes them. Everything sent is encrypted.\n\nEvery phone has an `id` that stays the same and that no other phone can pretend to have. Its `name` is what its user calls it, which anyone can choose, so use the `id` to recognise a player.\n\nA script that hosts, or that joined with functions for messages, goes on after its last line, until you tap Stop. The first use asks for access to the local network.",
+  "description": "One script hosts under a name and others join it. They send each other strings, numbers and tables, and can ask each other questions.\n\nThe phones find each other on the same Wi-Fi network, or directly when there is none; Wi-Fi must be switched on, but no server or account is involved. Every phone needs the script open on screen.\n\nThe first time two phones meet, both show the same six-digit code and ask. After that they know each other and connect without a question, in that script only: a phone allowed in your game cannot use your camera script. Settings, in the editor's ··· menu, lists the phones and removes them. Everything sent is encrypted.\n\nEvery phone has an `id` that stays the same and that no other phone can pretend to have. Its `name` is what its user calls it, which anyone can choose, so use the `id` to recognize a player.\n\nA script that hosts, or that joined with functions for messages, goes on after its last line, until you tap Stop. The first use asks for access to the local network.",
   "types": [
     {
       "name": "host",
@@ -65,6 +65,16 @@
           "name": "phone",
           "type": "phone",
           "description": "The phone it came from."
+        },
+        {
+          "name": "timestamp",
+          "type": "number",
+          "description": "When it happened: seconds since 1970, as from `date.now`."
+        },
+        {
+          "name": "elapsed",
+          "type": "number",
+          "description": "Seconds since the script started, as from `app.elapsed`."
         }
       ]
     }
@@ -132,8 +142,16 @@
           ],
           "returns": [
             {
-              "type": "host",
+              "type": "host?",
               "description": "Sends to everyone who joined, and closes."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"permission_denied\"."
             }
           ]
         }
@@ -218,6 +236,10 @@
             {
               "type": "string?",
               "description": "What went wrong."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"timeout\"."
             }
           ]
         }
@@ -248,15 +270,23 @@
           "parameters": [],
           "returns": [
             {
-              "type": "nearby.person",
+              "type": "nearby.person?",
               "description": "The `id` and `name` that other phones see."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "local me = nearby.me()\nprint(me.name, me.id)"
+          "code": "local me = assert(nearby.me())\nprint(me.name, me.id)"
         }
       ],
       "seeAlso": [
@@ -287,6 +317,10 @@
             {
               "type": "string?",
               "description": "What went wrong."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"timeout\"."
             }
           ]
         }
@@ -336,13 +370,17 @@
             {
               "type": "string?",
               "description": "What went wrong."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"timeout\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "local quizmaster = assert(nearby.join(\"quiz\"))\nlocal answer, problem = quizmaster:ask({answer = \"Canberra\"}, {timeout = 30})\nprint(answer or problem)"
+          "code": "local quizmaster = assert(nearby.join(\"quiz\"))\nlocal answer, reason = quizmaster:ask({answer = \"Canberra\"}, {timeout = 30})\nprint(answer or reason)"
         }
       ],
       "seeAlso": [
@@ -359,7 +397,12 @@
       "signatures": [
         {
           "parameters": [],
-          "returns": []
+          "returns": [
+            {
+              "type": "boolean",
+              "description": "True, also when it had ended already."
+            }
+          ]
         }
       ],
       "examples": [
@@ -388,15 +431,23 @@
           ],
           "returns": [
             {
-              "type": "integer",
+              "type": "integer?",
               "description": "How many phones it was sent to."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "local game = nearby.host(\"countdown\")\nui.after({delay = 10, call = function() game:send(\"Go!\") end})"
+          "code": "local game = assert(nearby.host(\"countdown\"))\nui.after({delay = 10, call = function() game:send(\"Go!\") end})"
         }
       ],
       "seeAlso": [
@@ -414,15 +465,23 @@
           "parameters": [],
           "returns": [
             {
-              "type": "phone[]",
+              "type": "phone[]?",
               "description": "In the order they joined."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "local game = nearby.host(\"dragon cave\")\nui.every({interval = 5, call = function()\n  for _, phone in ipairs(game:phones()) do print(phone.name) end\nend})"
+          "code": "local game = assert(nearby.host(\"dragon cave\"))\nui.every({interval = 5, call = function()\n  for _, phone in ipairs(assert(game:phones())) do print(phone.name) end\nend})"
         }
       ],
       "seeAlso": [
@@ -437,7 +496,12 @@
       "signatures": [
         {
           "parameters": [],
-          "returns": []
+          "returns": [
+            {
+              "type": "boolean",
+              "description": "True, also when it had ended already."
+            }
+          ]
         }
       ],
       "examples": [

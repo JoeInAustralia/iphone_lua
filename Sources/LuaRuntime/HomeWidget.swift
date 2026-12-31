@@ -11,7 +11,7 @@ public struct LuaHomeWidgetEntry: Sendable, Equatable, Codable {
     public var at: Double?
     /// What tapping the widget opens: a script to run or a web address.
     public var tap: String?
-    /// The background's colour.
+    /// The background's color.
     public var background: String?
     /// The contents, for sizes without their own.
     public var view: LuaWidget?

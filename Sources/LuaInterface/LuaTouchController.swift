@@ -251,7 +251,7 @@ private final class WatcherView: UIView {
     func leave() { watcher.view?.removeGestureRecognizer(watcher) }
 }
 
-/// Sees every touch and never recognises anything, so that it is in nobody's
+/// Sees every touch and never recognizes anything, so that it is in nobody's
 /// way.
 private final class TouchWatcher: UIGestureRecognizer {
     private let touches: LuaTouchController

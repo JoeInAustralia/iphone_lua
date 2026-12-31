@@ -5,14 +5,17 @@
 -- This file is compiled into the runtime (nearby_script.h, made by
 -- Scripts/embed-lua.py) and runs once per Lua state, with:
 --   request   calls the app; returns true, its answer's value and its
---             answer's bytes, or false and an error
+--             answer's bytes, or false, a reason and its code (nil when the
+--             script is to blame)
 --   encode, decode   JSON
 --   name_arguments(methods, kind)   has the methods of a kind of object take
 --             their arguments by name
+--   fail(reason, code)   returns nil, the reason and the code
+--   clock     gives the time since 1970 and the seconds since the script began
 -- It returns the library, its event dispatcher and its idle function. Only
 -- the base library may be relied on: scripts can run without the others.
 
-local request, encode, decode, name_arguments = ...
+local request, encode, decode, name_arguments, fail, clock = ...
 
 local type, error, pcall, tostring, setmetatable =
       type, error, pcall, tostring, setmetatable
@@ -29,12 +32,21 @@ local state = setmetatable({}, {__mode = "k"})
 -- Helpers
 -- =======================================================
 
--- Calls the app, raising its errors at the line of the script that called
--- the library ('level' counts from the caller of this function).
+-- Calls the app: returns its answer's value and bytes, or nil, a reason and a
+-- code when it could not do it. Raises the errors of the script at the line
+-- that called the library ('level' counts from the caller of this function).
 local function app(level, call, fields, payload)
   local ok, value, bytes = request(call, fields, payload)
-  if not ok then error(value, level + 1) end
-  return value, bytes
+  if ok then return value, bytes end
+  if bytes == nil then error(value, level + 1) end
+  return fail(value, bytes)
+end
+
+-- Gives an event its two times: of when the app got it, which 'item' says.
+local function timed(event, item)
+  local _, now = clock()
+  event.timestamp, event.elapsed = clock(now - (item.age or 0))
+  return event
 end
 
 local function check_name(level, name)
@@ -107,8 +119,8 @@ function phone_methods:send(value)
   local mine = own(self, "phone", "send")
   check_value(2, value, "phone:send")
   local format, bytes = pack(2, value)
-  local problem = app(2, "send", {phone = mine.number, format = format}, bytes).problem
-  if problem then return nil, problem end
+  local _, reason, code = app(2, "send", {phone = mine.number, format = format}, bytes)
+  if code then return nil, reason, code end
   return true
 end
 
@@ -117,17 +129,19 @@ function phone_methods:ask(value, timeout)
   check_value(2, value, "phone:ask")
   check_timeout(2, timeout)
   local format, bytes = pack(2, value)
-  local answer, reply = app(2, "ask", {phone = mine.number, format = format, seconds = timeout}, bytes)
-  if answer.problem then return nil, answer.problem end
+  local answer, reply, code = app(2, "ask", {phone = mine.number, format = format, seconds = timeout}, bytes)
+  if not answer then return nil, reply, code end
   local ok, result = unpack_value(answer.format, reply)
-  if not ok then return nil, "the answer could not be read" end
+  if not ok then return fail("the answer could not be read", "invalid_data") end
   return result
 end
 
 function phone_methods:disconnect()
   local mine = own(self, "phone", "disconnect")
   phones[mine.number] = nil
-  app(2, "disconnect", {phone = mine.number})
+  local _, reason, code = app(2, "disconnect", {phone = mine.number})
+  if code then return nil, reason, code end
+  return true
 end
 
 -- }======================================================
@@ -145,7 +159,8 @@ local host_meta = {
 
 function nearby.host(name, options)
   check_name(2, name)
-  local number = app(2, "host", {name = name, scripted = options.allow ~= nil})
+  local number, reason, code = app(2, "host", {name = name, scripted = options.allow ~= nil})
+  if not number then return nil, reason, code end
   local host = setmetatable({name = name}, host_meta)
   hosts[number] = host
   state[host] = {kind = "host", number = number, options = options}
@@ -156,12 +171,13 @@ function host_methods:send(value)
   local mine = own(self, "host", "send")
   check_value(2, value, "host:send")
   local format, bytes = pack(2, value)
-  return (app(2, "send", {room = mine.number, format = format}, bytes))
+  return app(1, "send", {room = mine.number, format = format}, bytes)
 end
 
 function host_methods:phones()
   local mine = own(self, "host", "phones")
-  local list = app(2, "phones", {room = mine.number})
+  local list, reason, code = app(2, "phones", {room = mine.number})
+  if not list then return nil, reason, code end
   local result = {}
   for i = 1, #list do result[i] = phone_object(list[i], mine.options) end
   return result
@@ -171,8 +187,10 @@ function host_methods:close()
   local mine = own(self, "host", "close")
   if hosts[mine.number] then
     hosts[mine.number] = nil
-    app(2, "close", {room = mine.number})
+    local _, reason, code = app(2, "close", {room = mine.number})
+    if code then return nil, reason, code end
   end
+  return true
 end
 
 -- What an 'allow' function says, in the app's words.
@@ -184,19 +202,19 @@ end
 function nearby.join(name, options)
   check_name(2, name)
   check_timeout(2, options.timeout)
-  local found = app(2, "join", {
+  local found, reason, code = app(2, "join", {
     name = name, seconds = options.timeout, scripted = options.allow ~= nil,
     listens = options.on_message ~= nil or options.on_leave ~= nil,
   })
-  if found.applicant then
-    found = app(2, "decide", {applicant = found.applicant, verdict = verdict(options, found)})
+  if found and found.applicant then
+    found, reason, code = app(2, "decide", {applicant = found.applicant, verdict = verdict(options, found)})
   end
-  if found.problem then return nil, found.problem end
+  if not found then return nil, reason, code end
   return phone_object(found, options)
 end
 
 function nearby.me()
-  return (app(2, "me"))
+  return app(1, "me")
 end
 
 -- }======================================================
@@ -228,7 +246,7 @@ local function dispatch()
   elseif item.kind == "message" then
     local ok, value = unpack_value(item.format, bytes)
     local answer
-    if ok and options.on_message then answer = options.on_message({message = value, phone = phone}) end
+    if ok and options.on_message then answer = options.on_message(timed({message = value, phone = phone}, item)) end
     if item.question then
       local format, reply = pack(1, answer)
       app(1, "reply", {phone = item.phone, question = item.question, format = format}, reply)

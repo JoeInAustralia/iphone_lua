@@ -36,6 +36,21 @@
           "name": "retained",
           "type": "boolean",
           "description": "Whether the broker had kept it from before."
+        },
+        {
+          "name": "client",
+          "type": "client",
+          "description": "The connection it came by, to answer with."
+        },
+        {
+          "name": "timestamp",
+          "type": "number",
+          "description": "When it happened: seconds since 1970, as from `date.now`."
+        },
+        {
+          "name": "elapsed",
+          "type": "number",
+          "description": "Seconds since the script started, as from `app.elapsed`."
         }
       ]
     },
@@ -54,6 +69,21 @@
           "type": "string",
           "description": "What went wrong, if anything did.",
           "optional": true
+        },
+        {
+          "name": "code",
+          "type": "string",
+          "description": "The sort of failure, such as \"disconnected\"."
+        },
+        {
+          "name": "timestamp",
+          "type": "number",
+          "description": "When it happened: seconds since 1970, as from `date.now`."
+        },
+        {
+          "name": "elapsed",
+          "type": "number",
+          "description": "Seconds since the script started, as from `app.elapsed`."
         }
       ]
     }
@@ -94,7 +124,7 @@
                   "type": "mqtt.closing"
                 }
               ],
-              "description": "Called when the connection ends, with a table: the `client`, and the `reason` if something went wrong. The place to connect again.",
+              "description": "Called when the connection ends, with a table: the `client`, and the `reason` and `code` if something went wrong. The place to connect again.",
               "optional": true
             },
             {
@@ -138,6 +168,10 @@
             {
               "type": "string?",
               "description": "What went wrong."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"timeout\"."
             }
           ]
         }
@@ -195,13 +229,17 @@
             {
               "type": "string?",
               "description": "What went wrong."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"timeout\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "local client = assert(mqtt.connect(\"192.168.1.5\"))\nassert(client:publish({\"phone/position\", message = location.current(), retain = true, qos = 1}))"
+          "code": "local client = assert(mqtt.connect(\"192.168.1.5\"))\nassert(client:publish({\"phone/position\", message = assert(location.current()), retain = true, qos = 1}))"
         }
       ],
       "seeAlso": [
@@ -257,6 +295,10 @@
             {
               "type": "string?",
               "description": "What went wrong."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"timeout\"."
             }
           ]
         }
@@ -295,6 +337,10 @@
             {
               "type": "string?",
               "description": "What went wrong."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"timeout\"."
             }
           ]
         }
@@ -327,23 +373,23 @@
           ],
           "returns": [
             {
-              "type": "string?",
-              "description": "The message, or nil when none came."
+              "type": "mqtt.message?",
+              "description": "The message, as `on_message` gets it, or nil when none came."
             },
             {
               "type": "string?",
-              "description": "Its topic; without a message, \"timeout\" or \"closed\", or what went wrong."
+              "description": "Why not, when it did not work."
             },
             {
-              "type": "boolean?",
-              "description": "Whether the broker had kept it from before."
+              "type": "string?",
+              "description": "The sort of failure, such as \"timeout\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "local client = assert(mqtt.connect(\"192.168.1.5\"))\nassert(client:subscribe(\"home/hall/temperature\"))\nlocal message = client:receive({timeout = 5})\nclient:close()\nreturn message",
+          "code": "local client = assert(mqtt.connect(\"192.168.1.5\"))\nassert(client:subscribe(\"home/hall/temperature\"))\nlocal event = assert(client:receive({timeout = 5}))\nclient:close()\nreturn event.message",
           "description": "Works in a shortcut, when the device publishes with `retain`."
         }
       ],
@@ -360,7 +406,12 @@
       "signatures": [
         {
           "parameters": [],
-          "returns": []
+          "returns": [
+            {
+              "type": "boolean",
+              "description": "True, also when it had ended already."
+            }
+          ]
         }
       ],
       "examples": [

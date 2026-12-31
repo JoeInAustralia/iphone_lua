@@ -118,16 +118,18 @@ final class HTTPLibraryTests: XCTestCase {
         let client = FakeHTTPClient { _ in throw Offline() }
         let lua = try interpreter(client)
         XCTAssertEqual(try lua.execute("return http.get('https://example.com/')"),
-                       [nil, "https://example.com/: The Internet connection appears to be offline."])
-        XCTAssertEqual(try lua.execute("return http.get('ftp://example.com/')"),
-                       [nil, "ftp://example.com/: only http and https addresses are supported"])
-        XCTAssertEqual(try lua.execute("return http.get('https://')"), [nil, "https://: not a valid address"])
+                       [nil, "https://example.com/: The Internet connection appears to be offline.", "failed"])
+        for (address, problem) in ["ftp://example.com/": "only http and https addresses are supported", "https://": "not a valid address"] {
+            XCTAssertThrowsError(try lua.execute("return http.get('\(address)')")) {
+                XCTAssertTrue(($0 as? LuaError)?.message.hasSuffix("\(address): \(problem)") == true, "\($0)")
+            }
+        }
         XCTAssertThrowsError(try lua.execute("http.request({})"))
         XCTAssertThrowsError(try lua.execute("http.request({url = 'https://x.org', timeout = 0})"))
         XCTAssertThrowsError(try lua.execute("http.request({url = 'https://x.org', body = print})"))
         let offline = try interpreter(nil)
         XCTAssertEqual(try offline.execute("return http.get('https://example.com/')"),
-                       [nil, "network access is not available"])
+                       [nil, "network access is not available", "unavailable"])
     }
 
     func testTrust() throws {
@@ -150,10 +152,11 @@ final class HTTPLibraryTests: XCTestCase {
 
     func testFingerprintErrors() throws {
         let lua = try interpreter(echo)
-        XCTAssertEqual(try lua.execute("return http.fingerprint('http://example.com/')"),
-                       [nil, "http://example.com/: only https addresses have a certificate"])
+        XCTAssertThrowsError(try lua.execute("return http.fingerprint('http://example.com/')")) {
+            XCTAssertTrue(($0 as? LuaError)?.message.hasSuffix("http://example.com/: only https addresses have a certificate") == true, "\($0)")
+        }
         XCTAssertEqual(try lua.execute("return http.fingerprint({'https://example.com/', timeout = 5})"),
-                       [nil, "https://example.com/: reading certificates is not available here"])
+                       [nil, "https://example.com/: reading certificates is not available here", "unsupported"])
         XCTAssertThrowsError(try lua.execute("http.fingerprint({'https://example.com/', timeout = 0})"))
         XCTAssertThrowsError(try lua.execute("http.fingerprint()"))
     }
@@ -161,7 +164,7 @@ final class HTTPLibraryTests: XCTestCase {
     func testURLEncode() throws {
         let lua = try interpreter(nil)
         XCTAssertEqual(try lua.execute("""
-            return http.urlencode('a b&c/é'), http.urlencode({b = 2, a = 'x y', list = {1, 2}}), http.urlencode({})
+            return http.url_encode('a b&c/é'), http.url_encode({b = 2, a = 'x y', list = {1, 2}}), http.url_encode({})
             """), ["a%20b%26c%2F%C3%A9", "a=x%20y&b=2&list=1&list=2", ""])
     }
 

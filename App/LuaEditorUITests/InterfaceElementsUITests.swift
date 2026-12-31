@@ -60,7 +60,7 @@ final class InterfaceElementsUITests: XCTestCase {
     }
 
     /// The canvas draws at the size it has, touches use the same points, and
-    /// a chart, a picture and a colour take part in the script.
+    /// a chart, a picture and a color take part in the script.
     func testCanvasAndPictureCallbacks() {
         let app = run("""
             local size = ui.label({text = "Size: none"})
@@ -69,7 +69,7 @@ final class InterfaceElementsUITests: XCTestCase {
             local n = 0
             ui.show(ui.screen({title = "Canvas", size, touched, frames,
               ui.canvas({width = 200, height = 100, background = "yellow", on_draw = function()
-                graphics.circle({center = {100, 50}, radius = 40, colour = "red"})
+                graphics.circle({center = {100, 50}, radius = 40, color = "red"})
                 size.text = ("Size: %d x %d"):format(graphics.width(), graphics.height())
               end, on_touch = function(touch)
                 if touch.phase == "began" then touched.text = ("Touched: %d"):format(touch.x // 50) end
@@ -108,9 +108,9 @@ final class InterfaceElementsUITests: XCTestCase {
         local function show(value) result.text = "Result: " .. tostring(value) end
         ui.show(ui.screen({title = "Panels", result,
           ui.button({title = "Share it", on_tap = function() show(ui.share("Hello from Lua")) end}),
-          ui.button({title = "File", on_tap = function() show(ui.filepicker({types = {"txt"}})) end}),
+          ui.button({title = "File", on_tap = function() show(ui.file_picker({types = {"txt"}})) end}),
           ui.button({title = "Photo", on_tap = function()
-            local path = ui.photopicker()
+            local path = ui.photo_picker()
             show(path and path:match("^Picked/") and files.info(path).size > 0)
           end}),
         }))
@@ -154,12 +154,12 @@ final class InterfaceElementsUITests: XCTestCase {
         wait(for: app.staticTexts["Result: false"], in: app, "share-closed")
     }
 
-    /// A video that is not there says so, beside a colour well.
+    /// A video that is not there says so, beside a color well.
     func testMissingVideo() {
         let app = run("""
             ui.show(ui.screen({title = "Video",
               ui.video({file = "missing.mov"}),
-              ui.colourpicker({title = "Paint", value = "red"}),
+              ui.color_picker({title = "Paint", value = "red"}),
             }))
             """)
         XCTAssertTrue(app.staticTexts["No Video"].waitForExistence(timeout: 10))

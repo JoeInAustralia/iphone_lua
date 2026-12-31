@@ -27,7 +27,7 @@ final class DatagramSocket: @unchecked Sendable {
         let size = socklen_t(MemoryLayout<Int32>.size)
         var descriptor: Int32 = -1
         var isIPv6 = true
-        var problem = ""
+        var problem = LuaServiceError("no socket", .failed)
         for v6 in [true, false] {
             descriptor = socket(v6 ? AF_INET6 : AF_INET, kind, 0)
             guard descriptor >= 0 else {
@@ -44,7 +44,7 @@ final class DatagramSocket: @unchecked Sendable {
             close(descriptor)
             descriptor = -1
         }
-        guard descriptor >= 0 else { throw LuaServiceError(problem) }
+        guard descriptor >= 0 else { throw problem }
         self.descriptor = descriptor
         self.isIPv6 = isIPv6
         var bound = sockaddr_storage()
@@ -89,23 +89,25 @@ final class DatagramSocket: @unchecked Sendable {
 
     /// `address` is a number, as `NetworkAddresses.find` gives.
     func send(_ data: Data, to address: String, port: Int) throws {
-        guard !source.isCancelled else { throw LuaServiceError("closed") }
+        guard !source.isCancelled else { throw LuaServiceError("closed", .disconnected) }
         guard var target = Self.target(address, port: port, v6: isIPv6) else {
-            throw LuaServiceError("\(address) cannot be reached from here")
+            throw LuaServiceError("\(address) cannot be reached from here", .connectionFailed)
         }
         let sent = data.withUnsafeBytes { bytes in
             Self.withPointer(&target, v6: isIPv6) { sendto(descriptor, bytes.baseAddress, bytes.count, 0, $0, $1) }
         }
         guard sent == data.count else {
-            let code = errno
-            if code == EMSGSIZE { throw LuaServiceError("the message is too large for UDP") }
-            throw LuaServiceError(String(cString: strerror(code)).lowercased())
+            if errno == EMSGSIZE { throw LuaServiceError("the message is too large for UDP") }
+            throw Self.lastProblem()
         }
     }
 
     // MARK: Addresses
 
-    private static func lastProblem() -> String { String(cString: strerror(errno)).lowercased() }
+    private static func lastProblem() -> LuaServiceError {
+        let code = errno
+        return LuaServiceError(String(cString: strerror(code)).lowercased(), LuaServiceError.posix(Int(code)) ?? .failed)
+    }
 
     private static func any(port: Int, v6: Bool) -> sockaddr_storage {
         target(v6 ? "::" : "0.0.0.0", port: port, v6: v6)!
@@ -198,7 +200,7 @@ enum NetworkAddresses {
             found.fulfil(nil)
         }
         let address = try await withNetworkDeadline(timeout, cancel: { found.fulfil(nil) }) { await found.value }
-        guard let address else { throw LuaServiceError("there is no such address: \(host)") }
+        guard let address else { throw LuaServiceError("there is no such address: \(host)", .connectionFailed) }
         return address
     }
 

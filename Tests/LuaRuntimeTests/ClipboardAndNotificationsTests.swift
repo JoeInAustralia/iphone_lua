@@ -21,7 +21,7 @@ final class FakeNotifications: LuaNotificationScheduler, @unchecked Sendable {
     func requestAuthorization() async throws -> Bool { allowed }
 
     func schedule(_ notification: LuaNotification) async throws {
-        guard allowed else { throw LuaServiceError("notifications are turned off for this app (see Settings)") }
+        guard allowed else { throw LuaServiceError("notifications are turned off for this app (see Settings)", .permissionDenied) }
         withLock {
             scheduled.removeAll { $0.id == notification.id }
             scheduled.append(notification)
@@ -62,9 +62,7 @@ final class ClipboardLibraryTests: XCTestCase {
         }
         XCTAssertThrowsError(try lua.execute("clipboard.set()"))
         let none = try LuaInterpreter(configuration: LuaConfiguration(clipboard: nil))
-        XCTAssertThrowsError(try none.execute("clipboard.get()")) { error in
-            XCTAssertTrue((error as? LuaError)?.message.contains("the clipboard is not available") == true, "\(error)")
-        }
+        assertFailure(none, "clipboard.get()", .unavailable, contains: "the clipboard is not available")
     }
 }
 
@@ -131,7 +129,7 @@ final class NotificationsLibraryTests: XCTestCase {
         scheduler.allowed = false
         XCTAssertEqual(try lua.execute("return notifications.authorize()"), [false])
         XCTAssertEqual(try lua.execute("return notifications.notify('x')"),
-                       [nil, "notifications are turned off for this app (see Settings)"])
+                       [nil, "notifications are turned off for this app (see Settings)", "permission_denied"])
     }
 
     func testInvalidOptions() throws {
@@ -145,7 +143,7 @@ final class NotificationsLibraryTests: XCTestCase {
 
     func testNotAvailable() throws {
         let none = try LuaInterpreter(configuration: LuaConfiguration(notifications: nil))
-        XCTAssertEqual(try none.execute("return notifications.notify('x')"), [nil, "notifications are not available"])
-        XCTAssertThrowsError(try none.execute("notifications.pending()"))
+        XCTAssertEqual(try none.execute("return notifications.notify('x')"), [nil, "notifications are not available", "unavailable"])
+        assertFailure(none, "notifications.pending()", .unavailable, contains: "not available")
     }
 }

@@ -5,21 +5,25 @@
 -- This file is compiled into the runtime (sensing_script.h, made by
 -- Scripts/embed-lua.py) and runs once for each of the libraries, with:
 --   service    the library's name, which is also the app's service
---   request    calls the app; returns true and its answer's value, or false
---              and an error
+--   request    calls the app; returns true and its answer's value, or false,
+--              a reason and its code (nil when the script is to blame)
 --   decode     decodes JSON
 --   graphics   the 'graphics' library, or nil when it is not open
 --   name_arguments(methods, kind)   has the methods of a kind of object take
 --              their arguments by name
+--   fail(reason, code)   what a function returns when it cannot do its work
+--              and the script is not to blame: nil, the reason and the code
+--   clock(elapsed)   the time since 1970 and the seconds since the script
+--              began, of now or of the moment with that many elapsed
 -- It returns a table of functions for the library's own file. Only the base
 -- library may be relied on: scripts can run without the others.
 
-local service, request, decode, graphics, name_arguments = ...
+local service, request, decode, graphics, name_arguments, fail, clock = ...
 
 local type, pairs, ipairs, error, pcall, tostring, setmetatable =
       type, pairs, ipairs, error, pcall, tostring, setmetatable
 
-local core = {request = request, name_arguments = name_arguments}
+local core = {request = request, name_arguments = name_arguments, fail = fail, clock = clock}
 
 -- The functions to call, by listener id, and the ids by listener.
 local callbacks = {}
@@ -31,13 +35,64 @@ local next_id = 0
 -- Helpers
 -- =======================================================
 
--- Calls the app, raising its errors at the line of the script that called
--- the library ('level' counts from the caller of this function). 'payload'
--- is for bytes, such as those of a picture.
+-- Calls the app: returns its answer's value, or nil, a reason and a code when
+-- it could not do it. What the script does wrong is an error at the line of
+-- the script that called the library: 'level' counts from the caller of this
+-- function. A tail call has no level of its own, so a library's function that
+-- ends with 'return core.app(1, ...)' passes on just what there is, and says
+-- 1. 'payload' is for bytes, such as those of a picture.
 function core.app(level, call, fields, payload)
-  local ok, value = request(call, fields, payload)
-  if not ok then error(value, level + 1) end
-  return value
+  local ok, value, code = request(call, fields, payload)
+  if ok then return value end
+  if code == nil then error(value, level + 1) end
+  return fail(value, code)
+end
+
+-- The same for what has no other result than having been done: true.
+function core.act(level, call, fields, payload)
+  local _, reason, code = core.app(level + 1, call, fields, payload)
+  if code then return nil, reason, code end
+  return true
+end
+
+-- The same for questions: true or false.
+function core.test(level, call, fields)
+  local value, reason, code = core.app(level + 1, call, fields)
+  if code then return nil, reason, code end
+  return value == true
+end
+
+-- Gives a reading or an event from the app its two times: 'timestamp', since
+-- 1970, and 'elapsed', since the script began. The app says just the latter,
+-- as 'time'. Returns it.
+function core.timed(event)
+  if type(event) == "table" and event.time then
+    event.timestamp, event.elapsed = clock(event.time)
+    event.time = nil
+  end
+  return event
+end
+
+-- core.app for functions that return one of those.
+function core.reading(level, call, fields)
+  local value, reason, code = core.app(level + 1, call, fields)
+  if code then return nil, reason, code end
+  return core.timed(value)
+end
+
+-- The file to make: the path given, or for nil a new name after the time, as
+-- the app gives for this 'kind'. Returns the path, and in full; or nil, a
+-- reason and a code.
+function core.output(level, resolve, path, kind)
+  if path == nil then
+    local folder, reason, code = resolve(".", false)
+    if not folder then return nil, reason, code end
+    path, reason, code = core.app(level + 1, "new_name", {folder = folder, kind = kind})
+    if not path then return nil, reason, code end
+  end
+  local full, reason, code = resolve(path, true)
+  if not full then return nil, reason, code end
+  return path, full
 end
 
 -- Checks that of a function's many arguments only those were given that go
@@ -110,23 +165,24 @@ function methods:stop()
 end
 
 -- Asks the app to send events to 'fn' until the listener is stopped. Returns
--- the listener and the app's answer.
+-- the listener, or nil, a reason and a code.
 function core.listen(level, call, fields, fn)
   next_id = next_id + 1
   local id = next_id
   fields.id = id
-  local answer = core.app(level + 1, call, fields)
+  local _, reason, code = core.app(level + 1, call, fields)
+  if code then return nil, reason, code end
   callbacks[id] = fn
   local listener = setmetatable({}, meta)
   ids[listener] = id
-  return listener, answer
+  return listener
 end
 
 -- Called by the runtime with each event's JSON text.
 function core.dispatch(text)
   local event = decode(text)
   local fn = callbacks[event.id]  -- nil when stopped in the meantime
-  if fn then return fn(event.value) end
+  if fn then return fn(core.timed(event.value)) end
 end
 
 -- Called by the runtime at the end of every execution.
@@ -140,7 +196,7 @@ function core.idle() end
 -- =======================================================
 
 local surface, ink, faint_ink, grid = "#FFFFFF", "#191919", "#666666", "#E7E7E7"
-local colours = {"#257DE0", "#F47230", "#00B894"}
+local colors = {"#257DE0", "#F47230", "#00B894"}
 
 -- Graph steps are 1, 2 or 5 times a power of ten.
 local function nice_step(range, count)
@@ -169,6 +225,7 @@ end
 --   around      the range is around the readings, far from zero
 --   digits      of the current values, after the point (by default 1)
 --   subscribe   starts the readings, given the function to call with each
+-- Returns true, or nil, a reason and a code.
 function core.graph(level, options)
   if graphics == nil then
     error(service .. ".graph needs the 'graphics' library", level + 1)
@@ -189,13 +246,13 @@ function core.graph(level, options)
     for i, name in ipairs(series) do
       local x = 16 + (i - 1) * column
       if #series > 1 then
-        graphics.line({from = {x, 23}, to = {x + 14, 23}, colour = colours[i], line_width = 3})
+        graphics.line({from = {x, 23}, to = {x + 14, 23}, color = colors[i], line_width = 3})
       end
       graphics.set_font({size = 14})
-      graphics.text({name, at = {x + (#series > 1 and 20 or 0), 14}, colour = faint_ink})
+      graphics.text({name, at = {x + (#series > 1 and 20 or 0), 14}, color = faint_ink})
       graphics.set_font({"system", size = 26, style = "bold"})
       local value = newest and rounded(newest[name], options.digits == 2 and 0.01 or 0.1) or "-"
-      graphics.text({value, at = {x, 34}, colour = ink})
+      graphics.text({value, at = {x, 34}, color = ink})
     end
 
     -- The range: fixed, or what the readings need.
@@ -234,18 +291,18 @@ function core.graph(level, options)
     for i = 0, ((top_value - bottom_value) / step + 0.001) // 1 do
       local value = bottom_value + i * step
       local y = y_of(value)
-      graphics.line({from = {left, y}, to = {right, y}, colour = grid, line_width = 1})
-      graphics.text({rounded(value, step), at = {left - 8, y}, colour = faint_ink})
+      graphics.line({from = {left, y}, to = {right, y}, color = grid, line_width = 1})
+      graphics.text({rounded(value, step), at = {left - 8, y}, color = faint_ink})
     end
     graphics.set_text_align({horizontal = "left", vertical = "top"})
-    graphics.text({options.unit, at = {left, bottom + 10}, colour = faint_ink})
+    graphics.text({options.unit, at = {left, bottom + 10}, color = faint_ink})
     graphics.set_text_align({horizontal = "right", vertical = "top"})
-    graphics.text({"last " .. rounded(seconds, 1) .. " seconds", at = {right, bottom + 10}, colour = faint_ink})
+    graphics.text({"last " .. rounded(seconds, 1) .. " seconds", at = {right, bottom + 10}, color = faint_ink})
 
     if newest == nil then
       graphics.set_text_align({horizontal = "center", vertical = "middle"})
       graphics.set_font({size = 15})
-      graphics.text({"Waiting for readings", at = {(left + right) / 2, (top + bottom) / 2}, colour = faint_ink})
+      graphics.text({"Waiting for readings", at = {(left + right) / 2, (top + bottom) / 2}, color = faint_ink})
       return
     end
     graphics.set_line_join("round")
@@ -253,28 +310,30 @@ function core.graph(level, options)
       local points = {}
       for j = first, last do
         local reading = readings[j]
-        points[#points + 1] = {right - (newest.time - reading.time) / seconds * (right - left),
+        points[#points + 1] = {right - (newest.elapsed - reading.elapsed) / seconds * (right - left),
                                y_of(reading[name])}
       end
-      if #points > 1 then graphics.polyline({points = points, colour = colours[i], line_width = 2}) end
+      if #points > 1 then graphics.polyline({points = points, color = colors[i], line_width = 2}) end
     end
   end
 
-  local listener = options.subscribe(function(reading)
+  local listener, reason, code = options.subscribe(function(reading)
     last = last + 1
     readings[last] = reading
-    while first < last and readings[first].time < reading.time - seconds do
+    while first < last and readings[first].elapsed < reading.elapsed - seconds do
       readings[first] = nil
       first = first + 1
     end
   end)
-  local ok, message = pcall(graphics.show, {
+  if not listener then return nil, reason, code end
+  local ok, shown
+  ok, shown, reason, code = pcall(graphics.show, {
     title = options.title, background = surface, frame_rate = 30, on_draw = draw,
   })
-  if not ok then
-    listener:stop()
-    error(message, level + 1)
-  end
+  if ok and shown then return true end
+  listener:stop()
+  if not ok then error(shown, level + 1) end
+  return nil, reason, code
 end
 
 -- }======================================================

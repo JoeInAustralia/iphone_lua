@@ -112,7 +112,7 @@ final class JSONLibraryTests: XCTestCase {
     func testDeepNestingIsRefused() throws {
         let values = try run("return json.decode(string.rep('[', 10000))")
         XCTAssertEqual(values.first, .nil)
-        XCTAssertTrue(values.last?.description.contains("too deeply nested") == true, "\(values)")
+        XCTAssertTrue(values[1].description.contains("too deeply nested"), "\(values)")
         XCTAssertThrowsError(try run("local t = {} for i = 1, 1000 do t = {t} end return json.encode(t)"))
     }
 

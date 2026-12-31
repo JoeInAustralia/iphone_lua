@@ -193,7 +193,7 @@ public struct CallbackValue: Codable, Hashable, Sendable {
     }
 }
 
-/// One item of the catalogue: a function, method, value, keyword or
+/// One item of the catalog: a function, method, value, keyword or
 /// structural template.
 public struct Entry: Codable, Hashable, Sendable {
     public enum Kind: String, Codable, Hashable, Sendable {
@@ -213,10 +213,10 @@ public struct Entry: Codable, Hashable, Sendable {
     /// The full name. Functions and values are written as Lua code would
     /// reach them (`print`, `string.find`, `math.pi`); methods as
     /// `type:method`. Keywords are the word itself. Templates have a
-    /// descriptive name such as `for-numeric`. Unique in a catalogue.
+    /// descriptive name such as `for-numeric`. Unique in a catalog.
     public var name: String
     public var kind: Kind
-    /// The heading the entry is listed under in the catalogue.
+    /// The heading the entry is listed under in the catalog.
     public var category: String?
     /// One short sentence, shown beside completions.
     public var summary: String

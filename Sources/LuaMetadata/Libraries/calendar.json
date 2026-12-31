@@ -372,6 +372,10 @@
             {
               "type": "string?",
               "description": "Why not, when there is no such date."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"not_found\"."
             }
           ]
         }
@@ -384,7 +388,7 @@
         },
         {
           "code": "print(calendar.convert({from = \"hebrew\", year = 5787, month = \"Tevet\", day = 30, to = \"gregorian\"}))",
-          "output": "nil\tthe hebrew year 5787 has no day 30 in month Tevet\n"
+          "output": "nil\tthe hebrew year 5787 has no day 30 in month Tevet\tnot_found\n"
         }
       ],
       "seeAlso": [
@@ -683,6 +687,10 @@
             {
               "type": "string?",
               "description": "Why not, when there is no such date."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"not_found\"."
             }
           ]
         }
@@ -695,7 +703,7 @@
         },
         {
           "code": "print(calendar.make({\"islamic_civil\", year = 1448, month = 13}))",
-          "output": "nil\tthe islamic_civil year 1448 has no day 1 in month 13\n"
+          "output": "nil\tthe islamic_civil year 1448 has no day 1 in month 13\tnot_found\n"
         }
       ],
       "seeAlso": [
@@ -836,10 +844,6 @@
             {
               "type": "number?",
               "description": "The time at which the day begins (midnight), or nil when it does not come within 200 years."
-            },
-            {
-              "type": "string?",
-              "description": "Why not, when there is no such date."
             }
           ]
         }
@@ -850,7 +854,7 @@
           "output": "23 March 2027\n"
         },
         {
-          "code": "local new_year = calendar.next({\"chinese\", month = 1, day = 1})\nprint(math.ceil(date.diff({from = date.now(), to = new_year, unit = \"days\"})), \"days to go\")"
+          "code": "local new_year = calendar.next({\"chinese\", month = 1, day = 1})\nprint(math.ceil(date.difference({from = date.now(), to = new_year, unit = \"days\"})), \"days to go\")"
         }
       ],
       "seeAlso": [
@@ -966,6 +970,10 @@
             {
               "type": "string?",
               "description": "Why not, when there is no such year."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"not_found\"."
             }
           ]
         }
@@ -1254,7 +1262,7 @@
       ],
       "seeAlso": [
         "calendar.add",
-        "date.diff"
+        "date.difference"
       ]
     },
     {

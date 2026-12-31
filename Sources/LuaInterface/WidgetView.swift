@@ -28,8 +28,8 @@ struct WidgetView: View {
     /// Whether touches work the widget, and so are not triggers.
     private var isControl: Bool {
         switch widget.type {
-        case "button", "menu", "textfield", "numberfield", "slider", "switch", "checkbox", "stepper", "picker",
-             "datepicker", "colourpicker", "map", "video", "webview":
+        case "button", "menu", "text_field", "number_field", "slider", "switch", "checkbox", "stepper", "picker",
+             "date_picker", "color_picker", "map", "video", "webview":
             return true
         case "image": return widget.has("on_tap")
         case "row": return widget.has("on_tap")
@@ -72,7 +72,7 @@ struct WidgetView: View {
             .frame(maxWidth: .infinity, alignment: Alignment(horizontal: horizontalAlignment(widget.string("align")),
                                                              vertical: .center))
             .padding(16)
-            .background(colour(widget.string("background")) ?? Self.cardColour,
+            .background(color(widget.string("background")) ?? Self.cardColor,
                         in: RoundedRectangle(cornerRadius: widget.number("corner_radius").map { CGFloat($0) } ?? 14))
             .environment(\.luaInStack, true)
         case "empty":
@@ -110,9 +110,9 @@ struct WidgetView: View {
             MenuWidget(widget: widget, session: session)
         case "row":
             RowWidget(widget: widget, session: session)
-        case "textfield":
+        case "text_field":
             TextFieldWidget(widget: widget, session: session)
-        case "numberfield":
+        case "number_field":
             NumberFieldWidget(widget: widget, session: session)
         case "slider":
             SliderWidget(widget: widget, session: session)
@@ -124,10 +124,10 @@ struct WidgetView: View {
             StepperWidget(widget: widget, session: session)
         case "picker":
             PickerWidget(widget: widget, session: session)
-        case "datepicker":
+        case "date_picker":
             DatePickerWidget(widget: widget, session: session)
-        case "colourpicker":
-            ColourPickerWidget(widget: widget, session: session)
+        case "color_picker":
+            ColorPickerWidget(widget: widget, session: session)
         case "list":
             ListWidget(widget: widget, session: session)
         case "image":
@@ -166,7 +166,7 @@ struct WidgetView: View {
         }
     }
 
-    private static var cardColour: Color {
+    private static var cardColor: Color {
         #if canImport(UIKit)
         Color(uiColor: .secondarySystemBackground)
         #else
@@ -198,8 +198,8 @@ struct CommonModifiers: ViewModifier {
                    height: widget.number("height").map { CGFloat($0) })
             .frame(maxWidth: widget.boolean("grow") == true ? .infinity : nil,
                    alignment: Alignment(horizontal: horizontalAlignment(widget.string("align")), vertical: .center))
-            // A row's colour is its icon's.
-            .modifier(Foreground(name: widget.type == "row" ? nil : widget.string("colour")))
+            // A row's color is its icon's.
+            .modifier(Foreground(name: widget.type == "row" ? nil : widget.string("color")))
             .modifier(Background(widget: widget))
     }
 }
@@ -209,7 +209,7 @@ private struct Background: ViewModifier {
     let widget: LuaWidget
 
     func body(content: Content) -> some View {
-        let fill = colour(widget.string("background")) ?? .clear
+        let fill = color(widget.string("background")) ?? .clear
         if widget.type == "card" {
             content
         } else if let radius = widget.number("corner_radius") {
@@ -222,28 +222,28 @@ private struct Background: ViewModifier {
     }
 }
 
-/// Colours the controls inside, when `name` is a colour.
+/// Colors the controls inside, when `name` is a color.
 struct Tint: ViewModifier {
     let name: String?
 
     func body(content: Content) -> some View {
-        if let colour = colour(name) {
-            content.tint(colour).environment(\.luaTint, colour)
+        if let color = color(name) {
+            content.tint(color).environment(\.luaTint, color)
         } else {
             content
         }
     }
 }
 
-/// A colour for text and symbols, only when the script chose one, so that
-/// controls keep their own colours otherwise.
+/// A color for text and symbols, only when the script chose one, so that
+/// controls keep their own colors otherwise.
 private struct Foreground: ViewModifier {
     let name: String?
     @Environment(\.luaTint) private var tint
 
     func body(content: Content) -> some View {
-        if let colour = name == "accent" ? tint ?? .accentColor : colour(name) {
-            content.foregroundStyle(colour).tint(colour)
+        if let color = name == "accent" ? tint ?? .accentColor : color(name) {
+            content.foregroundStyle(color).tint(color)
         } else {
             content
         }
@@ -266,9 +266,9 @@ func verticalAlignment(_ name: String?) -> VerticalAlignment {
     }
 }
 
-/// A named colour (`"red"`) or a hex colour (`"#F80"`, `"#FF8800"`,
+/// A named color (`"red"`) or a hex color (`"#F80"`, `"#FF8800"`,
 /// `"#FF8800CC"`).
-func colour(_ name: String?) -> Color? {
+func color(_ name: String?) -> Color? {
     guard let name else { return nil }
     switch name {
     case "red": return .red
@@ -284,7 +284,7 @@ func colour(_ name: String?) -> Color? {
     case "pink": return .pink
     case "brown": return .brown
     case "white": return .white
-    case "gray", "grey": return .gray
+    case "gray": return .gray
     case "black": return .black
     case "clear": return .clear
     case "primary": return .primary
@@ -426,7 +426,7 @@ private struct MenuWidget: View {
 }
 
 /// A line of a menu. Menus lay out their own contents, so the properties
-/// for size and colour do not apply.
+/// for size and color do not apply.
 private struct MenuItem: View {
     let widget: LuaWidget
     let session: LuaInterfaceSession
@@ -447,7 +447,7 @@ private struct MenuItem: View {
             } label: {
                 ButtonLabel(widget: widget)
             }
-            // The script's tint would colour the icon but not the title.
+            // The script's tint would color the icon but not the title.
             .modifier(Tint(name: widget.string("style") == "destructive" ? "red" : nil))
         case "switch", "checkbox":
             ToggleWidget(widget: widget, session: session, isCheckbox: false)
@@ -476,7 +476,7 @@ private struct RowWidget: View {
     var body: some View {
         let item = LuaWidgetItem(title: widget.string("title") ?? "", subtitle: widget.string("subtitle"),
                                  detail: widget.string("detail"), icon: widget.string("icon"),
-                                 colour: widget.string("colour"))
+                                 color: widget.string("color"))
         RowView(item: item, chevron: widget.boolean("chevron") ?? widget.has("on_tap"),
                 onTap: widget.has("on_tap") ? { session.send(.tap(widget.id)) } : nil)
     }
@@ -500,15 +500,15 @@ struct RowView: View {
         }
     }
 
-    private var iconColour: Color {
-        (item.colour == "accent" ? nil : colour(item.colour)) ?? tint ?? .accentColor
+    private var iconColor: Color {
+        (item.color == "accent" ? nil : color(item.color)) ?? tint ?? .accentColor
     }
 
     private var content: some View {
         HStack(spacing: 12) {
             if let icon = item.icon {
                 Image(systemName: icon)
-                    .foregroundStyle(iconColour)
+                    .foregroundStyle(iconColor)
                     .frame(width: 28)
             }
             VStack(alignment: .leading, spacing: 2) {
@@ -916,7 +916,7 @@ private struct ListWidget: View {
         var item: LuaWidgetItem
     }
 
-    /// Neighbouring rows with the same `section`.
+    /// Neighboring rows with the same `section`.
     private struct Group: Identifiable {
         var id: Int
         var title: String?

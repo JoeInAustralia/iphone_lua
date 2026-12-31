@@ -46,6 +46,8 @@ public final class LuaInterpreter: @unchecked Sendable {
         self.callbacks = callbacks
         self.configuration = configuration
         luart_set_host(runtime, hostCallback)
+        // So that all times of events have the same start.
+        if let started = configuration.sensing?.started { luart_set_started(runtime, started) }
         applyConfiguration()
     }
 

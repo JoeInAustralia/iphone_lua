@@ -51,13 +51,19 @@ struct HostServices: Sendable {
     }
 }
 
-/// An answer to the runtime: a JSON-compatible value, or an error.
+/// An answer to the runtime: a JSON-compatible value, or an error. One
+/// without a code stops the script, as that is to blame; otherwise the
+/// library's function returns `nil`, the reason and the code.
 struct Answer {
     var value: Any?
     var payload: Data?
-    var error: String?
+    var error: LuaServiceError?
 
-    static func failure(_ message: String) -> Answer { Answer(error: message) }
+    static func failure(_ message: String, _ code: LuaFailureCode? = nil) -> Answer {
+        Answer(error: LuaServiceError(message, code))
+    }
+
+    static func failure(_ error: LuaServiceError) -> Answer { Answer(error: error) }
 }
 
 struct Stopped: Error {}
@@ -103,32 +109,32 @@ enum HostBridge {
         do {
             switch service {
             case "http":
-                guard let client = services.http else { return .failure("network access is not available") }
+                guard let client = services.http else { return .failure("network access is not available", .unavailable) }
                 return try http(call, request, payload: payload, client: client, keepGoing: keepGoing)
             case "clipboard":
-                guard let clipboard = services.clipboard else { return .failure("the clipboard is not available") }
+                guard let clipboard = services.clipboard else { return .failure("the clipboard is not available", .unavailable) }
                 return try self.clipboard(call, payload: payload, clipboard: clipboard, keepGoing: keepGoing)
             case "notifications":
                 // What started the script is known even without notifications.
                 if call == "action" { return services.execution.answer(.notification) }
                 guard let scheduler = services.notifications else {
-                    return .failure("notifications are not available")
+                    return .failure("notifications are not available", .unavailable)
                 }
                 return try notifications(call, request, scheduler: scheduler, script: services.execution.script,
                                          keepGoing: keepGoing)
             case "timers":
                 if call == "action" { return services.execution.answer(.timer) }
-                guard let scheduler = services.timers else { return .failure("timers are not available here") }
+                guard let scheduler = services.timers else { return .failure("timers are not available here", .unavailable) }
                 return try timers(call, request, scheduler: scheduler, script: services.execution.script,
                                   keepGoing: keepGoing)
             case "ui":
                 guard let host = services.interface else {
-                    return .failure("the interface is not available here")
+                    return .failure("the interface is not available here", .unavailable)
                 }
                 return try interface(call, request, payload: payload, host: host, keepGoing: keepGoing)
             case "shortcuts":
                 guard let runner = services.shortcuts else {
-                    return .failure("running shortcuts is not available here")
+                    return .failure("running shortcuts is not available here", .unavailable)
                 }
                 guard call == "run" else { return .failure("unknown shortcuts call '\(call)'") }
                 let name = request["name"] as? String ?? ""
@@ -140,62 +146,62 @@ enum HostBridge {
             case "graphics":
                 return try services.graphics.handle(call, request, payload: payload, keepGoing: keepGoing)
             case "homekit":
-                guard let controller = services.homes else { return .failure("HomeKit is not available here") }
+                guard let controller = services.homes else { return .failure("HomeKit is not available here", .unavailable) }
                 return try homekit(call, request, controller: controller, sensing: services.sensing,
                                    keepGoing: keepGoing)
             case "widgets":
                 // Outside a widget, no button was tapped.
                 if call == "action" { return Answer(value: services.widgets?.action) }
                 guard let host = services.widgets else {
-                    return .failure("Home Screen widgets are not available here")
+                    return .failure("Home Screen widgets are not available here", .unavailable)
                 }
                 guard call == "update" else { return .failure("unknown widgets call '\(call)'") }
                 try host.update(try JSONDecoder().decode(LuaHomeWidgetUpdate.self, from: payload ?? Data()))
                 return Answer()
             case "sensors":
-                guard let sensing = services.sensing else { return .failure("the sensors are not available here") }
+                guard let sensing = services.sensing else { return .failure("the sensors are not available here", .unavailable) }
                 return try sensing.sensors(call, request, keepGoing: keepGoing)
             case "sound":
-                guard let sensing = services.sensing else { return .failure("sound is not available here") }
+                guard let sensing = services.sensing else { return .failure("sound is not available here", .unavailable) }
                 return try sensing.sound(call, request, keepGoing: keepGoing)
             case "camera":
-                guard let camera = services.sensing?.camera else { return .failure("the camera is not available here") }
+                guard let camera = services.sensing?.camera else { return .failure("the camera is not available here", .unavailable) }
                 return try camera.handle(call, request, keepGoing: keepGoing)
             case "vision":
-                guard let sensing = services.sensing else { return .failure("vision is not available here") }
+                guard let sensing = services.sensing else { return .failure("vision is not available here", .unavailable) }
                 return try sensing.vision(call, request, payload: payload, keepGoing: keepGoing)
             case "trigger":
                 guard let sensing = services.sensing else {
-                    return .failure("signals from outside the script are not available here")
+                    return .failure("signals from outside the script are not available here", .unavailable)
                 }
                 return try sensing.trigger(call, request)
             case "nearby":
-                guard let nearby = services.nearby else { return .failure("nearby is not available here") }
+                guard let nearby = services.nearby else { return .failure("nearby is not available here", .unavailable) }
                 return try nearby.handle(call, request, payload: payload, keepGoing: keepGoing)
             case "bluetooth":
-                guard let sensing = services.sensing else { return .failure(LuaSensing.noBluetooth) }
+                guard let sensing = services.sensing else { return .failure(LuaSensing.noBluetooth, .unavailable) }
                 return try sensing.bluetooth(call, request, keepGoing: keepGoing)
             case _ where LuaNetworking.libraries.contains(service):
-                guard let networking = services.networking else { return .failure("\(service) is not available here") }
+                guard let networking = services.networking else { return .failure("\(service) is not available here", .unavailable) }
                 return try networking.handle(service, call, request, payload: payload, keepGoing: keepGoing)
             case "app":
                 return services.execution.handle(call)
             case "secrets":
-                guard let secrets = services.secrets else { return .failure("secrets are not available here") }
+                guard let secrets = services.secrets else { return .failure("secrets are not available here", .unavailable) }
                 return try secrets.handle(call, request, interface: services.interface, keepGoing: keepGoing)
             case "haptics":
-                guard let player = services.haptics else { return .failure("haptics are not available here") }
+                guard let player = services.haptics else { return .failure("haptics are not available here", .unavailable) }
                 return try haptics(call, request, player: player, keepGoing: keepGoing)
             case "music":
                 return try music(call, request, player: services.music, instruments: services.instruments, keepGoing: keepGoing)
             case "speech":
-                guard let speaker = services.speech else { return .failure("speech is not available here") }
+                guard let speaker = services.speech else { return .failure("speech is not available here", .unavailable) }
                 return try speech(call, request, speaker: speaker, keepGoing: keepGoing)
             case "calendar":
                 return try CalendarService.handle(call, request)
             case "location":
                 if let answer = LocationService.calculate(call, request) { return answer }
-                guard let sensing = services.sensing else { return .failure("the location is not available here") }
+                guard let sensing = services.sensing else { return .failure("the location is not available here", .unavailable) }
                 return try sensing.location(call, request, keepGoing: keepGoing)
             default:
                 return .failure("unknown service '\(service)'")
@@ -203,15 +209,14 @@ enum HostBridge {
         } catch is Stopped {
             return .failure("stopped")
         } catch {
-            return .failure(message(error))
+            return .failure(LuaServiceError(error))
         }
     }
 
-    private static func message(_ error: Error) -> String {
-        if let error = error as? LocalizedError, let description = error.errorDescription {
-            return description
-        }
-        return error.localizedDescription
+    /// The failure of a request to a web address.
+    private static func failure(_ address: String, _ error: Error) -> Answer {
+        let error = LuaServiceError(error)
+        return .failure(error.with(message: "\(address): \(error.message)"))
     }
 
     // MARK: Services
@@ -231,7 +236,7 @@ enum HostBridge {
             } catch is Stopped {
                 throw Stopped()
             } catch {
-                return .failure("\(address): \(message(error))")
+                return failure(address, error)
             }
         }
         var headers: [String: String] = [:]
@@ -247,7 +252,7 @@ enum HostBridge {
         } catch is Stopped {
             throw Stopped()
         } catch {
-            return .failure("\(address): \(message(error))")
+            return failure(address, error)
         }
         var value: [String: Any] = ["status": response.status, "headers": response.headers]
         if let final = response.url { value["url"] = final.absoluteString }
@@ -297,7 +302,7 @@ enum HostBridge {
                                                 runsScript: request["run"] as? Bool ?? false,
                                                 script: script)
             guard script != nil || (notification.buttons.isEmpty && !notification.runsScript) else {
-                return .failure(needsScript)
+                return .failure(needsScript, .unavailable)
             }
             try wait(keepGoing: keepGoing) { try await scheduler.schedule(notification) }
             return Answer(value: notification.id)
@@ -351,7 +356,7 @@ enum HostBridge {
                                  title: request["title"] as? String ?? "", time: time,
                                  button: (request["button"] as? [String: Any]).map(button),
                                  snooze: number(request["snooze"]), script: script)
-            guard script != nil || timer.button == nil else { return .failure(needsScript) }
+            guard script != nil || timer.button == nil else { return .failure(needsScript, .unavailable) }
             try wait(keepGoing: keepGoing) { try await scheduler.start(timer) }
             return Answer(value: timer.id)
         case "cancel":
@@ -381,7 +386,7 @@ enum HostBridge {
             do {
                 layers = try LuaInterfaceLayer.layers(fromJSON: payload ?? Data())
             } catch {
-                return .failure("could not read the screens: \(message(error))")
+                return .failure("could not read the screens: \(LuaServiceError(error).message)")
             }
             host.show(layers)
             return Answer()
@@ -420,7 +425,7 @@ enum HostBridge {
                 items.url = url
             }
             for file in items.files where !FileManager.default.fileExists(atPath: file.path) {
-                return .failure("\(file.lastPathComponent): no such file")
+                return .failure("\(file.lastPathComponent): no such file", .notFound)
             }
             let shared = items
             return Answer(value: try wait(keepGoing: keepGoing) { try await host.share(shared) })
@@ -473,7 +478,8 @@ enum HostBridge {
         }
         var object: [String: Any] = [:]
         if let error = result.error {
-            object["error"] = error
+            object["error"] = error.message
+            object["code"] = error.code?.rawValue
         } else if let value = result.value {
             object["value"] = value
         }

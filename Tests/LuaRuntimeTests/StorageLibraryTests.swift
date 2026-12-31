@@ -92,9 +92,7 @@ final class StorageLibraryTests: XCTestCase {
         try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data("not json".utf8).write(to: fileURL)
         let lua = try interpreter()
-        XCTAssertThrowsError(try lua.execute("return storage.get('x')")) { error in
-            XCTAssertTrue((error as? LuaError)?.message.contains("is damaged") == true, "\(error)")
-        }
+        assertFailure(lua, "storage.get('x')", .invalidData, contains: "is damaged")
     }
 
     func testInMemoryWithoutAFile() throws {

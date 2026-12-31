@@ -55,7 +55,7 @@ struct EditorView: View {
     let script: OpenScript
     @Bindable var settings: EditorSettings
     @State private var isConsoleExpanded = true
-    @State private var catalogueRequest: CatalogueRequest?
+    @State private var catalogRequest: CatalogRequest?
     @State private var isShowingSettings = false
 
     private var editor: EditorController { script.editor }
@@ -77,11 +77,11 @@ struct EditorView: View {
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button {
-                    catalogueRequest = CatalogueRequest()
+                    catalogRequest = CatalogRequest()
                 } label: {
-                    Label("Catalogue", systemImage: "book")
+                    Label("Catalog", systemImage: "book")
                 }
-                .accessibilityIdentifier("catalogueButton")
+                .accessibilityIdentifier("catalogButton")
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
@@ -146,26 +146,26 @@ struct EditorView: View {
         .onChange(of: settings.blockDisplay, initial: true) { _, display in
             editor.blockDisplay = display
         }
-        .sheet(item: $catalogueRequest) { request in
-            CatalogueView(catalog: CompletionController.catalog, request: request) { entry in
+        .sheet(item: $catalogRequest) { request in
+            CatalogView(catalog: CompletionController.catalog, request: request) { entry in
                 (request.isForPrompt ? script.prompt.editor : editor)
                     .insert(entry, replacingWord: request.replacesWord)
             }
             .presentationDetents([.medium, .large])
         }
         .onAppear {
-            editor.completion.onShowCatalogue = { query in
-                catalogueRequest = CatalogueRequest(query: query ?? "", replacesWord: query != nil)
+            editor.completion.onShowCatalog = { query in
+                catalogRequest = CatalogRequest(query: query ?? "", replacesWord: query != nil)
             }
             editor.completion.onShowDocumentation = { name in
-                catalogueRequest = CatalogueRequest(entryName: name)
+                catalogRequest = CatalogRequest(entryName: name)
             }
             let promptCompletion = script.prompt.editor.completion
-            promptCompletion.onShowCatalogue = { query in
-                catalogueRequest = CatalogueRequest(query: query ?? "", replacesWord: query != nil, isForPrompt: true)
+            promptCompletion.onShowCatalog = { query in
+                catalogRequest = CatalogRequest(query: query ?? "", replacesWord: query != nil, isForPrompt: true)
             }
             promptCompletion.onShowDocumentation = { name in
-                catalogueRequest = CatalogueRequest(entryName: name, isForPrompt: true)
+                catalogRequest = CatalogRequest(entryName: name, isForPrompt: true)
             }
             // The keyboard leaves little room on an iPhone, so the console
             // folds away while editing and opens again on Run.

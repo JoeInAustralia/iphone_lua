@@ -47,7 +47,7 @@ show(date.now())
 ui.show(ui.screen({
   title = "Calendars",
   ui.form({
-    ui.section({ui.datepicker({title = "Day", mode = "date", value = date.now(),
+    ui.section({ui.date_picker({title = "Day", mode = "date", value = date.now(),
                              on_change = function(w) show(w.value) end})}),
     today,
     coming,

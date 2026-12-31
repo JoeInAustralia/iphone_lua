@@ -38,6 +38,16 @@
           "type": "string",
           "description": "For a notification: what was typed.",
           "optional": true
+        },
+        {
+          "name": "timestamp",
+          "type": "number",
+          "description": "When it happened: seconds since 1970, as from `date.now`."
+        },
+        {
+          "name": "elapsed",
+          "type": "number",
+          "description": "Seconds since the script started, as from `app.elapsed`."
         }
       ]
     }
@@ -402,8 +412,16 @@
           ],
           "returns": [
             {
-              "type": "listener",
+              "type": "listener?",
               "description": "Call its `stop` method, and it no longer counts."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"permission_denied\"."
             }
           ]
         }
@@ -417,7 +435,7 @@
           "description": "A written password, or an open hand."
         },
         {
-          "code": "trigger.on(function() print(\"Triggered\") end)\nlocal clap\nui.show(ui.screen({\n  ui.switch({title = \"Clap\", on_change = function(w)\n    if w.value then clap = trigger.use(\"clap\") else clap:stop() end\n  end}),\n}))",
+          "code": "trigger.on(function() print(\"Triggered\") end)\nlocal clap\nui.show(ui.screen({\n  ui.switch({title = \"Clap\", on_change = function(w)\n    if w.value then clap = assert(trigger.use(\"clap\")) else clap:stop() end\n  end}),\n}))",
           "description": "A switch decides whether claps count."
         },
         {

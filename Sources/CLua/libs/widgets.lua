@@ -11,15 +11,17 @@
 -- This file is compiled into the runtime (widgets_script.h, made by
 -- Scripts/embed-lua.py) and runs once per Lua state, with:
 --   request(call, fields, payload)  calls the app; returns true and its
---                                   answer's value, or false and an error
+--                                   answer's value, or false, a reason and
+--                                   its code (nil: the script is to blame)
 --   encode(value)                   JSON
 --   describe(widget)                a 'ui' widget as plain tables, or nil
 --                                   and why it cannot be used; nil without
 --                                   the 'ui' library
---   colour(value)                   the text of a colour, or nil
+--   color(value)                    the text of a color, or nil
+--   fail(reason, code)              returns nil, the reason and the code
 -- Only the base library may be relied on.
 
-local request, encode, describe, colour = ...
+local request, encode, describe, color, fail = ...
 
 local type, pairs, ipairs, error, tostring = type, pairs, ipairs, error, tostring
 
@@ -61,8 +63,8 @@ local function convert(entry)
       end
       result.tap = value
     elseif key == "background" then
-      result.background = colour(value)
-      if result.background == nil then return nil, "'background' must be a colour, got " .. type(value) end
+      result.background = color(value)
+      if result.background == nil then return nil, "'background' must be a color, got " .. type(value) end
     elseif type(key) == "number" then
       return nil, "put the contents in one stack, such as ui.vstack({...})"
     else
@@ -74,9 +76,11 @@ local function convert(entry)
 end
 
 local function send(entries, options)
-  local ok, problem = request("update", nil, encode({
+  local ok, problem, code = request("update", nil, encode({
     entries = entries, refresh = options.refresh, script = options.script}))
-  if not ok then error(problem, 3) end
+  if ok then return true end
+  if code == nil then error(problem, 2) end
+  return fail(problem, code)
 end
 
 local function check_options(name, options)
@@ -93,7 +97,7 @@ function widgets.show(contents, options)
     contents, small = options.small, medium = options.medium, large = options.large, tap = options.tap,
     background = options.background})
   if converted == nil then error("widgets.show: " .. problem, 2) end
-  send({converted}, options)
+  return send({converted}, options)
 end
 
 -- widgets.timeline: 'entries' is a list such as {{contents, at = time}, ...}.
@@ -112,7 +116,7 @@ function widgets.timeline(entries, options)
     list[i] = converted
   end
   if list[1] == nil then error("widgets.timeline: there are no entries", 2) end
-  send(list, options)
+  return send(list, options)
 end
 
 -- widgets.action(): the 'action' of the widget's button that was tapped to

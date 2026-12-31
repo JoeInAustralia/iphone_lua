@@ -53,6 +53,10 @@
             {
               "type": "string?",
               "description": "The reason, when it fails."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"not_found\"."
             }
           ]
         }
@@ -64,7 +68,7 @@
         },
         {
           "code": "print(files.read(\"missing.txt\"))",
-          "output": "nil\tmissing.txt: No such file or directory\n"
+          "output": "nil\tmissing.txt: No such file or directory\tnot_found\n"
         }
       ],
       "seeAlso": [
@@ -101,6 +105,10 @@
             {
               "type": "string?",
               "description": "The reason, when it fails."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"not_found\"."
             }
           ]
         }
@@ -145,6 +153,10 @@
             {
               "type": "string?",
               "description": "The reason, when it fails."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"not_found\"."
             }
           ]
         }
@@ -164,7 +176,7 @@
       "kind": "function",
       "category": "Reading and writing",
       "summary": "Returns an iterator over the lines of a file, for use in a for loop.",
-      "description": "Raises an error if the file cannot be read.",
+      "description": "Returns nil and the reason if the file cannot be read; `for line in assert(files.lines(path))` then stops the script.",
       "signatures": [
         {
           "arguments": "named",
@@ -178,8 +190,16 @@
           ],
           "returns": [
             {
-              "type": "function",
+              "type": "function?",
               "description": "Each call returns the next line, without its line break."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"not_found\"."
             }
           ]
         }
@@ -252,6 +272,10 @@
             {
               "type": "string?",
               "description": "The reason, when it fails."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"not_found\"."
             }
           ]
         }
@@ -293,13 +317,17 @@
             {
               "type": "string?",
               "description": "The reason, when it fails."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"not_found\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "files.mkdir(\"photos\")\nfiles.write({\"photos/b.jpg\", data = \"\"})\nfiles.write({\"photos/a.jpg\", data = \"\"})\nfor _, name in ipairs(files.list(\"photos\")) do print(name) end",
+          "code": "files.mkdir(\"photos\")\nfiles.write({\"photos/b.jpg\", data = \"\"})\nfiles.write({\"photos/a.jpg\", data = \"\"})\nfor _, name in ipairs(assert(files.list(\"photos\"))) do print(name) end",
           "output": "a.jpg\nb.jpg\n"
         }
       ],
@@ -331,6 +359,10 @@
             {
               "type": "string?",
               "description": "The reason, when it fails."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"not_found\"."
             }
           ]
         }
@@ -373,6 +405,10 @@
             {
               "type": "string?",
               "description": "The reason, when it fails."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"not_found\"."
             }
           ]
         }
@@ -412,6 +448,10 @@
             {
               "type": "string?",
               "description": "The reason, when it fails."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"not_found\"."
             }
           ]
         }
@@ -454,6 +494,10 @@
             {
               "type": "string?",
               "description": "The reason, when it fails."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"not_found\"."
             }
           ]
         }

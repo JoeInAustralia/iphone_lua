@@ -8,9 +8,11 @@
 
 #include "luart.h"
 #include "libs/luart_libs.h"
+#include "lua/lstate.h"  /* for luart_note_ignored: how a call's results are used */
 
 #include <errno.h>
 #include <limits.h>
+#include <math.h>
 #include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -55,6 +57,7 @@ struct luart_runtime {
   uint64_t instr_count;
   double time_limit;
   double deadline;
+  double started;             /* when the script began, by 'uptime' */
   int active;                 /* an execution is in progress */
   int exited;                 /* the last one ended with os.exit */
   luart_status abort_reason;  /* non-zero once a limit stopped execution */
@@ -98,6 +101,19 @@ static luart_runtime *getrt (lua_State *L) {
 static double now_seconds (void) {
   struct timespec ts;
   clock_gettime(CLOCK_MONOTONIC, &ts);
+  return (double)ts.tv_sec + (double)ts.tv_nsec * 1e-9;
+}
+
+
+/* Seconds on the clock of ProcessInfo.systemUptime, which the app's times of
+   sounds, movements and touches are on. */
+static double uptime (void) {
+  struct timespec ts;
+#if defined(__APPLE__)
+  clock_gettime(CLOCK_UPTIME_RAW, &ts);
+#else
+  clock_gettime(CLOCK_MONOTONIC, &ts);
+#endif
   return (double)ts.tv_sec + (double)ts.tv_nsec * 1e-9;
 }
 
@@ -735,6 +751,7 @@ static int rt_open (lua_State *L) {
   for (i = 0; i < sizeof(libs) / sizeof(libs[0]); i++) {
     if (libraries & libs[i].flag) {
       luaL_requiref(L, libs[i].name, libs[i].open, 1);
+      luart_tell_renamed(L, libs[i].name);
       if (libs[i].flag >= LUART_LIB_JSON)
         luart_name_arguments(L, libs[i].name, '.');
       lua_pop(L, 1);
@@ -786,6 +803,7 @@ luart_runtime *luart_new (uint64_t libraries, size_t memory_limit,
   rt->output = output;
   rt->context = context;
   rt->err_line = -1;
+  rt->started = uptime();
   L = lua_newstate(rt_alloc, rt);
   if (L == NULL) {
     free(rt);
@@ -950,6 +968,130 @@ static int host_answer (lua_State *L) {
 }
 
 
+/*
+** The codes of the failures that functions return, for all libraries. The
+** same list is LuaFailureCode in Swift; a test compares them.
+*/
+static const char *const failure_codes[] = {
+  LUART_PERMISSION_DENIED, LUART_UNAVAILABLE, LUART_UNSUPPORTED, LUART_TIMEOUT,
+  LUART_NOT_FOUND, LUART_CONNECTION_FAILED, LUART_DISCONNECTED,
+  LUART_INVALID_DATA, LUART_READ_FAILED, LUART_WRITE_FAILED, LUART_BUSY,
+  LUART_ALREADY_EXISTS, LUART_FAILED, NULL
+};
+
+const char *luart_failure_code (int i) {
+  int n = (int)(sizeof(failure_codes) / sizeof(failure_codes[0])) - 1;
+  return i >= 0 && i < n ? failure_codes[i] : NULL;
+}
+
+
+/* Registry key of the notes written in this execution, by their text. */
+#define NOTES_KEY "luart.notes"
+#define MOST_NOTES 100
+
+
+/* Is this a function of the bundled libraries that are written in Lua? Their
+   chunks have names such as "=sound"; the app gives scripts "@main.lua" or
+   "=main", so the names are compared. */
+static int is_library (CallInfo *ci) {
+  static const char *const names[] = {
+    "=app", "=arguments", "=bluetooth", "=bonjour", "=calendar", "=camera",
+    "=graphics", "=haptics", "=homekit", "=location", "=mqtt", "=music",
+    "=nearby", "=network", "=secrets", "=sensing", "=sensors", "=socket",
+    "=sound", "=speech", "=timers", "=trigger", "=ui", "=vision",
+    "=webserver", "=websocket", "=widgets", NULL
+  };
+  const TString *source;
+  int i;
+  if (!isLua(ci)) return 0;
+  source = clLvalue(s2v(ci->func.p))->p->source;
+  if (source == NULL) return 0;
+  for (i = 0; names[i] != NULL; i++)
+    if (strcmp(getstr(source), names[i]) == 0) return 1;
+  return 0;
+}
+
+
+/*
+** Tells the user about the failure, whose reason is on top of the stack, when
+** the script called the library's function as a statement: then nobody would
+** know. Leaves the stack as it is.
+*/
+static void note_ignored (lua_State *L) {
+  luart_runtime *rt = getrt(L);
+  CallInfo *ci = L->ci;
+  lua_Debug ar;
+  const char *text;
+  size_t length;
+  int top = lua_gettop(L), count;
+  /* the function that the script called */
+  while (ci->previous != NULL && is_library(ci->previous)) ci = ci->previous;
+  if (ci->nresults != 0 || ci->previous == NULL || !isLua(ci->previous)) return;
+  memset(&ar, 0, sizeof(ar));
+  ar.i_ci = ci->previous;
+  lua_getinfo(L, "Sl", &ar);
+  text = lua_pushfstring(L, "%s:%d: %s (the script goes on)\n", ar.short_src,
+                         ar.currentline, lua_tostring(L, top));
+  /* once is enough, in a loop too */
+  luaL_getsubtable(L, LUA_REGISTRYINDEX, NOTES_KEY);
+  lua_rawgeti(L, -1, 1);
+  count = (int)lua_tointeger(L, -1);
+  lua_pop(L, 1);
+  lua_pushvalue(L, top + 1);
+  if (count < MOST_NOTES && lua_rawget(L, -2) == LUA_TNIL) {
+    lua_pushinteger(L, count + 1);
+    lua_rawseti(L, top + 2, 1);
+    lua_pushvalue(L, top + 1);
+    lua_pushboolean(L, 1);
+    lua_rawset(L, top + 2);
+    text = lua_tolstring(L, top + 1, &length);
+    emit(rt, LUART_STDERR, text, length);
+  }
+  lua_settop(L, top);
+}
+
+
+int luart_fail (lua_State *L, const char *code) {
+  int i;
+  for (i = 0; failure_codes[i] != NULL; i++)
+    if (strcmp(code, failure_codes[i]) == 0) break;
+  if (failure_codes[i] == NULL)
+    return luaL_error(L, "'%s' is not a failure code", code);
+  luaL_checkstack(L, 10, NULL);
+  if (lua_type(L, -1) != LUA_TSTRING) luaL_tolstring(L, -1, NULL);
+  note_ignored(L);
+  lua_pushnil(L);
+  lua_insert(L, -2);
+  lua_pushstring(L, failure_codes[i]);
+  return 3;
+}
+
+
+int luart_host_failed (lua_State *L) {
+  if (lua_isnil(L, -1)) {
+    lua_pop(L, 1);
+    luaL_where(L, 1);
+    lua_insert(L, -2);
+    lua_concat(L, 2);
+    return lua_error(L);
+  }
+  {
+    const char *code = lua_tostring(L, -1);
+    lua_insert(L, -2);  /* keeps the code's text alive */
+    return luart_fail(L, code);
+  }
+}
+
+
+int luart_script_fail (lua_State *L) {
+  const char *code = luaL_checkstring(L, 2);
+  luaL_checkany(L, 1);
+  lua_settop(L, 2);
+  lua_insert(L, 1);
+  return luart_fail(L, code);
+}
+
+
 int luart_host_request (lua_State *L, const char *payload, size_t length) {
   luart_runtime *rt = getrt(L);
   luart_host_call call;
@@ -957,6 +1099,7 @@ int luart_host_request (lua_State *L, const char *payload, size_t length) {
   if (rt->host == NULL) {
     lua_pop(L, 1);
     lua_pushliteral(L, "not available in this app");
+    lua_pushliteral(L, LUART_UNAVAILABLE);
     return 0;
   }
   /* encode the request */
@@ -986,13 +1129,15 @@ int luart_host_request (lua_State *L, const char *payload, size_t length) {
   if (lua_pcall(L, 1, 1, 0) != LUA_OK || lua_type(L, -1) != LUA_TTABLE) {
     lua_pop(L, 3);
     lua_pushliteral(L, "the app gave an unreadable answer");
+    lua_pushliteral(L, LUART_INVALID_DATA);
     return 0;
   }
   lua_remove(L, -3);  /* answer text */
   /* stack: payload, answer */
   if (lua_getfield(L, -1, "error") == LUA_TSTRING) {
     lua_replace(L, -3);
-    lua_pop(L, 1);
+    lua_getfield(L, -1, "code");  /* nil when the script is to blame */
+    lua_replace(L, -2);
     return 0;
   }
   lua_pop(L, 1);
@@ -1020,6 +1165,24 @@ size_t luart_memory_used (luart_runtime *rt) { return rt->mem_used; }
 void luart_set_instruction_limit (luart_runtime *rt, uint64_t instructions) {
   rt->instr_limit = instructions;
 }
+
+void luart_set_started (luart_runtime *rt, double seconds) {
+  rt->started = seconds;
+}
+
+
+static double rounded (double v) { return floor(v * 10000 + 0.5) / 10000; }
+
+int luart_script_clock (lua_State *L) {
+  struct timespec ts;
+  double elapsed = uptime() - getrt(L)->started;
+  double then = luaL_optnumber(L, 1, elapsed);
+  clock_gettime(CLOCK_REALTIME, &ts);
+  lua_pushnumber(L, rounded((double)ts.tv_sec + (double)ts.tv_nsec * 1e-9 - (elapsed - then)));
+  lua_pushnumber(L, rounded(then));
+  return 2;
+}
+
 
 void luart_set_time_limit (luart_runtime *rt, double seconds) {
   rt->time_limit = seconds > 0 ? seconds : 0;
@@ -1343,6 +1506,8 @@ luart_status luart_execute (luart_runtime *rt, const char *code,
     return LUART_OUT_OF_MEMORY;
   }
   begin(rt);
+  lua_pushnil(L);
+  lua_setfield(L, LUA_REGISTRYINDEX, NOTES_KEY);
 
   /* compile */
   args.code = code;

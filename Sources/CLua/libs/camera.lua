@@ -11,8 +11,8 @@ local core, resolve, _, ui = ...
 
 local type, pairs, error, pcall = type, pairs, error, pcall
 
--- Calls are in parentheses where they return, so that they are not tail
--- calls: errors count the levels to the line of the script.
+-- What cannot be done is returned as nil, a reason and a code; see core.app
+-- for the levels of errors.
 local camera = {}
 
 local triggers = {"movement", "barcode"}
@@ -21,19 +21,6 @@ local triggers = {"movement", "barcode"}
 -- {======================================================
 -- Checks
 -- =======================================================
-
--- The file to make: the one given, or a new one named after the time.
--- Called by the library's functions, whose caller gets the errors.
-local function output(path, kind)
-  if path == nil then
-    local folder, message = resolve(".", false)
-    if not folder then error(message, 3) end
-    path = core.app(3, "new_name", {folder = folder, kind = kind})
-  end
-  local full, message = resolve(path, true)
-  if not full then error(message, 3) end
-  return path, full
-end
 
 -- Checks the options of a trigger; returns the fields of the request.
 local function check_trigger(name, options)
@@ -50,48 +37,54 @@ end
 
 -- camera.authorize()
 function camera.authorize()
-  return core.app(2, "authorize") == true
+  return core.test(1, "authorize")
 end
 
 function camera.take_photo(path, delay)
   core.check_range(2, delay, 0, 86400, "delay")
-  local name, full = output(path, "photo")
-  core.app(2, "take_photo", {path = full, name = name, delay = delay})
-  return name
+  local name, full, code = core.output(2, resolve, path, "photo")
+  if not name then return nil, full, code end
+  return core.app(1, "take_photo", {path = full, name = name, delay = delay})
 end
 
-function camera.record(path, seconds, sound)
+function camera.record(path, seconds, sound, overwrite)
   core.check_range(2, seconds, 0.5, 3600, "seconds")
-  local name, full = output(path, "video")
-  core.app(2, "record", {path = full, name = name, seconds = seconds or 10, sound = sound ~= false})
-  return name
+  local name, full, code = core.output(2, resolve, path, "video")
+  if not name then return nil, full, code end
+  return core.app(1, "record", {path = full, name = name, seconds = seconds or 10, sound = sound ~= false,
+                                overwrite = overwrite})
 end
 
-function camera.start_recording(path, sound)
-  local name, full = output(path, "video")
-  core.app(2, "start_recording", {path = full, name = name, sound = sound ~= false})
-  return name
+function camera.start_recording(path, sound, overwrite)
+  local name, full, code = core.output(2, resolve, path, "video")
+  if not name then return nil, full, code end
+  return core.app(1, "start_recording", {path = full, name = name, sound = sound ~= false, overwrite = overwrite})
+end
+
+-- camera.recording(): {path = , elapsed = } while there is one, or nil.
+function camera.recording()
+  return core.app(1, "recording")
 end
 
 -- camera.stop_recording()
 function camera.stop_recording()
-  return (core.app(2, "stop_recording"))
+  return core.app(1, "stop_recording")
 end
 
 function camera.save_to_photos(path)
-  local full, message = resolve(path, false)
-  if not full then error(message, 2) end
-  core.app(2, "save_to_photos", {path = full, name = path})
+  local full, reason, code = resolve(path, false)
+  if not full then return nil, reason, code end
+  return core.act(1, "save_to_photos", {path = full, name = path})
 end
 
 function camera.on(trigger, on_event, options)
-  return (core.listen(2, "on", check_trigger(trigger, options), on_event))
+  return core.listen(1, "on", check_trigger(trigger, options), on_event)
 end
 
 function camera.wait_for(trigger, timeout, options)
   local fields = check_trigger(trigger, options)
   fields.timeout = timeout
-  return (core.app(2, "wait", fields))
+  return core.reading(1, "wait", fields)
 end
 
 -- What each setting may be: names, a range of numbers, or both.
@@ -130,15 +123,16 @@ function camera.set(options)
     end
     fields[name] = value
   end
-  core.app(2, "set", fields)
+  return core.act(1, "set", fields)
 end
 
 function camera.show(title)
   if ui == nil then error("camera.show needs the 'ui' library", 2) end
   local screen = ui.screen({title = title or "Camera", ui.camera()})
   -- Called this way, its errors come without a position.
-  local ok, message = pcall(ui.show, screen)
-  if not ok then error(message, 2) end
+  local ok, shown, reason, code = pcall(ui.show, screen)
+  if not ok then error(shown, 2) end
+  if not shown then return nil, reason, code end
   return screen
 end
 

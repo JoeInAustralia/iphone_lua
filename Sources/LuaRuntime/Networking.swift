@@ -10,6 +10,11 @@ struct NetworkEvent {
     var kind: String
     var fields: [String: Any] = [:]
     var data: Data?
+    /// When it arrived, by the system's uptime.
+    var time = ProcessInfo.processInfo.systemUptime
+
+    /// The script's own clock makes a time of this.
+    var age: Double { ProcessInfo.processInfo.systemUptime - time }
 }
 
 /// Something that a script has open.
@@ -27,7 +32,7 @@ class NetworkItem: @unchecked Sendable {
     /// taken some.
     fileprivate var mostWaitingBytes = NetworkItem.usualBytes
     fileprivate(set) var isClosed = false
-    fileprivate var problem: String?
+    fileprivate var problem: LuaServiceError?
 
     static let usualBytes = 1024 * 1024
 
@@ -205,9 +210,10 @@ public final class LuaNetworking: @unchecked Sendable {
     }
 
     /// The connection ended, not because the script wanted it.
-    func ended(_ item: NetworkItem, _ problem: String?, fields: [String: Any] = [:]) {
+    func ended(_ item: NetworkItem, _ problem: LuaServiceError?, fields: [String: Any] = [:]) {
         var fields = fields
-        fields["problem"] = problem
+        fields["problem"] = problem?.message
+        fields["failure"] = problem?.code?.rawValue
         deliver(NetworkEvent(kind: "close", fields: fields), from: item)
         lock.withLock {
             item.isClosed = true
@@ -242,6 +248,7 @@ public final class LuaNetworking: @unchecked Sendable {
         var value = next.event.fields
         value["id"] = next.item.id
         value["kind"] = next.event.kind
+        value["age"] = next.event.age
         return Answer(value: value, payload: next.event.data)
     }
 
@@ -254,8 +261,8 @@ public final class LuaNetworking: @unchecked Sendable {
         defer { lock.unlock() }
         while true {
             if let found = find() { return .success(found) }
-            if item.isClosed || items[item.id] !== item { return .failure(LuaServiceError(item.problem ?? "closed")) }
-            if Date() >= deadline { return .failure(LuaServiceError("timeout")) }
+            if item.isClosed || items[item.id] !== item { return .failure(item.problem ?? LuaServiceError("closed", .disconnected)) }
+            if Date() >= deadline { return .failure(LuaServiceError("timeout", .timeout)) }
             _ = lock.wait(until: min(deadline, Date().addingTimeInterval(0.05)))
             // This may take the lock for something else.
             lock.unlock()
@@ -267,7 +274,7 @@ public final class LuaNetworking: @unchecked Sendable {
 
     /// The next event of an item, for a call of the script that waits.
     private func receive(_ request: [String: Any], keepGoing: () -> Bool) throws -> Answer {
-        guard let item = item(request, as: NetworkItem.self) else { return Self.problem("closed") }
+        guard let item = item(request, as: NetworkItem.self) else { return .failure("closed", .disconnected) }
         let outcome = try wait(for: item, seconds: Self.seconds(request), keepGoing: keepGoing) { () -> NetworkEvent? in
             guard let event = item.events.first, event.kind != "close" else { return nil }
             item.events.removeFirst()
@@ -275,14 +282,13 @@ public final class LuaNetworking: @unchecked Sendable {
             return event
         }
         switch outcome {
-        case .failure(let problem): return Self.problem(problem.message)
-        case .success(let event): return Answer(value: event.fields, payload: event.data)
+        case .failure(let problem): return .failure(problem)
+        case .success(let event):
+            return Answer(value: event.fields.merging(["age": event.age]) { $1 }, payload: event.data)
         }
     }
 
     // MARK: Requests
-
-    static func problem(_ text: String) -> Answer { Answer(value: ["problem": text]) }
 
     static func seconds(_ request: [String: Any]) -> TimeInterval { HostBridge.number(request["seconds"]) ?? 10 }
 
@@ -291,8 +297,7 @@ public final class LuaNetworking: @unchecked Sendable {
         return isSecure ? .tls : .none
     }
 
-    /// Does something that may fail as networks do, which gives the script
-    /// nil and a message rather than an error.
+    /// Does something that may fail as networks do.
     func attempt(keepGoing: () -> Bool, _ body: @escaping @Sendable () async throws -> Answer) throws -> Answer {
         do {
             let box = try HostBridge.wait(keepGoing: keepGoing) { AnswerBox(answer: try await body()) }
@@ -300,7 +305,7 @@ public final class LuaNetworking: @unchecked Sendable {
         } catch is Stopped {
             throw Stopped()
         } catch {
-            return Self.problem(networkProblem(error))
+            return .failure(networkProblem(error))
         }
     }
 
@@ -316,7 +321,7 @@ public final class LuaNetworking: @unchecked Sendable {
         if call == "next" { return next(library) }
         if request["listens"] as? Bool == true, onEvent == nil {
             return .failure("nothing can call functions of this script later, as it ends with its last line; "
-                + (library == "webserver" ? "run it on screen" : "leave them out and wait for what arrives instead"))
+                + (library == "webserver" ? "run it on screen" : "leave them out and wait for what arrives instead"), .unavailable)
         }
         switch call {
         case "receive":
@@ -333,7 +338,7 @@ public final class LuaNetworking: @unchecked Sendable {
         default:
             break
         }
-        guard let network else { return .failure("\(library) is not available on this system") }
+        guard let network else { return .failure("\(library) is not available on this system", .unsupported) }
         switch library {
         case "socket": return try sockets(call, request, payload: payload, network, keepGoing: keepGoing)
         case "websocket": return try webSockets(call, request, payload: payload, network, keepGoing: keepGoing)
@@ -353,7 +358,7 @@ public final class LuaNetworking: @unchecked Sendable {
     func listen(_ network: any LuaNetwork, port: Int,
                 _ onConnection: @escaping @Sendable (any LuaNetworkConnection) -> Void) async throws -> any LuaNetworkListener {
         guard port == 0 || !lock.withLock({ items.values.contains { listens($0, at: port) } }) else {
-            throw LuaServiceError("address already in use")
+            throw LuaServiceError("address already in use", .busy)
         }
         return try await network.listen(port: port, onConnection: onConnection)
     }
@@ -361,7 +366,7 @@ public final class LuaNetworking: @unchecked Sendable {
     /// Takes in a connection's data.
     private func pump(_ item: SocketItem) {
         Task { [weak self] in
-            var problem: String?
+            var problem: LuaServiceError?
             do {
                 while let data = try await item.connection.receive() {
                     guard let self else { return item.connection.cancel() }
@@ -400,7 +405,7 @@ public final class LuaNetworking: @unchecked Sendable {
                 return Answer(value: Self.describe(item))
             }
         case "send":
-            guard let item = item(request, as: SocketItem.self), isOpen(item) else { return Self.problem("closed") }
+            guard let item = item(request, as: SocketItem.self), isOpen(item) else { return .failure("closed", .disconnected) }
             let data = payload ?? Data()
             return try attempt(keepGoing: keepGoing) {
                 try await Self.send(data, over: item.connection)
@@ -433,7 +438,7 @@ public final class LuaNetworking: @unchecked Sendable {
 
     /// Reads a line, or so many bytes, of a connection.
     private func read(_ request: [String: Any], keepGoing: () -> Bool) throws -> Answer {
-        guard let item = item(request, as: SocketItem.self) else { return Self.problem("closed") }
+        guard let item = item(request, as: SocketItem.self) else { return .failure("closed", .disconnected) }
         let count = HostBridge.number(request["count"]).map { Int($0) }
         let largest = 16 * 1024 * 1024
         lock.withLock { item.mostWaitingBytes = max(NetworkItem.usualBytes, count ?? largest) }
@@ -465,7 +470,7 @@ public final class LuaNetworking: @unchecked Sendable {
             return Data(data.prefix(end))
         }
         switch outcome {
-        case .failure(let problem): return Self.problem(problem.message)
+        case .failure(let problem): return .failure(problem)
         case .success(let data): return Answer(value: [:] as [String: Any], payload: data)
         }
     }
@@ -485,7 +490,7 @@ public final class LuaNetworking: @unchecked Sendable {
                 item.socket.value = try DatagramSocket(port: port) { [weak self, weak item] message in
                     guard let self, let item else { return }
                     guard let (data, address, port) = message else {
-                        return self.ended(item, "the system closed the socket")
+                        return self.ended(item, LuaServiceError("the system closed the socket", .disconnected))
                     }
                     // Nobody can be slowed down here, so what is too much
                     // is lost, as UDP allows.
@@ -497,11 +502,11 @@ public final class LuaNetworking: @unchecked Sendable {
                 }
             } catch {
                 remove(item)
-                return Self.problem(networkProblem(error))
+                return .failure(networkProblem(error))
             }
             return Answer(value: ["socket": item.id, "port": item.socket.value?.port ?? port])
         default:
-            guard let socket = item(request, as: DatagramItem.self)?.socket.value else { return Self.problem("closed") }
+            guard let socket = item(request, as: DatagramItem.self)?.socket.value else { return .failure("closed", .disconnected) }
             let host = request["host"] as? String ?? "", data = payload ?? Data()
             return try attempt(keepGoing: keepGoing) {
                 try socket.send(data, to: try await NetworkAddresses.find(host), port: port)
@@ -518,8 +523,8 @@ public final class LuaNetworking: @unchecked Sendable {
         let known = network.serviceTypes?.filter { $0 != "_lua-nearby._tcp" }
         func refusal() -> Answer? {
             guard let known, !known.contains(type) else { return nil }
-            return Self.problem("iOS lets this app look only for the types of services that bonjour.types lists, "
-                + "and '\(type)' is not one of them")
+            return .failure("iOS lets this app look only for the types of services that bonjour.types lists, "
+                + "and '\(type)' is not one of them", .unsupported)
         }
         switch call {
         case "types":
@@ -540,8 +545,8 @@ public final class LuaNetworking: @unchecked Sendable {
                     if status.value == .ready { try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000)) }
                 }
                 switch status.value {
-                case .denied: throw LuaServiceError(localNetworkDenied)
-                case .failed(let problem) where names.value == nil: throw LuaServiceError(problem)
+                case .denied: throw LuaServiceError(localNetworkDenied, .permissionDenied)
+                case .failed(let problem) where names.value == nil: throw LuaServiceError(problem, .connectionFailed)
                 default: break
                 }
                 let found = await Self.resolve(names.value ?? [], type: type, in: network)

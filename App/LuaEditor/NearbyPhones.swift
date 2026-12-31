@@ -167,6 +167,6 @@ final class NearbyPhones: LuaNearbyMemory, @unchecked Sendable {
 
     private static func problem(_ status: OSStatus) -> LuaServiceError {
         let text = SecCopyErrorMessageString(status, nil) as String? ?? "error \(status)"
-        return LuaServiceError("the keychain cannot be used: \(text)")
+        return LuaServiceError("the keychain cannot be used: \(text)", .failed)
     }
 }

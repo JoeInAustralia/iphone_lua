@@ -3,7 +3,7 @@
   "name": "timers",
   "origin": "bundled",
   "summary": "Timers and alarms that ring like those of the Clock app.",
-  "description": "Rings at a set time even when the phone is silent, a Focus is on or the app is closed. iOS does not let a timer start a script by itself, but its alert can have a button that does. The first timer asks for permission; if you refuse, setting one returns nil and a message.\n\nTimers need iOS 26 or later. For a quiet reminder use `notifications.schedule`, and for something to do while the script runs `ui.after`.",
+  "description": "Rings at a set time even when the phone is silent, a Focus is on or the app is closed. iOS does not let a timer start a script by itself, but its alert can have a button that does. The first timer asks for permission; if you refuse, setting one returns nil and the reason.\n\nTimers need iOS 26 or later. For a quiet reminder use `notifications.schedule`, and for something to do while the script runs `ui.after`.",
   "types": [
     {
       "name": "timers.tap",
@@ -102,6 +102,10 @@
             {
               "type": "string?",
               "description": "The reason, such as timers not being allowed."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"permission_denied\"."
             }
           ]
         }
@@ -180,6 +184,10 @@
             {
               "type": "string?",
               "description": "The reason, such as timers not being allowed."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"permission_denied\"."
             }
           ]
         }
@@ -238,15 +246,23 @@
           "parameters": [],
           "returns": [
             {
-              "type": "timers.waiting[]",
+              "type": "timers.waiting[]?",
               "description": "One table each, with `id`, `title`, `state` (\"counting\", \"waiting\", \"paused\" or \"ringing\") and `at` (the time it rings, when known)."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "for _, timer in ipairs(timers.pending()) do\n  print(timer.title, timer.state, timer.at and os.date(\"%H:%M\", math.floor(timer.at)))\nend"
+          "code": "for _, timer in ipairs(assert(timers.pending())) do\n  print(timer.title, timer.state, timer.at and os.date(\"%H:%M\", math.floor(timer.at)))\nend"
         }
       ],
       "seeAlso": [
@@ -269,7 +285,20 @@
               "subject": true
             }
           ],
-          "returns": []
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "True, or nil when it could not be done."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
+            }
+          ]
         }
       ],
       "examples": [
@@ -291,7 +320,20 @@
       "signatures": [
         {
           "parameters": [],
-          "returns": []
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "True, or nil when it could not be done."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
+            }
+          ]
         }
       ],
       "examples": [

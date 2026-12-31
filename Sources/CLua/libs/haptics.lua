@@ -9,8 +9,8 @@ local core = ...
 
 local type, pairs, ipairs, error, tostring = type, pairs, ipairs, error, tostring
 
--- Calls are in parentheses where they return, so that they are not tail
--- calls: errors count the levels to the line of the script.
+-- What cannot be done is returned as nil, a reason and a code; see core.app
+-- for the levels of errors.
 local haptics = {}
 
 local names = {"success", "warning", "error", "selection", "light", "medium", "heavy", "soft", "rigid"}
@@ -18,20 +18,20 @@ local names = {"success", "warning", "error", "selection", "light", "medium", "h
 -- iOS plays no longer ones.
 local longest = 30
 
-function haptics.available()
+function haptics.is_available()
   return core.app(2, "available") == true
 end
 
 function haptics.play(name)
   if name then core.check_name(2, name, names, "haptic") end
-  core.app(2, "play", {name = name or "success"})
+  return core.act(1, "play", {name = name or "success"})
 end
 
 function haptics.vibrate(seconds, strength, sharpness)
   core.check_range(2, seconds, 0.01, longest, "seconds")
   core.check_range(2, strength, 0, 1, "strength")
   core.check_range(2, sharpness, 0, 1, "sharpness")
-  core.app(2, "pattern", {events = {
+  return core.act(1, "pattern", {events = {
     {at = 0, seconds = seconds or 0.4, strength = strength or 1, sharpness = sharpness or 0.5},
   }})
 end
@@ -58,11 +58,11 @@ function haptics.pattern(events)
     list[i] = {at = event.at or 0, seconds = event.seconds, strength = event.strength or 1,
                sharpness = event.sharpness or 0.5}
   end
-  core.app(2, "pattern", {events = list})
+  return core.act(1, "pattern", {events = list})
 end
 
 function haptics.stop()
-  core.app(2, "stop")
+  return core.act(1, "stop")
 end
 
 return haptics, core.dispatch, core.idle

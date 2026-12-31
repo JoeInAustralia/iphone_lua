@@ -39,7 +39,7 @@ final class MQTTItem: NetworkItem, @unchecked Sendable {
     func ask(_ seconds: TimeInterval, _ packet: @Sendable (UInt16) -> MQTTPacket) async throws -> Data {
         let answer = NearbyPromise<Data?>()
         let number = try lock.withLock { () -> UInt16 in
-            guard !hasClosed else { throw LuaServiceError("closed") }
+            guard !hasClosed else { throw LuaServiceError("closed", .disconnected) }
             repeat { lastPacket = lastPacket == .max ? 1 : lastPacket + 1 } while waiting[lastPacket] != nil
             waiting[lastPacket] = answer
             return lastPacket
@@ -47,7 +47,7 @@ final class MQTTItem: NetworkItem, @unchecked Sendable {
         defer { _ = lock.withLock { waiting.removeValue(forKey: number) } }
         try await LuaNetworking.send(packet(number).data, over: connection)
         let data = try await withNetworkDeadline(seconds, cancel: { answer.fulfil(nil) }) { () -> Data in
-            guard let data = await answer.value else { throw LuaServiceError("closed") }
+            guard let data = await answer.value else { throw LuaServiceError("closed", .disconnected) }
             return data
         }
         return data
@@ -140,7 +140,7 @@ struct MQTTPacket {
         return UInt16(body[0]) << 8 | UInt16(body[1])
     }
 
-    static let malformed = LuaServiceError("the server does not follow the MQTT protocol")
+    static let malformed = LuaServiceError("the server does not follow the MQTT protocol", .invalidData)
 
     var data: Data {
         var data = Data([kind.rawValue << 4 | flags])
@@ -162,7 +162,7 @@ struct MQTTPacket {
             length |= Int(byte & 127) << (7 * i)
             if byte < 128 { break }
         }
-        guard length <= largest else { throw LuaServiceError("the message is too large") }
+        guard length <= largest else { throw LuaServiceError("the message is too large", .invalidData) }
         var packet = MQTTPacket(kind, flags: first & 15)
         packet.body = try await reader.read(length)
         return packet
@@ -186,7 +186,7 @@ extension LuaNetworking {
         guard isValid else {
             return .failure("'\(topic)' is not a valid topic" + (call == "publish" ? " to publish to" : ""))
         }
-        guard let item = mqttClient(request), isOpen(item) else { return Self.problem("closed") }
+        guard let item = mqttClient(request), isOpen(item) else { return .failure("closed", .disconnected) }
         let quality = UInt8(HostBridge.number(request["qos"]) ?? 0)
         switch call {
         case "publish":
@@ -214,11 +214,11 @@ extension LuaNetworking {
                     return packet
                 }
                 guard let first = answer.first, first <= 2 else {
-                    throw LuaServiceError("the server refused the subscription")
+                    throw LuaServiceError("the server refused the subscription", .permissionDenied)
                 }
                 return Answer(value: [:] as [String: Any])
             }
-            if (answer.value as? [String: Any])?["problem"] != nil { item.setFilter(topic, false) }
+            if answer.error != nil { item.setFilter(topic, false) }
             return answer
         case "unsubscribe":
             item.setFilter(topic, false)
@@ -242,12 +242,12 @@ extension LuaNetworking {
         guard let url = URLComponents(string: address.contains("://") ? address : "mqtt://" + address),
               let host = url.host, !host.isEmpty,
               let isSecure = ["mqtt": false, "mqtts": true][url.scheme?.lowercased() ?? ""] else {
-            return Self.problem("\(address): not an MQTT address, such as 192.168.1.5 or mqtts://example.com")
+            return .failure("\(address): not an MQTT address, such as 192.168.1.5 or mqtts://example.com")
         }
         let security = Self.security(request, isSecure: isSecure)
-        if !isSecure, security != .none { return Self.problem("option 'trust' needs an mqtts address") }
+        if !isSecure, security != .none { return .failure("option 'trust' needs an mqtts address") }
         let port = url.port ?? (isSecure ? 8883 : 1883)
-        guard (1...65535).contains(port) else { return Self.problem("\(address): not a valid port") }
+        guard (1...65535).contains(port) else { return .failure("\(address): not a valid port") }
         let username = request["username"] as? String, password = request["password"] as? String
         let keepAlive = HostBridge.number(request["keep_alive"]) ?? 30
         let will = request["will"] as? [String: Any]
@@ -290,11 +290,11 @@ extension LuaNetworking {
                 guard answer.kind == .connected, answer.body.count == 2 else { throw MQTTPacket.malformed }
                 switch answer.body[1] {
                 case 0: break
-                case 2: throw LuaServiceError("the server refused the client_id")
-                case 3: throw LuaServiceError("the server is not available now")
-                case 4: throw LuaServiceError("the server refused the username or password")
-                case 5: throw LuaServiceError("the server did not allow the connection; it may need a username and password")
-                default: throw LuaServiceError("the server refused the connection (\(answer.body[1]))")
+                case 2: throw LuaServiceError("the server refused the client_id", .permissionDenied)
+                case 3: throw LuaServiceError("the server is not available now", .unavailable)
+                case 4: throw LuaServiceError("the server refused the username or password", .permissionDenied)
+                case 5: throw LuaServiceError("the server did not allow the connection; it may need a username and password", .permissionDenied)
+                default: throw LuaServiceError("the server refused the connection (\(answer.body[1]))", .connectionFailed)
                 }
                 try Task.checkCancellation()
             } catch {
@@ -313,7 +313,7 @@ extension LuaNetworking {
     /// Takes in what the broker sends.
     private func pump(_ item: MQTTItem, _ reader: NetworkReader) {
         Task { [weak self] in
-            var problem: String?
+            var problem: LuaServiceError?
             do {
                 while try await !reader.isAtEnd() {
                     var packet = try await MQTTPacket.read(reader)
@@ -357,7 +357,7 @@ extension LuaNetworking {
                 try? await Task.sleep(nanoseconds: UInt64(seconds / 2 * 1_000_000_000))
                 guard let self, self.isOpen(item) else { return }
                 if item.silence > seconds * 1.5 {
-                    self.ended(item, "the server does not answer any more")
+                    self.ended(item, LuaServiceError("the server does not answer any more", .disconnected))
                     return item.connection.cancel()
                 }
                 try? await Self.send(MQTTPacket(.ping).data, over: item.connection)

@@ -48,7 +48,7 @@ final class FieldDescriptionTests: XCTestCase {
         }
     }
 
-    func testTablesForTheCatalogue() {
+    func testTablesForTheCatalog() {
         XCTAssertEqual(catalog.tables(in: ["vision.body[]?"]).map(\.name), ["vision.body", "vision.body_joints"])
         XCTAssertEqual(catalog.tables(in: ["graphics.touch", "ui.touch"]).map(\.name), ["graphics.touch", "ui.touch"])
         XCTAssertEqual(catalog.tables(in: ["accessory"]).map(\.name), ["accessory"], "which has accessories in it")

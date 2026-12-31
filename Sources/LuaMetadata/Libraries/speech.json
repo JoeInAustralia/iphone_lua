@@ -91,7 +91,20 @@
               "default": "true"
             }
           ],
-          "returns": []
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "True, or nil when it could not be done."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
+            }
+          ]
         }
       ],
       "examples": [
@@ -131,11 +144,11 @@
       ],
       "seeAlso": [
         "speech.say",
-        "speech.speaking"
+        "speech.is_speaking"
       ]
     },
     {
-      "name": "speech.speaking",
+      "name": "speech.is_speaking",
       "kind": "function",
       "category": "Speaking",
       "summary": "Says whether something is being said.",
@@ -152,7 +165,7 @@
       ],
       "examples": [
         {
-          "code": "ui.show(ui.screen({\n  ui.button({title = \"Read\", on_tap = function()\n    if speech.speaking() then speech.stop() else speech.say({\"Hello there\", wait = false}) end\n  end}),\n}))"
+          "code": "ui.show(ui.screen({\n  ui.button({title = \"Read\", on_tap = function()\n    if speech.is_speaking() then speech.stop() else speech.say({\"Hello there\", wait = false}) end\n  end}),\n}))"
         }
       ],
       "seeAlso": [
@@ -177,15 +190,23 @@
           ],
           "returns": [
             {
-              "type": "speech.voice[]",
+              "type": "speech.voice[]?",
               "description": "Tables with `name`, `language`, `quality` (\"standard\", \"enhanced\" or \"premium\") and `id`."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "for _, voice in ipairs(speech.voices({language = \"en\"})) do\n  print(voice.name, voice.language, voice.quality)\nend"
+          "code": "for _, voice in ipairs(assert(speech.voices({language = \"en\"}))) do\n  print(voice.name, voice.language, voice.quality)\nend"
         }
       ],
       "seeAlso": [

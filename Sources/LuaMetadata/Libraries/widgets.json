@@ -48,8 +48,8 @@
             },
             {
               "name": "background",
-              "type": "colour",
-              "description": "The background's colour.",
+              "type": "color",
+              "description": "The background's color.",
               "optional": true
             },
             {
@@ -66,13 +66,26 @@
               "optional": true
             }
           ],
-          "returns": []
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "True, or nil when it could not be done."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
+            }
+          ]
         }
       ],
       "snippet": "widgets.show({\n\tui.vstack({\n\t\tui.label({text = \"${1:Title}\", style = \"headline\"}),\n\t\t$0\n\t}),\n})",
       "examples": [
         {
-          "code": "widgets.show({\n  ui.vstack({\n    ui.label({text = \"Shabbat\", style = \"headline\"}),\n    ui.label({text = \"Candles 7:49 PM\"}),\n    ui.label({text = \"Havdalah 8:51 PM\", colour = \"secondary\"}),\n  }),\n  refresh = 12 * 3600,\n})"
+          "code": "widgets.show({\n  ui.vstack({\n    ui.label({text = \"Shabbat\", style = \"headline\"}),\n    ui.label({text = \"Candles 7:49 PM\"}),\n    ui.label({text = \"Havdalah 8:51 PM\", color = \"secondary\"}),\n  }),\n  refresh = 12 * 3600,\n})"
         }
       ],
       "seeAlso": [
@@ -108,7 +121,20 @@
               "optional": true
             }
           ],
-          "returns": []
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "True, or nil when it could not be done."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
+            }
+          ]
         }
       ],
       "examples": [

@@ -75,6 +75,10 @@
             {
               "type": "string?",
               "description": "The reason, when the text is not valid JSON."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"invalid_data\"."
             }
           ]
         }
@@ -86,7 +90,7 @@
         },
         {
           "code": "print(json.decode(\"[1, 2\"))",
-          "output": "nil\texpected ',' or ']' at the end of the text\n"
+          "output": "nil\texpected ',' or ']' at the end of the text\tinvalid_data\n"
         }
       ],
       "seeAlso": [

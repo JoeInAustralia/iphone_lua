@@ -27,7 +27,7 @@ public struct LuaHapticEvent: Sendable, Equatable {
 }
 
 /// Makes the phone tap and vibrate, for the `haptics` library. Where it
-/// cannot (as on an iPad), playing does nothing.
+/// cannot (as on an iPad), it is not asked to play.
 public protocol LuaHapticPlayer: Sendable {
     var isAvailable: Bool { get }
     /// Both return once it has started.
@@ -39,6 +39,9 @@ public protocol LuaHapticPlayer: Sendable {
 extension HostBridge {
     static func haptics(_ call: String, _ request: [String: Any], player: any LuaHapticPlayer,
                         keepGoing: () -> Bool) throws -> Answer {
+        if call == "play" || call == "pattern", !player.isAvailable {
+            return .failure("this device cannot vibrate", .unsupported)
+        }
         switch call {
         case "available":
             return Answer(value: player.isAvailable)

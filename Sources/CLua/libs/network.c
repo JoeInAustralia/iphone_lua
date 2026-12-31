@@ -43,7 +43,8 @@ static int open_library (lua_State *L, const char *name, const char *chunk,
   /* the library's own part */
   if (luaL_loadbufferx(L, script, length, chunk, "t") != LUA_OK)
     return lua_error(L);
-  /* core = network(name, exchange, encode, fingerprint, name_arguments) */
+  /* core = network(name, exchange, encode, fingerprint, name_arguments,
+     fail, clock) */
   if (luaL_loadbufferx(L, network_script, sizeof(network_script) - 1,
                        "=network", "t") != LUA_OK)
     return lua_error(L);
@@ -53,7 +54,9 @@ static int open_library (lua_State *L, const char *name, const char *chunk,
   lua_pushcfunction(L, luart_json_encode);
   lua_pushcfunction(L, n_fingerprint);
   lua_pushcfunction(L, luart_script_name_arguments);
-  lua_call(L, 5, 1);
+  lua_pushcfunction(L, luart_script_fail);
+  lua_pushcfunction(L, luart_script_clock);
+  lua_call(L, 7, 1);
   lua_pushcfunction(L, luart_json_decode);
   lua_pushcfunction(L, luart_script_resolve);
   lua_call(L, 3, 3);  /* library, dispatch, idle */

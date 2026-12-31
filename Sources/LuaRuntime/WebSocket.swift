@@ -57,15 +57,15 @@ final class WebSocketItem: NetworkItem, @unchecked Sendable {
         let start = [UInt8](try await reader.read(2))
         // Extensions were not asked for, and servers do not mask.
         guard start[0] & 0x70 == 0, start[1] & 0x80 == 0, let opcode = Opcode(rawValue: start[0] & 0x0F) else {
-            throw LuaServiceError("the server does not follow the WebSocket protocol")
+            throw LuaServiceError("the server does not follow the WebSocket protocol", .invalidData)
         }
         var length = Int(start[1])
         if length >= 126 {
             let bytes = try await reader.read(length == 126 ? 2 : 8)
-            guard bytes.count == 2 || bytes[0] == 0 else { throw LuaServiceError("the message is too large") }
+            guard bytes.count == 2 || bytes[0] == 0 else { throw LuaServiceError("the message is too large", .invalidData) }
             length = bytes.reduce(0) { $0 << 8 | Int($1) }
         }
-        guard length <= largest else { throw LuaServiceError("the message is too large") }
+        guard length <= largest else { throw LuaServiceError("the message is too large", .invalidData) }
         return (opcode, start[0] & 0x80 != 0, try await reader.read(length))
     }
 
@@ -84,10 +84,10 @@ final class WebSocketItem: NetworkItem, @unchecked Sendable {
         let status = first.split(separator: " ").dropFirst().first ?? ""
         guard status == "101" else {
             throw LuaServiceError(status.isEmpty ? "the server does not answer as a web server"
-                : "the server answered with status \(status) instead of opening a WebSocket")
+                : "the server answered with status \(status) instead of opening a WebSocket", .connectionFailed)
         }
         guard fields["sec-websocket-accept"] == accept(key) else {
-            throw LuaServiceError("the server does not follow the WebSocket protocol")
+            throw LuaServiceError("the server does not follow the WebSocket protocol", .invalidData)
         }
         return fields["sec-websocket-protocol"]
     }
@@ -109,12 +109,12 @@ extension LuaNetworking {
             let address = request["url"] as? String ?? ""
             guard let url = URLComponents(string: address), let host = url.host, !host.isEmpty,
                   let isSecure = ["ws": false, "wss": true][url.scheme?.lowercased() ?? ""] else {
-                return Self.problem("\(address): not a WebSocket address, such as wss://example.com/live")
+                return .failure("\(address): not a WebSocket address, such as wss://example.com/live")
             }
             let security = Self.security(request, isSecure: isSecure)
-            if !isSecure, security != .none { return Self.problem("option 'trust' needs a wss address") }
+            if !isSecure, security != .none { return .failure("option 'trust' needs a wss address") }
             let port = url.port ?? (isSecure ? 443 : 80)
-            guard (1...65535).contains(port) else { return Self.problem("\(address): not a valid port") }
+            guard (1...65535).contains(port) else { return .failure("\(address): not a valid port") }
             let path = (url.percentEncodedPath.isEmpty ? "/" : url.percentEncodedPath)
                 + (url.percentEncodedQuery.map { "?" + $0 } ?? "")
             let headers = request["headers"] as? [String: String] ?? [:]
@@ -145,7 +145,7 @@ extension LuaNetworking {
                 return Answer(value: value)
             }
         case "send":
-            guard let item = webSocket(request), isOpen(item) else { return Self.problem("closed") }
+            guard let item = webSocket(request), isOpen(item) else { return .failure("closed", .disconnected) }
             let data = payload ?? Data()
             guard data.count <= WebSocketItem.largest else { return .failure("the message is too large: at most 16 MB") }
             let isBinary = request["binary"] as? Bool ?? (String(validatingUTF8: data) == nil)
@@ -161,7 +161,7 @@ extension LuaNetworking {
     /// Takes in a WebSocket's messages.
     private func pump(_ item: WebSocketItem, _ reader: NetworkReader) {
         Task { [weak self] in
-            var problem: String?
+            var problem: LuaServiceError?
             var fields: [String: Any] = [:]
             var message = Data(), kind: WebSocketItem.Opcode?
             do {
@@ -182,7 +182,7 @@ extension LuaNetworking {
                     case .text, .binary, .more:
                         guard (frame.opcode == .more) == (kind != nil),
                               message.count + frame.data.count <= WebSocketItem.largest else {
-                            throw LuaServiceError("the server does not follow the WebSocket protocol")
+                            throw LuaServiceError("the server does not follow the WebSocket protocol", .invalidData)
                         }
                         kind = kind ?? frame.opcode
                         message.append(frame.data)

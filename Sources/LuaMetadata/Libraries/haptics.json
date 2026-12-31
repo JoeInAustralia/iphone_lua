@@ -61,7 +61,20 @@
               ]
             }
           ],
-          "returns": []
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "True, or nil when it could not be done."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unsupported\"."
+            }
+          ]
         }
       ],
       "examples": [
@@ -105,7 +118,20 @@
               "default": "0.5"
             }
           ],
-          "returns": []
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "True, or nil when it could not be done."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
+            }
+          ]
         }
       ],
       "examples": [
@@ -145,7 +171,20 @@
               ]
             }
           ],
-          "returns": []
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "True, or nil when it could not be done."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
+            }
+          ]
         }
       ],
       "examples": [
@@ -184,7 +223,7 @@
       ]
     },
     {
-      "name": "haptics.available",
+      "name": "haptics.is_available",
       "kind": "function",
       "category": "Playing",
       "summary": "Says whether this device can vibrate this way.",
@@ -201,7 +240,7 @@
       ],
       "examples": [
         {
-          "code": "if not haptics.available() then sound.beep() end"
+          "code": "if not haptics.is_available() then sound.beep() end"
         }
       ],
       "seeAlso": [

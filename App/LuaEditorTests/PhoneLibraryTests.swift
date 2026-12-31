@@ -30,14 +30,14 @@ final class PhoneLibraryTests: XCTestCase {
     func testScriptsShareSecretsWithShortcuts() async throws {
         let name = "test-\(UUID().uuidString)"
         let runner = await RunController()
-        await runner.run("secrets.set({'\(name)', value = 'abc'}) print(app.context(), app.on_screen())")
+        await runner.run("secrets.set({'\(name)', value = 'abc'}) print(app.context(), app.is_on_screen())")
         await runner.waitUntilFinished()
         let output = await runner.entries.map(\.text).joined()
         XCTAssertTrue(output.contains("editor\ttrue\n"), output)
         let text = try await ShortcutScriptRun.run("""
             local secret = secrets.get('\(name)')
             secrets.remove('\(name)')
-            return secret .. " " .. app.context() .. " " .. tostring(app.on_screen())
+            return secret .. " " .. app.context() .. " " .. tostring(app.is_on_screen())
             """, chunkName: "test", input: nil, script: "main.lua")
         XCTAssertEqual(text, "abc shortcut false")
     }
@@ -139,11 +139,11 @@ final class PhoneLibraryTests: XCTestCase {
         runner.run("""
             print("beep", pcall(sound.beep, {"C5", seconds = 0.1}))
             print("chord", pcall(sound.beep, {440, seconds = 0.2, wait = false}), pcall(sound.beep, {660, seconds = 0.1}))
-            print("haptics", pcall(haptics.play, "heavy"), pcall(haptics.vibrate, {seconds = 0.1}), haptics.available())
+            print("haptics", pcall(haptics.play, "heavy"), pcall(haptics.vibrate, {seconds = 0.1}), haptics.is_available())
             print("voices", #speech.voices() > 0, #speech.voices({language = "en"}) > 0)
             print("speech", pcall(speech.say, {"Hi", speed = 2}))
             speech.say({"This takes much longer to say than the test lasts", wait = false})
-            print("speaking", speech.speaking())
+            print("speaking", speech.is_speaking())
             """)
         await runner.waitUntilFinished()
         let output = runner.entries.map(\.text).joined()
@@ -182,7 +182,7 @@ final class PhoneLibraryTests: XCTestCase {
     /// The recorded instruments are in the app, and scripts get them.
     func testRecordedInstruments() throws {
         let url = try XCTUnwrap(Bundle.main.url(forResource: "Instruments", withExtension: "sf2"))
-        XCTAssertNotNil(Bundle.main.url(forResource: "Instruments-licence", withExtension: "txt"))
+        XCTAssertNotNil(Bundle.main.url(forResource: "Instruments-license", withExtension: "txt"))
         XCTAssertEqual(LuaConfiguration().instruments, url)
     }
 

@@ -109,6 +109,10 @@ typedef char *(*luart_module_fn)(void *context, const char *name,
 
 typedef struct luart_runtime luart_runtime;
 
+/* The codes of the failures that the libraries' functions return, from 0;
+   NULL after the last. */
+const char *luart_failure_code(int i);
+
 /*
 ** Creates a runtime and its Lua state, opening the libraries in 'libraries'.
 ** 'memory_limit' is in bytes; 0 means unlimited. Returns NULL on failure.
@@ -138,6 +142,13 @@ size_t luart_memory_used(luart_runtime *rt);
 */
 void luart_set_instruction_limit(luart_runtime *rt, uint64_t instructions);
 void luart_set_time_limit(luart_runtime *rt, double seconds);
+
+/*
+** When the script began, which the times that its libraries give count from:
+** seconds on the clock of ProcessInfo.systemUptime. By default that is when
+** the runtime was made.
+*/
+void luart_set_started(luart_runtime *rt, double seconds);
 
 /*
 ** Requests cancellation of the running execution. Safe to call from any

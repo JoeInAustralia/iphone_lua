@@ -2,8 +2,8 @@ import LuaCompletion
 import LuaMetadata
 import SwiftUI
 
-/// What the catalogue sheet opens with.
-struct CatalogueRequest: Identifiable {
+/// What the catalog sheet opens with.
+struct CatalogRequest: Identifiable {
     let id = UUID()
     /// Search text to start with.
     var query: String = ""
@@ -15,18 +15,18 @@ struct CatalogueRequest: Identifiable {
     var isForPrompt = false
 }
 
-/// The searchable, categorised list of everything that can be inserted:
+/// The searchable, categorized list of everything that can be inserted:
 /// templates, keywords and library functions, with their documentation.
-struct CatalogueView: View {
+struct CatalogView: View {
     let catalog: Catalog
-    let request: CatalogueRequest
+    let request: CatalogRequest
     let onInsert: (Entry) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
     @State private var path: [Route] = []
 
-    init(catalog: Catalog, request: CatalogueRequest, onInsert: @escaping (Entry) -> Void) {
+    init(catalog: Catalog, request: CatalogRequest, onInsert: @escaping (Entry) -> Void) {
         self.catalog = catalog
         self.request = request
         self.onInsert = onInsert
@@ -59,7 +59,7 @@ struct CatalogueView: View {
                         prompt: "Functions, templates, keywords")
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
-            .navigationTitle("Catalogue")
+            .navigationTitle("Catalog")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -166,7 +166,7 @@ private struct LibraryRow: View {
     }
 }
 
-/// A catalogue entry in a list: its call or outline, summary and an insert
+/// A catalog entry in a list: its call or outline, summary and an insert
 /// button. Tapping the row opens the documentation.
 private struct EntryRow: View {
     let entry: Entry
@@ -174,7 +174,7 @@ private struct EntryRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            NavigationLink(value: CatalogueView.Route.entry(entry.name)) {
+            NavigationLink(value: CatalogView.Route.entry(entry.name)) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(entry.displayTitle)
                         .font(.callout.monospaced())
@@ -384,7 +384,7 @@ private struct FlowRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             ForEach(names, id: \.self) { name in
-                NavigationLink(value: CatalogueView.Route.entry(name)) {
+                NavigationLink(value: CatalogView.Route.entry(name)) {
                     Text(name).font(.callout.monospaced())
                 }
             }

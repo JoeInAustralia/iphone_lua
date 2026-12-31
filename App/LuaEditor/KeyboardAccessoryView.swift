@@ -2,7 +2,7 @@ import Runestone
 import UIKit
 
 /// A bar above the on-screen keyboard: a row of completions, and below it
-/// keys for programming: placeholder navigation, the function catalogue,
+/// keys for programming: placeholder navigation, the function catalog,
 /// indent, cursor movement, common punctuation, undo and redo.
 final class KeyboardAccessoryView: UIInputView, UIInputViewAudioFeedback {
     private enum Key {
@@ -10,18 +10,18 @@ final class KeyboardAccessoryView: UIInputView, UIInputViewAudioFeedback {
         case indent, outdent
         case move(UITextLayoutDirection)
         case undo, redo, dismiss
-        case previousPlaceholder, nextPlaceholder, catalogue
+        case previousPlaceholder, nextPlaceholder, catalog
     }
 
     /// Keys that the editor handles.
     enum Action {
-        case previousPlaceholder, nextPlaceholder, catalogue
+        case previousPlaceholder, nextPlaceholder, catalog
     }
 
     static let keyRowHeight: CGFloat = 48
 
     let completionBar = CompletionBarView()
-    /// Called for the placeholder and catalogue keys.
+    /// Called for the placeholder and catalog keys.
     var onAction: ((Action) -> Void)?
     private let keyRow = UIView()
     private var previousButton: UIButton?
@@ -69,12 +69,12 @@ final class KeyboardAccessoryView: UIInputView, UIInputViewAudioFeedback {
         next.isEnabled = false
         previousButton = previous
         nextButton = next
-        let catalogue = button(.catalogue, symbol: "book", label: "Function catalogue")
-        catalogue.accessibilityIdentifier = "catalogueKey"
+        let catalog = button(.catalog, symbol: "book", label: "Function catalog")
+        catalog.accessibilityIdentifier = "catalogKey"
         let scrolling: [UIView] = [
             previous,
             next,
-            catalogue,
+            catalog,
             button(.outdent, symbol: "decrease.indent", label: "Outdent"),
             button(.indent, symbol: "increase.indent", label: "Indent"),
             button(.move(.left), symbol: "arrow.left", label: "Left"),
@@ -211,8 +211,8 @@ final class KeyboardAccessoryView: UIInputView, UIInputViewAudioFeedback {
             onAction?(.previousPlaceholder)
         case .nextPlaceholder:
             onAction?(.nextPlaceholder)
-        case .catalogue:
-            onAction?(.catalogue)
+        case .catalog:
+            onAction?(.catalog)
         }
     }
 

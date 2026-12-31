@@ -33,23 +33,24 @@
 #include "vision_script.h"
 
 
-/* Returns nil and "<path>: <why>". */
-static int failure (lua_State *L, const char *given, const char *why) {
-  lua_pushnil(L);
+/* Returns nil, "<path>: <why>" and the code. */
+static int failure (lua_State *L, const char *given, const char *why,
+                    const char *code) {
   lua_pushfstring(L, "%s: %s", given, why);
-  return 2;
+  return luart_fail(L, code);
 }
 
 
 int luart_script_resolve (lua_State *L) {
   const char *given = luaL_checkstring(L, 1), *why = NULL;
-  if (luart_resolve_path(L, given, lua_toboolean(L, 2), &why) == NULL)
-    return failure(L, given, why);
+  int writing = lua_toboolean(L, 2);
+  if (luart_resolve_path(L, given, writing, &why) == NULL)
+    return failure(L, given, why, LUART_PERMISSION_DENIED);
   return 1;
 }
 
 
-/* write(path, strings): true, or nil and a message */
+/* write(path, strings): true, or nil, a reason and a code */
 static int s_write (lua_State *L) {
   const char *given = luaL_checkstring(L, 1), *path, *why = NULL;
   lua_Integer i;
@@ -57,9 +58,9 @@ static int s_write (lua_State *L) {
   FILE *f;
   luaL_checktype(L, 2, LUA_TTABLE);
   path = luart_resolve_path(L, given, 1, &why);
-  if (path == NULL) return failure(L, given, why);
+  if (path == NULL) return failure(L, given, why, LUART_PERMISSION_DENIED);
   f = fopen(path, "wb");
-  if (f == NULL) return failure(L, given, strerror(errno));
+  if (f == NULL) return failure(L, given, strerror(errno), luart_file_code(errno, 1));
   /* Nothing here raises errors: the items are strings. */
   for (i = 1; ok && lua_rawgeti(L, 2, i) == LUA_TSTRING; i++) {
     size_t length;
@@ -68,7 +69,7 @@ static int s_write (lua_State *L) {
     lua_pop(L, 1);
   }
   if (fclose(f) != 0) ok = 0;
-  if (!ok) return failure(L, given, strerror(errno));
+  if (!ok) return failure(L, given, strerror(errno), luart_file_code(errno, 1));
   lua_pushboolean(L, 1);
   return 1;
 }
@@ -112,7 +113,8 @@ static int open_library (lua_State *L, const char *name, const char *chunk,
   /* the library's own part */
   if (luaL_loadbufferx(L, script, length, chunk, "t") != LUA_OK)
     return lua_error(L);
-  /* core = sensing(name, request, decode, graphics, name_arguments) */
+  /* core = sensing(name, request, decode, graphics, name_arguments, fail,
+     clock) */
   if (luaL_loadbufferx(L, sensing_script, sizeof(sensing_script) - 1,
                        "=sensing", "t") != LUA_OK)
     return lua_error(L);
@@ -124,7 +126,9 @@ static int open_library (lua_State *L, const char *name, const char *chunk,
   lua_getfield(L, -1, "graphics");  /* nil when not open */
   lua_remove(L, -2);
   lua_pushcfunction(L, luart_script_name_arguments);
-  lua_call(L, 5, 1);
+  lua_pushcfunction(L, luart_script_fail);
+  lua_pushcfunction(L, luart_script_clock);
+  lua_call(L, 7, 1);
   lua_pushcfunction(L, luart_script_resolve);
   lua_pushcfunction(L, s_write);
   luaL_getsubtable(L, LUA_REGISTRYINDEX, LUA_LOADED_TABLE);

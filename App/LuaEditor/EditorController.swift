@@ -109,7 +109,7 @@ final class EditorController: NSObject {
         // The editor's view sets these, and they hold on to this controller.
         onBeginEditing = nil
         onEndEditing = nil
-        completion.onShowCatalogue = nil
+        completion.onShowCatalog = nil
         completion.onShowDocumentation = nil
     }
 
@@ -141,7 +141,7 @@ final class EditorController: NSObject {
         return NSRange(location: start, length: (end == NSNotFound ? string.length : end) - start)
     }
 
-    /// Inserts a catalogue entry at the caret, or in place of the word
+    /// Inserts a catalog entry at the caret, or in place of the word
     /// there, and selects its first placeholder.
     func insert(_ entry: Entry, replacingWord: Bool) {
         textView.becomeFirstResponder()

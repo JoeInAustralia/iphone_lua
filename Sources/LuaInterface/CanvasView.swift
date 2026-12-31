@@ -63,9 +63,9 @@ struct CanvasScreen: View {
     }
 
     private var background: Color {
-        let colour = options.background
-        return Color(.sRGB, red: Double(colour.red) / 255, green: Double(colour.green) / 255,
-                     blue: Double(colour.blue) / 255, opacity: Double(colour.alpha) / 255)
+        let color = options.background
+        return Color(.sRGB, red: Double(color.red) / 255, green: Double(color.green) / 255,
+                     blue: Double(color.blue) / 255, opacity: Double(color.alpha) / 255)
     }
 }
 

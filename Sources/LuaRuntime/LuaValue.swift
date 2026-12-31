@@ -8,7 +8,7 @@ public enum LuaValue: Equatable, Hashable, Sendable {
     case number(Double)
     case string(String)
     /// A table, function, userdata or thread. `description` is the value as
-    /// Lua's `tostring` shows it (honouring `__tostring`).
+    /// Lua's `tostring` shows it (honoring `__tostring`).
     case other(typeName: String, description: String)
 
     /// The Lua type name, as `type()` returns it.

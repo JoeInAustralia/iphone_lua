@@ -68,12 +68,6 @@ enum LuaCalendar {
 
 /// Answers one call of the `calendar` library.
 struct CalendarService {
-    /// What the script asked for cannot be, such as an unknown calendar.
-    private struct Mistake: LocalizedError {
-        var errorDescription: String?
-        init(_ message: String) { errorDescription = message }
-    }
-
     /// There is no such date. Scripts get nil and the message.
     private struct Missing: Error {
         var message: String
@@ -87,8 +81,8 @@ struct CalendarService {
 
     private init(_ name: String, timeZone: TimeZone, locale: Locale) throws {
         guard let found = LuaCalendar.all.first(where: { $0.name == name }) else {
-            if LuaCalendar.sinceIOS26.contains(name) { throw Mistake("the \(name) calendar needs iOS 26") }
-            throw Mistake("there is no calendar '\(name)' (use \(LuaCalendar.all.map(\.name).joined(separator: ", ")))")
+            if LuaCalendar.sinceIOS26.contains(name) { throw LuaServiceError("the \(name) calendar needs iOS 26", .unsupported) }
+            throw LuaServiceError("there is no calendar '\(name)' (use \(LuaCalendar.all.map(\.name).joined(separator: ", ")))")
         }
         self.name = name
         var calendar = Calendar(identifier: found.identifier)
@@ -110,7 +104,7 @@ struct CalendarService {
         var timeZone = TimeZone.current
         if let id = request["timezone"] as? String {
             guard let found = TimeZone(identifier: id) else {
-                throw Mistake("there is no time zone '\(id)' (use a name such as Australia/Sydney or UTC)")
+                throw LuaServiceError("there is no time zone '\(id)' (use a name such as Australia/Sydney or UTC)")
             }
             timeZone = found
         }
@@ -119,7 +113,7 @@ struct CalendarService {
         if let language = request["language"] as? String {
             locale = Locale(identifier: language)
             guard let code = locale.language.languageCode, code.isISOLanguage else {
-                throw Mistake("there is no language '\(language)' (use a code such as en, he or zh-Hans)")
+                throw LuaServiceError("there is no language '\(language)' (use a code such as en, he or zh-Hans)")
             }
         }
         let service = try CalendarService(request["calendar"] as? String ?? "", timeZone: timeZone, locale: locale)
@@ -149,7 +143,7 @@ struct CalendarService {
             // Foundation gets whole seconds, so that fractions stay exact.
             let start = given.rounded(.down)
             guard let end = service.calendar.date(byAdding: change, to: Date(timeIntervalSince1970: start)) else {
-                throw Mistake(outOfRange)
+                throw LuaServiceError(outOfRange)
             }
             return try seconds(end, and: given - start + (HostBridge.number(request["seconds"]) ?? 0))
         case "difference":
@@ -157,7 +151,7 @@ struct CalendarService {
             let parts = service.calendar.dateComponents([.year, .month, .day], from: time, to: end)
             return ["years": parts.year ?? 0, "months": parts.month ?? 0, "days": parts.day ?? 0]
         default:
-            throw Mistake("unknown calendar call '\(call)'")
+            throw LuaServiceError("unknown calendar call '\(call)'")
         }
     }
 
@@ -166,7 +160,7 @@ struct CalendarService {
     /// A time as scripts have it, whole where it can be.
     private static func seconds(_ date: Date, and more: Double = 0) throws -> Any {
         let time = date.timeIntervalSince1970 + more
-        guard time >= -62_135_596_800, time <= 253_402_300_799 else { throw Mistake(outOfRange) }
+        guard time >= -62_135_596_800, time <= 253_402_300_799 else { throw LuaServiceError(outOfRange) }
         return time == time.rounded() ? Int(time) as Any : time
     }
 
@@ -230,7 +224,7 @@ struct CalendarService {
         if let number = LuaCalendar.spellings(calendar.identifier)[wanted] { return number }
         var months = english.monthSymbols
         if calendar.identifier == .hebrew, months.count > 13 { months.insert(months.remove(at: 13), at: 7) }
-        throw Mistake("there is no month '\(name)' in the \(self.name) calendar (use \(months.joined(separator: ", ")))")
+        throw LuaServiceError("there is no month '\(name)' in the \(self.name) calendar (use \(months.joined(separator: ", ")))")
     }
 
     /// The moment with exactly these parts, or nil. Foundation would take the
@@ -250,7 +244,7 @@ struct CalendarService {
         parts.isLeapMonth = fields["leap_month"] as? Bool ?? false
         for (name, value, limit) in [("hour", parts.hour!, 23), ("min", parts.minute!, 59), ("sec", parts.second!, 59)]
         where !(0...limit).contains(value) {
-            throw Mistake("field '\(name)' must be from 0 to \(limit), not \(value)")
+            throw LuaServiceError("field '\(name)' must be from 0 to \(limit), not \(value)")
         }
         return parts
     }
@@ -309,7 +303,7 @@ struct CalendarService {
             repeat {
                 days += 1
                 guard let next = calendar.date(byAdding: .day, value: 1, to: date), next > date else {
-                    throw Mistake(Self.outOfRange)
+                    throw LuaServiceError(Self.outOfRange)
                 }
                 date = next
                 this = day(date)

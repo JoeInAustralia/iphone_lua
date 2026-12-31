@@ -20,9 +20,9 @@ struct AppTimers: LuaTimerScheduler {
 
     private var problem: LuaServiceError {
         #if canImport(AlarmKit)
-        LuaServiceError("timers need iOS 26 or later; notifications.schedule works here")
+        LuaServiceError("timers need iOS 26 or later; notifications.schedule works here", .unsupported)
         #else
-        LuaServiceError("timers need an app built with Xcode 26 or later; notifications.schedule works here")
+        LuaServiceError("timers need an app built with Xcode 26 or later; notifications.schedule works here", .unsupported)
         #endif
     }
 
@@ -97,7 +97,7 @@ private struct AlarmTimers: LuaTimerScheduler {
 
     func start(_ timer: LuaTimer) async throws {
         guard try await requestAuthorization() else {
-            throw LuaServiceError("this app may not set timers; allow it in Settings, under Apps > Lua > Alarms & Timers")
+            throw LuaServiceError("this app may not set timers; allow it in Settings, under Apps > Lua > Alarms & Timers", .permissionDenied)
         }
         let manager = AlarmManager.shared
         let uuid = AppTimers.identifier(for: timer.id)
@@ -143,21 +143,21 @@ private struct AlarmTimers: LuaTimerScheduler {
     private func presentation(of timer: LuaTimer) -> AlarmPresentation {
         let title = LocalizedStringResource(stringLiteral: timer.title)
         var button: AlarmButton?
-        var behaviour: AlarmPresentation.Alert.SecondaryButtonBehavior?
+        var behavior: AlarmPresentation.Alert.SecondaryButtonBehavior?
         if let given = timer.button {
             button = AlarmButton(text: LocalizedStringResource(stringLiteral: given.title), textColor: .white,
                                  systemImageName: given.opensApp ? "arrow.up.forward.app" : "play.fill")
-            behaviour = .custom
+            behavior = .custom
         } else if timer.snooze != nil {
             button = AlarmButton(text: "Snooze", textColor: .white, systemImageName: "zzz")
-            behaviour = .countdown
+            behavior = .countdown
         }
         let alert: AlarmPresentation.Alert
         if #available(iOS 26.1, *) {
-            alert = .init(title: title, secondaryButton: button, secondaryButtonBehavior: behaviour)
+            alert = .init(title: title, secondaryButton: button, secondaryButtonBehavior: behavior)
         } else {
             let stop = AlarmButton(text: "Stop", textColor: .white, systemImageName: "stop.circle")
-            alert = .init(title: title, stopButton: stop, secondaryButton: button, secondaryButtonBehavior: behaviour)
+            alert = .init(title: title, stopButton: stop, secondaryButton: button, secondaryButtonBehavior: behavior)
         }
         return AlarmPresentation(alert: alert, countdown: .init(title: title))
     }

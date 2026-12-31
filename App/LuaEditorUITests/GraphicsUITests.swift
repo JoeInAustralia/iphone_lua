@@ -7,10 +7,10 @@ final class GraphicsUITests: XCTestCase {
         local ball = {x = 0, y = 0}
         local badge = graphics.new_image({size = {64, 64}, scale = 3})
         badge:draw(function()
-          graphics.circle({center = {32, 32}, radius = 32, colour = "indigo"})
+          graphics.circle({center = {32, 32}, radius = 32, color = "indigo"})
           graphics.set_text_align({horizontal = "center", vertical = "middle"})
           graphics.set_font({"system", size = 34, style = "bold"})
-          graphics.text({"Lua", at = {32, 32}, colour = "white"})
+          graphics.text({"Lua", at = {32, 32}, color = "white"})
         end)
 
         local function draw()
@@ -20,25 +20,25 @@ final class GraphicsUITests: XCTestCase {
             graphics.push()
             graphics.translate({w / 2, 130})
             graphics.rotate(math.rad(i * 30))
-            graphics.rounded_rect({x = 40, y = -9, width = 60, height = 18, corner_radius = 9, colour = graphics.hsb({i * 30, 0.8, 1})})
+            graphics.rounded_rect({x = 40, y = -9, width = 60, height = 18, corner_radius = 9, color = graphics.hsb({i * 30, 0.8, 1})})
             graphics.pop()
           end
           graphics.draw_image({badge, at = {w / 2 - 32, 98}})
 
           local wave = {}
           for x = 0, w, 4 do wave[#wave + 1] = {x, 300 + 30 * math.sin(x / 25)} end
-          graphics.polyline({points = wave, colour = "blue", line_width = 4})
-          graphics.sector({center = {80, 420}, radius = 50, start_angle = math.rad(-90), end_angle = math.rad(150), colour = "orange"})
-          graphics.circle({center = {80, 420}, radius = 50, colour = "black", line_width = 2})
+          graphics.polyline({points = wave, color = "blue", line_width = 4})
+          graphics.sector({center = {80, 420}, radius = 50, start_angle = math.rad(-90), end_angle = math.rad(150), color = "orange"})
+          graphics.circle({center = {80, 420}, radius = 50, color = "black", line_width = 2})
           graphics.set_dash({8, 5})
-          graphics.rect({x = 160, y = 370, width = 90, height = 100, colour = "green", line_width = 3})
+          graphics.rect({x = 160, y = 370, width = 90, height = 100, color = "green", line_width = 3})
           graphics.set_dash()
-          graphics.polygon({points = {{w - 50, 370}, {w - 10, 470}, {w - 90, 470}}, colour = "pink"})
+          graphics.polygon({points = {{w - 50, 370}, {w - 10, 470}, {w - 90, 470}}, color = "pink"})
 
           graphics.set_text_align({horizontal = "center", vertical = "bottom"})
           graphics.set_font({"Georgia", size = 20, style = "italic"})
-          graphics.text({"Drag the ball", at = {w / 2, h - 10}, colour = "gray"})
-          graphics.circle({center = {ball.x, ball.y}, radius = 24, colour = "red"})
+          graphics.text({"Drag the ball", at = {w / 2, h - 10}, color = "gray"})
+          graphics.circle({center = {ball.x, ball.y}, radius = 24, color = "red"})
         end
 
         graphics.show({
@@ -130,10 +130,10 @@ final class GraphicsUITests: XCTestCase {
         let app = run("""
             local function draw(w, h)
               graphics.clear("black")
-              graphics.rect({x = 4, y = 4, width = w - 8, height = h - 8, colour = "yellow", line_width = 4})
+              graphics.rect({x = 4, y = 4, width = w - 8, height = h - 8, color = "yellow", line_width = 4})
               graphics.set_text_align({horizontal = "center", vertical = "middle"})
               graphics.set_font({size = 40})
-              graphics.text({("%d x %d"):format(w, h), at = {w / 2, h / 2}, colour = "white"})
+              graphics.text({("%d x %d"):format(w, h), at = {w / 2, h / 2}, color = "white"})
             end
             graphics.show({background = "black", fullscreen = true, on_resize = function(size)
               print("resized", size.width > size.height)

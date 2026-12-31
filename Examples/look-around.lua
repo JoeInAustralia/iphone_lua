@@ -1,4 +1,4 @@
--- Shows live what the phone recognises in the camera's view. Choose what to
+-- Shows live what the phone recognizes in the camera's view. Choose what to
 -- look for, and point the camera at it.
 
 local status = ui.label({text = "Getting ready", align = "center"})

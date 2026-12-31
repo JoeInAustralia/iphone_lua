@@ -1,5 +1,5 @@
 import Foundation
-import LuaRuntime
+@testable import LuaRuntime
 #if canImport(Glibc)
 import Glibc
 #endif
@@ -27,10 +27,10 @@ final class TestNetwork: LuaNetwork, @unchecked Sendable {
             return try await system.connect(host: host, port: port, security: security, timeout: timeout)
         }
         #if canImport(Glibc)
-        guard security == .none else { throw LuaServiceError("no TLS here") }
+        guard security == .none else { throw LuaServiceError("no TLS here", .unsupported) }
         return try PlainConnection(host: host, port: port)
         #else
-        throw LuaServiceError("no network")
+        throw LuaServiceError("no network", .connectionFailed)
         #endif
     }
 
@@ -42,7 +42,7 @@ final class TestNetwork: LuaNetwork, @unchecked Sendable {
         #if canImport(Glibc)
         return try PlainListener(port: port, onConnection: onConnection)
         #else
-        throw LuaServiceError("no network")
+        throw LuaServiceError("no network", .connectionFailed)
         #endif
     }
 
@@ -64,7 +64,7 @@ final class TestNetwork: LuaNetwork, @unchecked Sendable {
 
     func resolve(name: String, type: String, timeout: TimeInterval) async throws -> LuaNetworkService {
         guard let service = lock.withLock({ services.values.first { $0.name == name && $0.type == type } }) else {
-            throw LuaServiceError("timeout")
+            throw LuaServiceError("timeout", .timeout)
         }
         return service
     }
@@ -97,7 +97,10 @@ private func withAddress<T>(_ host: String, _ port: Int, _ body: (UnsafePointer<
     }
 }
 
-private func problem() -> LuaServiceError { LuaServiceError(String(cString: strerror(errno)).lowercased()) }
+private func problem() -> LuaServiceError {
+    let code = errno
+    return LuaServiceError(String(cString: strerror(code)).lowercased(), LuaServiceError.posix(Int(code)) ?? .failed)
+}
 
 private final class PlainConnection: LuaNetworkConnection, @unchecked Sendable {
     let address: String, port: Int

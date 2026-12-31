@@ -93,7 +93,7 @@ final class HomeWidgetTests: XCTestCase {
 
     func testScriptsKnowTheyRunForAWidgetAndCanReadSecrets() async throws {
         try write("a.lua", """
-            widgets.show(ui.label({text = app.context() .. " " .. tostring(app.on_screen()) .. " " .. secrets.get("key")}))
+            widgets.show(ui.label({text = app.context() .. " " .. tostring(app.is_on_screen()) .. " " .. secrets.get("key")}))
             """)
         try ScriptMirror.sync(from: documents, to: mirror)
         let secrets = LuaMemorySecrets()
@@ -177,11 +177,11 @@ final class HomeWidgetTests: XCTestCase {
         let image = try XCTUnwrap(store.record(for: "a.lua")?.entries.first?.view?.children.first)
         XCTAssertEqual(image.string("data"), png.base64EncodedString())
         XCTAssertNil(image.string("file"))
-        XCTAssertThrowsError(try lua.execute("widgets.show({ui.image({file = '../secret.png'})})"))
-        XCTAssertThrowsError(try lua.execute("widgets.show({ui.image({file = 'missing.png'})})"))
+        XCTAssertEqual(try lua.execute("return (widgets.show({ui.image({file = '../secret.png'})}))"), [.nil])
+        XCTAssertEqual(try lua.execute("return (widgets.show({ui.image({file = 'missing.png'})}))"), [.nil])
         try lua.execute("widgets.show({ui.label({text = 'x'}), script = 'other'})")
         XCTAssertNotNil(store.record(for: "other.lua"))
-        XCTAssertThrowsError(try lua.execute("widgets.show({ui.label({text = 'x'}), script = 'nobody'})"))
+        XCTAssertEqual(try lua.execute("return (widgets.show({ui.label({text = 'x'}), script = 'nobody'}))"), [.nil])
     }
 
     // MARK: Sharing

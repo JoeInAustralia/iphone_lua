@@ -1,6 +1,6 @@
 # Function metadata format
 
-Version 1. Each library is described by one JSON file. The IDE generates its documentation, function catalogue, completion lists, call templates and argument checks from these files. The `LuaMetadata` package module loads and validates them, and bundles the descriptions of the Lua language and standard library in `Sources/LuaMetadata/Libraries`.
+Version 1. Each library is described by one JSON file. The IDE generates its documentation, function catalog, completion lists, call templates and argument checks from these files. The `LuaMetadata` package module loads and validates them, and bundles the descriptions of the Lua language and standard library in `Sources/LuaMetadata/Libraries`.
 
 ## Library file
 
@@ -33,7 +33,7 @@ Version 1. Each library is described by one JSON file. The IDE generates its doc
 |---|---|---|
 | `name` | all | Unique across all libraries. Functions and values as Lua reaches them (`print`, `string.find`, `math.pi`). Methods as `type:method` (`file:read`). Keywords as the word. Templates by a descriptive name (`for-numeric`). |
 | `kind` | all | `function`, `method`, `value`, `keyword` or `template`. |
-| `category` | all | Heading in the catalogue, such as `Searching`. |
+| `category` | all | Heading in the catalog, such as `Searching`. |
 | `summary` | all | One short sentence, shown beside completions. |
 | `description` | all | Longer Markdown documentation. |
 | `signatures` | functions, methods | One or more ways to call it, most common first. |
@@ -124,7 +124,7 @@ Lua's own functions take their arguments one after the other. Every function of 
 - `shared` names a list of the library's `shared` with more parameters.
 - Optional parameters can stand anywhere, except in a `list`.
 
-`NamedArgumentTests` checks the names: `seconds` for how long something lasts, `timeout` for the longest wait, `delay` before the start, `interval` between repeats, `rate` for how many a second, `colour`, `center`, and `on_...` for functions that are told of an event, which get one table when there is more than one thing to tell.
+`NamedArgumentTests` checks the names: `seconds` for how long something lasts, `timeout` for the longest wait, `delay` before the start, `interval` between repeats, `rate` for how many a second, `color`, `center`, and `on_...` for functions that are told of an event, which get one table when there is more than one thing to tell.
 
 `Scripts/embed-arguments.py` turns these descriptions into `Sources/CLua/libs/arguments_table.h`, with which `arguments.c` checks each call before the function runs. Run it after changing a signature, as well as `Scripts/embed-lua.py` after changing a library's Lua code; CI checks that both were run. A function written in C gets its arguments in the order of the description, and one written in Lua by the names of its own parameters, with the rest in a table if it has a parameter `options`.
 
@@ -136,7 +136,7 @@ item    := primary ('[]')* '?'?
 primary := name | '(' union ')'
 ```
 
-Built-in names: `nil`, `boolean`, `number`, `integer`, `string`, `table`, `function`, `thread`, `userdata`, `any`. Libraries add names with `types`; dotted names such as `graphics.Colour` are allowed. `T[]` is a sequence of `T`, `T?` is `T|nil`.
+Built-in names: `nil`, `boolean`, `number`, `integer`, `string`, `table`, `function`, `thread`, `userdata`, `any`. Libraries add names with `types`; dotted names such as `graphics.Color` are allowed. `T[]` is a sequence of `T`, `T?` is `T|nil`.
 
 Five more names stand for tables of a known shape:
 
@@ -145,7 +145,7 @@ Five more names stand for tables of a known shape:
 | `point` | `{10, 20}`, `{x = 10, y = 20}` |
 | `size` | `{200, 100}`, `{width = 200, height = 100}` |
 | `rectangle` | `{x = 0, y = 0, width = 200, height = 100}` |
-| `colour` | `"red"`, `"#FF8800"`, `{255, 136, 0}`, `{red = 255, green = 136, blue = 0, alpha = 0.5}` |
+| `color` | `"red"`, `"#FF8800"`, `{255, 136, 0}`, `{red = 255, green = 136, blue = 0, alpha = 0.5}` |
 | `position` | `{latitude = -37.8, longitude = 145}` |
 
 Argument checks follow the standard library's conversions: `string` accepts numbers, `number` accepts numeric strings, and `integer` accepts floats and numeric strings with an integer value.
@@ -176,5 +176,5 @@ graphics.circle({center = {${1:x}, ${2:y}}, radius = ${3:radius}})
 ## Adding a library
 
 1. Write `name.json` in this format. For a bundled library, put it in `Sources/LuaMetadata/Libraries` and run `python3 Scripts/embed-arguments.py`.
-2. Load it with `Catalog.load(from:)`, or add it to a catalogue with `adding(_:)`.
+2. Load it with `Catalog.load(from:)`, or add it to a catalog with `adding(_:)`.
 3. Run `swift test`; `testBundledLibrariesAreValid` fails on any validation issue.

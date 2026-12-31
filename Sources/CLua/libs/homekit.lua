@@ -7,9 +7,8 @@
 -- characteristics (on, brightness). The app sends the layout of the homes
 -- in one piece; values are read and written one at a time.
 --
--- Errors: without access to HomeKit (refused, or the app in the background)
--- functions raise. An accessory that does not answer is an ordinary event,
--- so reading or writing it returns nil and a message.
+-- Without access to HomeKit (refused, or the app in the background), and when
+-- an accessory does not answer, functions return nil, a reason and a code.
 --
 -- This file is compiled into the runtime (homekit_script.h, made by
 -- Scripts/embed-lua.py) and runs once per Lua state, with the same
@@ -17,7 +16,6 @@
 -- on: scripts can run without the others.
 
 local core = ...
-local request = core.request
 
 local type, next, pairs, ipairs, error, tostring, setmetatable =
       type, next, pairs, ipairs, error, tostring, setmetatable
@@ -80,13 +78,6 @@ local states = {
 -- {======================================================
 -- Helpers
 -- =======================================================
-
--- Calls the app, raising its errors at the script's line.
-local function app(call, fields)
-  local ok, value = request(call, fields)
-  if not ok then error(value, 3) end
-  return value
-end
 
 -- Whether a name is the one asked for. Letter case does not matter, as in
 -- the Home app and Siri.
@@ -204,19 +195,17 @@ local function encoded(record, value)
   return value
 end
 
--- Reads a characteristic: its value, or nil and a message.
+-- Reads a characteristic: its value, or nil, a reason and a code.
 local function read(record)
-  local ok, answer = request("read", {id = record.id})
-  if not ok then return nil, answer, true end
-  if answer.failed then return nil, answer.failed end
+  local answer, reason, code = core.app(3, "read", {id = record.id})
+  if code then return nil, reason, code end
   return decoded(record, answer.value)
 end
 
--- Writes a value that has been encoded: true, or nil and a message.
+-- Writes a value that has been encoded: true, or nil, a reason and a code.
 local function write(record, value)
-  local ok, answer = request("write", {id = record.id, format = record.format, value = value})
-  if not ok then return nil, answer, true end
-  if answer.failed then return nil, answer.failed end
+  local _, reason, code = core.app(3, "write", {id = record.id, format = record.format, value = value})
+  if code then return nil, reason, code end
   return true
 end
 
@@ -226,9 +215,8 @@ function methods:get(name)
   if not record.readable then
     error("'" .. name .. "' of '" .. self.name .. "' cannot be read", 2)
   end
-  local value, message, fatal = read(record)
-  if fatal then error(message, 2) end
-  if message then return nil, message end
+  local value, reason, code = read(record)
+  if code then return nil, reason, code end
   return value
 end
 
@@ -269,17 +257,18 @@ function methods:set(...)
   end
   local failed = {}
   for _, item in ipairs(list) do
-    local _, message, fatal = write(item[1], item[2])
-    if fatal then error(message, 2) end
-    if message then failed[#failed + 1] = {item[3], message} end
+    local _, reason, code = write(item[1], item[2])
+    if code then failed[#failed + 1] = {item[3], reason, code} end
   end
   if #failed == 0 then return true end
-  if #list == 1 then return nil, failed[1][2] end
+  local code = failed[1][3]
+  if #list == 1 then return nil, failed[1][2], code end
   local text = ""
   for i, item in ipairs(failed) do
     text = text .. (i > 1 and "; " or "") .. "'" .. item[1] .. "' was not changed: " .. item[2]
+    if item[3] ~= code then code = "failed" end
   end
-  return nil, text
+  return nil, text, code
 end
 
 function methods:has(name)
@@ -321,18 +310,18 @@ function methods:on_change(name, on_event, value)
   -- Presses have no state: each counts, even when it is like the last.
   local fields = {characteristic = record.id, momentary = name == "button_press",
                   writable = record.writable}
-  return (core.listen(2, "watch", fields, function(given)
+  return core.listen(1, "watch", fields, function(given)
     local value = decoded(record, given.value)
     if wanted ~= nil and value ~= wanted then return end
     on_event({
-      accessory = self.name,
-      room = self.room,
+      accessory = self,
       name = name,
       value = value,
       previous = decoded(record, given.previous),
-      time = given.time,
+      timestamp = given.timestamp,
+      elapsed = given.elapsed,
     })
-  end))
+  end)
 end
 
 -- What turning an accessory on and off changes. Newer kinds of accessory
@@ -351,30 +340,23 @@ end
 
 function methods:turn_on()
   checked_object(self, "turn_on")
-  local ok, message, fatal = turn(switch(self), true)
-  if fatal then error(message, 2) end
-  if message then return nil, message end
-  return ok
+  return turn(switch(self), true)
 end
 
 function methods:turn_off()
   checked_object(self, "turn_off")
-  local ok, message, fatal = turn(switch(self), false)
-  if fatal then error(message, 2) end
-  if message then return nil, message end
-  return ok
+  return turn(switch(self), false)
 end
 
--- accessory:toggle(): returns whether it is now on, or nil and a message.
+-- accessory:toggle(): returns whether it is now on.
 function methods:toggle()
   checked_object(self, "toggle")
   local record = switch(self)
-  local on, message, fatal = read(record)
-  if fatal then error(message, 2) end
-  if message then return nil, message end
-  local _, failed, stopped = turn(record, not on)
-  if stopped then error(failed, 2) end
-  if failed then return nil, failed end
+  local on, reason, code = read(record)
+  if code then return nil, reason, code end
+  local _
+  _, reason, code = turn(record, not on)
+  if code then return nil, reason, code end
   return not on
 end
 
@@ -420,13 +402,15 @@ end
 
 -- homekit.authorize()
 function homekit.authorize()
-  return app("authorize") == true
+  return core.test(1, "authorize")
 end
 
 -- homekit.homes()
 function homekit.homes()
+  local homes, reason, code = core.app(2, "homes")
+  if not homes then return nil, reason, code end
   local list = {}
-  for i, home in ipairs(app("homes")) do
+  for i, home in ipairs(homes) do
     local scenes = {}
     for j, scene in ipairs(home.scenes) do scenes[j] = scene.name end
     list[i] = {id = home.id, name = home.name, primary = home.primary,
@@ -436,9 +420,11 @@ function homekit.homes()
 end
 
 function homekit.accessories(options)
+  local homes, reason, code = core.app(2, "homes")
+  if not homes then return nil, reason, code end
   local filter = options
   local list = {}
-  for _, home in ipairs(app("homes")) do
+  for _, home in ipairs(homes) do
     if filter.home == nil or same(home.name, filter.home) then
       for _, given in ipairs(home.accessories) do
         local matches = filter.room == nil or same(given.room, filter.room)
@@ -458,7 +444,8 @@ end
 -- homekit.find: an accessory; or a service, since the Home
 -- app shows some services (the sockets of a power strip) as accessories.
 function homekit.find(name, room)
-  local homes = app("homes")
+  local homes, reason, code = core.app(2, "homes")
+  if not homes then return nil, reason, code end
   local service_match
   for _, home in ipairs(homes) do
     for _, given in ipairs(home.accessories) do
@@ -475,13 +462,15 @@ function homekit.find(name, room)
   if service_match then
     return accessory_object(service_match[1], service_match[2]).services[service_match[3]]
   end
-  return nil, "no accessory named '" .. name .. "'" .. (room and " in '" .. room .. "'" or "")
+  return nil
 end
 
 function homekit.scenes(home)
   local name = home
   local list = {}
-  for _, home in ipairs(app("homes")) do
+  local homes, reason, code = core.app(2, "homes")
+  if not homes then return nil, reason, code end
+  for _, home in ipairs(homes) do
     if name == nil or same(home.name, name) then
       for _, scene in ipairs(home.scenes) do
         list[#list + 1] = {id = scene.id, name = scene.name, home = home.name}
@@ -493,18 +482,21 @@ end
 
 function homekit.run_scene(name, home)
   local home_name = home
-  for _, home in ipairs(app("homes")) do
+  local homes, reason, code = core.app(2, "homes")
+  if not homes then return nil, reason, code end
+  for _, home in ipairs(homes) do
     if home_name == nil or same(home.name, home_name) then
       for _, scene in ipairs(home.scenes) do
         if same(scene.name, name) then
-          local answer = app("run_scene", {id = scene.id})
-          if answer.failed then return nil, answer.failed end
+          local _, reason, code = core.app(3, "run_scene", {id = scene.id})
+          if code then return nil, reason, code end
           return true
         end
       end
     end
   end
-  return nil, "no scene named '" .. name .. "'" .. (home_name and " in '" .. home_name .. "'" or "")
+  return core.fail("no scene named '" .. name .. "'" .. (home_name and " in '" .. home_name .. "'" or ""),
+                   "not_found")
 end
 
 -- }======================================================

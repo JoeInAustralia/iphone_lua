@@ -157,7 +157,7 @@ final class TouchLibraryTests: XCTestCase {
             "trigger.use({'tap', fingers = 1.5})": "trigger.use: 'fingers' must be a whole number, not 1.5",
         ] {
             XCTAssertThrowsError(try lua.execute(code, chunkName: "main")) {
-                XCTAssertEqual(($0 as? LuaError)?.message, "main:1: " + expected)
+                XCTAssertEqual(($0 as? LuaError)?.message, located("main:1: ", expected))
             }
         }
     }
@@ -170,7 +170,7 @@ final class TouchLibraryTests: XCTestCase {
             local function note(t)
               local w = t.widget
               seen[#seen + 1] = table.concat({w.type, t.id, t.phase, t.x, t.y, t.dx, t.dy, tostring(t.picture_x),
-                                              tostring(t.picture_y), t.taps, t.time, t.radius}, " ")
+                                              tostring(t.picture_y), t.taps, t.elapsed, t.radius}, " ")
             end
             local live, still = ui.camera({on_touch = note}), ui.image({symbol = "star", on_touch = note})
             ui.show(ui.screen({live, still}))
@@ -187,8 +187,8 @@ final class TouchLibraryTests: XCTestCase {
         XCTAssertEqual(try lua.execute("return table.concat(seen, '\\n')"), [.string("""
             camera 1 began 30 40 0 0 0.25 0.5 2 1.5 20
             image 1 began 30 40 0 0 0 1 2 1.5 20
-            camera 1 moved 35 38 5 -2 nil nil 1 0 0
-            camera 1 cancelled 35 38 0 0 nil nil 1 0 0
+            camera 1 moved 35 38 5 -2 nil nil 1 0.0 0
+            camera 1 cancelled 35 38 0 0 nil nil 1 0.0 0
             """)])
     }
 

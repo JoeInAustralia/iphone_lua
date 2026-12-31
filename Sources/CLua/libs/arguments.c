@@ -24,13 +24,13 @@ enum {
   ARG_POINT = 128,      /* {10, 20} or {x = 10, y = 20} */
   ARG_SIZE = 256,       /* {200, 100} or {width = 200, height = 100} */
   ARG_RECTANGLE = 512,  /* {x = , y = , width = , height = } */
-  ARG_COLOUR = 1024,    /* "red", {255, 0, 0} or {red = , green = , blue = } */
+  ARG_COLOR = 1024,    /* "red", {255, 0, 0} or {red = , green = , blue = } */
   ARG_POSITION = 2048,  /* a table with a latitude and a longitude */
   ARG_LIST = 4096,
   ARG_OBJECT = 8192     /* something the app made: see 'kind' */
 };
 
-#define ARG_SHAPES (ARG_POINT | ARG_SIZE | ARG_RECTANGLE | ARG_COLOUR | ARG_POSITION)
+#define ARG_SHAPES (ARG_POINT | ARG_SIZE | ARG_RECTANGLE | ARG_COLOR | ARG_POSITION)
 
 enum { ARG_OPTIONAL = 1, ARG_SUBJECT = 2, ARG_VARIADIC = 4 };
 
@@ -104,7 +104,7 @@ static void add_expected (luaL_Buffer *b, const luart_argument *a) {
     {ARG_POINT, "a point such as {10, 20}"},
     {ARG_SIZE, "a size such as {200, 100}"},
     {ARG_RECTANGLE, "a rectangle such as {x = 0, y = 0, width = 200, height = 100}"},
-    {ARG_COLOUR, "a colour such as \"red\", \"#FF8800\" or {255, 136, 0}"},
+    {ARG_COLOR, "a color such as \"red\", \"#FF8800\" or {255, 136, 0}"},
     {ARG_POSITION, "a table with a latitude (-90 to 90) and a longitude (-180 to 180)"},
     {ARG_LIST, "a list"},
     {ARG_TABLE, "a table"},
@@ -345,7 +345,7 @@ static int is_plain_table (lua_State *L, int index) {
 ** Reads the numbers of a shape, written as {10, 20} (when 'list') or with
 ** names, of which 'needed' must be there. Returns how many there are, or 0
 ** when it is no such shape. Other names are fine when all are needed: a touch
-** is a point too, and a misspelt name is missed anyway.
+** is a point too, and a misspelled name is missed anyway.
 */
 static int shape (lua_State *L, int index, const char *const *names, int count,
                   int needed, int list, double *out) {
@@ -390,16 +390,16 @@ static int shape (lua_State *L, int index, const char *const *names, int count,
 static const char *const point_names[] = {"x", "y"};
 static const char *const size_names[] = {"width", "height"};
 static const char *const rectangle_names[] = {"x", "y", "width", "height"};
-static const char *const colour_names[] = {"red", "green", "blue", "alpha"};
+static const char *const color_names[] = {"red", "green", "blue", "alpha"};
 
 
-int luart_push_colour (lua_State *L, int index) {
+int luart_push_color (lua_State *L, int index) {
   double v[4];
   int i, n[4];
   static const char digits[] = "0123456789ABCDEF";
   char text[10];
   v[3] = 1;
-  if (!shape(L, index, colour_names, 4, 3, 1, v)) return 0;
+  if (!shape(L, index, color_names, 4, 3, 1, v)) return 0;
   v[3] *= 255;
   for (i = 0; i < 4; i++) n[i] = v[i] <= 0 ? 0 : v[i] >= 255 ? 255 : (int)(v[i] + 0.5);
   text[0] = '#';
@@ -455,7 +455,7 @@ static void check_type (call *c, const luart_argument *a, int index) {
       }
       break;
     case LUA_TSTRING:
-      if (types & (ARG_STRING | ARG_COLOUR)) return;
+      if (types & (ARG_STRING | ARG_COLOR)) return;
       break;
     case LUA_TFUNCTION:
       if (types & ARG_FUNCTION) return;
@@ -466,7 +466,7 @@ static void check_type (call *c, const luart_argument *a, int index) {
       if (types & ARG_POINT && shape(L, index, point_names, 2, 2, 1, v)) return;
       if (types & ARG_SIZE && shape(L, index, size_names, 2, 2, 1, v)) return;
       if (types & ARG_RECTANGLE && shape(L, index, rectangle_names, 4, 4, 0, v)) return;
-      if (types & ARG_COLOUR && luart_push_colour(L, index)) {
+      if (types & ARG_COLOR && luart_push_color(L, index)) {
         lua_replace(L, index);
         return;
       }
@@ -841,10 +841,10 @@ void luart_name_arguments (lua_State *L, const char *owner, char mark) {
 }
 
 
-/* colour(value): the text of a colour, or nil when it cannot be one */
-int luart_script_colour (lua_State *L) {
+/* color(value): the text of a color, or nil when it cannot be one */
+int luart_script_color (lua_State *L) {
   if (lua_type(L, 1) == LUA_TSTRING) lua_settop(L, 1);
-  else if (!luart_push_colour(L, 1)) lua_pushnil(L);
+  else if (!luart_push_color(L, 1)) lua_pushnil(L);
   return 1;
 }
 

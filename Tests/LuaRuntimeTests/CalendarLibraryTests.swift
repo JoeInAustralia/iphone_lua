@@ -37,8 +37,7 @@ final class CalendarLibraryTests: XCTestCase {
 
     private func message(_ code: String) -> String {
         do {
-            _ = try run(code)
-            return "no error"
+            return try outcome(lua, code)
         } catch {
             return (error as? LuaError)?.message ?? "\(error)"
         }
@@ -125,11 +124,11 @@ final class CalendarLibraryTests: XCTestCase {
 
     func testDatesThatAreNot() throws {
         XCTAssertEqual(try run("return calendar.make({'hebrew', year = 5786, month = 6})"),
-                       [nil, "the hebrew year 5786 has no day 1 in month 6"])
+                       [nil, "the hebrew year 5786 has no day 1 in month 6", "not_found"])
         XCTAssertEqual(try run("return calendar.make({'gregorian', year = 2027, month = 2, day = 29})"),
-                       [nil, "the gregorian year 2027 has no day 29 in month 2"])
+                       [nil, "the gregorian year 2027 has no day 29 in month 2", "not_found"])
         XCTAssertEqual(try run("return calendar.convert({from = 'chinese', year = 43, month = 6, leap_month = true, to = 'gregorian'})"),
-                       [nil, "the chinese year 43 has no day 1 in leap month 6"])
+                       [nil, "the chinese year 43 has no day 1 in leap month 6", "not_found"])
     }
 
     func testLeapMonths() throws {
@@ -172,7 +171,7 @@ final class CalendarLibraryTests: XCTestCase {
             local list = calendar.months({"japanese", year = 1, timezone = "UTC"})
             return #list, list[1].month, text(list[1].start), calendar.months({"japanese", year = 1, timezone = "UTC"})[8].days
             """), [8, 5, "2019-05-01", 31])
-        XCTAssertEqual(try run("return calendar.months({'chinese', year = 99})"), [nil, "the chinese calendar has no year 99"])
+        XCTAssertEqual(try run("return calendar.months({'chinese', year = 99})"), [nil, "the chinese calendar has no year 99", "not_found"])
     }
 
     func testNext() throws {
@@ -188,14 +187,14 @@ final class CalendarLibraryTests: XCTestCase {
             """), ["2027-03-23", "2027-03-23", "2028-03-12", "2030-02-04", "2028-02-29", "2027-02-06", "2019-05-03",
                    "2019-04-03", "2026-02-18"])
         XCTAssertEqual(try run("return calendar.next({'gregorian', month = 2, day = 30})"),
-                       [nil, "the gregorian calendar has no such day in the next 200 years"])
+                       [nil])
         // Every year in its turn, in calendars whose years are not equally long.
         XCTAssertEqual(try run("""
             for _, id in ipairs{"hebrew", "chinese", "islamic_civil"} do
               local t = day("2000-01-01")
               for _ = 1, 60 do
                 local after = calendar.next({id, month = 1, day = 1, after = t + 86400, timezone = "UTC"})
-                assert(t == day("2000-01-01") or date.diff({from = t, to = after, unit = "days"}) < 386, id)
+                assert(t == day("2000-01-01") or date.difference({from = t, to = after, unit = "days"}) < 386, id)
                 t = after
               end
             end
@@ -256,7 +255,7 @@ final class CalendarLibraryTests: XCTestCase {
             "calendar.add({'hebrew', time = 0, months = 0.5})": "calendar.add: 'months' must be a whole number, not 0.5",
         ] {
             let found = message(code)
-            XCTAssertTrue(found.hasPrefix("main:1: " + expected), "\(code): \(found)")
+            XCTAssertTrue(found.hasPrefix(located("main:1: ", expected)), "\(code): \(found)")
         }
     }
 
@@ -277,7 +276,7 @@ final class CalendarLibraryTests: XCTestCase {
         let host = CalendarHost()
         let lua = try LuaInterpreter(configuration: LuaConfiguration(interface: host))
         try lua.execute(source, chunkName: "calendars.lua")
-        let picker = try XCTUnwrap(host.screen?.find("datepicker"))
+        let picker = try XCTUnwrap(host.screen?.find("date_picker"))
         // Noon in Greenwich, which is the same day in most of the world.
         try lua.send(.change(picker.id, .number(1_798_632_000)))
         let sections = try XCTUnwrap(host.screen?.find("form")).children

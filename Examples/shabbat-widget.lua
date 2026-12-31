@@ -87,14 +87,14 @@ local function contents(rest, resting)
     spacing = 6,
     ui.label({text = name, style = "headline", lines = 2}),
     ui.label({text = (date.format({rest.havdalah, format = "%d %B"}):gsub("^0", "")),
-             style = "caption", colour = "secondary"}),
+             style = "caption", color = "secondary"}),
     ui.spacer(),
     ui.hstack({
-      ui.image({symbol = "flame.fill", colour = "orange", width = 16, height = 16}),
+      ui.image({symbol = "flame.fill", color = "orange", width = 16, height = 16}),
       ui.label({text = clock(rest.candles), style = "subheadline", bold = not resting}),
     }),
     ui.hstack({
-      ui.image({symbol = "moon.stars.fill", colour = "indigo", width = 16, height = 16}),
+      ui.image({symbol = "moon.stars.fill", color = "indigo", width = 16, height = 16}),
       ui.label({text = clock(rest.havdalah), style = "subheadline", bold = resting}),
     }),
   })

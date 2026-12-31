@@ -40,8 +40,9 @@ static int shortcuts_input_json (lua_State *L) {
   lua_pushlstring(L, text, len);
   if (lua_pcall(L, 1, 1, 0) != LUA_OK) {
     luart_check_stop(L);
-    return luaL_error(L, "the shortcut's input is not JSON: %s",
-                      luaL_tolstring(L, -1, NULL));
+    lua_pushfstring(L, "the shortcut's input is not JSON: %s",
+                    luaL_tolstring(L, -1, NULL));
+    return luart_fail(L, LUART_INVALID_DATA);
   }
   return 1;
 }
@@ -92,11 +93,8 @@ static int shortcuts_run (lua_State *L) {
   lua_setfield(L, -2, "name");
   lua_pushboolean(L, has_input);
   lua_setfield(L, -2, "has_input");
-  if (!luart_host_request(L, input, input_len)) {
-    luaL_pushfail(L);
-    lua_insert(L, -2);
-    return 2;
-  }
+  if (!luart_host_request(L, input, input_len))
+    return luart_host_failed(L);
   lua_pop(L, 1);  /* bytes */
   if (lua_type(L, -1) != LUA_TSTRING) {
     lua_pop(L, 1);

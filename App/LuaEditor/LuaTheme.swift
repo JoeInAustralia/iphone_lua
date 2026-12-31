@@ -1,7 +1,7 @@
 import Runestone
 import UIKit
 
-/// Editor colours for Lua, in light and dark appearance.
+/// Editor colors for Lua, in light and dark appearance.
 final class LuaTheme: Runestone.Theme {
     let font = UIFont.monospacedSystemFont(ofSize: 14, weight: .regular)
     let textColor = UIColor.label

@@ -26,16 +26,16 @@ local home = ui.screen({title = "Tasks", icon = "checklist", large_title = true,
 local progress = ui.progress({value = 0})
 local progress_text = ui.label({style = "title2", bold = true})
 local next_title = ui.label({style = "headline"})
-local next_due = ui.label({colour = "secondary"})
+local next_due = ui.label({color = "secondary"})
 local summary = ui.screen({
   title = "Summary", icon = "chart.bar", large_title = true, spacing = 16,
   ui.card({
-    ui.label({text = "Progress", style = "subheadline", colour = "secondary"}),
+    ui.label({text = "Progress", style = "subheadline", color = "secondary"}),
     progress_text,
     progress,
   }),
   ui.card({
-    ui.label({text = "Next up", style = "subheadline", colour = "secondary"}),
+    ui.label({text = "Next up", style = "subheadline", color = "secondary"}),
     next_title,
     next_due,
   }),
@@ -63,7 +63,7 @@ local function refresh()
             subtitle = task.notes ~= "" and task.notes or nil,
             detail = due_text(task),
             icon = task.done and "checkmark.circle.fill" or "circle",
-            colour = task.done and "secondary" or "accent",
+            color = task.done and "secondary" or "accent",
             section = task.done and "Done" or "To do",
           }
         end
@@ -95,11 +95,11 @@ end
 
 local function add_task()
   local add
-  local title = ui.textfield({placeholder = "What needs doing?", on_change = function(w)
+  local title = ui.text_field({placeholder = "What needs doing?", on_change = function(w)
     add.enabled = w.value ~= ""
   end})
-  local notes = ui.textfield({placeholder = "Notes", lines = 3})
-  local due = ui.datepicker({title = "Due"})
+  local notes = ui.text_field({placeholder = "Notes", lines = 3})
+  local due = ui.date_picker({title = "Due"})
   local has_due = ui.switch({title = "Due date", on_change = function(w) due.hidden = not w.value end})
   due.hidden = true
   add = ui.button({title = "Add", style = "prominent", enabled = false, on_tap = function()
@@ -159,7 +159,7 @@ local function open_task(task)
     })}),
     ui.label({text = task.title, style = "title", bold = true}),
     ui.label({text = task.due and "Due " .. date.format({task.due, format = "%A %d %B"}) or "No due date",
-             colour = "secondary"}),
+             color = "secondary"}),
     ui.card({ui.label({text = task.notes ~= "" and task.notes or "No notes"})}),
     finish,
   }))
@@ -184,7 +184,7 @@ local preferences = ui.screen({
         settings.show_done = w.value
         changed()
       end}),
-      ui.row({title = "Remove finished tasks", icon = "trash", colour = "red", chevron = false,
+      ui.row({title = "Remove finished tasks", icon = "trash", color = "red", chevron = false,
         on_tap = function()
           if ui.confirm({"Remove finished tasks?", message = "This cannot be undone.", action = "Remove"}) then
             for i = #tasks, 1, -1 do

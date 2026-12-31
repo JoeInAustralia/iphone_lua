@@ -5,7 +5,7 @@ final class InterfaceUITests: XCTestCase {
     static let demo = """
         local count = 0
         local counter = ui.label({text = "0", style = "large_title", bold = true})
-        local greeting = ui.label({text = "Hello, stranger!", colour = "secondary"})
+        local greeting = ui.label({text = "Hello, stranger!", color = "secondary"})
         local fruit = {"Apple", "Banana", "Cherry"}
 
         local function show_fruit()
@@ -39,7 +39,7 @@ final class InterfaceUITests: XCTestCase {
               }),
             }),
             ui.section({title = "Greeting",
-              ui.textfield({placeholder = "Your name", on_change = function(w)
+              ui.text_field({placeholder = "Your name", on_change = function(w)
                 greeting.text = "Hello, " .. (w.value == "" and "stranger" or w.value) .. "!"
               end}),
               greeting,

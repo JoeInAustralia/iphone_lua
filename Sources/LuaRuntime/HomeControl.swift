@@ -128,15 +128,6 @@ public enum LuaHomeValue: Sendable, Equatable {
     }
 }
 
-/// An accessory or scene did not do what it was asked, for example because
-/// it is switched off at the wall. Scripts get nil and the message. (Other
-/// errors, such as `LuaServiceError`, stop the script.)
-public struct LuaHomeDeviceError: Error, LocalizedError, Equatable {
-    public var message: String
-    public init(_ message: String) { self.message = message }
-    public var errorDescription: String? { message }
-}
-
 /// Reaches the user's homes for the `homekit` library.
 public protocol LuaHomeController: Sendable {
     /// Asks the user for access, if they have not been asked; returns
@@ -282,56 +273,52 @@ extension HostBridge {
     static func homekit(_ call: String, _ request: [String: Any], controller: any LuaHomeController,
                         sensing: LuaSensing?, keepGoing: () -> Bool) throws -> Answer {
         let id = request["id"] as? String ?? ""
-        do {
-            switch call {
-            case "authorize":
-                return Answer(value: try wait(keepGoing: keepGoing) { try await controller.authorize() })
-            case "homes":
-                let homes = try wait(keepGoing: keepGoing) { try await controller.homes() }
-                return Answer(value: homes.map(object))
-            case "read":
-                let value = try wait(keepGoing: keepGoing) { try await controller.value(ofCharacteristic: id) }
-                switch value {
-                case .bool(let value): return Answer(value: ["value": value])
-                case .number(let value):
-                    // Whole numbers become Lua integers.
-                    if let whole = Int(exactly: value) { return Answer(value: ["value": whole]) }
-                    return Answer(value: value.isFinite ? ["value": value] : [String: Any]())
-                case .string(let value): return Answer(value: ["value": value])
-                case nil: return Answer(value: ["failed": "the accessory gave no value"])
-                }
-            case "watch":
-                guard let sensing else { return .failure(needsScreen) }
-                return try sensing.watchHome(request, controller: controller, keepGoing: keepGoing)
-            case "stop":
-                sensing?.homes.remove(Int(number(request["id"]) ?? 0))
-                return Answer()
-            case "write":
-                let value: LuaHomeValue
-                switch request["format"] as? String {
-                case "bool": value = .bool(request["value"] as? Bool ?? false)
-                case "string": value = .string(request["value"] as? String ?? "")
-                default: value = .number(number(request["value"]) ?? 0)
-                }
-                // Before the change, as its effects may be reported at once.
-                sensing?.homes.scriptChanged(id, to: value)
-                do {
-                    try wait(keepGoing: keepGoing) { try await controller.setValue(value, ofCharacteristic: id) }
-                } catch {
-                    sensing?.homes.scriptChanged(id, to: nil)
-                    throw error
-                }
-                return Answer(value: [String: Any]())
-            case "run_scene":
-                sensing?.homes.scriptRanScene()
-                defer { sensing?.homes.scriptRanScene() }
-                try wait(keepGoing: keepGoing) { try await controller.runScene(id: id) }
-                return Answer(value: [String: Any]())
-            default:
-                return .failure("unknown homekit call '\(call)'")
+        switch call {
+        case "authorize":
+            return Answer(value: try wait(keepGoing: keepGoing) { try await controller.authorize() })
+        case "homes":
+            let homes = try wait(keepGoing: keepGoing) { try await controller.homes() }
+            return Answer(value: homes.map(object))
+        case "read":
+            let value = try wait(keepGoing: keepGoing) { try await controller.value(ofCharacteristic: id) }
+            switch value {
+            case .bool(let value): return Answer(value: ["value": value])
+            case .number(let value):
+                // Whole numbers become Lua integers.
+                if let whole = Int(exactly: value) { return Answer(value: ["value": whole]) }
+                return Answer(value: value.isFinite ? ["value": value] : [String: Any]())
+            case .string(let value): return Answer(value: ["value": value])
+            case nil: return .failure("the accessory gave no value", .readFailed)
             }
-        } catch let error as LuaHomeDeviceError {
-            return Answer(value: ["failed": error.message])
+        case "watch":
+            guard let sensing else { return .failure(needsScreen, .unavailable) }
+            return try sensing.watchHome(request, controller: controller, keepGoing: keepGoing)
+        case "stop":
+            sensing?.homes.remove(Int(number(request["id"]) ?? 0))
+            return Answer()
+        case "write":
+            let value: LuaHomeValue
+            switch request["format"] as? String {
+            case "bool": value = .bool(request["value"] as? Bool ?? false)
+            case "string": value = .string(request["value"] as? String ?? "")
+            default: value = .number(number(request["value"]) ?? 0)
+            }
+            // Before the change, as its effects may be reported at once.
+            sensing?.homes.scriptChanged(id, to: value)
+            do {
+                try wait(keepGoing: keepGoing) { try await controller.setValue(value, ofCharacteristic: id) }
+            } catch {
+                sensing?.homes.scriptChanged(id, to: nil)
+                throw error
+            }
+            return Answer(value: [String: Any]())
+        case "run_scene":
+            sensing?.homes.scriptRanScene()
+            defer { sensing?.homes.scriptRanScene() }
+            try wait(keepGoing: keepGoing) { try await controller.runScene(id: id) }
+            return Answer(value: [String: Any]())
+        default:
+            return .failure("unknown homekit call '\(call)'")
         }
     }
 

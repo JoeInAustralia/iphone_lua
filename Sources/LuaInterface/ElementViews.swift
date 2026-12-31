@@ -31,9 +31,9 @@ struct DefaultHeight: ViewModifier {
     }
 }
 
-// MARK: - Colours
+// MARK: - Colors
 
-struct ColourPickerWidget: View {
+struct ColorPickerWidget: View {
     let widget: LuaWidget
     let session: LuaInterfaceSession
     @State private var chosen: Color
@@ -42,7 +42,7 @@ struct ColourPickerWidget: View {
     init(widget: LuaWidget, session: LuaInterfaceSession) {
         self.widget = widget
         self.session = session
-        _chosen = State(initialValue: colour(widget.string("value")) ?? .black)
+        _chosen = State(initialValue: color(widget.string("value")) ?? .black)
     }
 
     var body: some View {
@@ -50,26 +50,26 @@ struct ColourPickerWidget: View {
             if let title = widget.string("title") {
                 ColorPicker(title, selection: $chosen, supportsOpacity: widget.boolean("opacity") == true)
             } else {
-                ColorPicker("Colour", selection: $chosen, supportsOpacity: widget.boolean("opacity") == true)
+                ColorPicker("Color", selection: $chosen, supportsOpacity: widget.boolean("opacity") == true)
                     .labelsHidden()
             }
         }
         .onChange(of: chosen) { _, chosen in
             let text = Self.hex(chosen.resolve(in: environment))
-            // The script's own colour is not news to it.
-            let known = colour(widget.string("value")).map { Self.hex($0.resolve(in: environment)) }
+            // The script's own color is not news to it.
+            let known = color(widget.string("value")).map { Self.hex($0.resolve(in: environment)) }
             if text != known { session.send(.change(widget.id, .string(text))) }
         }
         .onChange(of: widget.revision) { _, _ in
-            chosen = colour(widget.string("value")) ?? .black
+            chosen = color(widget.string("value")) ?? .black
         }
     }
 
-    /// `#RRGGBB`, or `#RRGGBBAA` for a colour that is not opaque.
-    static func hex(_ colour: Color.Resolved) -> String {
+    /// `#RRGGBB`, or `#RRGGBBAA` for a color that is not opaque.
+    static func hex(_ color: Color.Resolved) -> String {
         func byte(_ value: Float) -> Int { Int((min(max(value, 0), 1) * 255).rounded()) }
-        let text = String(format: "#%02X%02X%02X", byte(colour.red), byte(colour.green), byte(colour.blue))
-        let alpha = byte(colour.opacity)
+        let text = String(format: "#%02X%02X%02X", byte(color.red), byte(color.green), byte(color.blue))
+        let alpha = byte(color.opacity)
         return alpha == 255 ? text : text + String(format: "%02X", alpha)
     }
 }
@@ -126,7 +126,7 @@ struct ChartWidget: View {
         var marks: [Mark] = []
         /// The names of the series, each different.
         var series: [String] = []
-        var colours: [Color] = []
+        var colors: [Color] = []
         var across = Across.numbers
         var hasBars = false
         var hasLegend = false
@@ -153,7 +153,7 @@ struct ChartWidget: View {
                     name = "\(title) \(count)"
                 }
                 series.append(name)
-                colours.append(colour(one.colour) ?? (index == 0 ? tint : nil) ?? Self.palette[index % Self.palette.count])
+                colors.append(color(one.color) ?? (index == 0 ? tint : nil) ?? Self.palette[index % Self.palette.count])
                 for (position, point) in one.points.enumerated() {
                     var mark = Mark(id: marks.count, series: name, style: one.style, x: Double(position + 1),
                                     name: "\(position + 1)", y: point.y)
@@ -217,7 +217,7 @@ struct ChartWidget: View {
                 }
             }
         }
-        .chartForegroundStyleScale(domain: plot.series, range: plot.colours)
+        .chartForegroundStyleScale(domain: plot.series, range: plot.colors)
         .chartLegend(plot.hasLegend ? .automatic : .hidden)
         .modifier(YScale(low: widget.number("min"), high: widget.number("max"), values: plot.marks.map(\.y),
                          hasBars: plot.hasBars))
@@ -305,8 +305,8 @@ struct QRCodeWidget: View {
     var body: some View {
         let text = widget.string("text") ?? ""
         // Dark on light whatever the appearance, since many readers need it.
-        let dark = (colour(widget.string("colour")) ?? .black).resolve(in: environment).cgColor
-        let light = (colour(widget.string("background")) ?? .white).resolve(in: environment).cgColor
+        let dark = (color(widget.string("color")) ?? .black).resolve(in: environment).cgColor
+        let light = (color(widget.string("background")) ?? .white).resolve(in: environment).cgColor
         if text.isEmpty {
             Color.clear.frame(width: 0, height: 0)
         } else if let image = Self.image(of: text, correction: widget.string("correction"), dark: dark, light: light) {
@@ -341,11 +341,11 @@ struct QRCodeWidget: View {
         guard let code = filter.outputImage, !code.extent.isEmpty else { return nil }
         // The generator's own border is one square wide.
         let area = code.extent.insetBy(dx: -3, dy: -3)
-        let colours = CIFilter.falseColor()
-        colours.inputImage = code.composited(over: CIImage(color: .white)).cropped(to: area)
-        colours.color0 = CIColor(cgColor: dark)
-        colours.color1 = CIColor(cgColor: light)
-        guard let output = colours.outputImage else { return nil }
+        let colors = CIFilter.falseColor()
+        colors.inputImage = code.composited(over: CIImage(color: .white)).cropped(to: area)
+        colors.color0 = CIColor(cgColor: dark)
+        colors.color1 = CIColor(cgColor: light)
+        guard let output = colors.outputImage else { return nil }
         return context.createCGImage(output, from: area)
     }
 }

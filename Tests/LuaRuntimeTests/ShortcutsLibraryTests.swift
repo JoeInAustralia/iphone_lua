@@ -26,7 +26,7 @@ final class FakeShortcuts: LuaShortcutRunner, @unchecked Sendable {
         switch name {
         case "Echo": return input
         case "Nothing": return nil
-        case "Broken": throw LuaServiceError("the shortcut 'Broken' failed")
+        case "Broken": throw LuaServiceError("the shortcut 'Broken' failed", .failed)
         default: return "ran \(name)"
         }
     }
@@ -36,10 +36,7 @@ final class ShortcutsLibraryTests: XCTestCase {
     func testInput() throws {
         let lua = try LuaInterpreter(configuration: LuaConfiguration(shortcutInput: "hello"))
         XCTAssertEqual(try lua.execute("return shortcuts.input()"), ["hello"])
-        XCTAssertThrowsError(try lua.execute("return shortcuts.input_json()")) { error in
-            XCTAssertTrue((error as? LuaError)?.message.contains("the shortcut's input is not JSON") == true,
-                          "\(error)")
-        }
+        assertFailure(lua, "shortcuts.input_json()", .invalidData, contains: "the shortcut's input is not JSON")
     }
 
     func testNoInput() throws {
@@ -72,7 +69,7 @@ final class ShortcutsLibraryTests: XCTestCase {
         XCTAssertEqual(try lua.execute("return shortcuts.run({'Nothing', input = 3})"), [nil])
         XCTAssertEqual(try lua.execute("return shortcuts.run({'Echo', input = {a = 1}})"), [#"{"a":1}"#])
         XCTAssertEqual(try lua.execute("return shortcuts.run({'Echo', input = true})"), ["true"])
-        XCTAssertEqual(try lua.execute("return shortcuts.run('Broken')"), [nil, "the shortcut 'Broken' failed"])
+        XCTAssertEqual(try lua.execute("return shortcuts.run('Broken')"), [nil, "the shortcut 'Broken' failed", "failed"])
         let calls = runner.calls
         XCTAssertEqual(calls.map(\.0), ["Echo", "Other", "Nothing", "Echo", "Echo", "Broken"])
         XCTAssertEqual(calls.map(\.1), ["hi", nil, "3", #"{"a":1}"#, "true", nil])
@@ -94,7 +91,7 @@ final class ShortcutsLibraryTests: XCTestCase {
     func testRunNotAvailable() throws {
         let lua = try LuaInterpreter()
         XCTAssertEqual(try lua.execute("return shortcuts.run('Echo')"),
-                       [nil, "running shortcuts is not available here"])
+                       [nil, "running shortcuts is not available here", "unavailable"])
     }
 
     func testRunCanBeCancelled() async throws {

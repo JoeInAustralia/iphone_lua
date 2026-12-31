@@ -43,27 +43,28 @@ function graphics.show(options)
   if rate and not (rate >= 1 and rate <= 120) then
     error("graphics.show: 'frame_rate' must be from 1 to 120, not " .. rate, 2)
   end
-  if new.background and native.colour(new.background) == nil then
-    error("graphics.show: '" .. new.background .. "' is not a colour: use a name such as 'red', a hex colour " ..
+  if new.background and native.color(new.background) == nil then
+    error("graphics.show: '" .. new.background .. "' is not a color: use a name such as 'red', a hex color " ..
           "such as '#FF8800', or {255, 136, 0}", 2)
   end
   if not native.is_canvas_target() then
     error("graphics.show cannot be called while drawing into an image", 2)
   end
   local background = new.background or "white"
-  local size, message = native.request("show", {
+  local size, reason, code = native.request("show", {
     title = new.title or "",
-    background = native.colour(background),
+    background = native.color(background),
     fullscreen = new.fullscreen or false,
     frame_rate = new.frame_rate or 60,
     animated = new.on_draw ~= nil,
   })
-  if size == nil then error(message, 2) end
+  if size == nil then return nil, reason, code end
   canvas = new
   touches = {}
   keys = {}
   last_frame = nil
   native.open_canvas(size.width, size.height, size.scale, background)
+  return true
 end
 
 -- graphics.close(): takes the canvas away, which ends the program unless a
@@ -74,8 +75,7 @@ function graphics.close()
   touches = {}
   keys = {}
   native.close_canvas()
-  local _, message = native.request("close")
-  if message then error(message, 2) end
+  native.request("close")
 end
 
 -- graphics.update(): shows what has been drawn so far, during a long
@@ -155,6 +155,12 @@ local function touch_index(id)
   end
 end
 
+-- Gives an event its two times: 'elapsed' is by the app, or now.
+local function timed(event, elapsed)
+  event.timestamp, event.elapsed = native.clock(elapsed)
+  return event
+end
+
 local function touch(event)
   local id, phase, x, y = event.id, event.phase, event.x, event.y
   local index = touch_index(id)
@@ -171,8 +177,8 @@ local function touch(event)
     for i = index, #touches do touches[i] = touches[i + 1] end
   end
   if canvas.on_touch then
-    return canvas.on_touch({id = id, phase = phase, x = x, y = y, dx = dx, dy = dy,
-                            taps = event.taps, time = event.time, radius = event.radius})
+    return canvas.on_touch(timed({id = id, phase = phase, x = x, y = y, dx = dx, dy = dy,
+                                  taps = event.taps, radius = event.radius}, event.time))
   end
 end
 
@@ -181,11 +187,11 @@ local function key(event)
   local down = event.phase == "began"
   keys[name] = down or nil
   if canvas.on_key then
-    return canvas.on_key({
+    return canvas.on_key(timed({
       key = name, phase = event.phase, text = event.text or "",
       shift = event.shift == true, control = event.control == true,
       option = event.option == true, command = event.command == true,
-    })
+    }))
   end
 end
 
@@ -200,14 +206,14 @@ local function dispatch(text)
     local dt = last_frame and time - last_frame or 0
     if dt < 0 then dt = 0 elseif dt > 0.25 then dt = 0.25 end
     last_frame = time
-    if canvas.on_draw then return canvas.on_draw({dt = dt}) end
+    if canvas.on_draw then return canvas.on_draw(timed{dt = dt}) end
   elseif name == "touch" then
     return touch(event)
   elseif name == "key" then
     return key(event)
   elseif name == "resize" then
     native.resize_canvas(event.width, event.height, event.scale)
-    if canvas.on_resize then return canvas.on_resize({width = graphics.width(), height = graphics.height()}) end
+    if canvas.on_resize then return canvas.on_resize(timed{width = graphics.width(), height = graphics.height()}) end
   end
 end
 

@@ -4,11 +4,11 @@ import Foundation
 public struct LuaPosition: Sendable, Equatable {
     public var latitude: Double
     public var longitude: Double
-    /// The true place is probably at most this many metres away.
+    /// The true place is probably at most this many meters away.
     public var accuracy: Double
-    /// In metres above the sea.
+    /// In meters above the sea.
     public var altitude: Double?
-    /// In metres per second.
+    /// In meters per second.
     public var speed: Double?
     /// Which way the phone moves, in degrees from north.
     public var course: Double?
@@ -29,7 +29,7 @@ public struct LuaPosition: Sendable, Equatable {
 
     var fields: [String: Any] {
         var fields: [String: Any] = ["latitude": latitude, "longitude": longitude, "accuracy": accuracy,
-                                     "time": date.timeIntervalSince1970]
+                                     "timestamp": date.timeIntervalSince1970]
         fields["altitude"] = altitude
         fields["speed"] = speed
         fields["course"] = course
@@ -42,7 +42,7 @@ public struct LuaPlace: Sendable, Equatable {
     public var latitude: Double
     public var longitude: Double
     /// The other parts by the names that scripts know them by: `address`,
-    /// `name`, `street`, `suburb`, `city`, `state`, `postcode`, `country`,
+    /// `name`, `street`, `suburb`, `city`, `state`, `postal_code`, `country`,
     /// `country_code` and `timezone`.
     public var parts: [String: String]
 
@@ -79,14 +79,14 @@ public protocol LuaLocationSource: Sendable {
 }
 
 /// A place on the Earth, whose shape is taken to be the WGS 84 ellipsoid that
-/// GPS uses. The formulas are Vincenty's, good to less than a millimetre.
+/// GPS uses. The formulas are Vincenty's, good to less than a millimeter.
 struct LuaCoordinate: Equatable {
     var latitude: Double
     var longitude: Double
 
     private static let a = 6_378_137.0, f = 1 / 298.257223563, b = (1 - f) * a
 
-    /// The shortest way to `other`: metres, and the direction in degrees
+    /// The shortest way to `other`: meters, and the direction in degrees
     /// from north in which it starts.
     func path(to other: LuaCoordinate) -> (distance: Double, bearing: Double) {
         if self == other { return (0, 0) }
@@ -177,7 +177,7 @@ private extension Double {
 final class LocationService: @unchecked Sendable {
     private struct Listener {
         /// How far the phone must have moved since the last reading.
-        var metres: Double
+        var meters: Double
         var last: LuaCoordinate?
         var deliver: (LuaPosition) -> Void
     }
@@ -215,8 +215,8 @@ final class LocationService: @unchecked Sendable {
         var deliveries: [(LuaPosition) -> Void] = []
         lock.withLock {
             for (id, var listener) in listeners {
-                if let last = listener.last, listener.metres > 0,
-                   last.path(to: position.point).distance < listener.metres { continue }
+                if let last = listener.last, listener.meters > 0,
+                   last.path(to: position.point).distance < listener.meters { continue }
                 listener.last = position.point
                 listeners[id] = listener
                 deliveries.append(listener.deliver)
@@ -225,11 +225,11 @@ final class LocationService: @unchecked Sendable {
         deliveries.forEach { $0(position) }
     }
 
-    private func add(_ id: Int, metres: Double, deliver: @escaping (LuaPosition) -> Void) {
+    private func add(_ id: Int, meters: Double, deliver: @escaping (LuaPosition) -> Void) {
         control.withLock {
             let isFirst = lock.withLock {
                 let isFirst = listeners.isEmpty
-                listeners[id] = Listener(metres: metres, deliver: deliver)
+                listeners[id] = Listener(meters: meters, deliver: deliver)
                 return isFirst
             }
             if isFirst { source.start { [weak self] in self?.receive($0) } }
@@ -246,7 +246,7 @@ final class LocationService: @unchecked Sendable {
     private func requireAccess(_ keepGoing: () -> Bool) throws {
         let source = source
         guard try HostBridge.wait(keepGoing: keepGoing, { try await source.authorize() }) else {
-            throw LuaServiceError("this app may not know the location; allow it in Settings, under Privacy & Security > Location Services")
+            throw LuaServiceError("this app may not know the location; allow it in Settings, under Privacy & Security > Location Services", .permissionDenied)
         }
     }
 
@@ -258,7 +258,7 @@ final class LocationService: @unchecked Sendable {
             nextWaiter -= 1
             return nextWaiter
         }
-        add(waiter, metres: 0, deliver: found.add)
+        add(waiter, meters: 0, deliver: found.add)
         defer { remove(waiter) }
         let start = Date()
         while true {
@@ -269,7 +269,8 @@ final class LocationService: @unchecked Sendable {
             }
             if Date().timeIntervalSince(start) >= timeout {
                 if let best { return best }
-                throw LuaServiceError(source.problem ?? "the location could not be found within \(Int(timeout)) seconds")
+                throw source.problem.map { LuaServiceError($0, .unavailable) }
+                    ?? LuaServiceError("the location could not be found within \(Int(timeout)) seconds", .timeout)
             }
             Thread.sleep(forTimeInterval: 0.02)
         }
@@ -304,7 +305,7 @@ final class LocationService: @unchecked Sendable {
             return Answer(value: point("from").path(to: point("to")).bearing)
         case "destination":
             let end = point("from").destination(bearing: HostBridge.number(request["bearing"]) ?? 0,
-                                                distance: HostBridge.number(request["metres"]) ?? 0)
+                                                distance: HostBridge.number(request["meters"]) ?? 0)
             return Answer(value: ["latitude": end.latitude, "longitude": end.longitude])
         default:
             return nil
@@ -324,10 +325,10 @@ final class LocationService: @unchecked Sendable {
                                              keepGoing: keepGoing).fields)
         case "watch":
             guard let emit else {
-                return .failure("location.watch only works in a script on screen; use location.current here")
+                return .failure("location.watch only works in a script on screen; use location.current here", .unavailable)
             }
             try requireAccess(keepGoing)
-            add(id, metres: HostBridge.number(request["metres"]) ?? 0) { emit(id, $0.fields) }
+            add(id, meters: HostBridge.number(request["meters"]) ?? 0) { emit(id, $0.fields) }
             return Answer()
         case "stop":
             remove(id)

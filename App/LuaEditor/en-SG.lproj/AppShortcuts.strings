@@ -1,5 +1,5 @@
 /* The phrases of LuaShortcuts, in ShortcutsActions.swift. They are the same in
-   every kind of English, but Siri set to Australian English did not recognise
+   every kind of English, but Siri set to Australian English did not recognize
    those that name a script while the app had only general English. */
 "Run ${script} in ${applicationName}" = "Run ${script} in ${applicationName}";
 "Start ${script} in ${applicationName}" = "Start ${script} in ${applicationName}";

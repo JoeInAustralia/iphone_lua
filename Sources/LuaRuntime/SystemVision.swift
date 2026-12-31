@@ -99,7 +99,7 @@ private final class SystemPictureReader: LuaPictureReader {
                 kCGImageSourceThumbnailMaxPixelSize: 4096,
             ]
             guard let source, let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
-                throw LuaServiceError("\(name): not a picture")
+                throw LuaServiceError("\(name): not a picture", .invalidData)
             }
             return image
         }
@@ -130,7 +130,7 @@ private final class SystemPictureReader: LuaPictureReader {
         do {
             try picture.handler().perform([request])
         } catch {
-            throw LuaServiceError("the picture cannot be looked at now: \(error.localizedDescription)")
+            throw LuaServiceError("the picture cannot be looked at now: \(error.localizedDescription)", .failed)
         }
         return request
     }
@@ -163,7 +163,7 @@ private final class SystemPictureReader: LuaPictureReader {
                 guard let language = supported.first(where: { $0.lowercased() == name })
                     ?? supported.first(where: { $0.lowercased().hasPrefix(name + "-") }) else {
                     throw LuaServiceError("the language '\(wanted)' cannot be read"
-                        + (options.isFast ? " with fast = true" : "") + "; vision.languages lists those that can")
+                        + (options.isFast ? " with fast = true" : "") + "; vision.languages lists those that can", .unsupported)
                 }
                 return language
             }
@@ -191,7 +191,7 @@ private final class SystemPictureReader: LuaPictureReader {
             request.inputFaceObservations = found
             return request
         }.results ?? []
-        func centre(_ region: VNFaceLandmarkRegion2D?) -> LuaPicturePoint? {
+        func center(_ region: VNFaceLandmarkRegion2D?) -> LuaPicturePoint? {
             guard let points = region?.pointsInImage(imageSize: CGSize(width: 1, height: 1)), !points.isEmpty else {
                 return nil
             }
@@ -203,10 +203,10 @@ private final class SystemPictureReader: LuaPictureReader {
             let marks = (detailed.first { $0.uuid == face.uuid }
                 ?? (detailed.count == found.count ? detailed[index] : nil))?.landmarks
             var points: [String: LuaPicturePoint] = [:]
-            points["nose"] = centre(marks?.nose)
-            points["mouth"] = centre(marks?.outerLips)
+            points["nose"] = center(marks?.nose)
+            points["mouth"] = center(marks?.outerLips)
             return LuaSeen(confidence: Double(face.confidence), box: box(face.boundingBox), points: points,
-                           eyes: [marks?.leftEye, marks?.rightEye].compactMap(centre).sorted { $0.x < $1.x },
+                           eyes: [marks?.leftEye, marks?.rightEye].compactMap(center).sorted { $0.x < $1.x },
                            head: LuaSeen.Head(roll: degrees(face.roll), yaw: degrees(face.yaw),
                                               pitch: degrees(face.pitch)))
         }

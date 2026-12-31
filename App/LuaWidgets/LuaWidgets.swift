@@ -183,8 +183,8 @@ struct ScriptWidgetView: View {
 
     private var background: Color {
         if case .contents(let contents) = entry.content,
-           let colour = LuaHomeWidgetView<EmptyView>.colour(named: contents.background) {
-            return colour
+           let color = LuaHomeWidgetView<EmptyView>.color(named: contents.background) {
+            return color
         }
         return Color(uiColor: .systemBackground)
     }

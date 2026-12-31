@@ -174,7 +174,7 @@ final class BlockMarkersController {
         if textView.textContainerInset != inset {
             textView.textContainerInset = inset
         }
-        // The grey gutter is only as wide as the line numbers.
+        // The gray gutter is only as wide as the line numbers.
         if textView.gutterTrailingPadding != 6 {
             textView.gutterTrailingPadding = 6
         }
@@ -258,7 +258,7 @@ final class BlockMarkersView: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    private static let depthColours: [UIColor] = [
+    private static let depthColors: [UIColor] = [
         .systemBlue, .systemOrange, .systemGreen, .systemPurple, .systemPink, .systemTeal,
     ]
 
@@ -305,15 +305,15 @@ final class BlockMarkersView: UIView {
             }
 
             let isActive = block == active
-            let colour: UIColor
+            let color: UIColor
             if isActive {
-                colour = tintColor
-            } else if display.coloursByDepth {
-                colour = Self.depthColours[block.depth % Self.depthColours.count].withAlphaComponent(0.55)
+                color = tintColor
+            } else if display.colorsByDepth {
+                color = Self.depthColors[block.depth % Self.depthColors.count].withAlphaComponent(0.55)
             } else {
-                colour = UIColor.secondaryLabel.withAlphaComponent(0.5)
+                color = UIColor.secondaryLabel.withAlphaComponent(0.5)
             }
-            context.setStrokeColor(colour.cgColor)
+            context.setStrokeColor(color.cgColor)
             context.setLineWidth(isActive ? 2.5 : 1.5)
 
             let path = CGMutablePath()

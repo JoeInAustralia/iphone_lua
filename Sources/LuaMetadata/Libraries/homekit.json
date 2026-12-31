@@ -3,7 +3,7 @@
   "name": "homekit",
   "origin": "bundled",
   "summary": "Lights, locks, sensors and scenes in the Home app.",
-  "description": "Reads and controls the accessories in the Home app, and runs its scenes. The first use asks for access to your homes.\n\niOS allows this only while the app is open on screen. In a script that a shortcut runs in the background, these functions stop the script with an error; there, return a value and let Shortcuts' own Home actions act on it, or use the Run Lua Script on Screen action, which opens the app.\n\n`accessory:on_change` calls a function when something changes in your home: a door is opened, a sensor sees movement, a button is pressed.\n\nAn accessory that does not answer, for example because it is unplugged, does not stop the script: reading or changing it returns nil and the reason. When an accessory has several parts with the same kind of value, its methods use the first; use its `services` for the others.",
+  "description": "Reads and controls the accessories in the Home app, and runs its scenes. The first use asks for access to your homes.\n\niOS allows this only while the app is open on screen. In a script that a shortcut runs in the background, these functions return nil, the reason and \"unavailable\"; there, return a value and let Shortcuts' own Home actions act on it, or use the Run Lua Script on Screen action, which opens the app.\n\n`accessory:on_change` calls a function when something changes in your home: a door is opened, a sensor sees movement, a button is pressed.\n\nAn accessory that does not answer, for example because it is unplugged, does not stop the script: reading or changing it returns nil and the reason. When an accessory has several parts with the same kind of value, its methods use the first; use its `services` for the others.",
   "types": [
     {
       "name": "accessory",
@@ -90,8 +90,8 @@
         },
         {
           "name": "accessory",
-          "type": "string",
-          "description": "The name of the accessory."
+          "type": "accessory",
+          "description": "The accessory."
         },
         {
           "name": "room",
@@ -100,9 +100,14 @@
           "optional": true
         },
         {
-          "name": "time",
+          "name": "timestamp",
           "type": "number",
-          "description": "Seconds since the script started."
+          "description": "When it happened: seconds since 1970, as from `date.now`."
+        },
+        {
+          "name": "elapsed",
+          "type": "number",
+          "description": "Seconds since the script started, as from `app.elapsed`."
         }
       ]
     },
@@ -249,7 +254,11 @@
             },
             {
               "type": "string?",
-              "description": "A message saying that there is none."
+              "description": "Why it could not look. Nothing, when there is none."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"permission_denied\"."
             }
           ]
         }
@@ -299,18 +308,26 @@
           ],
           "returns": [
             {
-              "type": "accessory[]",
+              "type": "accessory[]?",
               "description": "The accessories. Each has `name`, `room`, `home`, `type`, `reachable`, `manufacturer`, `model`, `id` and `services`."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "for _, a in ipairs(homekit.accessories()) do\n  print(a.room, a.name, a.type)\nend"
+          "code": "for _, a in ipairs(assert(homekit.accessories())) do\n  print(a.room, a.name, a.type)\nend"
         },
         {
-          "code": "for _, light in ipairs(homekit.accessories({room = \"Kitchen\", type = \"lightbulb\"})) do\n  light:turn_off()\nend",
+          "code": "for _, light in ipairs(assert(homekit.accessories({room = \"Kitchen\", type = \"lightbulb\"}))) do\n  light:turn_off()\nend",
           "description": "Turns off the kitchen lights."
         }
       ],
@@ -329,15 +346,23 @@
           "parameters": [],
           "returns": [
             {
-              "type": "homekit.home[]",
+              "type": "homekit.home[]?",
               "description": "One table each, with `name`, `primary` (true for the main home), `rooms` and `scenes` (lists of names) and `id`."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "for _, home in ipairs(homekit.homes()) do\n  print(home.name, table.concat(home.rooms, \", \"))\nend"
+          "code": "for _, home in ipairs(assert(homekit.homes())) do\n  print(home.name, table.concat(home.rooms, \", \"))\nend"
         }
       ],
       "seeAlso": [
@@ -363,15 +388,23 @@
           ],
           "returns": [
             {
-              "type": "homekit.scene[]",
+              "type": "homekit.scene[]?",
               "description": "One table each, with `name`, `home` and `id`."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "for _, scene in ipairs(homekit.scenes()) do\n  print(scene.name)\nend"
+          "code": "for _, scene in ipairs(assert(homekit.scenes())) do\n  print(scene.name)\nend"
         }
       ],
       "seeAlso": [
@@ -408,13 +441,17 @@
             {
               "type": "string?",
               "description": "Why it did not work, such as the accessory not responding."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"failed\"."
             }
           ]
         }
       ],
       "examples": [
         {
-          "code": "local ok, err = homekit.run_scene(\"Good Night\")\nif not ok then print(err) end"
+          "code": "local ok, reason = homekit.run_scene(\"Good Night\")\nif not ok then print(reason) end"
         }
       ],
       "seeAlso": [
@@ -510,6 +547,10 @@
             {
               "type": "string?",
               "description": "Why it did not work, such as the accessory not responding."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"failed\"."
             }
           ]
         }
@@ -519,7 +560,7 @@
           "code": "local sensor = assert(homekit.find(\"Hall Sensor\"))\nprint(sensor:get(\"temperature\"))"
         },
         {
-          "code": "for _, a in ipairs(homekit.accessories({type = \"lightbulb\"})) do\n  if a:get(\"on\") then print(a.name .. \" is on\") end\nend",
+          "code": "for _, a in ipairs(assert(homekit.accessories({type = \"lightbulb\"}))) do\n  if a:get(\"on\") then print(a.name .. \" is on\") end\nend",
           "description": "Lists the lights left on."
         }
       ],
@@ -547,6 +588,10 @@
             {
               "type": "string?",
               "description": "Why it did not work, such as the accessory not responding."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"failed\"."
             }
           ]
         }
@@ -580,6 +625,10 @@
             {
               "type": "string?",
               "description": "Why it did not work, such as the accessory not responding."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"failed\"."
             }
           ]
         }
@@ -610,6 +659,10 @@
             {
               "type": "string?",
               "description": "Why it did not work, such as the accessory not responding."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"failed\"."
             }
           ]
         }
@@ -640,6 +693,10 @@
             {
               "type": "string?",
               "description": "Why it did not work, such as the accessory not responding."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"failed\"."
             }
           ]
         }
@@ -679,7 +736,7 @@
                 },
                 {
                   "insert": "\"hue\"",
-                  "description": "Colour, in degrees, 0 to 360."
+                  "description": "Color, in degrees, 0 to 360."
                 },
                 {
                   "insert": "\"saturation\"",
@@ -738,7 +795,7 @@
       ],
       "examples": [
         {
-          "code": "for _, light in ipairs(homekit.accessories({type = \"lightbulb\"})) do\n  if light:has(\"brightness\") then light:set({brightness = 30}) end\nend",
+          "code": "for _, light in ipairs(assert(homekit.accessories({type = \"lightbulb\"}))) do\n  if light:has(\"brightness\") then light:set({brightness = 30}) end\nend",
           "description": "Dims the lights that can be dimmed."
         }
       ],
@@ -820,7 +877,7 @@
                   "type": "homekit.change"
                 }
               ],
-              "description": "Called at each change, with a table: the new `value`, the `previous` one (nil when not known), the `name` of what changed, the names of the `accessory` and its `room`, and the `time` in seconds since the script started.",
+              "description": "Called at each change, with a table: the new `value`, the `previous` one (nil when not known), the `name` of what changed, the `accessory`, the name of its `room`, and the `timestamp` and `elapsed`.",
               "suggestions": [
                 {
                   "insert": "function(event)\n  ${1:print(event.accessory, event.value)}\nend",
@@ -838,8 +895,16 @@
           ],
           "returns": [
             {
-              "type": "listener",
+              "type": "listener?",
               "description": "Call its `stop` method to stop listening."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"permission_denied\"."
             }
           ]
         }

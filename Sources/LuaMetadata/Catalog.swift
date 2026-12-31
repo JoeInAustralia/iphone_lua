@@ -13,7 +13,7 @@ public struct Catalog: Sendable {
         let entry: Int
     }
 
-    /// Makes a catalogue. When two entries have the same name the first one
+    /// Makes a catalog. When two entries have the same name the first one
     /// is found by lookup; `validate()` reports the duplicate.
     public init(libraries: [LibraryDescription]) {
         self.libraries = libraries
@@ -31,7 +31,7 @@ public struct Catalog: Sendable {
         self.types = types
     }
 
-    /// A catalogue with `library` added after the others, or in place of a
+    /// A catalog with `library` added after the others, or in place of a
     /// library of the same name.
     public func adding(_ library: LibraryDescription) -> Catalog {
         var libraries = self.libraries

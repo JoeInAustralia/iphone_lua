@@ -22,7 +22,7 @@ local function add(room, widget)
   rooms[room]:add(widget)
 end
 
-local latest = ui.label({text = "No changes yet", colour = "secondary"})
+local latest = ui.label({text = "No changes yet", color = "secondary"})
 
 local function note(event)
   latest.text = ("%s  %s: %s is %s"):format(os.date("%H:%M:%S"), event.accessory, event.name, tostring(event.value))

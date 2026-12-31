@@ -3,8 +3,8 @@
 ** The 'notifications' library: local notifications, scheduled by the host
 ** (luart_set_host).
 **
-** Scheduling returns nil and a message when the user has turned
-** notifications off; other failures raise errors.
+** Scheduling returns nil, a reason and a code when the user has turned
+** notifications off, for example.
 */
 
 #include "luart_libs.h"
@@ -25,11 +25,13 @@ static int start (lua_State *L, const char *name) {
 }
 
 
-/* Sends the request on top; raises errors; leaves the value. */
-static void send (lua_State *L) {
+/* Sends the request on top and leaves the value; or returns how many values
+   the function has to return for the failure. */
+static int send (lua_State *L) {
   if (!luart_host_request(L, NULL, 0))
-    lua_error(L);
+    return luart_host_failed(L);
   lua_pop(L, 1);
+  return 0;
 }
 
 
@@ -154,13 +156,14 @@ static void copy_buttons (lua_State *L, int opts, int req) {
 
 
 /*
-** The option 'image', a file. Returns 0, with nil and a message pushed, when
-** it cannot be read.
+** The option 'image', a file. When it cannot be read, returns how many values
+** the function has to return for the failure.
 */
 static int copy_image (lua_State *L, int opts, int req) {
   int top = lua_gettop(L);
   if (lua_getfield(L, opts, "image") != LUA_TNIL) {
     const char *given, *path, *why = NULL;
+    const char *code = LUART_PERMISSION_DENIED;
     FILE *f;
     if (lua_type(L, -1) != LUA_TSTRING)
       luaL_error(L, "'image' must be the path of a file, not %s",
@@ -172,23 +175,22 @@ static int copy_image (lua_State *L, int opts, int req) {
       lua_setfield(L, req, "image");
       f = fopen(path, "rb");
       if (f != NULL) fclose(f);
-      else why = strerror(errno);
+      else { code = luart_file_code(errno, 0); why = strerror(errno); }
     }
     if (why != NULL) {
-      luaL_pushfail(L);
       lua_pushfstring(L, "%s: %s", given, why);
-      return 0;
+      return luart_fail(L, code);
     }
   }
   lua_settop(L, top);
-  return 1;
+  return 0;
 }
 
 
 /* Schedules the notification described by the table at 'opts'. */
 static int schedule (lua_State *L, int opts) {
   int req = start(L, "schedule");
-  int has_at, has_delay;
+  int has_at, has_delay, failed;
   copy(L, opts, req, "id", LUA_TSTRING);
   copy(L, opts, req, "title", LUA_TSTRING);
   copy(L, opts, req, "subtitle", LUA_TSTRING);
@@ -210,13 +212,11 @@ static int schedule (lua_State *L, int opts) {
   if (has_delay && lua_tonumber(L, -1) < 0)
     luaL_error(L, "'delay' must not be negative");
   lua_pop(L, 2);
-  if (!copy_image(L, opts, req)) return 2;
+  failed = copy_image(L, opts, req);
+  if (failed) return failed;
   lua_pushvalue(L, req);
-  if (!luart_host_request(L, NULL, 0)) {
-    luaL_pushfail(L);
-    lua_insert(L, -2);
-    return 2;
-  }
+  if (!luart_host_request(L, NULL, 0))
+    return luart_host_failed(L);
   lua_pop(L, 1);
   return 1;  /* the id */
 }
@@ -245,8 +245,10 @@ static int notifications_notify (lua_State *L) {
 
 /* notifications.authorize() */
 static int notifications_authorize (lua_State *L) {
+  int failed;
   start(L, "authorize");
-  send(L);
+  failed = send(L);
+  if (failed) return failed;
   lua_pushboolean(L, lua_toboolean(L, -1));
   return 1;
 }
@@ -254,27 +256,35 @@ static int notifications_authorize (lua_State *L) {
 
 /* notifications.cancel(id) */
 static int notifications_cancel (lua_State *L) {
+  int failed;
   luaL_checkstring(L, 1);
   start(L, "cancel");
   lua_pushvalue(L, 1);
   lua_setfield(L, -2, "id");
-  send(L);
-  return 0;
+  failed = send(L);
+  if (failed) return failed;
+  lua_pushboolean(L, 1);
+  return 1;
 }
 
 
 /* notifications.cancel_all() */
 static int notifications_cancel_all (lua_State *L) {
+  int failed;
   start(L, "cancel_all");
-  send(L);
-  return 0;
+  failed = send(L);
+  if (failed) return failed;
+  lua_pushboolean(L, 1);
+  return 1;
 }
 
 
 /* notifications.pending() */
 static int notifications_pending (lua_State *L) {
+  int failed;
   start(L, "pending");
-  send(L);
+  failed = send(L);
+  if (failed) return failed;
   if (lua_type(L, -1) != LUA_TTABLE) {
     lua_pop(L, 1);
     lua_newtable(L);
@@ -285,8 +295,10 @@ static int notifications_pending (lua_State *L) {
 
 /* notifications.action() */
 static int notifications_action (lua_State *L) {
+  int failed;
   start(L, "action");
-  send(L);
+  failed = send(L);
+  if (failed) return failed;
   return 1;
 }
 

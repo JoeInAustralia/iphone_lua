@@ -64,7 +64,19 @@ final class BluetoothController: NSObject {
     }
 
     static let refusedMessage = "this app may not use Bluetooth (allow it in Settings > Privacy & Security > Bluetooth)"
-    private static let lost = LuaBluetoothDeviceError("the connection was lost")
+    fileprivate static func explained(_ error: Error) -> LuaServiceError {
+        let code: LuaFailureCode = switch error {
+        case CBError.connectionTimeout: .timeout
+        case CBError.peripheralDisconnected, CBError.notConnected: .disconnected
+        case CBError.connectionFailed: .connectionFailed
+        case CBATTError.insufficientAuthentication, CBATTError.insufficientAuthorization,
+             CBATTError.insufficientEncryption, CBError.encryptionTimedOut: .permissionDenied
+        default: .failed
+        }
+        return LuaServiceError(error.localizedDescription, code)
+    }
+
+    private static let lost = LuaServiceError("the connection was lost", .disconnected)
 
     /// Made when a script first needs it, since making it asks the user for
     /// access.
@@ -81,7 +93,7 @@ final class BluetoothController: NSObject {
     private func startedManager() async throws -> CBCentralManager {
         if manager == nil {
             if CBManager.authorization == .notDetermined, UIApplication.shared.applicationState == .background {
-                throw LuaServiceError("this script needs Bluetooth: run it in the app once, to be asked for access")
+                throw LuaServiceError("this script needs Bluetooth: run it in the app once, to be asked for access", .unavailable)
             }
             // iOS shows an alert when Bluetooth is off.
             manager = CBCentralManager(delegate: self, queue: .main,
@@ -120,9 +132,9 @@ final class BluetoothController: NSObject {
         let manager = try await startedManager()
         switch manager.state {
         case .poweredOn: return manager
-        case .unauthorized: throw LuaServiceError(Self.refusedMessage)
-        case .unsupported: throw LuaServiceError("this device has no Bluetooth Low Energy")
-        default: throw LuaServiceError("Bluetooth is off (turn it on in Settings)")
+        case .unauthorized: throw LuaServiceError(Self.refusedMessage, .permissionDenied)
+        case .unsupported: throw LuaServiceError("this device has no Bluetooth Low Energy", .unsupported)
+        default: throw LuaServiceError("Bluetooth is off (turn it on in Settings)", .unavailable)
         }
     }
 
@@ -228,7 +240,7 @@ final class BluetoothController: NSObject {
         let manager = try await ready()
         guard let id = UUID(uuidString: id),
               let peripheral = peripherals[id] ?? manager.retrievePeripherals(withIdentifiers: [id]).first else {
-            throw LuaBluetoothDeviceError("this phone does not know the device (find it first)")
+            throw LuaServiceError("this phone does not know the device (find it first)", .notFound)
         }
         peripherals[id] = peripheral
         if let link = links[id] {
@@ -272,7 +284,7 @@ final class BluetoothController: NSObject {
         }
         guard let link = links.removeValue(forKey: id) else { return }
         keepAwake()
-        link.fail(error.map { LuaBluetoothDeviceError($0.localizedDescription) } ?? Self.lost)
+        link.fail(error.map(Self.explained) ?? Self.lost)
         if link.isReady { link.onLoss(error?.localizedDescription) }
     }
 
@@ -287,7 +299,7 @@ final class BluetoothController: NSObject {
             links = [:]
             keepAwake()
             for link in all.values {
-                link.fail(LuaBluetoothDeviceError("Bluetooth is off"))
+                link.fail(LuaServiceError("Bluetooth is off", .unavailable))
                 if link.isReady { link.onLoss("Bluetooth is off") }
             }
         }
@@ -338,14 +350,14 @@ final class BluetoothController: NSObject {
 
     private func link(_ device: String) throws -> Link {
         guard let id = UUID(uuidString: device), let link = links[id], link.isReady else {
-            throw LuaBluetoothDeviceError("the device is not connected")
+            throw LuaServiceError("the device is not connected", .disconnected)
         }
         return link
     }
 
     private func characteristic(_ key: String, of link: Link) throws -> CBCharacteristic {
         guard let found = link.characteristics[key] else {
-            throw LuaBluetoothDeviceError("the device no longer has this value")
+            throw LuaServiceError("the device no longer has this value", .notFound)
         }
         return found
     }
@@ -425,7 +437,7 @@ final class BluetoothController: NSObject {
     }
 
     private func result<Value>(_ value: Value, _ error: Error?) -> Result<Value, Error> {
-        error.map { .failure(LuaBluetoothDeviceError($0.localizedDescription)) } ?? .success(value)
+        error.map { .failure(BluetoothController.explained($0)) } ?? .success(value)
     }
 
     private func updatedValue(_ characteristic: CBCharacteristic, of peripheral: CBPeripheral, _ error: Error?) {
@@ -593,7 +605,7 @@ final class SimulatedBluetooth: LuaBluetoothRadio, @unchecked Sendable {
 
     func connect(_ id: String,
                  onLoss: @escaping @Sendable (String?) -> Void) async throws -> [LuaBluetoothCharacteristic] {
-        guard id == Self.id else { throw LuaBluetoothDeviceError("this phone does not know the device (find it first)") }
+        guard id == Self.id else { throw LuaServiceError("this phone does not know the device (find it first)", .notFound) }
         lock.withLock { isConnected = true }
         return [
             LuaBluetoothCharacteristic(id: "rate", uuid: "2A37", service: "180D", isWatchable: true),
@@ -605,7 +617,7 @@ final class SimulatedBluetooth: LuaBluetoothRadio, @unchecked Sendable {
     func disconnect(_ id: String) { lock.withLock { isConnected = false } }
 
     private func checkLink() throws {
-        guard lock.withLock({ isConnected }) else { throw LuaBluetoothDeviceError("the device is not connected") }
+        guard lock.withLock({ isConnected }) else { throw LuaServiceError("the device is not connected", .disconnected) }
     }
 
     func value(of characteristic: String, device: String) async throws -> Data {

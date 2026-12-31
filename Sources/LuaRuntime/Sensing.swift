@@ -59,11 +59,15 @@ public protocol LuaMicrophone: Sendable {
     /// thread, until `stop`.
     func start(handler: @escaping @Sendable (LuaSoundChunk) -> Void) throws
     func stop()
-    /// Writes what the microphone hears to a file, once started. The name's
-    /// extension (`m4a`, `wav` or `caf`) says which kind.
-    func startRecording(to url: URL) throws
-    /// Finishes the file and returns the seconds recorded.
-    func stopRecording() throws -> TimeInterval
+    /// Writes what the microphone hears to a new file, once started. The
+    /// name's extension (`m4a`, `wav` or `caf`) says which kind; its folder is
+    /// for this recording alone. What has been heard must not be lost when the
+    /// app ends. `onEnd` is called, on a thread of its own, when the recording
+    /// ends by itself, as when a call takes the microphone; without an error,
+    /// the file is complete.
+    func startRecording(to url: URL, onEnd: @escaping @Sendable (Error?) -> Void) throws
+    /// Finishes the file.
+    func stopRecording() throws
     /// Plays a file; returns when it has finished if `waits`, and once it
     /// has started otherwise. Cancellation stops it.
     func play(_ url: URL, waits: Bool) async throws
@@ -127,6 +131,7 @@ public final class LuaSensing: @unchecked Sendable {
     /// Changes of accessories. `LuaConfiguration.homes` reaches them.
     let homes = HomeWatchService()
     private var devices: BluetoothService?
+    private let recorder: LuaRecorder
     /// When the times in readings, triggers and touches start.
     public let started: TimeInterval
 
@@ -142,6 +147,8 @@ public final class LuaSensing: @unchecked Sendable {
     private var touchListeners: [Int: LuaTouchGesture] = [:]
     private var _onTouchGesturesChange: (@Sendable () -> Void)?
     private var detector: MotionDetector?
+    /// The first yaw since the sensors are on: 0.
+    private var forward: Double?
     /// Samples a second that the motion source sends.
     private var sourceRate = 100.0
     private var blocks = SoundBlocks()
@@ -150,7 +157,6 @@ public final class LuaSensing: @unchecked Sendable {
     // Guarded by `control`.
     private var motionRate: Double?
     private var microphoneRuns = false
-    private var isRecording = false
     /// Counts the uses, to know whether there was one in the meantime.
     private var motionUses = 0
     private var microphoneUses = 0
@@ -160,7 +166,8 @@ public final class LuaSensing: @unchecked Sendable {
     private static let linger: TimeInterval = 2
 
     /// Times in readings count from `started`. `vision` looks at pictures: by
-    /// default the system's Vision framework, where there is one.
+    /// default the system's Vision framework, where there is one. Sounds and
+    /// videos grow in the folder of `recordings`.
     public init(motion: (any LuaMotionSource)?, microphone: (any LuaMicrophone)?,
                 camera: (any LuaCameraSource)? = nil,
                 pedometer: (any LuaPedometer)? = nil,
@@ -168,10 +175,12 @@ public final class LuaSensing: @unchecked Sendable {
                 location: (any LuaLocationSource)? = nil,
                 bluetooth: (any LuaBluetoothRadio)? = nil,
                 vision: (any LuaPictureReader)? = LuaSystemVision.reader,
+                recordings: LuaRecordings = LuaRecordings(),
                 started: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         self.motion = motion
         self.microphone = microphone
         self.started = started
+        recorder = LuaRecorder(files: recordings)
         steps = pedometer.map { StepService(source: $0, started: started) }
         self.surroundings = surroundings.map { SurroundingsService(source: $0, started: started) }
         locations = location.map(LocationService.init)
@@ -181,7 +190,8 @@ public final class LuaSensing: @unchecked Sendable {
             }
         }
         self.camera = camera.map { source in
-            CameraService(source: source, microphone: microphone, started: started) { [weak self] id, value in
+            CameraService(source: source, microphone: microphone, recordings: recordings,
+                          started: started) { [weak self] id, value in
                 self?.onEvent?(.sensing("camera", id: id, isReading: false, value: value))
             }
         }
@@ -281,10 +291,7 @@ public final class LuaSensing: @unchecked Sendable {
             motionRate = nil
             motion?.stop()
         }
-        if isRecording {
-            isRecording = false
-            _ = try? microphone?.stopRecording()
-        }
+        if let draft = recorder.draft { _ = finishRecording(draft) }
         microphone?.stopPlaying()
         if microphoneRuns {
             microphoneRuns = false
@@ -295,7 +302,7 @@ public final class LuaSensing: @unchecked Sendable {
     /// Switches the camera on for a view that shows its picture. Returns
     /// what to give to `closeCameraPreview`.
     public func openCameraPreview() async throws -> Int {
-        guard let camera else { throw LuaServiceError("the camera is not available here") }
+        guard let camera else { throw LuaServiceError("the camera is not available here", .unavailable) }
         return try await camera.openPreview()
     }
 
@@ -304,8 +311,13 @@ public final class LuaSensing: @unchecked Sendable {
     // MARK: Motion
 
     private func receive(_ sample: LuaMotionSample) {
+        var sample = sample
         var deliveries: [() -> Void] = []
         lock.withLock {
+            let forward = self.forward ?? sample.yaw
+            self.forward = forward
+            sample.yaw = LuaAngle.turn(sample.yaw - forward)
+            sample.roll = LuaAngle.turn(sample.roll)
             let time = rounded(sample.time - started)
             let found = detector?.process(sample) ?? []
             for (id, var listener) in motionListeners {
@@ -333,7 +345,7 @@ public final class LuaSensing: @unchecked Sendable {
                                    deliver: @escaping ([String: Any]) -> Void) throws {
         control.lock()
         defer { control.unlock() }
-        guard let motion else { throw LuaServiceError("the sensors are not available here") }
+        guard let motion else { throw LuaServiceError("the sensors are not available here", .unavailable) }
         motionUses += 1
         lock.withLock {
             motionListeners[id] = MotionListener(kind: kind, deliver: deliver)
@@ -376,6 +388,7 @@ public final class LuaSensing: @unchecked Sendable {
     private func adjustMotion(_ motion: any LuaMotionSource) throws {
         let rate = lock.withLock { motionListeners.values.map(\.rate).max() } ?? 10
         guard rate != motionRate else { return }
+        if motionRate == nil { lock.withLock { forward = nil } }
         try motion.start(rate: rate) { [weak self] in self?.receive($0) }
         motionRate = rate
         lock.withLock { sourceRate = rate }
@@ -428,7 +441,7 @@ public final class LuaSensing: @unchecked Sendable {
 
     /// Switches the microphone off soon, unless something uses it again.
     private func releaseMicrophone(_ microphone: any LuaMicrophone) {
-        guard !isRecording, lock.withLock({ soundListeners.isEmpty }) else { return }
+        guard !recorder.isRecording, lock.withLock({ soundListeners.isEmpty }) else { return }
         let uses = microphoneUses
         DispatchQueue.global().asyncAfter(deadline: .now() + Self.linger) { [weak self] in
             guard let self else { return }
@@ -437,6 +450,16 @@ public final class LuaSensing: @unchecked Sendable {
             guard microphoneUses == uses, microphoneRuns else { return }
             microphoneRuns = false
             microphone.stop()
+        }
+    }
+
+    /// Finishes the recording's file. Needs `control`.
+    private func finishRecording(_ draft: LuaRecordings.Draft) -> Result<String, LuaServiceError>? {
+        do {
+            try microphone?.stopRecording()
+            return recorder.end(draft)
+        } catch {
+            return recorder.end(draft, error: error)
         }
     }
 
@@ -477,9 +500,9 @@ public final class LuaSensing: @unchecked Sendable {
         func sensor() throws -> LuaSensor {
             let name = request["sensor"] as? String ?? ""
             guard let sensor = LuaSensor(rawValue: name) else { throw LuaServiceError("there is no sensor '\(name)'") }
-            guard let motion else { throw LuaServiceError("the sensors are not available here") }
+            guard let motion else { throw LuaServiceError("the sensors are not available here", .unavailable) }
             guard motion.isAvailable(sensor) else {
-                throw LuaServiceError("this device cannot measure '\(name)'")
+                throw LuaServiceError("this device cannot measure '\(name)'", .unsupported)
             }
             return sensor
         }
@@ -488,9 +511,9 @@ public final class LuaSensing: @unchecked Sendable {
             guard let trigger = LuaMotionTrigger(rawValue: name) else {
                 throw LuaServiceError("there is no trigger '\(name)'")
             }
-            guard let motion else { throw LuaServiceError("the sensors are not available here") }
+            guard let motion else { throw LuaServiceError("the sensors are not available here", .unavailable) }
             guard motion.isAvailable(trigger == .magnet ? .magneticField : .acceleration) else {
-                throw LuaServiceError("this device cannot feel '\(name)'")
+                throw LuaServiceError("this device cannot feel '\(name)'", .unsupported)
             }
             return trigger
         }
@@ -498,7 +521,7 @@ public final class LuaSensing: @unchecked Sendable {
                                                      trigger: request["trigger"] as? String) {
             guard let surroundings else {
                 if call == "available" { return Answer(value: false) }
-                throw LuaServiceError("the sensors are not available here")
+                throw LuaServiceError("the sensors are not available here", .unavailable)
             }
             let emit: ((Int, Bool, [String: Any]) -> Void)? = onEvent == nil ? nil : { [weak self] id, isReading, value in
                 self?.send("sensors", id, isReading: isReading)(value)
@@ -531,15 +554,11 @@ public final class LuaSensing: @unchecked Sendable {
             try addMotionListener(waiter, .readings(sensor, rate: rate), deliver: inbox.add)
             defer { removeMotionListener(waiter) }
             try inbox.wait(atMost: seconds + 3, keepGoing: keepGoing)
-            var readings = inbox.all
+            let readings = inbox.all
             guard let first = readings.first else {
-                return .failure("no reading from '\(sensor.rawValue)'; the app must be open on screen")
+                return .failure("no reading from '\(sensor.rawValue)'; the app must be open on screen", .unavailable)
             }
             if call == "read" { return Answer(value: first) }
-            let start = first["time"] as? Double ?? 0
-            for i in readings.indices {
-                readings[i]["time"] = rounded((readings[i]["time"] as? Double ?? 0) - start)
-            }
             return Answer(value: readings)
         case "watch":
             try addMotionListener(id, .readings(try sensor(), rate: number(request, "rate") ?? 10),
@@ -566,17 +585,17 @@ public final class LuaSensing: @unchecked Sendable {
     }
 
     private func stepService() throws -> StepService {
-        guard let steps else { throw LuaServiceError("steps are not available here") }
+        guard let steps else { throw LuaServiceError("steps are not available here", .unavailable) }
         return steps
     }
 
     /// Nothing takes the events of scripts that run out of sight.
     private func requireEvents(_ what: String) throws {
-        guard onEvent != nil else { throw LuaServiceError("\(what) only works in a script on screen") }
+        guard onEvent != nil else { throw LuaServiceError("\(what) only works in a script on screen", .unavailable) }
     }
 
     func location(_ call: String, _ request: [String: Any], keepGoing: () -> Bool) throws -> Answer {
-        guard let locations else { return .failure("the location is not available here") }
+        guard let locations else { return .failure("the location is not available here", .unavailable) }
         let emit: ((Int, [String: Any]) -> Void)? = onEvent == nil ? nil : { [weak self] id, value in
             self?.send("location", id, isReading: true)(value)
         }
@@ -586,18 +605,18 @@ public final class LuaSensing: @unchecked Sendable {
     static let noBluetooth = "Bluetooth only works in a script on screen"
 
     func bluetooth(_ call: String, _ request: [String: Any], keepGoing: () -> Bool) throws -> Answer {
-        guard let devices else { return .failure(Self.noBluetooth) }
+        guard let devices else { return .failure(Self.noBluetooth, .unavailable) }
         return try devices.handle(call, request, canListen: onEvent != nil, keepGoing: keepGoing)
     }
 
     func vision(_ call: String, _ request: [String: Any], payload: Data?, keepGoing: () -> Bool) throws -> Answer {
-        guard let sight else { return .failure("vision is not available here") }
+        guard let sight else { return .failure("vision is not available here", .unavailable) }
         return try sight.handle(call, request, payload: payload, isOnScreen: onEvent != nil, keepGoing: keepGoing)
     }
 
     func watchHome(_ request: [String: Any], controller: any LuaHomeController,
                    keepGoing: () -> Bool) throws -> Answer {
-        guard onEvent != nil else { return .failure(HostBridge.needsScreen) }
+        guard onEvent != nil else { return .failure(HostBridge.needsScreen, .unavailable) }
         let id = Int(number(request, "id") ?? 0)
         let send = send("homekit", id, isReading: false)
         let started = started
@@ -618,7 +637,7 @@ public final class LuaSensing: @unchecked Sendable {
         switch call {
         case "on":
             guard onEvent != nil else {
-                return .failure("signals from outside the script are not available here")
+                return .failure("signals from outside the script are not available here", .unavailable)
             }
             let name = request["trigger"] as? String ?? ""
             if let touch = LuaTouchTrigger(rawValue: name) {
@@ -640,13 +659,13 @@ public final class LuaSensing: @unchecked Sendable {
     }
 
     func sound(_ call: String, _ request: [String: Any], keepGoing: () -> Bool) throws -> Answer {
-        guard let microphone else { return .failure("sound is not available here") }
+        guard let microphone else { return .failure("sound is not available here", .unavailable) }
         let id = Int(number(request, "id") ?? 0)
         let name = request["name"] as? String ?? ""
         let url = URL(fileURLWithPath: request["path"] as? String ?? "")
         func authorize() throws {
             guard try HostBridge.wait(keepGoing: keepGoing, { await microphone.authorize() }) else {
-                throw LuaServiceError("this app may not use the microphone; allow it in Settings, under Privacy & Security")
+                throw LuaServiceError("this app may not use the microphone; allow it in Settings, under Privacy & Security", .permissionDenied)
             }
         }
         func trigger() throws -> SoundListener.Kind {
@@ -663,28 +682,35 @@ public final class LuaSensing: @unchecked Sendable {
             try authorize()
             control.lock()
             defer { control.unlock() }
-            guard !isRecording else { throw LuaServiceError("already recording") }
-            try startMicrophone(microphone)
+            let draft = try recorder.begin(url, name: name, overwrites: request["overwrite"] as? Bool ?? false)
             do {
-                try microphone.startRecording(to: url)
+                try startMicrophone(microphone)
+                // The file is finished even if this object is gone.
+                try microphone.startRecording(to: draft.file) { [recorder, weak self] error in
+                    guard recorder.end(draft, error: error, byItself: true) != nil, let self else { return }
+                    self.control.lock()
+                    defer { self.control.unlock() }
+                    self.releaseMicrophone(microphone)
+                }
             } catch {
+                recorder.abandon(draft)
                 releaseMicrophone(microphone)
                 throw error
             }
-            isRecording = true
         }
-        func stopRecording() throws -> TimeInterval {
+        func stopRecording() throws -> Answer {
             control.lock()
             defer { control.unlock() }
-            guard isRecording else { throw LuaServiceError("not recording") }
-            isRecording = false
             defer { releaseMicrophone(microphone) }
-            return try microphone.stopRecording()
+            return try recorder.answer(recorder.draft.flatMap(finishRecording))
         }
 
         switch call {
         case "authorize":
             return Answer(value: try HostBridge.wait(keepGoing: keepGoing) { await microphone.authorize() })
+        case "new_name":
+            return Answer(value: CameraService.newName("Recording", "m4a",
+                                                       in: URL(fileURLWithPath: request["folder"] as? String ?? "")))
         case "level", "wait":
             let isLevel = call == "level"
             let kind = isLevel ? SoundListener.Kind.levels(rate: 10) : try trigger()
@@ -695,7 +721,7 @@ public final class LuaSensing: @unchecked Sendable {
             defer { removeSoundListener(waiter) }
             try inbox.wait(atMost: isLevel ? 3 : number(request, "timeout"), keepGoing: keepGoing)
             guard isLevel else { return Answer(value: inbox.all.first) }
-            guard let level = inbox.all.first?["level"] else { return .failure("the microphone gave no sound") }
+            guard let level = inbox.all.first?["level"] else { return .failure("the microphone gave no sound", .unavailable) }
             return Answer(value: level)
         case "watch":
             try authorize()
@@ -718,22 +744,23 @@ public final class LuaSensing: @unchecked Sendable {
                 _ = try? stopRecording()
                 throw error
             }
-            _ = try stopRecording()
-            return Answer()
+            return try stopRecording()
         case "start_recording":
             try startRecording()
-            return Answer()
+            return Answer(value: name)
+        case "recording":
+            return Answer(value: recorder.state)
         case "stop_recording":
-            return Answer(value: rounded(try stopRecording()))
+            return try stopRecording()
         case "play":
-            guard FileManager.default.fileExists(atPath: url.path) else { return .failure("\(name): no such file") }
+            guard FileManager.default.fileExists(atPath: url.path) else { return .failure("\(name): no such file", .notFound) }
             let waits = request["wait"] as? Bool ?? true
             do {
                 try HostBridge.wait(keepGoing: keepGoing) { try await microphone.play(url, waits: waits) }
             } catch let error as Stopped {
                 throw error
             } catch {
-                return .failure("\(name): cannot be played")
+                return .failure("\(name): cannot be played", .readFailed)
             }
             return Answer()
         case "beep":

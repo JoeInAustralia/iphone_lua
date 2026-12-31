@@ -29,7 +29,7 @@ final class NamedArgumentTests: XCTestCase {
         let instead = [
             "fn": "on_event or a name of its own", "callback": "on_event or a name of its own", "func": "on_event",
             "options": "arguments of their own", "opts": "arguments of their own", "flags": "a boolean for each",
-            "color": "colour", "centre": "center", "n": "limit or count", "init": "start", "w": "width", "h": "height",
+            "colour": "color", "centre": "center", "kind": "type", "n": "limit or count", "init": "start", "w": "width", "h": "height",
             "wait_time": "timeout", "duration": "seconds", "lat": "latitude", "lon": "longitude", "lng": "longitude",
         ]
         for library in catalog.libraries where library.origin == .bundled {

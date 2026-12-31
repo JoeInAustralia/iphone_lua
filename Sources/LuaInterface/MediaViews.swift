@@ -57,11 +57,11 @@ struct MapWidget: View {
                 let place = CLLocationCoordinate2D(latitude: marker.latitude, longitude: marker.longitude)
                 if let icon = marker.icon {
                     Marker(marker.title ?? "", systemImage: icon, coordinate: place)
-                        .tint(colour(marker.colour) ?? .red)
+                        .tint(color(marker.color) ?? .red)
                         .tag(index + 1)
                 } else {
                     Marker(marker.title ?? "", coordinate: place)
-                        .tint(colour(marker.colour) ?? .red)
+                        .tint(color(marker.color) ?? .red)
                         .tag(index + 1)
                 }
             }
@@ -378,7 +378,7 @@ private func makeWebView(_ coordinator: WebCoordinator) -> WKWebView {
     view.navigationDelegate = coordinator
     view.allowsBackForwardNavigationGestures = true
     #if os(iOS)
-    // The page's own colour shows once there is one, not white in dark mode.
+    // The page's own color shows once there is one, not white in dark mode.
     view.isOpaque = false
     view.backgroundColor = .systemBackground
     #endif

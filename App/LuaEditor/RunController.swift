@@ -247,7 +247,8 @@ final class RunController {
                                           sensing: LuaSensing(motion: motion, microphone: microphone,
                                                               camera: camera, pedometer: pedometer,
                                                               surroundings: surroundings,
-                                                              location: location, bluetooth: bluetooth),
+                                                              location: location, bluetooth: bluetooth,
+                                                              recordings: .shared),
                                           nearby: LuaNearby(script: chunkName, network: nearbyNetwork,
                                                             memory: nearbyPhones),
                                           networking: LuaNetworking())

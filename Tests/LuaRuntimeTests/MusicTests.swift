@@ -112,8 +112,7 @@ final class MusicTests: XCTestCase {
 
     private func message(_ lua: LuaInterpreter, _ code: String) -> String {
         do {
-            _ = try lua.execute(code, chunkName: "main")
-            return "no error"
+            return try outcome(lua, code)
         } catch {
             return (error as? LuaError)?.message ?? "\(error)"
         }
@@ -197,14 +196,14 @@ final class MusicTests: XCTestCase {
             "music.length({tracks = {{tune = 'C'}}, instrument = 'flute'})": "'instrument' goes in each of a song's tracks",
             "music.length({'C4', repeats = 1e4})": "the music would last 83 minutes; the longest is 10",
             "music.length({'C4', repeats = 1.5})": "music.length: 'repeats' must be a whole number",
-            "music.save({'C4', path = 'a.mp3'})": "",
+            "music.save({'C4', path = 'a.mp3'})": "-a.mp3: file access is not available",
             "music.save({'C4', path = 'a.wav', loop = true})": "music.save: unknown argument 'loop'",
-            "music.scale({'C4', kind = 'happy'})": "there is no scale 'happy' (use major, minor",
-            "music.play('C4')": "playing music is not available here",
+            "music.scale({'C4', type = 'happy'})": "there is no scale 'happy' (use major, minor",
+            "music.play('C4')": "-playing music is not available here [unavailable]",
         ]
         for (code, expected) in mistakes {
             let message = message(lua, code)
-            XCTAssertTrue(message.hasPrefix("main:1: " + expected), "\(code): \(message)")
+            XCTAssertTrue(message.hasPrefix(expected.hasPrefix("-") ? String(expected.dropFirst()) : "main:1: " + expected), "\(code): \(message)")
         }
     }
 
@@ -357,15 +356,15 @@ final class MusicTests: XCTestCase {
         XCTAssertTrue(try Data(contentsOf: directory.appendingPathComponent("a.mid")).contains(73))
         XCTAssertGreaterThan(samples(try Data(contentsOf: directory.appendingPathComponent("b.wav"))).map(abs).max()!, 0.1)
         let mistakes = [
-            "music.instrument({'band.sf2', name = 'tuba'})": "band.sf2 has no such instrument (music.instruments(\"band.sf2\")",
-            "music.instrument('no.sf2')": "no.sf2: cannot be read",
+            "music.instrument({'band.sf2', name = 'tuba'})": "-band.sf2 has no such instrument (music.instruments(\"band.sf2\")",
+            "music.instrument('no.sf2')": "-no.sf2: cannot be read",
             "music.instruments('a.wav')": "'a.wav' is not a SoundFont (.sf2) file",
             "music.instrument({'band.sf2', note = 'C4'})": "music.instrument: 'note' is only for recordings",
-            "music.instrument('../band.sf2')": "../band.sf2: ",
+            "music.instrument('../band.sf2')": "-../band.sf2: ",
         ]
         for (code, expected) in mistakes {
             let message = message(lua, code)
-            XCTAssertTrue(message.hasPrefix("main:1: " + expected), "\(code): \(message)")
+            XCTAssertTrue(message.hasPrefix(expected.hasPrefix("-") ? String(expected.dropFirst()) : "main:1: " + expected), "\(code): \(message)")
         }
     }
 
@@ -454,8 +453,8 @@ final class MusicTests: XCTestCase {
         try Data("no sound".utf8).write(to: directory.appendingPathComponent("text.wav"))
         let mistakes = [
             "music.instrument()": "music.instrument needs a 'path' or 'recordings'",
-            "music.instrument('no.wav')": "no.wav: ",
-            "music.instrument('text.wav')": "text.wav: it is not a",
+            "music.instrument('no.wav')": "-no.wav: ",
+            "music.instrument('text.wav')": "-text.wav: it is not a",
             "music.instrument({recordings = {H4 = 'high.wav'}})": "there is no note 'H4'",
             "music.instrument({recordings = {'high.wav'}})": "'note' must be from 12 to 127, not 1",
             "music.instrument({recordings = {}})": "there are no recordings",
@@ -468,7 +467,7 @@ final class MusicTests: XCTestCase {
         ]
         for (code, expected) in mistakes {
             let message = message(lua, code)
-            XCTAssertTrue(message.hasPrefix("main:1: " + expected), "\(code): \(message)")
+            XCTAssertTrue(message.hasPrefix(expected.hasPrefix("-") ? String(expected.dropFirst()) : "main:1: " + expected), "\(code): \(message)")
         }
     }
 
@@ -518,7 +517,7 @@ final class MusicTests: XCTestCase {
         XCTAssertEqual(wav.prefix(4), Data("RIFF".utf8))
         XCTAssertEqual(try Data(contentsOf: directory.appendingPathComponent("a.mid")).prefix(4), Data("MThd".utf8))
         XCTAssertEqual(message(lua, "music.save({'C4', path = 'a.mp3'})"), "main:1: a.mp3: the name must end in .wav or .mid")
-        XCTAssertTrue(message(lua, "music.save({'C4', path = '../a.wav'})").hasPrefix("main:1: ../a.wav: "))
+        XCTAssertTrue(message(lua, "music.save({'C4', path = '../a.wav'})").hasPrefix("../a.wav: "))
     }
 
     func testMIDI() throws {
@@ -543,16 +542,16 @@ final class MusicTests: XCTestCase {
         let started = Date()
         XCTAssertEqual(try lua.execute("""
             local done = music.play({"C4 D4", tempo = 500})
-            assert(not done:playing() and done:beat() == nil)
+            assert(not done:is_playing() and done:beat() == nil)
             local first = music.play({"C4:8", wait = false})
             local endless = music.play({"kick", loop = true, wait = false})
-            assert(first:playing() and endless:playing())
+            assert(first:is_playing() and endless:is_playing())
             assert(first:beat() < 4 and endless:beat() < 1)
             first:stop()
             first:stop()
-            local result = {first:playing(), endless:playing()}
+            local result = {first:is_playing(), endless:is_playing()}
             music.stop()
-            return result[1], result[2], endless:playing()
+            return result[1], result[2], endless:is_playing()
             """), [.boolean(false), .boolean(true), .boolean(false)])
         XCTAssertGreaterThan(Date().timeIntervalSince(started), 0.24)
         XCTAssertEqual(player.log.all, ["play", "play", "play", "stop", "stop", "stop all"])

@@ -9,11 +9,11 @@ A self-contained Lua programming environment for macOS and iPhone. This reposito
 - Editor: [Runestone](https://github.com/simonbs/Runestone) with tree-sitter Lua syntax highlighting, line numbers, bracket and quote pairing, Lua auto-indentation and find and replace (Command-F with a hardware keyboard). Light and dark appearance.
 - Completion bar, above the keyboard keys: completions for the word being typed (keywords, templates, standard library functions, local and global variables, your functions, table fields, the fields and methods of what functions return and give to callbacks, modules), best first, with the signature and summary of the top one. Tap one to insert it. Tab accepts the highlighted one with a hardware keyboard. Hold one to see its documentation.
 - Templates with placeholders: functions insert a call with the arguments it needs, by name, and a placeholder for each value (inside the table, completion offers the names of the others), and `if`, `for`, `while`, `function`, `local` and others insert the whole statement. The first placeholder is selected; type to replace it, and move with the ⇤ ⇥ keys on the keyboard bar (Tab and Shift-Tab on a hardware keyboard). Optional arguments sit in one placeholder with their comma, so deleting it removes them. While a placeholder is selected, the bar shows the argument's type and description and offers values for it.
-- Catalogue (the book button, in the toolbar and on the keyboard bar, or Control-Space): every function, template and keyword, by library and category, with search, signatures, arguments, return values and examples. The ⊕ button or Insert puts the entry in the editor.
-- Keyboard bar: previous and next placeholder, catalogue, outdent, indent, cursor arrows, common Lua punctuation, undo, redo and hide keyboard.
+- Catalog (the book button, in the toolbar and on the keyboard bar, or Control-Space): every function, template and keyword, by library and category, with search, signatures, arguments, return values and examples. The ⊕ button or Insert puts the entry in the editor.
+- Keyboard bar: previous and next placeholder, catalog, outdent, indent, cursor arrows, common Lua punctuation, undo, redo and hide keyboard.
 - Run and Stop: each run gets a fresh `LuaInterpreter`; Stop cancels it. Command-R runs on a hardware keyboard.
 - Console: standard output, standard error (orange) and errors (red). Tap an error to jump to its line. The console folds away while you type and opens again on Run.
-- Console prompt, under the output: type a line of Lua and press Return to run it and see its value (blue), with tables written out. It works in the interpreter of the last run, so it sees the script's globals (not its `local` variables), and variables, `local` ones included, are kept from one entry to the next. Run starts afresh. Return adds a line to an entry that needs more, such as `for i = 1, 3 do`; ↑ brings back earlier entries. It has the editor's keyboard bar, completions and catalogue.
+- Console prompt, under the output: type a line of Lua and press Return to run it and see its value (blue), with tables written out. It works in the interpreter of the last run, so it sees the script's globals (not its `local` variables), and variables, `local` ones included, are kept from one entry to the next. Run starts afresh. Return adds a line to an entry that needs more, such as `for i = 1, 3 do`; ↑ brings back earlier entries. It has the editor's keyboard bar, completions and catalog.
 - Interfaces and canvases: a script that shows a `ui` screen or a `graphics` canvas opens over the editor and keeps running until it is closed.
 - Scripts, the screen the app opens on: the `.lua` files in the app's Documents folder, which the Files app shows, and its folders. Tap a script to open it and go back to close it, which also stops it if it is running; + makes a new one. The ⋯ button beside a script (or touching and holding it) shares, renames, moves, duplicates or deletes it; swiping left renames or deletes. Deleting asks first. The open script is saved as you type and when you close it.
 - Folders: tap one to show or hide what is in it. New Folder is in the ⋯ menu at the top, and Move To in a script's own menu. `require` finds modules in the Documents folder and then those beside the script; a module in a folder is `require "folder.module"`. Relative paths in `files` and `io` start at the Documents folder, wherever the script is.
@@ -74,7 +74,7 @@ widgets.show({
   ui.vstack({
     ui.label({text = "Shabbat", style = "headline"}),
     ui.label({text = "Candles 7:49 PM"}),
-    ui.label({text = "Havdalah 8:51 PM", colour = "secondary"}),
+    ui.label({text = "Havdalah 8:51 PM", color = "secondary"}),
   }),
   refresh = 12 * 3600,
 })
@@ -192,7 +192,7 @@ local text = files.read("notes.txt")
 
 - The value that a function acts on, such as the file here, may go first without its name, and without the table when it is the only one. It may also be named.
 - A table alone is always the arguments, so a list has a name: `music.play({tune = {60, 64, 67}})`. Functions that take any value (`json.encode`, `phone:ask`, `websocket:send`) have it in front, and the other arguments in a second table: `json.encode(data, {indent = 2})`.
-- Points and sizes are `{10, 20}` or `{x = 10, y = 20}`, rectangles `{x = , y = , width = , height = }`, colours a name, `"#FF8800"`, `{255, 136, 0}` or `{red = , green = , blue = , alpha = }`, and places `{latitude = , longitude = }`.
+- Points and sizes are `{10, 20}` or `{x = 10, y = 20}`, rectangles `{x = , y = , width = , height = }`, colors a name, `"#FF8800"`, `{255, 136, 0}` or `{red = , green = , blue = , alpha = }`, and places `{latitude = , longitude = }`.
 - `seconds` is how long something lasts, `timeout` the longest wait, `delay` the time before it starts, `interval` the time between repeats and `rate` how many a second.
 - A function of yours that is told more than one thing gets one table with named fields.
 - A missing, unknown or unsuitable argument is an error that names it, before the function does anything (`arguments.c`). A call with its values one after another stops with an error that shows how to write it.
@@ -206,7 +206,7 @@ local text = files.read("notes.txt")
 | `calendar` | Dates in the Hebrew, Islamic, Chinese, Persian and other calendars: `convert`, `components`, `make`, `next`, `months`, `add`, `difference`, `format`, `names` | |
 | `regex` | ICU regular expressions with `string.find` conventions: `find`, `match`, `test`, `gmatch`, `gsub`, `split`, `escape` | |
 | `crypto` | MD5, SHA-1, SHA-256, SHA-512, HMAC, CRC-32, Base64, hex, random bytes, UUIDs | |
-| `http` | `get`, `post`, `request` (any method, headers, query, JSON or form bodies, timeout, `trust`), `fingerprint`, `urlencode`; responses with `status`, `ok`, `body`, `headers`, `url` and `:json()` | `http`: a `LuaHTTPClient`. By default `LuaURLSessionClient.shared` (an ephemeral `URLSession`) |
+| `http` | `get`, `post`, `request` (any method, headers, query, JSON or form bodies, timeout, `trust`), `fingerprint`, `url_encode`; responses with `status`, `ok`, `body`, `headers`, `url` and `:json()` | `http`: a `LuaHTTPClient`. By default `LuaURLSessionClient.shared` (an ephemeral `URLSession`) |
 | `sqlite` | `open` (file or memory); `exec`, `query`, `rows`, `first`, `value`, `transaction`, `last_insert_id`, `close` with `?` and `:name` parameters | Files are confined like `files` (`fileAccess`); `ATTACH` is refused. Uses the system SQLite |
 | `clipboard` | `get`, `set`, `clear`, `has_text` | `clipboard`: a `LuaClipboard`. By default the system's (`UIPasteboard`, `NSPasteboard`); none on Linux. `LuaMemoryClipboard` for tests |
 | `notifications` | `notify`, `schedule` (after seconds or at a time, with ids, a picture and buttons), `action` (what was tapped), `cancel`, `cancel_all`, `pending`, `authorize` | `notifications`: a `LuaNotificationScheduler`. By default the system's in an app (`UNUserNotificationCenter`); none on Linux or in test processes |
@@ -281,7 +281,7 @@ client:publish({"home/lamp/set", message = "ON"})
 
 websocket.connect({"wss://example.com/live", on_message = function(event) print(event.message) end})
 
-for _, service in ipairs(bonjour.find("_http._tcp")) do print(service.name, service.host, service.port) end
+for _, service in ipairs(bonjour.services("_http._tcp")) do print(service.name, service.host, service.port) end
 
 local c = assert(socket.connect({"192.168.1.20", port = 7000}))
 c:send("status\n")
@@ -311,14 +311,14 @@ sensors.on({"activity", on_event = function(event) print("You are " .. event.act
 sensors.on({"nod", on_event = function() print("Yes!") end}) -- with AirPods
 ```
 
-- The app gives the package raw samples; the package recognises the triggers (`MotionDetector.swift`, `SoundDetector.swift`), so they are tested without a phone.
+- The app gives the package raw samples; the package recognizes the triggers (`MotionDetector.swift`, `SoundDetector.swift`), so they are tested without a phone.
 - A script that listens keeps running after its last line. `LuaInterfaceSession` delivers its events: give the session the `LuaSensing`, and the interpreter `session.sensing`.
 - iOS stops the sensors and the microphone when the app leaves the screen, so scripts that a shortcut runs in the background can use neither the motion sensors nor `sound`'s microphone. In the Simulator the motion readings are made up.
 - The compass gives the heading from the true north once the app may know the location, and otherwise from the magnetic north; `north` says which. It asks for the location the first time.
 - `height` is worked out from the air pressure, from where the script first measured it. iOS measures the pressure once a second.
 - Air pressure, activity and head movement need the Motion & Fitness permission. While a script uses the proximity sensor, iOS turns the screen off when something is close.
 - Scripts that a shortcut runs in the background can read the battery, the air pressure and the activity, but not listen to them.
-- `HeadGestureDetector` recognises nodding and shaking the head. Its limits are estimates, tested with made-up movements.
+- `HeadGestureDetector` recognizes nodding and shaking the head. Its limits are estimates, tested with made-up movements.
 - `Examples/dont-wake-the-dragon.lua` is a game made with both, and `Examples/explorer.lua` shows the compass and the rest at once.
 
 ### Beeps, taps, speech, steps and location
@@ -337,7 +337,7 @@ print(location.distance({from = here, to = home}), location.bearing({from = here
 
 - `LuaTone` makes the beeps as samples, so they are tested without a phone. A note is a letter, an accidental and an octave, tuned to A4 = 440 Hz. Beeps sound over each other and over other apps' music.
 - Distances and directions use Vincenty's formulas on the WGS 84 ellipsoid (`LuaCoordinate`), which agree with GPS.
-- A position is the best one that iOS gives within about four seconds of the first, or the first that is good to 20 metres. Positions older than 10 seconds are ignored.
+- A position is the best one that iOS gives within about four seconds of the first, or the first that is good to 20 meters. Positions older than 10 seconds are ignored.
 - Addresses come from Apple's geocoder, which needs the internet and limits how often it answers.
 - `sensors.steps`, `location.current` and addresses also work in scripts that a shortcut runs in the background, as far as iOS allows; it may refuse the location there. The trigger "steps" and `location.watch` need the app on screen.
 - None of these needs a paid developer account. The Simulator makes up the steps, and has no haptics.
@@ -359,7 +359,7 @@ music.play({"C4 E4 G4", instrument = music.instrument({"me.m4a", note = "A3"})})
 music.play({"C4 E4 G4", instrument = music.instrument({"big.sf2", name = "harp"})})  -- a SoundFont
 ```
 
-- The instruments are recordings from the Fluid SoundFont by Frank Wen ([MIT licence](App/LuaEditor/Instruments/Instruments-licence.txt)), in `Instruments.sf2` (13 MB), which `Scripts/make-instruments.py` made. Only the app has it: widgets, and "synth", use computed sounds (`synth.c`).
+- The instruments are recordings from the Fluid SoundFont by Frank Wen ([MIT license](App/LuaEditor/Instruments/Instruments-license.txt)), in `Instruments.sf2` (13 MB), which `Scripts/make-instruments.py` made. Only the app has it: widgets, and "synth", use computed sounds (`synth.c`).
 - Scripts can add their own: recordings of one or more notes or drums, or any SoundFont 2 file (`Recordings.swift`), which goes in the app's folder with the Files app. Filters that change during a note, and the modulators of SoundFonts, are left out.
 - Notes come from the recordings in C (`sampler.c`), so that a song is ready at once in a debug build too. The players sit at different places, are never quite exactly in time or equally loud, and the room has a little echo. MIDI files have none of that.
 - The package reads the notes (`Music.swift`, `MusicTheory.swift`) and makes a whole piece as one WAV file before it plays, so the timing is exact. All of that is tested without a phone; the app only plays the result.
@@ -432,7 +432,7 @@ vision.on({"text", on_event = function(event) print(event.text) end, text = "ope
 vision.watch({"bodies", on_event = function(people) print(#people) end})
 ```
 
-- Everything is recognised on the phone by Apple's Vision framework. It finds faces but does not say whose they are.
+- Everything is recognized on the phone by Apple's Vision framework. It finds faces but does not say whose they are.
 - `SystemVision.swift` turns Vision's results into `LuaSeen`. What counts as coming into view, how many fingers are stretched out and which listeners share a look is in `Vision.swift`, which is tested without a phone.
 - For triggers the camera's picture is looked at about four times a second, one request at a time, and only for what the listeners want.
 - Files and images also work in scripts that a shortcut runs in the background; if iOS refuses the graphics chip there, the processor does the work. The camera needs the app on screen.
@@ -533,13 +533,13 @@ graphics.show({
   on_draw = function(frame)
     x = (x + 120 * frame.dt) % graphics.width()
     graphics.clear()
-    graphics.circle({center = {x, 200}, radius = 30, colour = "blue"})
+    graphics.circle({center = {x, 200}, radius = 30, color = "blue"})
   end,
 })
 ```
 
 - Coordinates are in points from the top left, y downwards. Angles are in radians, clockwise, as `math.sin` and `math.cos` take them.
-- Shapes take an optional colour and line width: `graphics.circle({center = {x, y}, radius = 30, colour = "red", line_width = 2})`. With a line width they are outlined, otherwise filled.
+- Shapes take an optional color and line width: `graphics.circle({center = {x, y}, radius = 30, color = "red", line_width = 2})`. With a line width they are outlined, otherwise filled.
 - The canvas keeps what is drawn until `graphics.clear`. Transformations and clipping end with each callback.
 - `graphics.new_image({size = {w, h}}):draw(function() ... end)` draws into memory. It needs no canvas, so it works in scripts that shortcuts run.
 - Drawing functions append binary commands to a buffer (`graphics.c`), which goes to the renderer in one piece at the end of each callback. The renderer (`CoreGraphicsRenderer`) draws on the script's thread and hands the finished picture to the main thread. A frame that is late is skipped, not queued.
@@ -555,7 +555,7 @@ ui.show(ui.tabs({
     title = "Notes", icon = "note.text", large_title = true,
     on_search = function() end,
     ui.toolbar({ui.button({title = "Add", icon = "plus", on_tap = function()
-      ui.sheet({ui.screen({title = "New Note", ui.textfield({lines = 4})}), size = "medium"})
+      ui.sheet({ui.screen({title = "New Note", ui.text_field({lines = 4})}), size = "medium"})
     end})}),
     ui.list({items = {"Shopping", "Ideas"}, on_select = function(event)
       ui.push(ui.screen({title = event.item}))
@@ -570,10 +570,10 @@ ui.show(ui.tabs({
 | Moving around | `ui.tabs`, `ui.push` and `ui.pop`, `ui.sheet` and `ui.dismiss` |
 | Bars | `ui.toolbar`, `ui.menu`; a screen's `large_title`, `on_search` and `on_refresh` |
 | Layout | `ui.vstack`, `ui.hstack`, `ui.scroll`, `ui.grid`, `ui.form`, `ui.section`, `ui.card`, `ui.empty`, `ui.spacer`, `ui.divider` |
-| Contents | `ui.label`, `ui.button`, `ui.row`, `ui.list`, `ui.textfield`, `ui.numberfield`, `ui.slider`, `ui.switch`, `ui.checkbox`, `ui.stepper`, `ui.picker`, `ui.datepicker`, `ui.colourpicker`, `ui.image`, `ui.progress` |
+| Contents | `ui.label`, `ui.button`, `ui.row`, `ui.list`, `ui.text_field`, `ui.number_field`, `ui.slider`, `ui.switch`, `ui.checkbox`, `ui.stepper`, `ui.picker`, `ui.date_picker`, `ui.color_picker`, `ui.image`, `ui.progress` |
 | Richer contents | `ui.chart`, `ui.canvas`, `ui.map`, `ui.video`, `ui.webview`, `ui.qrcode`, `ui.camera` |
 | Questions | `ui.alert`, `ui.confirm`, `ui.prompt` |
-| Sharing and choosing | `ui.share`, `ui.photopicker`, `ui.filepicker` |
+| Sharing and choosing | `ui.share`, `ui.photo_picker`, `ui.file_picker` |
 
 - The pickers and `ui.share` are functions that wait for the person, as `ui.alert` does. The pickers are the system's own, so they need no permission: the script gets copies of what was chosen, in the folder `Picked`.
 - `ui.canvas` draws with the `graphics` library inside a screen. Its `on_draw` runs when it appears, when its size changes, on `canvas:redraw()`, and `frame_rate` times a second if it has one. `canvas:draw(fn)` adds to the picture.
@@ -604,7 +604,7 @@ To update Lua, replace the files in `Sources/CLua/lua` and the four public heade
 
 ## LuaMetadata module
 
-Machine-readable descriptions of functions, from which the IDE builds documentation, the function catalogue, completion lists, call templates with placeholders, and argument checks. It depends only on Foundation. The format is described in [Docs/function-metadata.md](Docs/function-metadata.md).
+Machine-readable descriptions of functions, from which the IDE builds documentation, the function catalog, completion lists, call templates with placeholders, and argument checks. It depends only on Foundation. The format is described in [Docs/function-metadata.md](Docs/function-metadata.md).
 
 ```swift
 import LuaMetadata
@@ -614,7 +614,7 @@ let find = catalog.entry(named: "string.find")!
 find.callLabel()      // "string.find(s, pattern [, init [, plain]])"
 find.snippet()        // "string.find(${1:s}, ${2:pattern}${3:, ${4:init}${5:, ${6:plain}}})"
 let insertion = try Snippet(parsing: find.snippet()).expand()   // text and placeholder ranges
-catalog.search("sqrt")                               // catalogue search
+catalog.search("sqrt")                               // catalog search
 catalog.members(of: "math")                          // completions after "math."
 catalog.checkArguments([.string("x")], toFunction: "string.find")
 // bad argument #2 to 'find' (string expected, got no value)

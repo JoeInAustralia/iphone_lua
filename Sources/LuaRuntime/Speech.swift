@@ -98,13 +98,13 @@ extension HostBridge {
         var voices = speaker.voices()
         if let language {
             voices = voices.filter { $0.speaks(language) }
-            if voices.isEmpty { throw LuaServiceError("there is no voice for the language '\(language)' (see speech.voices)") }
+            if voices.isEmpty { throw LuaServiceError("there is no voice for the language '\(language)' (see speech.voices)", .notFound) }
         }
         if let name {
             voices = voices.filter { $0.id == name || $0.name.lowercased() == name.lowercased() }
             if voices.isEmpty {
                 throw LuaServiceError("there is no voice '\(name)'" + (language.map { " for '\($0)'" } ?? "")
-                                      + " (see speech.voices)")
+                                      + " (see speech.voices)", .notFound)
             }
         }
         // The first of the best ones.

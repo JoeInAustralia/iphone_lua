@@ -262,6 +262,10 @@
             {
               "type": "string?",
               "description": "The reason, when it does not."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"invalid_data\"."
             }
           ]
         }
@@ -490,11 +494,11 @@
         }
       ],
       "seeAlso": [
-        "date.diff"
+        "date.difference"
       ]
     },
     {
-      "name": "date.diff",
+      "name": "date.difference",
       "kind": "function",
       "category": "Arithmetic",
       "summary": "Returns the time between two times in a unit.",
@@ -552,7 +556,7 @@
       ],
       "examples": [
         {
-          "code": "print(date.diff({from = date.make({year = 2026, month = 12, day = 1, utc = true}), to = date.make({year = 2026, month = 12, day = 25, utc = true}), unit = \"days\"}))",
+          "code": "print(date.difference({from = date.make({year = 2026, month = 12, day = 1, utc = true}), to = date.make({year = 2026, month = 12, day = 25, utc = true}), unit = \"days\"}))",
           "output": "24\n"
         }
       ],
@@ -561,7 +565,7 @@
       ]
     },
     {
-      "name": "date.startof",
+      "name": "date.start_of",
       "kind": "function",
       "category": "Arithmetic",
       "summary": "Returns the start of the minute, hour, day, week, month or year containing a time.",
@@ -616,7 +620,7 @@
       ],
       "examples": [
         {
-          "code": "print(date.iso({date.startof({1781602400, unit = \"month\", utc = true}), utc = true}))",
+          "code": "print(date.iso({date.start_of({1781602400, unit = \"month\", utc = true}), utc = true}))",
           "output": "2026-06-01T00:00:00Z\n"
         }
       ]
