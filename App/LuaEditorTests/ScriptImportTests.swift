@@ -1,3 +1,4 @@
+import LuaRuntime
 import UniformTypeIdentifiers
 import XCTest
 @testable import LuaEditor
@@ -30,6 +31,123 @@ final class ScriptImportTests: XCTestCase {
         XCTAssertEqual(UTType(filenameExtension: "lua"), .luaScript)
         let types = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleDocumentTypes") as? [[String: Any]])
         XCTAssertEqual(types.first?["LSItemContentTypes"] as? [String], [UTType.luaScript.identifier])
+    }
+
+    func testAppOpensArchives() throws {
+        let types = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleDocumentTypes") as? [[String: Any]])
+        XCTAssertTrue(types.contains { $0["LSItemContentTypes"] as? [String] == [UTType.zip.identifier] })
+    }
+
+    /// An archive of these files, outside the app's folder.
+    private func archive(_ name: String, _ files: [String: String]) throws -> URL {
+        let url = outside.appending(path: name)
+        try? FileManager.default.removeItem(at: url)
+        let items = try files.sorted { $0.key < $1.key }.map { path, text in
+            LuaZipArchive.Item(name: path, file: try file("files/\(UUID().uuidString)", Data(text.utf8)))
+        }
+        try LuaZipArchive.create(at: url, items: items)
+        return url
+    }
+
+    private func source(_ name: String) -> String? { try? ScriptLibrary.source(of: "\(folder)/\(name)") }
+
+    func testImportingFolders() async throws {
+        let first = try FolderImport(contentsOf: archive("some name.zip", [
+            "game/main.lua": "return require('utils') .. files.read('data/a.txt')", "game/utils.lua": "return 'own '",
+            "game/data/a.txt": "data", "game/.hidden": "x", "__MACOSX/game/._main.lua": "x",
+        ]))
+        XCTAssertEqual(first.name, "game")
+        XCTAssertEqual(first.files.map(\.path), ["data/a.txt", "main.lua", "utils.lua"])
+        XCTAssertFalse(first.isTaken || first.isPresent)
+        first.discard()
+
+        // Without a folder in it, the archive's name is the folder's.
+        func offer(_ files: [String: String]) throws -> FolderImport {
+            try FolderImport(contentsOf: archive("\(folder).zip", files))
+        }
+        try ScriptLibrary.deleteFolder(folder)
+        let files = ["main.lua": "return require('utils') .. files.read('data/a.txt')", "utils.lua": "return 'own '",
+                     "data/a.txt": "data"]
+        let new = try offer(files)
+        XCTAssertFalse(new.isTaken)
+        XCTAssertEqual(try new.add(), folder)
+        XCTAssertTrue(try offer(files).isPresent)
+
+        // It works in its folder, also when that has another name.
+        try ScriptLibrary.create("utils.lua", text: "return 'main '")
+        defer { try? ScriptLibrary.delete("utils.lua") }
+        let code = try XCTUnwrap(source("main.lua"))
+        var result = try await ShortcutScriptRun.run(code, chunkName: "main.lua", input: nil, script: "\(folder)/main.lua")
+        XCTAssertEqual(result, "own data")
+        try ScriptLibrary.renameFolder(folder, to: "\(folder) new")
+        result = try await ShortcutScriptRun.run(code, chunkName: "main.lua", input: nil, script: "\(folder) new/main.lua")
+        XCTAssertEqual(result, "own data")
+
+        // Shortcuts that knew the old name keep their script.
+        XCTAssertEqual(try offer(files).add(), "\(folder) 2")
+        XCTAssertEqual(ScriptLibrary.current("\(folder)/main.lua"), "\(folder) new/main.lua")
+        try ScriptLibrary.deleteFolder("\(folder) 2")
+        try ScriptLibrary.renameFolder("\(folder) new", to: folder)
+
+        // Replacing leaves nothing of the old folder.
+        try Data("score".utf8).write(to: XCTUnwrap(ScriptLibrary.url(for: "\(folder)/saved.txt")))
+        let other = try offer(["main.lua": "return 2", "new.lua": ""])
+        XCTAssertTrue(other.isTaken)
+        XCTAssertEqual(try other.replace(), folder)
+        XCTAssertEqual(ScriptLibrary.scripts().filter { $0.hasPrefix(folder + "/") }, ["\(folder)/main.lua", "\(folder)/new.lua"])
+        XCTAssertEqual(ScriptLibrary.fileCount(inFolder: folder), 2)
+        XCTAssertEqual(source("main.lua"), "return 2")
+        XCTAssertEqual(try offer(files).add(), "\(folder) 2")
+        try ScriptLibrary.deleteFolder("\(folder) 2")
+    }
+
+    /// Scripts that a new version of a folder still has keep their stored
+    /// values. Others end or start without any.
+    func testStoredValuesOfAReplacedFolder() throws {
+        func url(_ name: String) -> URL { SharedFolder.storage.url(for: "\(folder)/\(name)", in: ScriptLibrary.directory) }
+        func value(_ name: String) throws -> String? { try LuaStoredValues(url: url(name)).items().first?.text }
+        for name in ["kept.lua", "gone.lua"] {
+            try ScriptLibrary.create("\(folder)/\(name)", text: "return 1")
+            try LuaInterpreter(configuration: LuaConfiguration(storageURL: url(name)))
+                .execute("storage.set({'x', value = '\(name)'})")
+        }
+        let gone = url("gone.lua")
+        let offer = try FolderImport(contentsOf: archive("\(folder).zip", ["kept.lua": "return 2", "new.lua": "return 2"]))
+        XCTAssertEqual(try offer.replace(), folder)
+        XCTAssertEqual(try value("kept.lua"), "kept.lua")
+        XCTAssertNil(try value("new.lua"))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: gone.path))
+
+        // The copy beside it has none, and moves in the Files app are noticed.
+        let copy = try FolderImport(contentsOf: archive("\(folder).zip", ["kept.lua": "return 3"])).add()
+        defer { try? ScriptLibrary.deleteFolder(copy) }
+        let other = SharedFolder.storage.url(for: "\(copy)/kept.lua", in: ScriptLibrary.directory)
+        XCTAssertEqual(try LuaStoredValues(url: other).items(), [])
+        try FileManager.default.moveItem(at: XCTUnwrap(ScriptLibrary.url(for: "\(folder)/kept.lua")),
+                                         to: XCTUnwrap(ScriptLibrary.url(for: "\(folder)/moved.lua")))
+        XCTAssertEqual(try value("moved.lua"), "kept.lua")
+    }
+
+    func testUnusableArchives() throws {
+        XCTAssertThrowsError(try FolderImport(contentsOf: archive("a.zip", [:])))
+        XCTAssertThrowsError(try FolderImport(contentsOf: archive("a.zip", [".hidden": "x"])))
+        XCTAssertThrowsError(try FolderImport(contentsOf: archive("a.zip", ["../a.lua": "x"])))
+        XCTAssertThrowsError(try FolderImport(contentsOf: file("b.zip", Data("no archive".utf8))))
+        XCTAssertThrowsError(try FolderImport(contentsOf: outside.appending(path: "missing.zip")))
+        XCTAssertEqual(try FolderImport(contentsOf: archive("Inbox.zip", ["a.lua": "x"])).name, "Imported")
+    }
+
+    func testSharingAFolder() throws {
+        try ScriptLibrary.create("\(folder)/sub/a.lua", text: "return 'שבת'")
+        try ScriptLibrary.create("\(folder)/b.lua", text: "")
+        try ScriptLibrary.createFolder("\(folder)/empty")
+        let shared = try SharedArchive(folder: folder)
+        XCTAssertEqual(shared.url.lastPathComponent, folder + ".zip")
+        XCTAssertEqual(Set(try LuaZipArchive(contentsOf: shared.url).entries.map(\.name)),
+                       [folder, "\(folder)/b.lua", "\(folder)/empty", "\(folder)/sub", "\(folder)/sub/a.lua"])
+        XCTAssertTrue(try FolderImport(contentsOf: shared.url).isPresent)
+        try ScriptLibrary.create("\(folder)/b.lua", text: "changed")
+        XCTAssertTrue(try FolderImport(contentsOf: shared.url).isTaken)
     }
 
     func testReadingFiles() throws {

@@ -73,7 +73,7 @@ public final class HomeWidgetHost: LuaHomeWidgetHost, @unchecked Sendable {
         guard widget.type == "image" else { return widget }
         var data: Data?
         if let file = widget.string("file") {
-            guard let url = Self.file(file, in: scriptsDirectory), let contents = try? Data(contentsOf: url) else {
+            guard let url = Self.file(file, in: scriptsDirectory, from: script), let contents = try? Data(contentsOf: url) else {
                 throw LuaServiceError("\(file): there is no such image file in the scripts folder", .notFound)
             }
             data = contents
@@ -87,10 +87,13 @@ public final class HomeWidgetHost: LuaHomeWidgetHost, @unchecked Sendable {
         return widget
     }
 
-    /// The file at `path` in `directory`, or `nil` when it leads outside.
-    static func file(_ path: String, in directory: URL) -> URL? {
+    /// The file at `path` in `directory`, or `nil` when it leads outside. A
+    /// path in `script` starts in the script's folder.
+    static func file(_ path: String, in directory: URL, from script: String? = nil) -> URL? {
         let base = directory.standardizedFileURL.resolvingSymlinksInPath().path
-        let url = path.hasPrefix("/") ? URL(fileURLWithPath: path) : directory.appendingPathComponent(path)
+        let url = path.hasPrefix("/") ? URL(fileURLWithPath: path)
+            : directory.appendingPathComponent(((script ?? "") as NSString).deletingLastPathComponent)
+                .appendingPathComponent(path)
         let resolved = url.standardizedFileURL.resolvingSymlinksInPath()
         return resolved.path.hasPrefix(base.hasSuffix("/") ? base : base + "/") ? resolved : nil
     }

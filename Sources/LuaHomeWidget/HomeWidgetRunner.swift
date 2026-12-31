@@ -62,7 +62,7 @@ public actor HomeWidgetRunner {
             widgets: host,
             execution: LuaExecution(.refresh, isOnScreen: false, date: Date()),
             secrets: secrets.map { LuaSecrets(script: script, store: $0) })
-        configuration.findModules(besideScript: script, in: scriptsDirectory)
+        configuration.startInFolder(ofScript: script, in: scriptsDirectory)
         let networking = LuaNetworking()
         configuration.networking = networking
         defer { networking.stop() }

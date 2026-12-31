@@ -101,7 +101,7 @@ enum ScriptLibrary {
         // One deleted in the Files app may have had the name.
         if !exists(name) {
             NearbyPhones.shared.forget(scripts: [name])
-            startStorageAnew(name)
+            startStorageAnew([name])
         }
         // Text that replaces a script may be from someone else.
         SharedFolder.secrets.forget(scripts: [name])
@@ -109,11 +109,11 @@ enum ScriptLibrary {
         try? SharedFolder.moves.forget(name)
     }
 
-    /// Gives a new script no stored values of one that had its name. That one
-    /// may have another name now, given in the Files app.
-    private static func startStorageAnew(_ name: String) {
+    /// Gives new scripts no stored values of ones that had their names. Those
+    /// may have other names now, given in the Files app.
+    private static func startStorageAnew(_ names: [String]) {
         SharedFolder.storage.refresh(scripts(), in: directory)
-        SharedFolder.storage.startAnew(name)
+        for name in names { SharedFolder.storage.startAnew(name) }
     }
 
     /// Whether any of the scripts keeps anything with the `storage` library.
@@ -171,7 +171,7 @@ enum ScriptLibrary {
         guard let source = url(for: name), let destination = url(for: copy) else {
             throw ScriptLibraryError("\(name) is not a usable name.")
         }
-        startStorageAnew(copy)
+        startStorageAnew([copy])
         try FileManager.default.copyItem(at: source, to: destination)
         try? SharedFolder.moves.forget(copy)
         NearbyPhones.shared.forget(scripts: [copy])
@@ -273,6 +273,44 @@ enum ScriptLibrary {
         NearbyPhones.shared.forget(scripts: inside)
         SharedFolder.secrets.forget(scripts: inside)
         SharedFolder.storage.forget(scripts: inside)
+    }
+
+    /// Whether there is a folder with this path.
+    static func isFolder(_ name: String) -> Bool {
+        guard let url = url(for: name) else { return false }
+        return (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
+    }
+
+    /// Moves a folder that is ready elsewhere to `name`, in place of any that
+    /// is there. `new` are the paths of the scripts in it.
+    static func addFolder(_ name: String, from source: URL, scripts new: [String]) throws {
+        guard let destination = url(for: name) else { throw ScriptLibraryError("\(name) is not a usable name.") }
+        let manager = FileManager.default
+        let old = Set(scripts().filter { $0.hasPrefix(name + "/") })
+        let new = Set(new.map { name + "/" + $0 })
+        let aside = source.deletingLastPathComponent().appending(path: "replaced")
+        // One deleted in the Files app may have had a script's name.
+        let added = Array(new.subtracting(old))
+        startStorageAnew(added)
+        if exists(name) { try manager.moveItem(at: destination, to: aside) }
+        do {
+            try manager.moveItem(at: source, to: destination)
+        } catch {
+            if manager.fileExists(atPath: aside.path) { try? manager.moveItem(at: aside, to: destination) }
+            throw error
+        }
+        try? manager.removeItem(at: aside)
+        // As for single scripts: those that are gone take what was theirs with
+        // them, and those with another text keep their stored values but get no
+        // secrets.
+        let gone = Array(old.subtracting(new))
+        try? SharedFolder.moves.forget(deleted: gone)
+        for script in new { try? SharedFolder.moves.forget(script) }
+        NearbyPhones.shared.forget(scripts: gone + added)
+        SharedFolder.secrets.forget(scripts: gone + new)
+        SharedFolder.storage.forget(scripts: gone)
+        // The scripts' files are other ones now.
+        SharedFolder.storage.refresh(scripts(), in: directory)
     }
 
     /// How many files a folder holds, those in its folders included.

@@ -12,6 +12,7 @@
 
 int luart_open_json (lua_State *L);
 int luart_open_files (lua_State *L);
+int luart_open_zip (lua_State *L);
 int luart_open_storage (lua_State *L);
 int luart_open_date (lua_State *L);
 int luart_open_regex (lua_State *L);
@@ -56,14 +57,16 @@ void luart_set_events (lua_State *L, const char *library);
 /* Configuration, read from the runtime that owns 'L'. */
 int luart_file_root_count (lua_State *L);
 const char *luart_file_root (lua_State *L, int i, int *writable);
+/* Where relative paths start. */
+const char *luart_home (lua_State *L);
 int luart_protects_scripts (lua_State *L);
 const char *luart_storage_file (lua_State *L, int shared);
 const char *luart_shortcut_input (lua_State *L, size_t *length);
 luart_regex_fn luart_regex_engine (void);
 
 /*
-** Resolves a path the way 'files' does: relative paths start in the first
-** permitted directory, and paths outside the permitted directories (or,
+** Resolves a path the way 'files' does: relative paths start in
+** luart_home, and paths outside the permitted directories (or,
 ** when 'writing', in read-only ones) are refused. Pushes and returns the
 ** resolved path, or returns NULL, pushing nothing, with '*why' set.
 */

@@ -3,7 +3,7 @@
   "name": "files",
   "origin": "bundled",
   "summary": "File operations in the directories the app permits.",
-  "description": "Reads and writes files in the directories the app gives scripts access to, such as the project folder. Relative paths start in the first of them; `files.roots()` lists them all. Paths that lead anywhere else, including through `..` or symbolic links, are refused, and some directories may be read-only.\n\nFunctions that can fail return nil and a message, as `io.open` does, so they can be wrapped in `assert`. `files.join`, `files.basename`, `files.dirname` and `files.extension` only work on path text.\n\nA script can read other scripts and make new `.lua` files, but it cannot change, replace, move or delete a `.lua` file that is already there, nor a folder that holds one. Do that in the app. To keep data, use `storage` or another kind of file.",
+  "description": "Reads and writes files in the directories the app gives scripts access to, which `files.roots()` lists. Relative paths start in the folder that the script is in, so a folder of scripts, pictures and data works wherever it is; `\"../notes.txt\"` is a file in the folder around it. Paths that lead anywhere else, including through `..` or symbolic links, are refused, and some directories may be read-only.\n\nFunctions that can fail return nil and a message, as `io.open` does, so they can be wrapped in `assert`. `files.join`, `files.basename`, `files.dirname` and `files.extension` only work on path text.\n\nA script can read other scripts and make new `.lua` files, but it cannot change, replace, move or delete a `.lua` file that is already there, nor a folder that holds one. Do that in the app. To keep data, use `storage` or another kind of file.",
   "types": [
     {
       "name": "files.details",
@@ -41,7 +41,7 @@
             {
               "name": "path",
               "type": "string",
-              "description": "Relative to the first permitted directory, or absolute.",
+              "description": "Relative to the script's folder, or absolute.",
               "subject": true
             }
           ],
@@ -88,7 +88,7 @@
             {
               "name": "path",
               "type": "string",
-              "description": "The file to write. Relative to the first permitted directory, or absolute. It is created if needed, but its directory must exist.",
+              "description": "The file to write. Relative to the script's folder, or absolute. It is created if needed, but its directory must exist.",
               "subject": true
             },
             {
@@ -136,7 +136,7 @@
             {
               "name": "path",
               "type": "string",
-              "description": "The file to write. Relative to the first permitted directory, or absolute. It is created if needed, but its directory must exist.",
+              "description": "The file to write. Relative to the script's folder, or absolute. It is created if needed, but its directory must exist.",
               "subject": true
             },
             {
@@ -184,7 +184,7 @@
             {
               "name": "path",
               "type": "string",
-              "description": "Relative to the first permitted directory, or absolute.",
+              "description": "Relative to the script's folder, or absolute.",
               "subject": true
             }
           ],
@@ -226,7 +226,7 @@
             {
               "name": "path",
               "type": "string",
-              "description": "Relative to the first permitted directory, or absolute.",
+              "description": "Relative to the script's folder, or absolute.",
               "subject": true
             }
           ],
@@ -260,7 +260,7 @@
             {
               "name": "path",
               "type": "string",
-              "description": "Relative to the first permitted directory, or absolute.",
+              "description": "Relative to the script's folder, or absolute.",
               "subject": true
             }
           ],
@@ -303,7 +303,7 @@
             {
               "name": "path",
               "type": "string",
-              "description": "The directory to list. Relative to the first permitted directory, or absolute.",
+              "description": "The directory to list. Relative to the script's folder, or absolute.",
               "subject": true,
               "optional": true,
               "default": "\".\""
@@ -347,7 +347,7 @@
             {
               "name": "path",
               "type": "string",
-              "description": "Relative to the first permitted directory, or absolute.",
+              "description": "Relative to the script's folder, or absolute.",
               "subject": true
             }
           ],
@@ -386,7 +386,7 @@
             {
               "name": "path",
               "type": "string",
-              "description": "Relative to the first permitted directory, or absolute.",
+              "description": "Relative to the script's folder, or absolute.",
               "subject": true
             },
             {
@@ -432,7 +432,7 @@
             {
               "name": "from",
               "type": "string",
-              "description": "The file or directory to move. Relative to the first permitted directory, or absolute."
+              "description": "The file or directory to move. Relative to the script's folder, or absolute."
             },
             {
               "name": "to",
@@ -478,7 +478,7 @@
             {
               "name": "from",
               "type": "string",
-              "description": "The file to copy. Relative to the first permitted directory, or absolute. Directories cannot be copied."
+              "description": "The file to copy. Relative to the script's folder, or absolute. Directories cannot be copied."
             },
             {
               "name": "to",
@@ -516,7 +516,7 @@
       "name": "files.roots",
       "kind": "function",
       "category": "Information",
-      "summary": "Lists the directories scripts may use; relative paths start in the first.",
+      "summary": "Lists the directories scripts may use. The first is the one that holds all scripts.",
       "signatures": [
         {
           "parameters": [],

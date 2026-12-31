@@ -20,9 +20,12 @@ public final class LuaInterfaceSession {
     public var screens: [LuaWidget] { layers.first?.currentStack ?? [] }
     /// The dialog waiting for an answer, if any.
     public private(set) var dialog: LuaDialog?
-    /// Where `image` widgets' relative `file` paths start. Images outside
-    /// it are not shown.
+    /// The folder that `image` widgets' files are in. Images outside it are
+    /// not shown.
     public var fileDirectory: URL?
+    /// Where their relative paths start, if not in `fileDirectory`: the
+    /// folder that the script is in.
+    public var workingDirectory: URL?
     /// Makes the live picture of `camera` widgets, which fills its space if
     /// the argument says so. The camera is on while one is shown.
     @ObservationIgnored public var cameraPreview: (@MainActor (_ fills: Bool) -> AnyView)?

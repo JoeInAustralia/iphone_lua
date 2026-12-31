@@ -2,9 +2,9 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// The app's first screen: the scripts in the Documents folder and its
-/// folders. Tap one to open it; make, import, share, rename, move, duplicate
-/// and delete them here. Shortcuts' Run Lua Script action offers the same
-/// scripts.
+/// folders, which can be shared and imported as zip archives. Tap one to open
+/// it; make, import, share, rename, move, duplicate and delete them here.
+/// Shortcuts' Run Lua Script action offers the same scripts.
 struct ScriptsView: View {
     let contents: ScriptContents
     let onOpen: (String) -> Void
@@ -47,11 +47,24 @@ struct ScriptsView: View {
     @State private var inspected: Inspected?
     @State private var notice: Notice?
     @State private var isImporting = false
+    /// The folder being shared, zipped.
+    @State private var shared: SharedArchive?
     /// The folders whose contents show, one on each line.
-    @AppStorage("openScriptFolders") private var openFolderList = ""
+    @AppStorage(ScriptsView.openFoldersKey) private var openFolderList = ""
 
-    private var openFolders: Set<String> {
-        Set(openFolderList.split(separator: "\n").map(String.init))
+    private static let openFoldersKey = "openScriptFolders"
+
+    private var openFolders: Set<String> { Self.folders(in: openFolderList) }
+
+    private static func folders(in list: String) -> Set<String> {
+        Set(list.split(separator: "\n").map(String.init))
+    }
+
+    /// Shows what is in a folder that was added.
+    static func reveal(_ folder: String) {
+        let list = UserDefaults.standard.string(forKey: openFoldersKey) ?? ""
+        let folders = folders(in: list).union([folder]).sorted()
+        UserDefaults.standard.set(folders.joined(separator: "\n"), forKey: openFoldersKey)
     }
 
     var body: some View {
@@ -82,7 +95,7 @@ struct ScriptsView: View {
                     Button {
                         isImporting = true
                     } label: {
-                        Label("Import Scripts", systemImage: "square.and.arrow.down")
+                        Label("Import Scripts or Zip", systemImage: "square.and.arrow.down")
                     }
                     Button {
                         isShowingStorage = true
@@ -109,6 +122,11 @@ struct ScriptsView: View {
             case .success(let urls): onImport(urls)
             case .failure(let error): notice = Notice(title: "Could Not Do That", message: error.localizedDescription)
             }
+        }
+        .sheet(item: $shared) { archive in
+            ShareSheet(url: archive.url)
+                .presentationDetents([.medium, .large])
+                .ignoresSafeArea()
         }
         .sheet(isPresented: $isShowingStorage) { StorageView() }
         .sheet(item: $inspected) { ScriptValuesSheet(script: $0.script) }
@@ -144,10 +162,11 @@ struct ScriptsView: View {
         }
     }
 
-    /// Lua files, whichever app on the device defines what those are.
+    /// Zip archives and Lua files, whichever app on the device defines what
+    /// those are.
     private static let importableTypes: [UTType] = {
         let other = UTType(filenameExtension: "lua")
-        return [.luaScript] + (other.map { $0 == .luaScript ? [] : [$0] } ?? [])
+        return [.luaScript, .zip] + (other.map { $0 == .luaScript ? [] : [$0] } ?? [])
     }()
 
     // MARK: Rows
@@ -276,6 +295,11 @@ struct ScriptsView: View {
     @ViewBuilder
     private func folderActions(_ row: ScriptContents.Row) -> some View {
         Button {
+            share(row.path)
+        } label: {
+            Label("Share", systemImage: "square.and.arrow.up")
+        }
+        Button {
             ask(.newScript(folder: row.path))
         } label: {
             Label("New Script Here", systemImage: "doc.badge.plus")
@@ -357,6 +381,18 @@ struct ScriptsView: View {
         condemnsValues = ScriptLibrary.hasStoredValues(
             row.isFolder ? contents.scripts.filter { $0.hasPrefix(row.path + "/") } : [row.path])
         isDeleting = true
+    }
+
+    /// Zips a folder and offers it to other apps.
+    private func share(_ folder: String) {
+        Task {
+            do {
+                // Away from the main thread: there may be videos in it.
+                shared = try await Task.detached { try SharedArchive(folder: folder) }.value
+            } catch {
+                notice = Notice(title: "Could Not Share \(folder)", message: error.localizedDescription)
+            }
+        }
     }
 
     // MARK: Changes

@@ -2332,7 +2332,7 @@
             {
               "name": "path",
               "type": "string",
-              "description": "Path of a PNG, JPEG, HEIC or other image file, relative to the scripts' folder.",
+              "description": "Path of a PNG, JPEG, HEIC or other image file, relative to the script's folder.",
               "subject": true
             },
             {
@@ -2640,7 +2640,7 @@
             {
               "name": "path",
               "type": "string",
-              "description": "Path of the file, ending in `.png` or `.jpg`, relative to the scripts' folder.",
+              "description": "Path of the file, ending in `.png` or `.jpg`, relative to the script's folder.",
               "subject": true
             },
             {
@@ -2897,7 +2897,7 @@
             {
               "name": "path",
               "type": "string",
-              "description": "Path of the file, relative to the scripts' folder.",
+              "description": "Path of the file, relative to the script's folder.",
               "subject": true
             },
             {

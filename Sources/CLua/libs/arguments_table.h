@@ -1504,6 +1504,27 @@ static const luart_argument args245[] = {
   {"script", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
 };
 
+static const luart_argument args246[] = {
+  {"path", "", ARG_STRING, ARG_SUBJECT, -1, 0},
+  {"files", "", ARG_LIST, 0, -1, 1},
+  {"overwrite", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 2},
+};
+
+static const luart_argument args247[] = {
+  {"path", "", ARG_STRING, ARG_SUBJECT, -1, 0},
+};
+
+static const luart_argument args248[] = {
+  {"path", "", ARG_STRING, ARG_SUBJECT, -1, 0},
+  {"file", "", ARG_STRING, 0, -1, 1},
+};
+
+static const luart_argument args249[] = {
+  {"path", "", ARG_STRING, ARG_SUBJECT, -1, 0},
+  {"to", "", ARG_STRING, 0, -1, 1},
+  {"overwrite", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 2},
+};
+
 static const luart_function functions[] = {
   {"bluetooth.devices", args0, 2, ARGS_NAMED, 0, 0, 2, -1},
   {"bluetooth.find", args1, 3, ARGS_NAMED, 0, 0, 3, -1},
@@ -1751,4 +1772,8 @@ static const luart_function functions[] = {
   {"websocket:receive", args243, 1, ARGS_NAMED, 1, 0, 1, -1},
   {"widgets.show", args244, 8, ARGS_NAMED, 0, 0, 2, 1},
   {"widgets.timeline", args245, 3, ARGS_NAMED, 0, 0, 2, 1},
+  {"zip.create", args246, 3, ARGS_NAMED, 0, 1, 3, -1},
+  {"zip.list", args247, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"zip.read", args248, 2, ARGS_NAMED, 0, 1, 2, -1},
+  {"zip.extract", args249, 3, ARGS_NAMED, 0, 1, 3, -1},
 };

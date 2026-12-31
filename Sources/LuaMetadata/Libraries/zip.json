@@ -1,0 +1,252 @@
+{
+  "format": 1,
+  "name": "zip",
+  "origin": "bundled",
+  "summary": "Makes, reads and unpacks zip archives.",
+  "description": "Puts files and folders together into one zip file, and takes them out again.\n\nArchives can hold up to 10,000 files and 1 GB. One that is damaged, that holds links, or that has names leading outside the folder is refused as a whole. Archives with a password cannot be read.\n\nAs with `files`, a script can only use files in the directories the app permits, and cannot replace a `.lua` file that is already there. To share a folder of scripts with someone, use Share in the list of scripts, which makes a zip of it.",
+  "types": [
+    {
+      "name": "zip.entry",
+      "luaType": "table",
+      "summary": "A file or folder in a zip archive.",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "description": "Its path in the archive, such as \"photos/cat.jpg\"."
+        },
+        {
+          "name": "type",
+          "type": "string",
+          "description": "\"file\" or \"directory\"."
+        },
+        {
+          "name": "size",
+          "type": "integer",
+          "description": "In bytes, when unpacked."
+        },
+        {
+          "name": "compressed_size",
+          "type": "integer",
+          "description": "In bytes, in the archive."
+        },
+        {
+          "name": "modified",
+          "type": "integer",
+          "description": "When it last changed, a time as from `os.time`."
+        }
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "name": "zip.create",
+      "kind": "function",
+      "category": "Archives",
+      "summary": "Makes a zip archive of files and folders.",
+      "description": "Folders go in with everything in them. The names in the archive are the paths as given, so `\"photos/cat.jpg\"` stays in a folder `photos`. A path that is absolute or has `..` in it gives only its last part. Links are left out.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "The archive to make. Relative to the script's folder, or absolute.",
+              "subject": true
+            },
+            {
+              "name": "files",
+              "type": "string[]",
+              "description": "The files and folders to put in it."
+            },
+            {
+              "name": "overwrite",
+              "type": "boolean",
+              "description": "True replaces an archive with this name. Otherwise that is a failure, \"already_exists\".",
+              "optional": true,
+              "default": "false"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?",
+              "description": "The path, or nil on failure."
+            },
+            {
+              "type": "string?",
+              "description": "The reason, when it fails."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"not_found\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "files.write({\"notes.txt\", data = \"Milk\"})\nprint(assert(zip.create({\"backup.zip\", files = {\"notes.txt\"}, overwrite = true})))",
+          "output": "backup.zip\n"
+        },
+        {
+          "code": "local name = date.format({date.now(), format = \"%Y-%m-%d\"}) .. \".zip\"\nassert(zip.create({name, files = {\"photos\", \"notes.txt\"}}))\nui.share({file = name})",
+          "description": "Sends a dated backup."
+        }
+      ],
+      "seeAlso": [
+        "zip.extract",
+        "zip.list",
+        "ui.share"
+      ]
+    },
+    {
+      "name": "zip.list",
+      "kind": "function",
+      "category": "Archives",
+      "summary": "Lists what is in a zip archive.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "The archive. Relative to the script's folder, or absolute.",
+              "subject": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "zip.entry[]?",
+              "description": "The files and folders in it, or nil on failure."
+            },
+            {
+              "type": "string?",
+              "description": "The reason, when it fails."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"invalid_data\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "files.write({\"notes.txt\", data = \"Milk\"})\nassert(zip.create({\"backup.zip\", files = {\"notes.txt\"}, overwrite = true}))\nfor _, entry in ipairs(assert(zip.list(\"backup.zip\"))) do\n  print(entry.name, entry.type, entry.size)\nend",
+          "output": "notes.txt\tfile\t4\n"
+        }
+      ],
+      "seeAlso": [
+        "zip.read",
+        "zip.extract"
+      ]
+    },
+    {
+      "name": "zip.read",
+      "kind": "function",
+      "category": "Archives",
+      "summary": "Reads one file in a zip archive, without unpacking it.",
+      "description": "For files of up to 64 MB. Unpack the archive for larger ones.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "The archive. Relative to the script's folder, or absolute.",
+              "subject": true
+            },
+            {
+              "name": "file",
+              "type": "string",
+              "description": "The file's name in the archive, as `zip.list` gives it."
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?",
+              "description": "The contents, or nil on failure."
+            },
+            {
+              "type": "string?",
+              "description": "The reason, when it fails."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"not_found\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "files.write({\"notes.txt\", data = \"Milk\"})\nassert(zip.create({\"backup.zip\", files = {\"notes.txt\"}, overwrite = true}))\nprint(zip.read({\"backup.zip\", file = \"notes.txt\"}))",
+          "output": "Milk\n"
+        }
+      ],
+      "seeAlso": [
+        "zip.list",
+        "files.read"
+      ]
+    },
+    {
+      "name": "zip.extract",
+      "kind": "function",
+      "category": "Archives",
+      "summary": "Unpacks a zip archive into a folder.",
+      "description": "If it fails because the archive is damaged or a file is in the way, nothing is unpacked. An archive with a `.lua` file that is already in the folder is refused, even with `overwrite`.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "The archive. Relative to the script's folder, or absolute.",
+              "subject": true
+            },
+            {
+              "name": "to",
+              "type": "string",
+              "description": "The folder for its files, which is made if needed. `\".\"` is the script's own folder."
+            },
+            {
+              "name": "overwrite",
+              "type": "boolean",
+              "description": "True replaces files that are already there. Otherwise that is a failure, \"already_exists\".",
+              "optional": true,
+              "default": "false"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?",
+              "description": "The folder, or nil on failure."
+            },
+            {
+              "type": "string?",
+              "description": "The reason, when it fails."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"already_exists\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "files.write({\"notes.txt\", data = \"Milk\"})\nassert(zip.create({\"backup.zip\", files = {\"notes.txt\"}, overwrite = true}))\nassert(zip.extract({\"backup.zip\", to = \"restored\", overwrite = true}))\nprint(files.read(\"restored/notes.txt\"))",
+          "output": "Milk\n"
+        }
+      ],
+      "seeAlso": [
+        "zip.list",
+        "zip.create"
+      ]
+    }
+  ]
+}

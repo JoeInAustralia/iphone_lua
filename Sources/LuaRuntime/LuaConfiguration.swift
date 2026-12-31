@@ -100,13 +100,16 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     /// Dates in the Hebrew, Islamic, Chinese and other calendars.
     public static let calendar = LuaLibraries(rawValue: 1 << 44)
 
+    /// Zip archives, in `fileAccess` directories.
+    public static let zip = LuaLibraries(rawValue: 1 << 45)
+
     /// Every Lua standard library.
     public static let standard: LuaLibraries = [
         .package, .coroutine, .table, .io, .os, .string, .math, .utf8, .debug,
     ]
     /// Every library bundled with the app.
     public static let bundled: LuaLibraries = [
-        .json, .crypto, .date, .calendar, .regex, .files, .storage, .http, .sqlite, .clipboard, .notifications, .ui,
+        .json, .crypto, .date, .calendar, .regex, .files, .zip, .storage, .http, .sqlite, .clipboard, .notifications, .ui,
         .shortcuts, .graphics, .homekit, .widgets, .sensors, .sound, .camera, .nearby, .trigger,
         .app, .secrets, .haptics, .music, .speech, .location, .timers, .vision,
         .socket, .websocket, .mqtt, .webserver, .bonjour, .bluetooth,
@@ -137,11 +140,16 @@ public struct LuaConfiguration: Sendable {
     /// Maximum duration of one execution, in seconds. `nil` for no limit.
     public var timeLimit: TimeInterval?
 
-    /// Directories the `files` library may use. Relative paths start in the
-    /// first one. Without any, `files` functions fail with "file access is
+    /// Directories the `files` library may use. Relative paths start in
+    /// `workingDirectory`. Without any, `files` functions fail with "file access is
     /// not available". (The standard `io` and `os` libraries are not
     /// confined; leave them out of `libraries` to confine file access.)
     public var fileAccess: [LuaFileAccess]
+
+    /// Where relative paths start, with every library: the folder that the
+    /// script is in. It gives no access by itself. `nil` for the first of
+    /// `fileAccess`.
+    public var workingDirectory: URL?
 
     /// Whether to keep the script from changing, replacing, moving or deleting
     /// `.lua` files that are there, with any library (`io` and `os` too), so
@@ -258,6 +266,7 @@ public struct LuaConfiguration: Sendable {
                 timeLimit: TimeInterval? = nil,
                 moduleDirectories: [URL] = [],
                 fileAccess: [LuaFileAccess] = [],
+                workingDirectory: URL? = nil,
                 protectsScripts: Bool = false,
                 storageURL: URL? = nil,
                 sharedStorageURL: URL? = nil,
@@ -287,6 +296,7 @@ public struct LuaConfiguration: Sendable {
         self.timeLimit = timeLimit
         self.moduleDirectories = moduleDirectories
         self.fileAccess = fileAccess
+        self.workingDirectory = workingDirectory
         self.protectsScripts = protectsScripts
         self.storageURL = storageURL
         self.sharedStorageURL = sharedStorageURL

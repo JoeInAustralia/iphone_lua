@@ -195,7 +195,7 @@
             {
               "name": "filename",
               "type": "string",
-              "description": "The file, or empty directory, to delete. Relative to the first permitted directory, or absolute."
+              "description": "The file, or empty directory, to delete. Relative to the script's folder, or absolute."
             }
           ],
           "returns": [
@@ -221,7 +221,7 @@
             {
               "name": "oldname",
               "type": "string",
-              "description": "The current path. Relative to the first permitted directory, or absolute."
+              "description": "The current path. Relative to the script's folder, or absolute."
             },
             {
               "name": "newname",

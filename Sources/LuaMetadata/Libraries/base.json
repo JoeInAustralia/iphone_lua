@@ -132,7 +132,7 @@
             {
               "name": "filename",
               "type": "string",
-              "description": "The file to run. Relative to the first permitted directory, or absolute. Standard input when omitted.",
+              "description": "The file to run. Relative to the script's folder, or absolute. Standard input when omitted.",
               "optional": true
             }
           ],
@@ -334,7 +334,7 @@
             {
               "name": "filename",
               "type": "string",
-              "description": "The file to compile. Relative to the first permitted directory, or absolute. Standard input when omitted.",
+              "description": "The file to compile. Relative to the script's folder, or absolute. Standard input when omitted.",
               "optional": true
             },
             {

@@ -52,9 +52,9 @@ final class RunController {
 
     /// The console keeps at most this many characters, dropping the oldest.
     var maximumCharacters = 200_000
-    /// Scripts see the app's Documents folder (shown in the Files app) as
-    /// their folder: relative paths in `files`, `io` and `os` start there,
-    /// and `require` finds modules there. `storage` values are kept out of
+    /// Scripts can use the app's Documents folder (shown in the Files app).
+    /// Relative paths start there and `require` finds modules there, unless
+    /// the script is in a folder (`startInFolder(ofScript:in:)`). `storage` values are kept out of
     /// sight, where the widget extension can use them too. `shortcuts.run`
     /// runs shortcuts through the Shortcuts app, and `homekit` works while
     /// the app is on screen.
@@ -252,6 +252,7 @@ final class RunController {
                                           nearby: LuaNearby(script: chunkName, network: nearbyNetwork,
                                                             memory: nearbyPhones),
                                           networking: LuaNetworking())
+        session.workingDirectory = configuration.workingDirectory
         session.cameraPreview = { AnyView(CameraPreview(fills: $0)) }
         session.cameraPicturePoint = CameraPreview.picturePoint
         let widgets = HomeWidgets.host(for: chunkName)

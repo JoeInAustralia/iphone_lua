@@ -86,7 +86,7 @@
             {
               "name": "filename",
               "type": "string",
-              "description": "The file to read. Relative to the first permitted directory, or absolute. A file that cannot be opened is an error. The default input file when omitted.",
+              "description": "The file to read. Relative to the script's folder, or absolute. A file that cannot be opened is an error. The default input file when omitted.",
               "optional": true
             },
             {
@@ -147,7 +147,7 @@
             {
               "name": "filename",
               "type": "string",
-              "description": "The file to open. Relative to the first permitted directory, or absolute."
+              "description": "The file to open. Relative to the script's folder, or absolute."
             },
             {
               "name": "mode",

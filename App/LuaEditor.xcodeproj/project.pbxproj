@@ -18,6 +18,8 @@
 		288D5053DF7FB00D1DEC04D9 /* HighlightsQuery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 537A4778D944DEFE7DF0566B /* HighlightsQuery.swift */; };
 		2E4AC133A73DE3352A5B2915 /* PhoneLibraryUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E497F931F7CD510226C4E088 /* PhoneLibraryUITests.swift */; };
 		2F25D4411B1A1B811A9FF246 /* LuaRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = 96C9811845E3F37A26996BFF /* LuaRuntime */; };
+		0111DA11DE92A0B51D079AA4 /* FolderImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56AB8095E78E47AAED5DFA8C /* FolderImport.swift */; };
+		8704ECAD7103749AC722078C /* FolderImportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF66236936F7D0449D18152E /* FolderImportView.swift */; };
 		2F3D084C6D1AB749BD79E7E6 /* ScriptImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC750BAF5500A2BE7F5D6BBE /* ScriptImport.swift */; };
 		368065E1F543A4059211ADC2 /* CompletionUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 599486531759FDA5990667BF /* CompletionUITests.swift */; };
 		38CFE1521A2F234D99C66176 /* LuaWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A45602A86A41BFE196E3430D /* LuaWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -230,6 +232,8 @@
 		E70703D17176E6D6147D4F51 /* ShortcutsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutsTests.swift; sourceTree = "<group>"; };
 		E77704A8A655B797D29D26BB /* AppTimers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTimers.swift; sourceTree = "<group>"; };
 		EC67150992CF6A15FA6FBC37 /* HomeWidgetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWidgetTests.swift; sourceTree = "<group>"; };
+		56AB8095E78E47AAED5DFA8C /* FolderImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderImport.swift; sourceTree = "<group>"; };
+		AF66236936F7D0449D18152E /* FolderImportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderImportView.swift; sourceTree = "<group>"; };
 		EC750BAF5500A2BE7F5D6BBE /* ScriptImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptImport.swift; sourceTree = "<group>"; };
 		ED9205A426FAF599C32E8437 /* RunController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunController.swift; sourceTree = "<group>"; };
 		EDB80FE8B497EBEAFBEC8E79 /* RingingTimers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RingingTimers.swift; sourceTree = "<group>"; };
@@ -397,6 +401,8 @@
 				10756A27DFAA90CE4B35EB1E /* Pedometer.swift */,
 				EDB80FE8B497EBEAFBEC8E79 /* RingingTimers.swift */,
 				ED9205A426FAF599C32E8437 /* RunController.swift */,
+				56AB8095E78E47AAED5DFA8C /* FolderImport.swift */,
+				AF66236936F7D0449D18152E /* FolderImportView.swift */,
 				EC750BAF5500A2BE7F5D6BBE /* ScriptImport.swift */,
 				5B848F223AC00D2EFA29F6F4 /* ScriptLibrary.swift */,
 				D2AAF80B3FA5DF47C329C905 /* ScriptsView.swift */,
@@ -738,6 +744,8 @@
 				57B84A64EB3C9336FABC841B /* Pedometer.swift in Sources */,
 				BF5B47F97C7EAD6FDD60F8C0 /* RingingTimers.swift in Sources */,
 				CFF89B26FDA2132A9AEE5F0C /* RunController.swift in Sources */,
+				0111DA11DE92A0B51D079AA4 /* FolderImport.swift in Sources */,
+				8704ECAD7103749AC722078C /* FolderImportView.swift in Sources */,
 				2F3D084C6D1AB749BD79E7E6 /* ScriptImport.swift in Sources */,
 				B6CB443D29FC5D2B4D6D2759 /* ScriptLibrary.swift in Sources */,
 				46F1905345D30B47A0658125 /* ScriptTimerActivity.swift in Sources */,

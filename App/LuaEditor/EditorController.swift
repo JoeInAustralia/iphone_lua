@@ -55,6 +55,7 @@ final class EditorController: NSObject {
         let text = try ScriptLibrary.source(of: name)
         self.init()
         fileName = name
+        completion.setFolder((name as NSString).deletingLastPathComponent)
         savedText = text
         setText(text)
     }
@@ -63,6 +64,7 @@ final class EditorController: NSObject {
     convenience init(opening name: String, text: String) {
         self.init()
         fileName = name
+        completion.setFolder((name as NSString).deletingLastPathComponent)
         setText(text)
     }
 

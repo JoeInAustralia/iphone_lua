@@ -116,6 +116,11 @@ final class InterfaceElementsTests: XCTestCase {
         XCTAssertNil(localFile("../a.mov", in: folder))
         XCTAssertNil(localFile("/etc/hosts", in: folder))
         XCTAssertNil(localFile("a.mov", in: nil))
+        // A script in a folder starts there.
+        let start = folder.appendingPathComponent("game")
+        XCTAssertEqual(localFile("a.mov", in: folder, from: start)?.deletingLastPathComponent().lastPathComponent, "game")
+        XCTAssertNotNil(localFile("../a.mov", in: folder, from: start))
+        XCTAssertNil(localFile("../../a.mov", in: folder, from: start))
     }
 
     func testAPageAroundPartOfOne() {

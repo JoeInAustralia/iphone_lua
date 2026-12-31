@@ -16,8 +16,9 @@ A self-contained Lua programming environment for macOS and iPhone. This reposito
 - Console prompt, under the output: type a line of Lua and press Return to run it and see its value (blue), with tables written out. It works in the interpreter of the last run, so it sees the script's globals (not its `local` variables), and variables, `local` ones included, are kept from one entry to the next. Run starts afresh. Return adds a line to an entry that needs more, such as `for i = 1, 3 do`; ↑ brings back earlier entries. It has the editor's keyboard bar, completions and catalog.
 - Interfaces and canvases: a script that shows a `ui` screen or a `graphics` canvas opens over the editor and keeps running until it is closed.
 - Scripts, the screen the app opens on: the `.lua` files in the app's Documents folder, which the Files app shows, and its folders. Tap a script to open it and go back to close it, which also stops it if it is running; + makes a new one. The ⋯ button beside a script (or touching and holding it) shares, renames, moves, duplicates or deletes it; swiping left renames or deletes. Deleting asks first. The open script is saved as you type and when you close it.
-- Folders: tap one to show or hide what is in it. New Folder is in the ⋯ menu at the top, and Move To in a script's own menu. `require` finds modules in the Documents folder and then those beside the script; a module in a folder is `require "folder.module"`. Relative paths in `files` and `io` start at the Documents folder, wherever the script is.
-- Scripts from other apps: tap a `.lua` file in Mail, Messages or Files, or share it to this app, or use Import Scripts in the ⋯ menu. The app adds a copy and opens it in the editor, without running it. When you have a different script with that name, it asks whether to keep both or replace yours.
+- Folders: tap one to show or hide what is in it. New Folder is in the ⋯ menu at the top, and Move To in a script's own menu. A script in a folder starts there: relative paths, with every library, are in its folder (`"../notes.txt"` is one folder up), and `require` looks beside the script before it looks in the Documents folder. So a folder of scripts, pictures and data works under any name. From elsewhere, a module in a folder is `require "folder.module"`.
+- Zipped folders: Share in a folder's menu makes a zip of it, without hidden files. Stored values and secrets are not in the folder, so they are not in the zip. A zip from another app, or from Import Scripts or Zip in the ⋯ menu, shows its files first and then becomes a folder, without running anything. When you have a different folder with that name, it asks whether to keep both or replace yours. In a replaced folder, scripts that are still there keep their stored values, and new ones start with none.
+- Scripts from other apps: tap a `.lua` file in Mail, Messages or Files, or share it to this app, or use Import Scripts or Zip in the ⋯ menu. The app adds a copy and opens it in the editor, without running it. When you have a different script with that name, it asks whether to keep both or replace yours.
 - Shortcuts, widgets and `tap` addresses still find a script that was renamed or moved in the app (`ScriptMoves`), until another script gets its old name. They do not follow changes made in the Files app. Scripts that name other scripts, as in `require`, need the new name; the app says so when a module can no longer be found.
 
 ### Shortcuts
@@ -177,7 +178,7 @@ lua.cancel()                                   // from any thread
 | Limits | Memory (custom allocator), instructions and wall-clock time per execution. All three can be changed between executions |
 | Modules | `require` searches `moduleDirectories` (`name.lua`, `name/init.lua`) and an optional `moduleProvider` closure, for example for unsaved editor buffers |
 | Isolation | Each `LuaInterpreter` is a separate Lua state |
-| Bundled libraries | `json`, `files`, `storage`, `date`, `calendar`, `regex`, `crypto`, `http`, `sqlite`, `clipboard`, `notifications`, `ui`, `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors`, `sound`, `camera`, `nearby`, `trigger`, `app`, `secrets`, `haptics`, `music`, `speech`, `location`, `timers`, `vision`, `socket`, `websocket`, `mqtt`, `webserver`, `bonjour` and `bluetooth` (below) |
+| Bundled libraries | `json`, `files`, `storage`, `date`, `calendar`, `regex`, `crypto`, `http`, `sqlite`, `clipboard`, `notifications`, `ui`, `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors`, `sound`, `camera`, `nearby`, `trigger`, `app`, `secrets`, `haptics`, `music`, `speech`, `location`, `timers`, `vision`, `socket`, `websocket`, `mqtt`, `webserver`, `bonjour`, `bluetooth` and `zip` (below) |
 
 ### Bundled libraries
 
@@ -229,7 +230,8 @@ The sensor "rotation" gives turning speeds around the phone's axes as physics ha
 | Library | What it does | Configuration |
 |---|---|---|
 | `json` | `encode` (sorted keys, optional indent) and `decode`; `json.null`, `json.array`, `json.object` | |
-| `files` | read, write, append, lines, list, info, mkdir, remove, move, copy, path helpers | `fileAccess`: the permitted directories, each writable or read-only. Relative paths start in the first. Paths are resolved, symbolic links included, and refused outside them. Relative paths given to `io`, `os`, `loadfile` and `dofile` also start in the first, though those are not confined |
+| `files` | read, write, append, lines, list, info, mkdir, remove, move, copy, path helpers | `fileAccess`: the permitted directories, each writable or read-only. Relative paths start in `workingDirectory`, the script's folder in the app, or else in the first. Paths are resolved, symbolic links included, and refused outside them. Relative paths given to `io`, `os`, `loadfile` and `dofile` start there too, though those are not confined |
+| `zip` | Zip archives: `create`, `list`, `read`, `extract` | `fileAccess`, with the same rules as `files` |
 | `storage` | Persistent key-value store: `get`, `set`, `update` (atomic, by compare and retry), `remove`, `keys`, `clear`, each for the script's own values or with `scope = "shared"` | `storageURL` for the script's own values, `sharedStorageURL` for the shared ones: JSON files, shared by interpreters and processes that name them (file lock, atomic replace). In memory when `nil`. `ScriptStorage` in `LuaHomeWidget` gives each script its file, by an identifier that outlasts its name |
 | `date` | ISO 8601 and strftime formatting and parsing, components, calendar arithmetic, local time or UTC | |
 | `calendar` | Dates in the Hebrew, Islamic, Chinese, Persian and other calendars: `convert`, `components`, `make`, `next`, `months`, `add`, `difference`, `format`, `names` | |
@@ -264,7 +266,7 @@ The sensor "rotation" gives turning speeds around the phone's axes as physics ha
 | `webserver` | Web pages that the script makes, for browsers on the same network: `start` | `networking` |
 | `bonjour` | Finding services on the network (`services`, `watch`) and announcing one (`advertise`) | `networking` |
 
-They are written in C (`Sources/CLua/libs`) so that Lua errors never unwind through Swift frames. The one exception is matching in `regex`, which calls NSRegularExpression through a C callback that does not touch the Lua state, so patterns behave the same on Apple platforms and Linux. `calendar`, `http`, `clipboard`, `notifications`, `ui`, `graphics`, `homekit`, `sensors`, `sound`, `camera`, `vision`, `nearby`, `bluetooth` and `shortcuts.run` reach Swift through one host callback that exchanges JSON (and raw bytes for HTTP bodies); while the host waits, stopping the script or its time limit ends the wait. Long SQLite queries are stopped the same way.
+They are written in C (`Sources/CLua/libs`) so that Lua errors never unwind through Swift frames. The one exception is matching in `regex`, which calls NSRegularExpression through a C callback that does not touch the Lua state, so patterns behave the same on Apple platforms and Linux. `calendar`, `http`, `zip`, `clipboard`, `notifications`, `ui`, `graphics`, `homekit`, `sensors`, `sound`, `camera`, `vision`, `nearby`, `bluetooth` and `shortcuts.run` reach Swift through one host callback that exchanges JSON (and raw bytes for HTTP bodies); while the host waits, stopping the script or its time limit ends the wait. Long SQLite queries are stopped the same way.
 
 ### Calendars
 
@@ -281,6 +283,20 @@ print(calendar.format({"gregorian", time = purim, style = "full"}))
 - Days change at midnight in every calendar, not at sunset.
 - The calendars `dangi` and `vietnamese` need iOS 26. Left out are the Ethiopic calendar with Amete Alem years, which Foundation does not have everywhere, and the Indian regional calendars of iOS 26, in which a day can come twice.
 - `Examples/calendars.lua` shows a day in several calendars, and the holidays to come.
+
+### Zip archives
+
+```lua
+assert(zip.create({"backup.zip", files = {"notes.txt", "photos"}}))
+for _, entry in ipairs(assert(zip.list("backup.zip"))) do print(entry.name, entry.size) end
+print(zip.read({"backup.zip", file = "notes.txt"}))
+assert(zip.extract({"backup.zip", to = "restored"}))
+```
+
+- `LuaZipArchive` (`ZipArchive.swift`) reads and writes the archives, for this library and for importing and sharing folders in the app; the compression is the system's zlib (`deflate.c`).
+- An archive is refused as a whole when a name leads outside its folder or is there twice, or when it holds links, more than 10,000 files or more than 1 GB. What it says about its sizes is checked while unpacking.
+- `extract` unpacks everything aside first, so a damaged archive changes nothing. It replaces files only with `overwrite = true`, and `.lua` files never.
+- Archives with a password are not supported.
 
 ### Devices on the home network
 
