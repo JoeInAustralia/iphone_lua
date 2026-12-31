@@ -368,6 +368,19 @@ final class ScriptsUITests: XCTestCase {
         sleep(2)
         XCTAssertFalse(app.buttons["Replace"].exists)
         XCTAssertFalse(app.buttons["folder-Zip Game 3"].exists)
+
+        // Folders come first in the list: left there, they would push the
+        // scripts of other tests off the screen.
+        for folder in ["Zip Game 2", "Zip Game"] {
+            let actions = app.buttons["actions-\(folder)"]
+            XCTAssertTrue(actions.waitForExistence(timeout: 5), outline(of: app))
+            actions.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5), outline(of: app))
+            app.buttons["Delete"].tap()
+            XCTAssertTrue(app.alerts.buttons["Delete"].waitForExistence(timeout: 5), outline(of: app))
+            app.alerts.buttons["Delete"].tap()
+            XCTAssertTrue(app.buttons["folder-\(folder)"].waitForNonExistence(timeout: 5), outline(of: app))
+        }
     }
 
     func testImportingOtherFiles() {

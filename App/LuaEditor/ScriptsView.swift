@@ -2,9 +2,9 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// The app's first screen: the scripts in the Documents folder and its
-/// folders, which can be shared and imported as zip archives. Tap one to open it; make, import, share, rename, move, duplicate
-/// and delete them here. Shortcuts' Run Lua Script action offers the same
-/// scripts.
+/// folders, which can be shared and imported as zip archives. Tap one to open
+/// it; make, import, share, rename, move, duplicate and delete them here.
+/// Shortcuts' Run Lua Script action offers the same scripts.
 struct ScriptsView: View {
     let contents: ScriptContents
     let onOpen: (String) -> Void
