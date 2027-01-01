@@ -10,6 +10,7 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
     private let control = DispatchQueue(label: "AppMicrophone")
     private var engine: AVAudioEngine?
     private var handler: (@Sendable (LuaSoundChunk) -> Void)?
+    private var measures = true
     private var player: AVAudioPlayer?
     /// Beeps, which sound over each other.
     private var beeps: [AVAudioPlayer] = []
@@ -68,9 +69,10 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
 
     // MARK: Listening
 
-    func start(handler: @escaping @Sendable (LuaSoundChunk) -> Void) throws {
+    func start(measures: Bool, handler: @escaping @Sendable (LuaSoundChunk) -> Void) throws {
         try control.sync {
             self.handler = handler
+            self.measures = measures
             do {
                 try startEngine()
             } catch {
@@ -134,8 +136,8 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
             guard engine == nil, !isShared, !isSpeaking else { return }
             do {
                 let session = AVAudioSession.sharedInstance()
-                if session.category != .playback || !session.categoryOptions.isEmpty {
-                    try session.setCategory(.playback)
+                if session.category != .playback || session.mode != .default || !session.categoryOptions.isEmpty {
+                    try session.setCategory(.playback, mode: .default)
                 }
                 try session.setActive(true)
             } catch {
@@ -167,8 +169,9 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
         let session = AVAudioSession.sharedInstance()
         do {
             // Measurement mode leaves the sound as it is, so that levels
-            // can be compared.
-            try session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker])
+            // can be compared. Speech is very quiet in it, and so is what the
+            // loudspeaker plays.
+            try session.setCategory(.playAndRecord, mode: measures ? .measurement : .default, options: [.defaultToSpeaker])
             try session.setActive(true)
         } catch {
             throw LuaServiceError("the microphone cannot be used now: \(error.localizedDescription)", .unavailable)
@@ -292,7 +295,8 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
         let player = try control.sync {
             let session = AVAudioSession.sharedInstance()
             if engine == nil, !isShared {
-                try session.setCategory(.playback)
+                // With the mode, as that of the microphone is quiet.
+                try session.setCategory(.playback, mode: .default)
                 try session.setActive(true)
             }
             let player = try AVAudioPlayer(contentsOf: url)
@@ -319,8 +323,9 @@ final class AppMicrophone: LuaMicrophone, @unchecked Sendable {
                 let session = AVAudioSession.sharedInstance()
                 if engine == nil, !isShared, !isSpeaking, !isPlayingMusic, player?.isPlaying != true {
                     // Music goes on.
-                    if session.category != .playback || !session.categoryOptions.contains(.mixWithOthers) {
-                        try session.setCategory(.playback, options: [.mixWithOthers])
+                    if session.category != .playback || session.mode != .default
+                        || !session.categoryOptions.contains(.mixWithOthers) {
+                        try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
                     }
                     try session.setActive(true)
                 }

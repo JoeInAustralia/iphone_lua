@@ -212,6 +212,28 @@ final class PhoneLibraryTests: XCTestCase {
         }
     }
 
+    /// The microphone's way of measuring makes the loudspeaker quiet. That a
+    /// machine may have no loudspeaker does not matter here.
+    func testPlaysAsLoudlyAfterMeasuring() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).wav")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try await LuaInterpreter(configuration: LuaConfiguration(fileAccess: [LuaFileAccess(url.deletingLastPathComponent())]))
+            .execute("music.save({'C4', path = '\(url.lastPathComponent)'})")
+        let sound = try Data(contentsOf: url), session = AVAudioSession.sharedInstance()
+        let ways: [() async throws -> Void] = [
+            { try await AppMicrophone.shared.play(url, waits: false) },
+            { try await AppMicrophone.shared.play(sound, waits: false) },
+            { try AppMicrophone.shared.prepareForMusic() },
+        ]
+        for (i, play) in ways.enumerated() {
+            try session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker])
+            try? await play()
+            XCTAssertEqual(session.category, .playback, "\(i)")
+            XCTAssertEqual(session.mode, .default, "\(i)")
+            AppMicrophone.shared.stopPlaying()
+        }
+    }
+
     func testStoppingAScriptThatSpeaks() async throws {
         let runner = await RunController()
         await runner.run("speech.say(('for ever and '):rep(200))")

@@ -65,9 +65,9 @@ final class FakeMicrophone: LuaMicrophone, @unchecked Sendable {
 
     func authorize() async -> Bool { isAllowed }
 
-    func start(handler: @escaping @Sendable (LuaSoundChunk) -> Void) throws {
+    func start(measures: Bool, handler: @escaping @Sendable (LuaSoundChunk) -> Void) throws {
         lock.withLock { self.handler = handler }
-        note("on")
+        note(measures ? "on to measure" : "on")
         let sound = sound
         DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) { [self] in hear(sound, from: 0) }
     }
@@ -451,8 +451,32 @@ final class SensingLibraryTests: XCTestCase {
             return sound.stop_recording(), busy, code
             """)
         XCTAssertEqual(result, [.string("b.WAV"), .string("already recording"), .string("busy")])
-        XCTAssertEqual(microphone.log, ["on", "record .m4a", "recorded", "play new.m4a true", "record .wav",
+        XCTAssertEqual(microphone.log, ["on", "record .m4a", "recorded", "off", "play new.m4a true", "on", "record .wav",
                                         "play a.m4a false", "recorded"])
+    }
+
+    /// iOS plays quietly while the microphone is on, so it goes off first,
+    /// unless something still listens.
+    func testMicrophoneMakesWayForTheLoudspeaker() throws {
+        let microphone = FakeMicrophone()
+        microphone.sound = Noise.make(1) { _ in 0.1 }
+        let (lua, _) = try make(nil, microphone)
+        try Data([1]).write(to: directory.appendingPathComponent("a.m4a"))
+        try lua.execute("""
+            sound.level()
+            sound.play("a.m4a")
+            sound.level()
+            sound.record({"b.wav", seconds = 0.1})
+            sound.level()
+            listener = sound.watch(function() end)
+            sound.record({"c.wav", seconds = 0.1})
+            sound.play("a.m4a")
+            """)
+        XCTAssertEqual(microphone.log, [
+            "on to measure", "off", "play a.m4a true",
+            "on to measure", "off", "on", "record .wav", "recorded", "off",
+            "on to measure", "record .wav", "recorded", "play a.m4a true",
+        ])
     }
 
     func testErrorsNameTheLineOfTheScript() throws {
