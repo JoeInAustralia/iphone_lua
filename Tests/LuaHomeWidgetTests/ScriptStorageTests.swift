@@ -117,4 +117,25 @@ final class ScriptStorageTests: XCTestCase {
         let known = (0..<20).map { url("s\($0).lua") }
         XCTAssertEqual((0..<20).map { url("s\($0).lua") }, known)
     }
+
+    func testIdentifiers() throws {
+        try write("a.lua", "b.lua")
+        let a = try XCTUnwrap(storage.identifier(of: "a.lua", in: scripts))
+        let b = try XCTUnwrap(storage.identifier(of: "b.lua", in: scripts))
+        XCTAssertEqual(url("a.lua").lastPathComponent, a + ".json")
+        var configuration = LuaConfiguration()
+        configuration.separate("a.lua", by: storage, in: scripts)
+        XCTAssertEqual(configuration.execution.identifier, a)
+        XCTAssertEqual(configuration.storageURL, url("a.lua"))
+        configuration.separate(nil, by: storage, in: scripts)
+        XCTAssertEqual(configuration.execution.identifier, "run-lua-code")
+        XCTAssertEqual(configuration.storageURL, storage.code)
+
+        // Renamed in the Files app, and deleted there.
+        try move("a.lua", to: "c.lua")
+        try FileManager.default.removeItem(at: scripts.appendingPathComponent("b.lua"))
+        storage.refresh(["c.lua"], in: scripts)
+        XCTAssertEqual(storage.identifiers(ofScriptsNotIn: ["c.lua"]), [b])
+        XCTAssertEqual(storage.forget(scripts: ["c.lua"]), [a])
+    }
 }

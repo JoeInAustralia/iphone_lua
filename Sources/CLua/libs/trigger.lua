@@ -25,7 +25,7 @@ local trigger = {}
 local sources = {
   {"siri", "trigger"}, {"notification", "trigger"}, {"timer", "trigger"},
   {"tap", "touch"}, {"double_tap", "touch"}, {"long_press", "touch"},
-  {"clap", "sound"}, {"loud", "sound"},
+  {"clap", "sound"}, {"loud", "sound"}, {"whistle", "sound"}, {"sound", "sound"},
   {"movement", "camera"}, {"barcode", "camera"}, {"bright", "camera"}, {"dark", "camera"},
   {"text", "vision"}, {"object", "vision"}, {"face", "vision"}, {"animal", "vision"}, {"body", "vision"},
   {"hand", "vision"},
@@ -46,7 +46,8 @@ end
 local fingers, level = {fingers = true}, {level = true}
 local allowed = {
   tap = fingers, double_tap = fingers, long_press = fingers,
-  clap = level, loud = level,
+  clap = level, loud = level, whistle = level,
+  sound = {name = true, confidence = true, gap = true},
   movement = {area = true, gap = true, sensitivity = true},
   barcode = {area = true, gap = true, text = true},
   bright = {area = true, level = true},

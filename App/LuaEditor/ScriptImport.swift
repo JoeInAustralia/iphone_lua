@@ -1,4 +1,5 @@
 import Foundation
+import LuaRuntime
 import UniformTypeIdentifiers
 
 extension UTType {
@@ -74,16 +75,27 @@ struct ScriptImport: Equatable {
     }
 
     /// The user's script that this one may be a version of: the one with its
-    /// name, or that had it before it was renamed or moved.
+    /// name, or that had it before it was renamed or moved. A module is a
+    /// version of the one that says the same name, and of no other module.
     var existing: String? {
-        let name = ScriptLibrary.current(name)
-        return ScriptLibrary.exists(name) ? name : nil
+        let same = ScriptLibrary.current(name)
+        guard let module else { return ScriptLibrary.exists(same) ? same : nil }
+        for path in [same, module.path] + module.otherPaths where ScriptLibrary.exists(path) {
+            let other = ScriptLibrary.module(in: path)
+            if other?.name == module.name || (path == same && other == nil) { return path }
+        }
+        return nil
     }
+
+    /// What the script says about itself as a module.
+    var module: LuaModuleInfo? { LuaModuleInfo(source: text) }
 
     /// Adds the script under its own name or, when that is taken, the first
     /// free one of `sunset 2.lua`, `sunset 3.lua` and so on. Returns the name.
     func add() throws -> String {
-        var free = name
+        // A module whose name is taken by another's file, say a second
+        // `tides.lua`, goes where `require` looks for it first.
+        var free = module.map { ScriptLibrary.exists(name) && !ScriptLibrary.exists($0.path) ? $0.path : name } ?? name
         var number = 2
         // Shortcuts and widgets use former names too: they must not start
         // running this script instead.

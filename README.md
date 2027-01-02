@@ -16,9 +16,9 @@ A self-contained Lua programming environment for macOS and iPhone. This reposito
 - Console prompt, under the output: type a line of Lua and press Return to run it and see its value (blue), with tables written out. It works in the interpreter of the last run, so it sees the script's globals (not its `local` variables), and variables, `local` ones included, are kept from one entry to the next. Run starts afresh. Return adds a line to an entry that needs more, such as `for i = 1, 3 do`; ↑ brings back earlier entries. It has the editor's keyboard bar, completions and catalog.
 - Interfaces and canvases: a script that shows a `ui` screen or a `graphics` canvas opens over the editor and keeps running until it is closed.
 - Scripts, the screen the app opens on: the `.lua` files in the app's Documents folder, which the Files app shows, and its folders. Tap a script to open it and go back to close it, which also stops it if it is running; + makes a new one. The ⋯ button beside a script (or touching and holding it) shares, renames, moves, duplicates or deletes it; swiping left renames or deletes. Deleting asks first. The open script is saved as you type and when you close it.
-- Folders: tap one to show or hide what is in it. New Folder is in the ⋯ menu at the top, and Move To in a script's own menu. A script in a folder starts there: relative paths, with every library, are in its folder (`"../notes.txt"` is one folder up), and `require` looks beside the script before it looks in the Documents folder. So a folder of scripts, pictures and data works under any name. From elsewhere, a module in a folder is `require "folder.module"`.
+- Folders: tap one to show or hide what is in it. New Folder is in the ⋯ menu at the top, and Move To in a script's own menu. A script in a folder starts there: relative paths, with every library, are in its folder (`"../notes.txt"` is one folder up), and `require` looks beside the script before it looks in the Documents folder. So a folder of scripts, pictures and data works under any name. From elsewhere, a module in a folder is `require "folder.module"`. Modules with names of their own are [below](#modules).
 - Zipped folders: Share in a folder's menu makes a zip of it, without hidden files. Stored values and secrets are not in the folder, so they are not in the zip. A zip from another app, or from Import Scripts or Zip in the ⋯ menu, shows its files first and then becomes a folder, without running anything. When you have a different folder with that name, it asks whether to keep both or replace yours. In a replaced folder, scripts that are still there keep their stored values, and new ones start with none.
-- Scripts from other apps: tap a `.lua` file in Mail, Messages or Files, or share it to this app, or use Import Scripts or Zip in the ⋯ menu. The app adds a copy and opens it in the editor, without running it. When you have a different script with that name, it asks whether to keep both or replace yours.
+- Scripts from other apps: tap a `.lua` file in Mail, Messages or Files, or share it to this app, or use Import Scripts or Zip in the ⋯ menu. The app adds a copy and opens it in the editor, without running it. When you have a different script with that name, it asks whether to keep both or replace yours. A module with a name of its own counts as a version of yours only if the names are the same; the question then shows both versions. Another person's `tides.lua` goes to `ann/tides.lua`, for `ann.tides`.
 - Shortcuts, widgets and `tap` addresses still find a script that was renamed or moved in the app (`ScriptMoves`), until another script gets its old name. They do not follow changes made in the Files app. Scripts that name other scripts, as in `require`, need the new name; the app says so when a module can no longer be found.
 
 ### Shortcuts
@@ -176,7 +176,7 @@ lua.cancel()                                   // from any thread
 | Errors | `LuaError` with kind (syntax, runtime, limits, cancelled), message, source, line and traceback. The line is the one the message names, so `error(msg, 2)` points at the caller |
 | Cancellation | `cancel()` or Task cancellation. A `pcall` in the script cannot swallow it |
 | Limits | Memory (custom allocator), instructions and wall-clock time per execution. All three can be changed between executions |
-| Modules | `require` searches `moduleDirectories` (`name.lua`, `name/init.lua`) and an optional `moduleProvider` closure, for example for unsaved editor buffers |
+| Modules | `require` searches `moduleDirectories` (`name.lua`, `name/init.lua`) and an optional `moduleProvider` closure, for example for unsaved editor buffers. Modules that give their name have their own globals, values, ids and folder ([below](#modules)); `LuaModuleInfo` reads the name and version |
 | Isolation | Each `LuaInterpreter` is a separate Lua state |
 | Bundled libraries | `json`, `files`, `storage`, `date`, `calendar`, `regex`, `crypto`, `http`, `sqlite`, `clipboard`, `notifications`, `ui`, `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors`, `sound`, `camera`, `nearby`, `trigger`, `app`, `secrets`, `haptics`, `music`, `speech`, `location`, `timers`, `vision`, `socket`, `websocket`, `mqtt`, `webserver`, `bonjour`, `bluetooth` and `zip` (below) |
 
@@ -240,14 +240,14 @@ The sensor "rotation" gives turning speeds around the phone's axes as physics ha
 | `http` | `get`, `post`, `request` (any method, headers, query, JSON or form bodies, timeout, `trust`), `fingerprint`, `url_encode`; responses with `status`, `ok`, `body`, `headers`, `url` and `:json()` | `http`: a `LuaHTTPClient`. By default `LuaURLSessionClient.shared` (an ephemeral `URLSession`) |
 | `sqlite` | `open` (file or memory); `exec`, `query`, `rows`, `first`, `value`, `transaction`, `last_insert_id`, `close` with `?` and `:name` parameters | Files are confined like `files` (`fileAccess`); `ATTACH` is refused. Uses the system SQLite |
 | `clipboard` | `get`, `set`, `clear`, `has_text` | `clipboard`: a `LuaClipboard`. By default the system's (`UIPasteboard`, `NSPasteboard`); none on Linux. `LuaMemoryClipboard` for tests |
-| `notifications` | `notify`, `schedule` (after seconds or at a time, with ids, a picture and buttons), `action` (what was tapped), `cancel`, `cancel_all`, `pending`, `authorize` | `notifications`: a `LuaNotificationScheduler`. By default the system's in an app (`UNUserNotificationCenter`); none on Linux or in test processes |
+| `notifications` | `notify`, `schedule` (after seconds or at a time, with ids, a picture and buttons), `cancel`, `cancel_all`, `pending`, `authorize`; each for the script's own or with `scope = "shared"` | `notifications`: a `LuaNotificationScheduler`. By default the system's in an app (`UNUserNotificationCenter`); none on Linux or in test processes |
 | `shortcuts` | `input`, `input_json` (the input from a shortcut) and `run` (run a shortcut) | `shortcutInput`: the input text. `shortcuts`: a `LuaShortcutRunner` for `run`; none by default. `executeReturningText` gives returned values as a shortcut takes them (tables as JSON) |
 
 | `graphics` | Shapes, text, images, transformations, clipping, blending and pixels, on a full-screen canvas with frames, touches and keys, or into images (PNG, JPEG) and PDF documents | `graphics`: makes a `LuaGraphicsRenderer`, by default Core Graphics; none on Linux. `canvas`: a `LuaCanvasHost`, none by default. In a SwiftUI app use `LuaInterfaceSession.canvasHost` |
 | `homekit` | `find`, `accessories`, `homes`, `scenes`, `run_scene`, `authorize`; accessories with `get`, `set`, `has`, `turn_on`, `turn_off`, `toggle`, `characteristics`, `on_change` and their `services` | `homes`: a `LuaHomeController`; none by default. `on_change` also needs `sensing`. The app's uses HomeKit (`HomeKitController.swift`) |
 | `widgets` | What Home Screen widgets show: `show`, `timeline` and `action` | `widgets`: a `LuaHomeWidgetHost`, none by default. `HomeWidgetHost` in the `LuaHomeWidget` module keeps the contents in a `HomeWidgetStore`; `HomeWidgetRunner` runs due scripts in a widget extension, and `LuaHomeWidgetView` in `LuaInterface` draws them |
 | `sensors` | Motion, tilt, magnetic field, compass, air pressure, height, battery, proximity, activity and AirPods head movement: `read`, `watch`, `record` (with CSV), `graph`; triggers (`picked_up`, `shaken`, `dropped`, `steps`, `covered`, `activity`, `nod`...) with `on` and `wait_for`; `steps` taken | `sensing`: a `LuaSensing`, none by default, made with a `LuaMotionSource`, a `LuaPedometer` and a `LuaSurroundingsSource`. The app's use Core Motion, Core Location and UIDevice (`MotionSource.swift`, `Pedometer.swift`, `Surroundings.swift`) |
-| `sound` | Loudness (`level`, `watch`, `graph`), claps and loud noises with `on` and `wait_for`, recordings (`record`, `start_recording`, `recording`), playing files and `beep` | `sensing`, made with a `LuaMicrophone`. The app's uses AVAudioEngine (`Microphone.swift`) |
+| `sound` | Loudness (`level`, `watch`, `graph`), pitch (`pitch`, `watch_pitch`), what a sound is (`classify`, `watch_sounds`, `names`), claps, whistles, loud noises and recognized sounds with `on` and `wait_for`, recordings (`record`, `start_recording`, `recording`), playing files and `beep` | `sensing`, made with a `LuaMicrophone`. The app's uses AVAudioEngine (`Microphone.swift`). Sounds are recognized by a `LuaSoundRecognizer`: by default Apple's Sound Analysis (`SystemSounds.swift`), none on Linux |
 | `camera` | Photos (`take_photo`), videos (`record`, `start_recording`), movement, barcodes, light and dark with `on` and `wait_for`, a light meter (`brightness`, `watch_brightness`, `graph_brightness`), a live view (`show`, `ui.camera`), settings (`set`), `save_to_photos`, and the shape of surfaces, for height and bump maps (`depth`, `relief`) | `sensing`, made with a `LuaCameraSource`. The app's uses AVFoundation (`Camera.swift`) |
 | `nearby` | Messages between scripts on phones near each other: `host`, `join`, `me`; phones with `send`, `ask` and `disconnect` | `nearby`: a `LuaNearby`, none by default, made with a `LuaNearbyNetwork` (`LuaSystemNearbyNetwork.shared` uses the Network framework) and a `LuaNearbyMemory`. The app's keeps the phone's key and the allowed phones in the keychain (`NearbyPhones.swift`) |
 | `bluetooth` | Bluetooth Low Energy devices: `devices`, `find`, `connect`, `watch`, `state`, `authorize`; devices with `read`, `write`, `ask`, `on_value`, `on_connection`, `characteristics` and more | `sensing`, made with a `LuaBluetoothRadio`. The app's uses Core Bluetooth (`BluetoothController.swift`) |
@@ -258,7 +258,7 @@ The sensor "rotation" gives turning speeds around the phone's axes as physics ha
 | `music` | Tunes and songs from text or lists of notes, on several instruments and drums: `play`, `stop`, `length`, `save` (WAV and MIDI); `chord`, `scale`, `number`, `name`, `pitch`, `instruments`, `drums` | `music`: a `LuaMusicPlayer`, for playing only; none by default. The app's uses AVAudioPlayer (`MusicPlayer.swift`) |
 | `speech` | Reads text aloud: `say`, `stop`, `is_speaking`, `voices` | `speech`: a `LuaSpeaker`, none by default. The app's uses `AVSpeechSynthesizer` (`Speaker.swift`) |
 | `location` | Where the phone is (`current`, `watch`), `distance`, `bearing`, `destination`, and addresses (`find`, `address`) | `sensing`, made with a `LuaLocationSource`. The app's uses Core Location (`LocationSource.swift`). Distances need none |
-| `timers` | Timers and alarms that ring when the phone is silent and the app closed: `start`, `at` (once or weekly), `action`, `pending`, `cancel`, `cancel_all`, `authorize` | `timers`: a `LuaTimerScheduler`, none by default. The app's uses AlarmKit (`AppTimers.swift`) |
+| `timers` | Timers and alarms that ring when the phone is silent and the app closed: `start`, `at` (once or weekly), `pending`, `cancel`, `cancel_all`, `authorize`; each for the script's own or with `scope = "shared"` | `timers`: a `LuaTimerScheduler`, none by default. The app's uses AlarmKit (`AppTimers.swift`) |
 | `vision` | Reads text (`text`), says what a picture shows (`classify`) and finds `faces`, `animals`, `bodies` and `hands`, in files, images and the camera's view; triggers with `on` and `wait_for`, and `watch` | `sensing`, with a `LuaPictureReader`: by default Apple's Vision framework (`SystemVision.swift`), none on Linux |
 | `socket` | TCP connections (`connect`, `listen`) with `send`, `read_line`, `read` and `receive`; UDP messages (`udp`); this phone's `address` | `networking`: a `LuaNetworking`, none by default, for this and the four below. It connects through a `LuaNetwork`, by default the system's (`SystemNetwork.swift`, with the Network framework) |
 | `websocket` | WebSocket connections: `connect`, then `send`, `receive` and `close` | `networking` |
@@ -349,6 +349,9 @@ print(c:read_line())
 ```lua
 sensors.on({"picked_up", on_event = function() print("Put me down!") end})
 sound.on({"clap", on_event = function() print("Heard you!") end})
+sound.on({"whistle", on_event = function(whistle) print(whistle.note) end})
+sound.on({"sound", on_event = function() print("Woof!") end, name = "dog bark"})
+sound.watch_pitch(function(reading) print(reading.note, reading.cents) end)
 sensors.record({"acceleration", seconds = 10, save = "swing.csv"})
 sensors.graph("magnetic_field")
 print(sensors.read("compass").heading, sensors.read("battery").level)
@@ -364,6 +367,9 @@ sensors.on({"nod", on_event = function() print("Yes!") end}) -- with AirPods
 - Air pressure, activity and head movement need the Motion & Fitness permission. While a script uses the proximity sensor, iOS turns the screen off when something is close.
 - Scripts that a shortcut runs in the background can read the battery, the air pressure and the activity, but not listen to them.
 - `HeadGestureDetector` recognizes nodding and shaking the head. Its limits are estimates, tested with made-up movements.
+- `pitch.c` finds pitches with the YIN method, from 40 to 5000 hertz. A whistle (`WhistleDetector` in `Pitch.swift`) is a tone without overtones; its limits are estimates, tested with made-up sounds.
+- Sounds are recognized on the phone, a second at a time, twice a second. What counts as a new sound is in `Sensing.swift`, tested without a phone.
+- `Examples/tuner.lua` tunes an instrument, and `Examples/what-was-that.lua` keeps a list of the sounds it hears.
 - `Examples/dont-wake-the-dragon.lua` is a game made with both, and `Examples/explorer.lua` shows the compass and the rest at once.
 
 ### Beeps, taps, speech, steps and location
@@ -432,7 +438,39 @@ end
 | `"timer"` | `"button"` | `id`, `button` |
 
 - `timestamp` is when the app was told to start the script. What does not apply is nil.
+- `id` comes with `scope = "shared"` when all scripts share it, and with `module` when a [module](#modules) made it.
 - It is the same for the whole run. The app fills it in with `LuaConfiguration.execution` (`LuaExecution`).
+
+### Modules
+
+A module is a `.lua` file that returns a value. To share one, give it a name of its own and a version in the comment at its start:
+
+```lua
+-- module: joe.tides
+-- version: 1.2
+
+local tides = {}
+
+function tides.next_high(options)
+  local known = storage.get({"tides", default = {}})  -- the module's own value
+  return known[options.place] or {time = "06:42"}
+end
+
+return tides
+```
+
+```lua
+local tides = require("joe.tides", {version = "1.2"})  -- 1.2 or later
+print(tides.next_high({place = "Melbourne"}).time)
+```
+
+- Globals: it starts with Lua's and the app's, and what it sets stays in it. The libraries themselves (`string`, `table`, ...) are the same tables for all.
+- `storage`, `timers` and `notifications`: its values and ids are its own in each script that uses it, and go with the script when that is renamed or deleted. `scope = "shared"` is the one set for all scripts and modules. Stored Values shows a module's values under the script.
+- Folder: its relative paths, with every library, and its own `require` start where its file is. It finds modules in the script's folder too.
+- Name: small letters, digits, `_` and `-`, with at least one dot. `require("joe.tides")` finds `joe/tides.lua`, and `tides.lua` or `tides/init.lua` if they give that name. Each is loaded once in a run, however it was found.
+- A module without a name works as ever: it is a part of what loads it, with the same globals, values and folder. The name is only a comment, so a module also works in other Lua programs.
+- What counts is who wrote a function, not who calls it: a callback that the script gives to a module uses the script's values (`modules.c`).
+- This keeps modules out of each other's way, but protects from nothing: a module can do all that the script may, its secrets included.
 
 ### Notifications and timers
 
@@ -450,6 +488,8 @@ end
 
 - A button runs the script that made the notification or timer, even when the app is closed (`TappedScripts.swift`): on screen, or out of sight with the same 25 seconds as in a shortcut. An error there comes as a notification.
 - When the script is running and uses the trigger "notification" or "timer", it gets the tap as an event instead, with the fields of `app.event`.
+- Every script has its own ids, so two can both have a timer `"tea"`; `pending`, `cancel` and `cancel_all` are about the script's own. With `scope = "shared"` they are about those that all scripts share, as in `storage`. The fields `scope` (`"shared"`) and `module` of `app.event` tell them apart.
+- iOS keeps all of an app's together, so there the ids say whose they are (`LuaScopedID`), by the identifier that the script's stored values have. Those from before scripts had their own count as shared, and a script replaces or cancels one when it uses its id. When a script is deleted, the app cancels its notifications and timers; for one deleted in the Files app, the next time the app is open.
 - iOS starts no script when a notification appears or a timer rings, only when something is tapped.
 - Pictures may be JPEG, PNG or GIF; others, such as HEIC, and those above 10 MB are converted.
 - While a timer rings and the app is open, the app asks what to do (`RingingTimers.swift`): iOS goes on ringing when its alert is tapped rather than stopped.

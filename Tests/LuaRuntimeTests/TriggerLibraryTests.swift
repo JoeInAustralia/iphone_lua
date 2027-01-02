@@ -160,7 +160,7 @@ final class TriggerLibraryTests: XCTestCase {
         let known = LuaSignal.allCases.map(\.rawValue) + LuaTouchTrigger.allCases.map(\.rawValue) + LuaMotionTrigger.allCases.map(\.rawValue)
             + SurroundingsTrigger.allCases.map(\.rawValue)
             + LuaSoundTrigger.allCases.map(\.rawValue) + ["movement", "barcode", "bright", "dark", "steps", "homekit", "text", "object",
-               "face", "animal", "body", "hand", "bluetooth"]
+               "face", "animal", "body", "hand", "bluetooth", "whistle", "sound"]
         let (lua, _) = try make()
         let text = message(lua, "trigger.use('luck')")
         XCTAssertTrue(text.hasPrefix("main:1: there is no trigger 'luck' (use "), text)
