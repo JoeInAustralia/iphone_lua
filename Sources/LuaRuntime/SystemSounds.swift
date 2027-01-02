@@ -35,8 +35,11 @@ private struct SystemSoundRecognizer: LuaSoundRecognizer {
     func recognize(_ url: URL) async throws -> [[LuaSoundGuess]] {
         let request = try Self.request()
         let analyzer: SNAudioFileAnalyzer
+        var longer: URL?
+        defer { if let longer { try? FileManager.default.removeItem(at: longer) } }
         do {
-            analyzer = try SNAudioFileAnalyzer(url: url)
+            longer = try Self.lengthened(url)
+            analyzer = try SNAudioFileAnalyzer(url: longer ?? url)
         } catch {
             throw LuaServiceError("\(url.lastPathComponent): not a sound file that can be read", .invalidData)
         }
@@ -53,6 +56,32 @@ private struct SystemSoundRecognizer: LuaSoundRecognizer {
         }
         // The analyzer does not keep it.
         return try withExtendedLifetime(observer) { try found.result() }
+    }
+
+    /// Apple's analyzer says nothing about a file shorter than its window. A
+    /// copy of such a file with silence after it; `nil` when it is long enough.
+    private static func lengthened(_ url: URL) throws -> URL? {
+        let file = try AVAudioFile(forReading: url)
+        let format = file.processingFormat
+        let needed = AVAudioFrameCount((SoundGuesses.window + 0.1) * format.sampleRate)
+        guard file.length > 0, file.length < AVAudioFramePosition(needed),
+              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: needed) else { return nil }
+        try file.read(into: buffer)
+        guard let channels = buffer.floatChannelData else { return nil }
+        var samples = [Float](repeating: 0, count: Int(needed))
+        for channel in 0..<Int(format.channelCount) {
+            for i in 0..<Int(buffer.frameLength) { samples[i] += channels[channel][i] / Float(format.channelCount) }
+        }
+        let copy = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).wav")
+        do {
+            let writer = try LuaWaveWriter(copy, sampleRate: Int(format.sampleRate.rounded()), channels: 1)
+            try writer.append(samples)
+            try writer.finish()
+        } catch {
+            try? FileManager.default.removeItem(at: copy)
+            throw error
+        }
+        return copy
     }
 
     func listen(_ handler: @escaping @Sendable (TimeInterval, [LuaSoundGuess]) -> Void) throws -> any LuaSoundStream {
