@@ -160,6 +160,9 @@ const char *luart_file_code (int error, int writing);
 int luart_script_request (lua_State *L);
 int luart_script_exchange (lua_State *L);
 
+/* For 'camera': pushes a table with the functions that make surfaces. */
+int luart_open_surfaces (lua_State *L);
+
 /*
 ** For libraries written in Lua: resolve(path, writing) returns the full path
 ** (see luart_resolve_path), or nil, a reason and a code.

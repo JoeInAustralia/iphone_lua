@@ -34,6 +34,8 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
     private var isWanted = false
     private var photos: [Int64: PhotoReceiver] = [:]
     private var recording: Recording?
+    /// While there is one, the session waits.
+    private var depthCapture: DepthCapture?
 
     // Used only on `frames`.
     private var lastFrame = 0.0
@@ -62,7 +64,7 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
                                                queue: nil) { [weak self] _ in
             // Such as after iOS restarted its media services.
             self?.control.async { [weak self] in
-                guard let self, isWanted, !session.isRunning else { return }
+                guard let self, isWanted, depthCapture == nil, !session.isRunning else { return }
                 session.startRunning()
             }
         }
@@ -97,8 +99,9 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
             noteChange()  // before the first frame arrives
             lock.withLock { self.handler = handler }
             isWanted = true
-            if !session.isRunning { session.startRunning() }
-            guard session.isRunning else {
+            // While distances are measured, it starts after that.
+            if depthCapture == nil, !session.isRunning { session.startRunning() }
+            guard depthCapture != nil || session.isRunning else {
                 isWanted = false
                 lock.withLock { self.handler = nil }
                 throw LuaServiceError("the camera cannot be used now; the app must be open on screen", .unavailable)
@@ -404,6 +407,49 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
             }
         }
         try data.write(to: url, options: .atomic)
+    }
+
+    // MARK: Distances
+
+    func measureDepth(_ position: LuaCameraSettings.Position, frames: Int) async throws -> LuaDepthMap {
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                control.async { [self] in
+                    guard recording == nil, depthCapture == nil else {
+                        continuation.resume(throwing: LuaServiceError("the camera is being used", .busy))
+                        return
+                    }
+                    do {
+                        let capture = try DepthCapture(position, frames: frames) { [weak self] result in
+                            self?.control.async { self?.endDepthCapture() }
+                            continuation.resume(with: result)
+                        }
+                        depthCapture = capture
+                        if session.isRunning { session.stopRunning() }
+                        do {
+                            try capture.start()
+                        } catch {
+                            endDepthCapture()
+                            throw error
+                        }
+                    } catch {
+                        continuation.resume(throwing: error)
+                    }
+                }
+            }
+        } onCancel: {
+            control.async { [self] in depthCapture?.cancel() }
+        }
+    }
+
+    /// Goes on with what the camera did before.
+    private func endDepthCapture() {
+        depthCapture?.stop()
+        depthCapture = nil
+        guard isWanted else { return }
+        session.startRunning()
+        if let device = input?.device { try? apply(settings, to: device) }
+        noteChange()
     }
 
     // MARK: Pictures to look at

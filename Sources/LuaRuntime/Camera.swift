@@ -1,3 +1,4 @@
+import CLua
 import Foundation
 
 // The `camera` library's view of the phone. The package does not use
@@ -144,6 +145,105 @@ public struct LuaCameraFrame: Sendable, Equatable {
     }
 }
 
+/// The distances to what a depth sensor sees.
+public struct LuaDepthMap: Sendable, Equatable {
+    public var width: Int
+    public var height: Int
+    /// In meters, row by row from the top left; 0 where it is not known.
+    public var distances: [Float]
+    /// The focal length of the lens, in pixels of this map.
+    public var focalLength: Double
+    /// The pixel that the lens looks straight at.
+    public var centerX: Double
+    public var centerY: Double
+
+    /// The lens looks at the middle when nothing else is given.
+    public init(width: Int, height: Int, distances: [Float], focalLength: Double, centerX: Double? = nil,
+                centerY: Double? = nil) {
+        precondition(distances.count == width * height)
+        self.width = width
+        self.height = height
+        self.distances = distances
+        self.focalLength = focalLength
+        self.centerX = centerX ?? Double(width - 1) / 2
+        self.centerY = centerY ?? Double(height - 1) / 2
+    }
+
+    /// Turned clockwise by a multiple of 90 degrees.
+    public func rotated(by degrees: Int) -> LuaDepthMap {
+        let turns = ((degrees / 90) % 4 + 4) % 4
+        return (0..<turns).reduce(self) { map, _ in map.turned() }
+    }
+
+    private func turned() -> LuaDepthMap {
+        var turned = [Float]()
+        turned.reserveCapacity(distances.count)
+        for y in 0..<width {
+            for x in 0..<height { turned.append(distances[(height - 1 - x) * width + y]) }
+        }
+        return LuaDepthMap(width: height, height: width, distances: turned, focalLength: focalLength,
+                           centerX: Double(height - 1) - centerY, centerY: centerX)
+    }
+
+    func cropped(to area: LuaCameraArea) -> LuaDepthMap {
+        guard area != .all else { return self }
+        let columns = LuaCameraArea.cells(area.x, area.width, of: width)
+        let rows = LuaCameraArea.cells(area.y, area.height, of: height)
+        var part = [Float]()
+        part.reserveCapacity(columns.count * rows.count)
+        for y in rows { part += distances[(y * width + columns.lowerBound)..<(y * width + columns.upperBound)] }
+        return LuaDepthMap(width: columns.count, height: rows.count, distances: part, focalLength: focalLength,
+                           centerX: centerX - Double(columns.lowerBound), centerY: centerY - Double(rows.lowerBound))
+    }
+}
+
+/// Adds up the frames of a depth sensor, whose noise goes down with the
+/// average. For one thread at a time.
+public final class LuaDepthSum: @unchecked Sendable {
+    public let width: Int
+    public let height: Int
+    public private(set) var frames = 0
+    private let sum: OpaquePointer
+
+    public init?(width: Int, height: Int) {
+        guard width > 0, height > 0, let sum = luart_depth_sum_new(Int32(width), Int32(height)) else { return nil }
+        self.width = width
+        self.height = height
+        self.sum = sum
+    }
+
+    deinit { luart_depth_sum_free(sum) }
+
+    /// Rows of 32-bit floats, in meters.
+    public func add(_ rows: UnsafeRawPointer, bytesPerRow: Int) {
+        luart_depth_sum_add(sum, rows, bytesPerRow)
+        frames += 1
+    }
+
+    /// In meters; 0 for places that most frames miss.
+    public var average: [Float] {
+        [Float](unsafeUninitializedCapacity: width * height) { buffer, count in
+            luart_depth_sum_average(sum, buffer.baseAddress!)
+            count = width * height
+        }
+    }
+}
+
+/// How bright each pixel of a photo is, from 0 to 1, in proportion to the
+/// light.
+public struct LuaPhotoLight: Sendable, Equatable {
+    public var width: Int
+    public var height: Int
+    public var values: [Float]
+
+    public init(width: Int, height: Int, values: [Float]) {
+        precondition(values.count == width * height)
+        self.width = width
+        self.height = height
+        self.values = values
+    }
+}
+
 /// The phone's camera.
 public protocol LuaCameraSource: Sendable {
     /// Asks the user for permission, if they have not been asked; returns
@@ -173,6 +273,19 @@ public protocol LuaCameraSource: Sendable {
     func stopRecording() async throws
     /// Adds a copy of a photo or video to the photo library.
     func saveToPhotos(_ url: URL) async throws
+    /// Measures distances with the Face ID camera (front) or the LiDAR
+    /// scanner (back), as the average of so many frames, upright and not
+    /// mirrored. The camera need not be on; if it is, it may pause meanwhile.
+    func measureDepth(_ position: LuaCameraSettings.Position, frames: Int) async throws -> LuaDepthMap
+    /// Reads the part of a photo that `area` holds, in fractions of it, the
+    /// right way up and with a longer side of at most `size` pixels.
+    func readPhoto(_ url: URL, area: LuaPictureBox, size: Int) throws -> LuaPhotoLight
+}
+
+extension LuaCameraSource {
+    public func readPhoto(_ url: URL, area: LuaPictureBox, size: Int) throws -> LuaPhotoLight {
+        try LuaPhotoLight(contentsOf: url, area: area, size: size)
+    }
 }
 
 /// What the `camera` library of one run needs; part of a `LuaSensing`.
@@ -483,6 +596,43 @@ final class CameraService: @unchecked Sendable {
         case "set":
             try change(request)
             return Answer()
+        case "depth":
+            try authorize()
+            if let delay = number("delay"), delay > 0 {
+                try Inbox { _ in false }.wait(atMost: delay, keepGoing: keepGoing)
+            }
+            guard control.withLock({ recording == nil }) else {
+                return .failure("distances cannot be measured while recording a video", .busy)
+            }
+            let position = (request["camera"] as? String).flatMap(LuaCameraSettings.Position.init)
+                ?? control.withLock { settings.position }
+            let frames = Int(number("frames") ?? 30)
+            // The picture stops meanwhile, which is not movement.
+            lock.withLock { photos += 1 }
+            defer {
+                lock.withLock { photos -= 1 }
+                forEachMovement { $0.restart() }
+            }
+            let map = try HostBridge.wait(keepGoing: keepGoing) {
+                try await source.measureDepth(position, frames: frames)
+            }.cropped(to: LuaCameraArea(request["area"]))
+            guard map.width > 1, map.height > 1 else { return .failure("the area is too small", .failed) }
+            return Answer(value: ["width": map.width, "height": map.height, "focal": map.focalLength,
+                                  "x": map.centerX, "y": map.centerY],
+                          payload: map.distances.withUnsafeBytes { Data($0) })
+        case "read_photo":
+            guard FileManager.default.fileExists(atPath: url.path) else { return .failure("\(name): no such file", .notFound) }
+            let area = LuaCameraArea(request["area"])
+            let box = LuaPictureBox(left: area.x, top: area.y, width: area.width, height: area.height)
+            let size = Int(number("size") ?? 1024)
+            do {
+                let light = try source.readPhoto(url, area: box, size: size)
+                guard light.width > 1, light.height > 1 else { return .failure("the area is too small", .failed) }
+                return Answer(value: ["width": light.width, "height": light.height],
+                              payload: light.values.withUnsafeBytes { Data($0) })
+            } catch let error as LuaServiceError {
+                return .failure("\(name): \(error.message)", error.code)
+            }
         case "brightness":
             try authorize()
             let inbox = Inbox { !$0.isEmpty }

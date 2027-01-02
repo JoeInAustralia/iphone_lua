@@ -69,6 +69,61 @@ final class CameraUITests: XCTestCase {
         attachScreenshot("light-meter")
     }
 
+    private static func example(_ name: String) throws -> String {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Examples/\(name)")
+        return try String(contentsOf: url, encoding: .utf8)
+    }
+
+    func testDepthExample() throws {
+        let app = launch(try Self.example("height-map.lua"))
+        let start = app.buttons["Measure"]
+        XCTAssertTrue(start.waitForExistence(timeout: 20))
+        start.tap()
+        let result = output(app, containing: " mm")
+        let isThere = result.waitForExistence(timeout: 30)
+        sleep(1)
+        attachScreenshot("height-map")
+        XCTAssertTrue(isThere)
+        // The coin's 2 mm, the star's 1 and some noise.
+        let number = result.label.split(separator: " ").compactMap { Double($0) }.first ?? 0
+        XCTAssertEqual(number, 3, accuracy: 0.6, result.label)
+    }
+
+    /// Draws a dome lit from four sides, for want of a real one.
+    func testRelief() {
+        let app = launch("""
+            local lights, photos = {}, {}
+            for i = 1, 4 do
+              lights[i] = {angle = 90 * (i - 1), height = 45}
+              local a = math.rad(lights[i].angle)
+              local photo = graphics.new_image({size = {96, 96}})
+              photo:map_pixels(function(pixel)
+                local x, y = (pixel.x - 47.5) / 30, (47.5 - pixel.y) / 30
+                local r = x * x + y * y
+                local p, q = 0, 0
+                if r < 1 then p, q = -x * (1 - r), -y * (1 - r) end
+                local shade = (-p * math.sin(a) - q * math.cos(a) + 1) / math.sqrt(2 * (1 + p * p + q * q))
+                local value = 255 * (1.055 * (0.8 * math.max(shade, 0)) ^ (1 / 2.4) - 0.055)
+                pixel.red, pixel.green, pixel.blue, pixel.alpha = value, value, value, 1
+              end)
+              photos[i] = assert(photo:save("relief" .. i .. ".png"))
+            end
+            local dome = assert(camera.relief({photos = photos, lights = lights}))
+            -- The dome's height is a quarter of its radius.
+            print("top", string.format("%.2f", dome:height_at({0.5, 0.5}) * 96 / 30))
+            print("map", graphics.load_image(assert(dome:save_height_map("dome.png"))).pixel_width)
+            print("done")
+            """)
+        let done = output(app, containing: "done")
+        let finished = done.waitForExistence(timeout: 60)
+        attachScreenshot("relief-console")
+        XCTAssertTrue(finished)
+        XCTAssertTrue(done.label.contains("map\t96"), done.label)
+        let top = done.label.components(separatedBy: "top\t").last?.prefix(4)
+        XCTAssertEqual(top.flatMap { Double($0) } ?? 0, 0.25, accuracy: 0.04, done.label)
+    }
+
     func testBrightnessGraph() {
         let app = launch("camera.graph_brightness()")
         XCTAssertTrue(app.buttons["Close"].firstMatch.waitForExistence(timeout: 20))

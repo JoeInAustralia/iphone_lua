@@ -159,7 +159,14 @@ static int open_library (lua_State *L, const char *name, const char *chunk,
   lua_pushcfunction(L, s_unhex);
   lua_pushcfunction(L, s_call);
   lua_pushcfunction(L, s_running);
-  lua_call(L, 9, 3);  /* library, dispatch, idle */
+  if (strcmp(name, "camera") == 0) {
+    lua_pushstring(L, name);
+    lua_pushcclosure(L, luart_script_exchange, 1);
+    luart_open_surfaces(L);
+    lua_call(L, 11, 3);
+  }
+  else
+    lua_call(L, 9, 3);  /* library, dispatch, idle */
   luart_set_events(L, name);
   return 1;
 }

@@ -248,7 +248,7 @@ The sensor "rotation" gives turning speeds around the phone's axes as physics ha
 | `widgets` | What Home Screen widgets show: `show`, `timeline` and `action` | `widgets`: a `LuaHomeWidgetHost`, none by default. `HomeWidgetHost` in the `LuaHomeWidget` module keeps the contents in a `HomeWidgetStore`; `HomeWidgetRunner` runs due scripts in a widget extension, and `LuaHomeWidgetView` in `LuaInterface` draws them |
 | `sensors` | Motion, tilt, magnetic field, compass, air pressure, height, battery, proximity, activity and AirPods head movement: `read`, `watch`, `record` (with CSV), `graph`; triggers (`picked_up`, `shaken`, `dropped`, `steps`, `covered`, `activity`, `nod`...) with `on` and `wait_for`; `steps` taken | `sensing`: a `LuaSensing`, none by default, made with a `LuaMotionSource`, a `LuaPedometer` and a `LuaSurroundingsSource`. The app's use Core Motion, Core Location and UIDevice (`MotionSource.swift`, `Pedometer.swift`, `Surroundings.swift`) |
 | `sound` | Loudness (`level`, `watch`, `graph`), claps and loud noises with `on` and `wait_for`, recordings (`record`, `start_recording`, `recording`), playing files and `beep` | `sensing`, made with a `LuaMicrophone`. The app's uses AVAudioEngine (`Microphone.swift`) |
-| `camera` | Photos (`take_photo`), videos (`record`, `start_recording`), movement, barcodes, light and dark with `on` and `wait_for`, a light meter (`brightness`, `watch_brightness`, `graph_brightness`), a live view (`show`, `ui.camera`), settings (`set`) and `save_to_photos` | `sensing`, made with a `LuaCameraSource`. The app's uses AVFoundation (`Camera.swift`) |
+| `camera` | Photos (`take_photo`), videos (`record`, `start_recording`), movement, barcodes, light and dark with `on` and `wait_for`, a light meter (`brightness`, `watch_brightness`, `graph_brightness`), a live view (`show`, `ui.camera`), settings (`set`), `save_to_photos`, and the shape of surfaces, for height and bump maps (`depth`, `relief`) | `sensing`, made with a `LuaCameraSource`. The app's uses AVFoundation (`Camera.swift`) |
 | `nearby` | Messages between scripts on phones near each other: `host`, `join`, `me`; phones with `send`, `ask` and `disconnect` | `nearby`: a `LuaNearby`, none by default, made with a `LuaNearbyNetwork` (`LuaSystemNearbyNetwork.shared` uses the Network framework) and a `LuaNearbyMemory`. The app's keeps the phone's key and the allowed phones in the keychain (`NearbyPhones.swift`) |
 | `bluetooth` | Bluetooth Low Energy devices: `devices`, `find`, `connect`, `watch`, `state`, `authorize`; devices with `read`, `write`, `ask`, `on_value`, `on_connection`, `characteristics` and more | `sensing`, made with a `LuaBluetoothRadio`. The app's uses Core Bluetooth (`BluetoothController.swift`) |
 | `trigger` | Functions that respond to triggers (`on`), apart from the choice of what counts as one (`use`); `fire` for the script's own | `sensing`. `LuaSensing.signal(_:)` passes signals on from outside, such as Siri's |
@@ -491,6 +491,27 @@ camera.on({"dark", on_event = function() print("Lights out") end, level = 5})
 - `camera.set({focus = {x = 0.5, y = 0.2}})` focuses on a place in the picture. `on_touch` of `ui.camera` gives such places as `picture_x` and `picture_y`: `Examples/touch-camera.lua` focuses where you touch.
 - Brightness is worked out as in a light meter that looks at things: from the picture and the aperture, shutter and ISO it was taken with, as if all it shows were medium gray. It is an estimate in lux, good for comparing: always point the phone at the same sheet of paper. `Examples/light-meter.lua` does so, and can be set to agree with a real meter.
 - `Examples/camera-triggers.lua` takes photos on a tap, a clap, a request to Siri, movement or a QR code.
+
+### Surfaces
+
+```lua
+local surface = assert(camera.depth({camera = "front", delay = 5}))   -- or "back", for LiDAR
+surface:save_height_map({"height.png", smooth = 1})
+surface:save_normal_map("normal.png")
+print(surface:height_range().difference * 1000, "mm from black to white")
+
+local texture = assert(camera.relief({
+  photos = {"top.jpg", "right.jpg", "bottom.jpg", "left.jpg"},
+  lights = {{angle = 0, height = 45}, {angle = 90, height = 45}, {angle = 180, height = 45}, {angle = 270, height = 45}},
+}))
+texture:save_height_map("texture.png")
+```
+
+- `camera.depth` averages frames of the Face ID camera or the LiDAR scanner, which measure real distances but miss fine texture. `camera.relief` works out fine texture from photos lit from different sides (photometric stereo); its heights are only relative, and broad shapes can be off.
+- Both give a surface. Its heights are measured from the flat plane that most of it agrees on, unless `flatten = false`, so the phone need not be held straight. Gaps are filled from what is around them.
+- Height maps are PNGs with 16 bits for each pixel. Normal maps have green pointing up (OpenGL); `flip_green` turns it down (DirectX).
+- The calculations are in C (`Sources/CLua/relief.c`) and tested with made-up surfaces. The app measures in `DepthCapture.swift`, with a capture session of its own, so a live view stops for a moment. In the Simulator it makes up a coin.
+- `Examples/height-map.lua` measures things, and `Examples/bump-map.lua` leads you through the photos.
 
 ### Recordings
 

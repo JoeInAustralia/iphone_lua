@@ -86,6 +86,26 @@ final class FakeCamera: LuaCameraSource, @unchecked Sendable {
 
     func saveToPhotos(_ url: URL) async throws { note("saved \(url.lastPathComponent)") }
 
+    /// What `camera.depth` sees.
+    var depth: LuaDepthMap?
+
+    func measureDepth(_ position: LuaCameraSettings.Position, frames: Int) async throws -> LuaDepthMap {
+        note("depth \(position.rawValue) \(frames)")
+        guard let depth else { throw LuaServiceError("this iPhone has no LiDAR scanner", .unsupported) }
+        return depth
+    }
+
+    /// Photos by name.
+    var photos: [String: LuaPhotoLight] = [:]
+
+    func readPhoto(_ url: URL, area: LuaPictureBox, size: Int) throws -> LuaPhotoLight {
+        note("read \(size) \(area.left)")
+        guard let photo = photos[url.lastPathComponent] else {
+            throw LuaServiceError("not a picture that can be read", .invalidData)
+        }
+        return photo
+    }
+
     func show(_ frame: LuaCameraFrame) { lock.withLock { handler }?(frame) }
 }
 
