@@ -45,20 +45,20 @@ local drawing = ui.screen({
   }),
 })
 
--- A map that you can add places to
+-- A map that you can add places to, with a line through them
 local places = {
   {latitude = -37.8098, longitude = 144.9652, title = "State Library", icon = "book.fill", color = "indigo"},
   {latitude = -37.8183, longitude = 144.9671, title = "Flinders Street", icon = "tram.fill", color = "orange"},
 }
 local map = ui.screen({
   title = "Map", icon = "map.fill",
-  ui.map({markers = places, on_tap = function(event)
+  ui.map({markers = places, lines = {{points = places, color = "orange"}}, on_tap = function(event)
     places[#places + 1] = {latitude = event.place.latitude, longitude = event.place.longitude, title = "Place " .. #places + 1}
-    event.widget.markers = places
+    event.widget:set({markers = places, lines = {{points = places, color = "orange"}}})
   end}),
 })
 
--- Photos, files, sharing and a web page
+-- Photos, files, sharing and a web page that answers
 local photos = ui.grid({columns = 3, spacing = 4})
 local chosen = ui.label({text = "No file chosen", color = "secondary"})
 local more = ui.screen({
@@ -83,7 +83,8 @@ local more = ui.screen({
       <h2>Pancakes</h2>
       <ul><li>2 eggs</li><li>1 cup of flour</li><li>1 cup of milk</li></ul>
       <p>Mix, then fry in butter.</p>
-    ]]})}))
+      <button onclick="lua.send('Enjoy your pancakes!')">They are ready</button>
+    ]], on_message = function(event) ui.alert(event.message) end})}))
   end}),
   ui.qrcode({text = "https://www.lua.org", width = 160}),
 })

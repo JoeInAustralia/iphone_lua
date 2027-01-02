@@ -54,6 +54,15 @@ struct MapWidget: View {
 
     private var map: some View {
         Map(position: $camera, selection: $selection) {
+            // A line that is still being recorded may have one point so far.
+            ForEach(Array(widget.mapLines.enumerated().filter { $1.points.count > 1 }), id: \.offset) { _, line in
+                // Geodesic lines take the shortest way, also across the 180th meridian.
+                MapPolyline(coordinates: line.points.map {
+                    CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude)
+                }, contourStyle: .geodesic)
+                .stroke(color(line.color) ?? .accentColor,
+                        style: StrokeStyle(lineWidth: line.width ?? 4, lineCap: .round, lineJoin: .round))
+            }
             ForEach(Array(widget.markers.enumerated()), id: \.offset) { index, marker in
                 let place = CLLocationCoordinate2D(latitude: marker.latitude, longitude: marker.longitude)
                 if let icon = marker.icon {
@@ -86,7 +95,7 @@ struct MapWidget: View {
         [widget.center?.latitude, widget.center?.longitude, widget.number("distance")]
     }
 
-    /// The place in the middle, or else all the markers.
+    /// The place in the middle, or else all the markers and lines.
     private static func camera(_ widget: LuaWidget) -> MapCameraPosition {
         guard let center = widget.center else { return .automatic }
         let distance = min(max(widget.number("distance") ?? 1000, 10), 10_000_000)
@@ -281,7 +290,7 @@ struct WebWidget: View {
     @State private var failure: String?
 
     var body: some View {
-        WebPage(contents: contents, folder: session.fileDirectory, failure: $failure)
+        WebPage(contents: contents, folder: session.fileDirectory, failure: $failure, onMessage: onMessage)
             .overlay {
                 if let failure {
                     ContentUnavailableView("The page did not open", systemImage: "wifi.exclamationmark",
@@ -291,6 +300,11 @@ struct WebWidget: View {
             }
             .modifier(DefaultHeight(widget: widget, height: 400))
             .accessibilityIdentifier("webview")
+    }
+
+    private var onMessage: ((String?) -> Void)? {
+        guard widget.has("on_message") else { return nil }
+        return { [session, id = widget.id] in session.webMessage(id, json: $0) }
     }
 
     private var contents: WebContents {
@@ -329,9 +343,22 @@ enum WebContents: Equatable {
 }
 
 @MainActor
-private final class WebCoordinator: NSObject, WKNavigationDelegate {
+final class WebCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
+    /// Gives pages `lua.send(value)`.
+    static let script = """
+        window.lua = Object.freeze({ send(value) {
+          window.webkit.messageHandlers.lua.postMessage(JSON.stringify(value) ?? "");
+        } });
+        """
+
     var loaded: WebContents?
     var failure: Binding<String?>
+    /// Gets what the page sends, as JSON, or `nil` for no value.
+    var onMessage: ((String?) -> Void)?
+    /// The opening of the script's own page, until that page is there.
+    private var opening: WKNavigation?
+    /// Where the script's own page is from, after any redirection.
+    private var site: [String?]?
 
     init(failure: Binding<String?>) { self.failure = failure }
 
@@ -339,12 +366,14 @@ private final class WebCoordinator: NSObject, WKNavigationDelegate {
         guard contents != loaded else { return }
         loaded = contents
         tell(nil)
+        site = nil
+        opening = nil
         switch contents {
-        case .html(let html): view.loadHTMLString(WebContents.page(html), baseURL: nil)
-        case .url(let url): view.load(URLRequest(url: url))
+        case .html(let html): opening = view.loadHTMLString(WebContents.page(html), baseURL: nil)
+        case .url(let url): opening = view.load(URLRequest(url: url))
         case .file(let file):
             // Its pictures and styles may be elsewhere in the script's folder.
-            view.loadFileURL(file, allowingReadAccessTo: folder ?? file)
+            opening = view.loadFileURL(file, allowingReadAccessTo: folder ?? file)
         case .missing(let message): tell(message)
         }
     }
@@ -366,15 +395,36 @@ private final class WebCoordinator: NSObject, WKNavigationDelegate {
         tell(error.localizedDescription)
     }
 
-    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) { tell(nil) }
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        tell(nil)
+        if let opening, navigation === opening {
+            site = Self.site(webView.url)
+            self.opening = nil
+        }
+    }
+
+    /// Other sites that the person goes to from the page, and pages inside it
+    /// such as advertisements, cannot send the script anything.
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let onMessage, let json = message.body as? String, message.frameInfo.isMainFrame,
+              let site, Self.site(message.frameInfo.request.url) == site else { return }
+        onMessage(json.isEmpty ? nil : json)
+    }
+
+    private static func site(_ url: URL?) -> [String?] {
+        [url?.scheme?.lowercased(), url?.host()?.lowercased() ?? "", url?.port.map(String.init)]
+    }
 }
 
 @MainActor
-private func makeWebView(_ coordinator: WebCoordinator) -> WKWebView {
+func makeWebView(_ coordinator: WebCoordinator) -> WKWebView {
     let configuration = WKWebViewConfiguration()
     #if os(iOS)
     configuration.allowsInlineMediaPlayback = true
     #endif
+    configuration.userContentController.addUserScript(
+        WKUserScript(source: WebCoordinator.script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    configuration.userContentController.add(coordinator, name: "lua")
     let view = WKWebView(frame: .zero, configuration: configuration)
     view.navigationDelegate = coordinator
     view.allowsBackForwardNavigationGestures = true
@@ -391,10 +441,12 @@ private struct WebPage: UIViewRepresentable {
     let contents: WebContents
     let folder: URL?
     @Binding var failure: String?
+    let onMessage: ((String?) -> Void)?
 
     func makeCoordinator() -> WebCoordinator { WebCoordinator(failure: $failure) }
     func makeUIView(context: Context) -> WKWebView { makeWebView(context.coordinator) }
     func updateUIView(_ view: WKWebView, context: Context) {
+        context.coordinator.onMessage = onMessage
         context.coordinator.load(contents, folder: folder, in: view)
     }
     static func dismantleUIView(_ view: WKWebView, coordinator: WebCoordinator) { view.stopLoading() }
@@ -404,10 +456,12 @@ private struct WebPage: NSViewRepresentable {
     let contents: WebContents
     let folder: URL?
     @Binding var failure: String?
+    let onMessage: ((String?) -> Void)?
 
     func makeCoordinator() -> WebCoordinator { WebCoordinator(failure: $failure) }
     func makeNSView(context: Context) -> WKWebView { makeWebView(context.coordinator) }
     func updateNSView(_ view: WKWebView, context: Context) {
+        context.coordinator.onMessage = onMessage
         context.coordinator.load(contents, folder: folder, in: view)
     }
 }

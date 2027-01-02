@@ -57,6 +57,9 @@ final class InterfaceElementsUITests: XCTestCase {
         app.buttons["Web page"].tap()
         XCTAssertTrue(app.webViews.staticTexts["2 eggs"].waitForExistence(timeout: 20))
         attachScreenshot("elements-webview")
+        // Its button sends the script a message.
+        app.webViews.buttons["They are ready"].tap()
+        XCTAssertTrue(app.alerts["Enjoy your pancakes!"].waitForExistence(timeout: 10))
     }
 
     /// The canvas draws at the size it has, touches use the same points, and

@@ -59,6 +59,10 @@ public final class LuaInterfaceSession {
     /// Give this to `LuaConfiguration.networking`, if there is one.
     @ObservationIgnored public nonisolated let networking: LuaNetworking?
 
+    /// What web pages sent while the script still ran.
+    @ObservationIgnored private var webMessages: [LuaInterfaceEvent] = []
+    @ObservationIgnored private var hasStarted = false
+
     @ObservationIgnored private var interpreter: LuaInterpreter?
     @ObservationIgnored private var onEnd: (@MainActor (Result<Void, Error>) -> Void)?
     @ObservationIgnored private let events = EventQueue()
@@ -134,11 +138,14 @@ public final class LuaInterfaceSession {
                       onEnd: @escaping @MainActor (Result<Void, Error>) -> Void) {
         self.interpreter = interpreter
         self.onEnd = onEnd
+        hasStarted = true
         events.start()
         if isActive {
             canvas.eventsStarted()
             // Canvas widgets that were on the screen while the script still ran.
             for (id, size) in canvasWidgetSizes { send(.canvasWidgetSized(id, size)) }
+            for message in webMessages { send(message) }
+            webMessages = []
             sensing?.eventsStarted()
             nearby?.eventsStarted()
             networking?.eventsStarted()
@@ -224,6 +231,12 @@ public final class LuaInterfaceSession {
     func canvasWidgetSized(_ id: Int, _ size: LuaCanvasSize) {
         canvasWidgetSizes[id] = size
         send(.canvasWidgetSized(id, size))
+    }
+
+    /// The page in a web view sent the script a message.
+    func webMessage(_ id: Int, json: String?) {
+        let message = LuaInterfaceEvent.webMessage(id, json: json)
+        if hasStarted { send(message) } else { webMessages.append(message) }
     }
 
     func picture(of id: Int) -> LuaWidgetPicture {
@@ -455,6 +468,7 @@ public final class LuaInterfaceSession {
         panels.cancel()
         pictures = [:]
         canvasWidgetSizes = [:]
+        webMessages = []
         for refresh in refreshes.values { refresh.resume() }
         refreshes.removeAll()
         advancing?.cancel()
