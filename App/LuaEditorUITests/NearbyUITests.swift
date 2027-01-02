@@ -180,6 +180,6 @@ final class NearbyUITests: XCTestCase {
         let found = output(app, containing: "To the right").waitForExistence(timeout: 20)
         attachScreenshot("nearby-find")
         XCTAssertTrue(found, sam.output)
-        app.buttons["Stop"].firstMatch.tap()
+        app.buttons["closeInterface"].tap()
     }
 }
