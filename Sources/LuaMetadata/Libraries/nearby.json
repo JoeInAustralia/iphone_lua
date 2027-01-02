@@ -2,8 +2,8 @@
   "format": 1,
   "name": "nearby",
   "origin": "bundled",
-  "summary": "Messages between scripts on phones near each other.",
-  "description": "One script hosts under a name and others join it. They send each other strings, numbers and tables, and can ask each other questions.\n\nThe phones find each other on the same Wi-Fi network, or directly when there is none; Wi-Fi must be switched on, but no server or account is involved. Every phone needs the script open on screen.\n\nThe first time two phones meet, both show the same six-digit code and ask. After that they know each other and connect without a question, in that script only: a phone allowed in your game cannot use your camera script. Settings, in the editor's ··· menu, lists the phones and removes them. Everything sent is encrypted.\n\nEvery phone has an `id` that stays the same and that no other phone can pretend to have. Its `name` is what its user calls it, which anyone can choose, so use the `id` to recognize a player.\n\nA script that hosts, or that joined with functions for messages, goes on after its last line, until you tap Stop. The first use asks for access to the local network.",
+  "summary": "Messages between scripts on phones near each other, and where the phones are.",
+  "description": "One script hosts under a name and others join it. They send each other strings, numbers and tables, and can ask each other questions.\n\nThe phones find each other on the same Wi-Fi network, or directly when there is none; Wi-Fi must be switched on, but no server or account is involved. Every phone needs the script open on screen.\n\n`phone:read_position` and `phone:on_position` measure how far away another phone is, and in which direction.\n\nThe first time two phones meet, both show the same six-digit code and ask. After that they know each other and connect without a question, in that script only: a phone allowed in your game cannot use your camera script. Settings, in the editor's ··· menu, lists the phones and removes them. Everything sent is encrypted.\n\nEvery phone has an `id` that stays the same and that no other phone can pretend to have. Its `name` is what its user calls it, which anyone can choose, so use the `id` to recognize a player.\n\nA script that hosts, or that joined with functions for messages, goes on after its last line, until you tap Stop. The first use asks for access to the local network.",
   "types": [
     {
       "name": "host",
@@ -65,6 +65,95 @@
           "name": "phone",
           "type": "phone",
           "description": "The phone it came from."
+        },
+        {
+          "name": "timestamp",
+          "type": "number",
+          "description": "When it happened: seconds since 1970, as from `date.now`."
+        },
+        {
+          "name": "elapsed",
+          "type": "number",
+          "description": "Seconds since the script started, as from `app.elapsed`."
+        }
+      ]
+    },
+    {
+      "name": "nearby.position",
+      "luaType": "table",
+      "summary": "Where another phone is.",
+      "fields": [
+        {
+          "name": "distance",
+          "type": "number",
+          "description": "How far away, in meters.",
+          "optional": true
+        },
+        {
+          "name": "angle",
+          "type": "number",
+          "description": "How far to the side, in degrees: 0 is where the back of the phone points, 90 is right, -90 left.",
+          "optional": true
+        },
+        {
+          "name": "elevation",
+          "type": "number",
+          "description": "How far up or down from there, in degrees: 90 is up, -90 down.",
+          "optional": true
+        },
+        {
+          "name": "height",
+          "type": "string",
+          "description": "With the camera's help: \"same\" for the same level, \"above\", \"below\", or \"different\" when it is one of these two.",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "name": "nearby.position_event",
+      "luaType": "table",
+      "summary": "Where another phone is now, or why that is not known.",
+      "fields": [
+        {
+          "name": "distance",
+          "type": "number",
+          "description": "How far away, in meters.",
+          "optional": true
+        },
+        {
+          "name": "angle",
+          "type": "number",
+          "description": "How far to the side, in degrees: 0 is where the back of the phone points, 90 is right, -90 left.",
+          "optional": true
+        },
+        {
+          "name": "elevation",
+          "type": "number",
+          "description": "How far up or down from there, in degrees: 90 is up, -90 down.",
+          "optional": true
+        },
+        {
+          "name": "height",
+          "type": "string",
+          "description": "With the camera's help: \"same\" for the same level, \"above\", \"below\", or \"different\" when it is one of these two.",
+          "optional": true
+        },
+        {
+          "name": "phone",
+          "type": "phone",
+          "description": "The phone."
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "description": "Why there is no distance, such as the phone being out of reach.",
+          "optional": true
+        },
+        {
+          "name": "code",
+          "type": "string",
+          "description": "The sort of failure: \"unavailable\" when the phone may be found again.",
+          "optional": true
         },
         {
           "name": "timestamp",
@@ -385,6 +474,125 @@
       ],
       "seeAlso": [
         "phone:send",
+        "nearby.host"
+      ]
+    },
+    {
+      "name": "phone:read_position",
+      "kind": "method",
+      "category": "Distance and direction",
+      "summary": "Measures how far away the other phone is, and in which direction.",
+      "description": "Needs an Ultra Wideband chip in both phones: iPhone 11 or later has one, except some such as the SE. The other script only has to be connected and running; it does nothing for this. The first time, iOS asks on both phones whether the app may measure.\n\nWorks best within 9 meters, with nothing in between. The direction is only known while the back of this phone points roughly at the other one, held upright; `angle` and `elevation` are nil otherwise. iPhone 14 and later know it only with `camera = true`. The distance is off by some centimeters, more when the phones are far apart.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "timeout",
+              "type": "number",
+              "description": "How many seconds to wait for a measurement.",
+              "optional": true,
+              "default": "10"
+            },
+            {
+              "name": "camera",
+              "type": "boolean",
+              "description": "True has the camera help. Hold the phone up and move it about: the direction is then found also when the phone does not point at the other. The camera library cannot be used at the same time.",
+              "optional": true,
+              "default": "false"
+            }
+          ],
+          "returns": [
+            {
+              "type": "nearby.position?",
+              "description": "The `distance`, and the `angle` and `elevation` if they are known."
+            },
+            {
+              "type": "string?",
+              "description": "What went wrong."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unsupported\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local other = assert(nearby.join(\"treasure\"))\nlocal position = assert(other:read_position())\nprint(string.format(\"%.1f meters away\", position.distance or 0))"
+        }
+      ],
+      "seeAlso": [
+        "phone:on_position",
+        "nearby.join",
+        "nearby.host"
+      ]
+    },
+    {
+      "name": "phone:on_position",
+      "kind": "method",
+      "category": "Distance and direction",
+      "summary": "Calls a function with each new distance and direction of the other phone.",
+      "description": "Several times a second while the phones move. When the other phone goes out of reach, the function hears of it once, without a `distance` but with a `reason` and the code \"unavailable\", and hears more when the phone is back. Any other code is the last that it hears.\n\nThe script goes on after its last line until the listener is stopped, the connection ends or you tap Stop. What the phones need is as for `phone:read_position`.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "on_event",
+              "type": "function",
+              "calledWith": [
+                {
+                  "type": "nearby.position_event"
+                }
+              ],
+              "description": "Called with a table: the `distance`, `angle` and `elevation`, as far as they are known, the `phone`, the `timestamp` and `elapsed`, and when it is lost the `reason` and `code`.",
+              "subject": true,
+              "suggestions": [
+                {
+                  "insert": "function(event)\n  ${1:print(event.distance, event.angle)}\nend",
+                  "label": "function(event) ... end",
+                  "description": "Called with each measurement."
+                }
+              ]
+            },
+            {
+              "name": "camera",
+              "type": "boolean",
+              "description": "True has the camera help. Hold the phone up and move it about: the direction is then found also when the phone does not point at the other. The camera library cannot be used at the same time.",
+              "optional": true,
+              "default": "false"
+            }
+          ],
+          "returns": [
+            {
+              "type": "listener?",
+              "description": "Call its `stop` method to stop measuring."
+            },
+            {
+              "type": "string?",
+              "description": "What went wrong."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unsupported\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local other = assert(nearby.join(\"treasure\"))\nassert(other:on_position(function(event)\n  if event.distance then\n    print(event.distance, event.angle)\n  else\n    print(event.reason)\n  end\nend))"
+        },
+        {
+          "code": "nearby.host({\"front door\", on_join = function(phone)\n  local is_near = false\n  phone:on_position(function(event)\n    local distance = event.distance or math.huge\n    if distance < 1.5 and not is_near then\n      is_near = true\n      speech.say(\"Hello \" .. phone.name)\n    elseif distance > 3 then\n      is_near = false\n    end\n  end)\nend})",
+          "description": "Greets each phone that comes near. The two limits keep it from greeting twice."
+        }
+      ],
+      "seeAlso": [
+        "phone:read_position",
+        "listener:stop",
         "nearby.host"
       ]
     },

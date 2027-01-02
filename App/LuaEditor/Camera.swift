@@ -70,6 +70,9 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
         }
     }
 
+    /// Whether a script uses it.
+    var isInUse: Bool { control.sync { isWanted || depthCapture != nil } }
+
     func authorize() async -> Bool { await AVCaptureDevice.requestAccess(for: .video) }
 
     // MARK: On and off

@@ -108,6 +108,7 @@ final class RunController {
     /// background, and nobody could answer the questions.
     var nearbyNetwork: any LuaNearbyNetwork = LuaSystemNearbyNetwork.shared
     var nearbyPhones: any LuaNearbyMemory = NearbyPhones.shared
+    var nearbyRanger: any LuaNearbyRanger = NearbyRanger.shared
 
     /// The interface of the running script. It has screens once the script
     /// calls `ui.show`, or a canvas; its dialogs may appear before that.
@@ -250,7 +251,7 @@ final class RunController {
                                                               location: location, bluetooth: bluetooth,
                                                               recordings: .shared),
                                           nearby: LuaNearby(script: chunkName, network: nearbyNetwork,
-                                                            memory: nearbyPhones),
+                                                            memory: nearbyPhones, ranger: nearbyRanger),
                                           networking: LuaNetworking())
         session.workingDirectory = configuration.workingDirectory
         session.cameraPreview = { AnyView(CameraPreview(fills: $0)) }

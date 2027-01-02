@@ -26,6 +26,9 @@
 	<!-- The bluetooth library. -->
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Lua scripts that use the bluetooth library can find Bluetooth devices around you and exchange data with them, and offer values to them.</string>
+	<!-- Where phones are, for the nearby library. -->
+	<key>NSNearbyInteractionUsageDescription</key>
+	<string>Lua scripts that use the nearby library can measure how far away a connected phone is, and in which direction. The other phone can measure it too.</string>
 	<!-- The nearby library (LuaSystemNearbyNetwork.serviceType), and what scripts may look for with bonjour. -->
 	<key>NSBonjourServices</key>
 	<array>

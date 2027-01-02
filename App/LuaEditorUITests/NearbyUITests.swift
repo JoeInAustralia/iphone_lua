@@ -22,7 +22,8 @@ final class NearbyUITests: XCTestCase {
 
         func run(_ code: String) {
             Thread.detachNewThread { [self] in
-                let nearby = LuaNearby(script: "main.lua", network: LuaSystemNearbyNetwork.shared, memory: self)
+                let nearby = LuaNearby(script: "main.lua", network: LuaSystemNearbyNetwork.shared, memory: self,
+                                       ranger: OtherRanger())
                 nearby.present = { dialog in
                     self.lock.withLock { self._messages.append(dialog.message ?? "") }
                     return LuaDialogResponse(button: 2)
@@ -37,6 +38,22 @@ final class NearbyUITests: XCTestCase {
                 }
                 nearby.stop()
             }
+        }
+    }
+
+    /// Takes part in measuring, but never finds anything itself. The app's
+    /// side makes up what it measures in the Simulator.
+    private struct OtherRanger: LuaNearbyRanger {
+        final class Session: LuaNearbyRangingSession {
+            let token = Data("other".utf8)
+            func run(with peerToken: Data, camera: Bool) {}
+            func stop() {}
+        }
+
+        var isSupported: Bool { true }
+        func prepare(camera: Bool) async throws {}
+        func makeSession(handler: @escaping @Sendable (LuaNearbyRangingEvent) -> Void) throws -> any LuaNearbyRangingSession {
+            Session()
         }
     }
 
@@ -139,5 +156,30 @@ final class NearbyUITests: XCTestCase {
         app.buttons["d20"].tap()
         sleep(1)
         attachScreenshot("nearby-dice")
+    }
+
+    func testFindAPhoneExample() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Examples/find-a-phone.lua")
+        let sam = OtherPhone()
+        // Waits for a phone that never comes, so that it goes on hosting.
+        sam.run("nearby.host('find a phone') nearby.join({'nobody', timeout = 90})")
+        let app = launch(try String(contentsOf: url, encoding: .utf8))
+        XCTAssertTrue(app.buttons["Seek"].waitForExistence(timeout: 10))
+        app.buttons["Seek"].tap()
+        let naming = app.alerts["Name This Phone"]
+        if naming.waitForExistence(timeout: 3) {
+            naming.textFields.firstMatch.tap()
+            naming.textFields.firstMatch.typeText("Alex")
+            naming.buttons["Save"].tap()
+        }
+        let question = app.alerts["Connect to Sam's iPhone?"]
+        XCTAssertTrue(question.waitForExistence(timeout: 30), sam.output)
+        question.buttons["Connect"].tap()
+        // The made-up phone starts to the right.
+        let found = output(app, containing: "To the right").waitForExistence(timeout: 20)
+        attachScreenshot("nearby-find")
+        XCTAssertTrue(found, sam.output)
+        app.buttons["Stop"].firstMatch.tap()
     }
 }

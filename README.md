@@ -249,7 +249,7 @@ The sensor "rotation" gives turning speeds around the phone's axes as physics ha
 | `sensors` | Motion, tilt, magnetic field, compass, air pressure, height, battery, proximity, activity and AirPods head movement: `read`, `watch`, `record` (with CSV), `graph`; triggers (`picked_up`, `shaken`, `dropped`, `steps`, `covered`, `activity`, `nod`...) with `on` and `wait_for`; `steps` taken | `sensing`: a `LuaSensing`, none by default, made with a `LuaMotionSource`, a `LuaPedometer` and a `LuaSurroundingsSource`. The app's use Core Motion, Core Location and UIDevice (`MotionSource.swift`, `Pedometer.swift`, `Surroundings.swift`) |
 | `sound` | Loudness (`level`, `watch`, `graph`), pitch (`pitch`, `watch_pitch`), what a sound is (`classify`, `watch_sounds`, `names`), claps, whistles, loud noises and recognized sounds with `on` and `wait_for`, recordings (`record`, `start_recording`, `recording`), playing files and `beep` | `sensing`, made with a `LuaMicrophone`. The app's uses AVAudioEngine (`Microphone.swift`). Sounds are recognized by a `LuaSoundRecognizer`: by default Apple's Sound Analysis (`SystemSounds.swift`), none on Linux |
 | `camera` | Photos (`take_photo`), videos (`record`, `start_recording`), movement, barcodes, light and dark with `on` and `wait_for`, a light meter (`brightness`, `watch_brightness`, `graph_brightness`), a live view (`show`, `ui.camera`), settings (`set`), `save_to_photos`, and the shape of surfaces, for height and bump maps (`depth`, `relief`) | `sensing`, made with a `LuaCameraSource`. The app's uses AVFoundation (`Camera.swift`) |
-| `nearby` | Messages between scripts on phones near each other: `host`, `join`, `me`; phones with `send`, `ask` and `disconnect` | `nearby`: a `LuaNearby`, none by default, made with a `LuaNearbyNetwork` (`LuaSystemNearbyNetwork.shared` uses the Network framework) and a `LuaNearbyMemory`. The app's keeps the phone's key and the allowed phones in the keychain (`NearbyPhones.swift`) |
+| `nearby` | Messages between scripts on phones near each other: `host`, `join`, `me`; phones with `send`, `ask`, `read_position`, `on_position` and `disconnect` | `nearby`: a `LuaNearby`, none by default, made with a `LuaNearbyNetwork` (`LuaSystemNearbyNetwork.shared` uses the Network framework), a `LuaNearbyMemory` and, to measure distances, a `LuaNearbyRanger` (the app's, `NearbyRanger.swift`, uses Nearby Interaction). The app's keeps the phone's key and the allowed phones in the keychain (`NearbyPhones.swift`) |
 | `bluetooth` | Bluetooth Low Energy devices: `devices`, `find`, `connect`, `watch`, `state`, `authorize`; devices with `read`, `write`, `ask`, `on_value`, `on_connection`, `characteristics` and more; `advertise` makes the iPhone a device for others | `sensing`, made with a `LuaBluetoothRadio`. The app's uses Core Bluetooth (`BluetoothController.swift`) |
 | `trigger` | Functions that respond to triggers (`on`), apart from the choice of what counts as one (`use`); `fire` for the script's own | `sensing`. `LuaSensing.signal(_:)` passes signals on from outside, such as Siri's |
 | `app` | What started the script (`event`) and whether the app `is_on_screen`; how long it has run (`elapsed`) | `execution`: a `LuaExecution` |
@@ -626,8 +626,25 @@ print(camera:ask("take photo"))
 - Answers are remembered for each script separately. A script with an `allow` function decides by itself; returning `"ask"` shows the library's question.
 - A script that hosts, or listens to the host it joined, keeps running after its last line. `LuaInterfaceSession` delivers its events and shows the questions: give the session the `LuaNearby`, and the interpreter `session.nearby`.
 - iOS suspends the app soon after it leaves the screen, which ends the connections. Scripts that a shortcut runs in the background do without the library.
-- `NearbyLibraryTests` connects simulated phones in memory. It needs CryptoKit, so it does not run on Linux.
+- `NearbyLibraryTests` and `NearbyRangingTests` connect simulated phones in memory. They need CryptoKit, so they do not run on Linux.
 - `Examples/dice-table.lua` is a dice table for role-playing games.
+
+Connected phones can measure how far apart they are, and in which direction:
+
+```lua
+local other = assert(nearby.join("treasure"))
+print(assert(other:read_position()).distance)          -- in meters
+other:on_position(function(event)
+  print(event.distance, event.angle, event.reason)     -- degrees to the side, right is positive
+end)
+```
+
+- This uses Nearby Interaction and the phones' Ultra Wideband chips. It needs `NSNearbyInteractionUsageDescription` in the app's `Info.plist` but no entitlement.
+- Both phones have to take part, so each sends the other a token over their encrypted connection (`NearbyRanging.swift`). The other phone's app does so by itself, without its script; iOS asks its user the first time. When a session breaks down, a new one is made.
+- `angle` and `elevation` are known while the back of the phone points roughly at the other, with the phone upright. With `camera = true`, ARKit helps, and they are known in more cases. iPhone 14 and later know no direction without it.
+- An iPhone can measure only a few others at once, and the number depends on the model.
+- The Simulator makes up a phone that walks around.
+- `Examples/find-a-phone.lua` points an arrow at the other phone.
 
 ### Bluetooth devices
 
