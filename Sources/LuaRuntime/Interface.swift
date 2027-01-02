@@ -120,6 +120,30 @@ public struct LuaMapMarker: Sendable, Equatable {
     }
 }
 
+/// A line of a `map`.
+public struct LuaMapLine: Sendable, Equatable {
+    public struct Point: Sendable, Equatable {
+        public var latitude: Double
+        public var longitude: Double
+
+        public init(latitude: Double, longitude: Double) {
+            self.latitude = latitude
+            self.longitude = longitude
+        }
+    }
+
+    public var points: [Point]
+    public var color: String?
+    /// In points on the screen.
+    public var width: Double?
+
+    public init(points: [Point], color: String? = nil, width: Double? = nil) {
+        self.points = points
+        self.color = color
+        self.width = width
+    }
+}
+
 /// One row of a `list` or one choice of a `picker`.
 public struct LuaWidgetItem: Sendable, Equatable {
     public var title: String
@@ -259,6 +283,22 @@ public struct LuaWidget: Sendable, Equatable, Identifiable, Codable {
         }
     }
 
+    /// The `lines` of a map.
+    public var mapLines: [LuaMapLine] {
+        guard case .array(let values)? = properties["lines"] else { return [] }
+        return values.compactMap { value in
+            guard case .object(let fields) = value else { return nil }
+            // An empty Lua table comes as an object.
+            var points: [LuaWidgetValue] = []
+            if case .array(let given)? = fields["points"] { points = given }
+            return LuaMapLine(points: points.compactMap { point in
+                guard case .object(let place) = point, let latitude = place["latitude"]?.number,
+                      let longitude = place["longitude"]?.number else { return nil }
+                return .init(latitude: latitude, longitude: longitude)
+            }, color: fields["color"]?.string, width: fields["line_width"]?.number)
+        }
+    }
+
     /// The `center` of a map.
     public var center: (latitude: Double, longitude: Double)? {
         guard case .object(let fields)? = properties["center"], let latitude = fields["latitude"]?.number,
@@ -394,6 +434,12 @@ public struct LuaInterfaceEvent: Sendable, Equatable {
     /// A map was tapped: calls `on_tap` with the place.
     public static func place(_ id: Int, latitude: Double, longitude: Double) -> Self {
         widget(id, "place", ["latitude": .number(latitude), "longitude": .number(longitude)])
+    }
+
+    /// The page in a `webview` sent a message, as JSON, or `nil` for no value:
+    /// calls `on_message`.
+    public static func webMessage(_ id: Int, json: String?) -> Self {
+        widget(id, "message", json.map { ["json": .string($0)] } ?? [:])
     }
 
     /// A `canvas` widget is on the screen, with this size in points: makes

@@ -255,6 +255,60 @@ final class InterfaceElementsTests: XCTestCase {
                     "t:1: map.center must be a table with a 'latitude' and a 'longitude', got table")
     }
 
+    func testMapLines() throws {
+        let map = try show("""
+            ui.map({lines = {
+              {points = {{latitude = 1, longitude = 2, title = "A"}, {latitude = 3.5, longitude = -4}},
+               color = "orange", line_width = 6},
+              {points = {}},
+            }})
+            """)
+        XCTAssertEqual(map.mapLines, [
+            LuaMapLine(points: [.init(latitude: 1, longitude: 2), .init(latitude: 3.5, longitude: -4)],
+                       color: "orange", width: 6),
+            LuaMapLine(points: []),
+        ])
+        // Scripts get a copy.
+        XCTAssertEqual(try lua.execute("""
+            w.lines[1].points[1].latitude = 50
+            return w.lines[1].points[1].latitude, w.lines[1].line_width, #w.lines
+            """), [.integer(1), .integer(6), .integer(2)])
+        for (lines, expected) in [
+            ("5", "tables with 'points' and optional 'color' and 'line_width', got number"),
+            ("{{latitude = 1, longitude = 2}}", "tables whose 'points' are a list of places, got table"),
+            ("{{points = {{1, 2}}}}", "tables whose 'points' each have a 'latitude' and a 'longitude', got table"),
+            ("{{points = {}, line_width = 0}}", "tables whose 'line_width' is a number above 0, got table"),
+            ("{{points = {}, color = 'reddish'}}", "tables whose 'color' is a color, got table"),
+        ] {
+            assertError("w.lines = \(lines)", "t:1: map.lines must be a list of \(expected)")
+        }
+    }
+
+    func testWebMessages() throws {
+        let page = try show("""
+            ui.webview({html = "", on_message = function(event)
+              local m = event.message
+              print(type(m), type(m) == "table" and m.list[2] or m, event.widget == w, event.elapsed >= 0)
+            end})
+            """)
+        XCTAssertTrue(page.has("on_message"))
+        try lua.send(.webMessage(page.id, json: #"{"list":[1,"two"]}"#))
+        try lua.send(.webMessage(page.id, json: #""Hi""#))
+        try lua.send(.webMessage(page.id, json: "1767351738123"))
+        try lua.send(.webMessage(page.id, json: "false"))
+        try lua.send(.webMessage(page.id, json: nil))
+        XCTAssertEqual(output.text, """
+            table\ttwo\ttrue\ttrue
+            string\tHi\ttrue\ttrue
+            number\t1767351738123\ttrue\ttrue
+            boolean\tfalse\ttrue\ttrue
+            nil\tnil\ttrue\ttrue
+
+            """)
+        try lua.execute("w.on_message = nil")
+        try lua.send(.webMessage(page.id, json: "1"))
+    }
+
     func testVideo() throws {
         let video = try show("ui.video({file = 'a.mov', playing = true, on_end = function(v) print(v.playing) end})")
         XCTAssertEqual(video.boolean("playing"), true)
