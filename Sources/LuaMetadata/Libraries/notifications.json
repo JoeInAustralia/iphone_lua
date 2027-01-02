@@ -47,6 +47,7 @@
   "entries": [
     {
       "name": "notifications.notify",
+      "capabilities": ["notifications"],
       "kind": "function",
       "category": "Notifications",
       "summary": "Shows a notification now.",
@@ -94,6 +95,7 @@
     },
     {
       "name": "notifications.schedule",
+      "capabilities": ["notifications"],
       "kind": "function",
       "category": "Notifications",
       "summary": "Shows a notification later.",
@@ -389,6 +391,7 @@
     },
     {
       "name": "notifications.authorize",
+      "capabilities": ["notifications"],
       "kind": "function",
       "category": "Permission",
       "summary": "Asks the user to allow notifications, if not asked before.",

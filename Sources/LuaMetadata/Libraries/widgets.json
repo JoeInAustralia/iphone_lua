@@ -4,6 +4,7 @@
   "origin": "bundled",
   "summary": "Home Screen widgets: what they show, and what their buttons do.",
   "description": "A script fills the app's Home Screen widgets with contents made with `ui`. Run the script once, then add the Lua widget to the Home Screen; touch and hold it and choose Edit Widget to pick the script.\n\nThe widget keeps showing what the script last gave it. It changes when the script calls `widgets.show` or `widgets.timeline` again: run in the app, by a shortcut, by a button in the widget, or by iOS once `refresh` seconds have passed.\n\nWhen iOS runs the script to refresh the widget, the script has 20 seconds and 12 MB of memory, `shortcuts.input` is nil, and files can be read but not written. Keep values with `storage`, which works everywhere.\n\nWidgets can hold `ui.vstack`, `ui.hstack`, `ui.card`, `ui.label`, `ui.row`, `ui.button`, `ui.image`, `ui.progress`, `ui.spacer` and `ui.divider`. They cannot scroll or take typing.",
+  "capabilities": ["widgets"],
   "entries": [
     {
       "name": "widgets.show",

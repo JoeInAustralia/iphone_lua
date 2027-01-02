@@ -284,6 +284,7 @@
       ]
     }
   ],
+  "capabilities": ["bluetooth"],
   "entries": [
     {
       "name": "bluetooth.devices",
@@ -1269,6 +1270,7 @@
     },
     {
       "name": "bluetooth.advertise",
+      "capabilities": ["bluetooth_advertising"],
       "kind": "function",
       "category": "The iPhone as a device",
       "summary": "Makes the iPhone a Bluetooth device that offers values to others.",
@@ -1350,6 +1352,7 @@
     },
     {
       "name": "peripheral:write",
+      "capabilities": ["bluetooth_advertising"],
       "kind": "method",
       "category": "The iPhone as a device",
       "summary": "Changes an offered value and sends it to those who listen.",
@@ -1409,6 +1412,7 @@
     },
     {
       "name": "peripheral:read",
+      "capabilities": ["bluetooth_advertising"],
       "kind": "method",
       "category": "The iPhone as a device",
       "summary": "What an offered value is now.",
@@ -1462,6 +1466,7 @@
     },
     {
       "name": "peripheral:on_value",
+      "capabilities": ["bluetooth_advertising"],
       "kind": "method",
       "category": "The iPhone as a device",
       "summary": "Calls a function when another device writes a value.",
@@ -1536,6 +1541,7 @@
     },
     {
       "name": "peripheral:on_subscription",
+      "capabilities": ["bluetooth_advertising"],
       "kind": "method",
       "category": "The iPhone as a device",
       "summary": "Calls a function when a device begins or ends to listen to a value.",
@@ -1591,6 +1597,7 @@
     },
     {
       "name": "peripheral:stop",
+      "capabilities": ["bluetooth_advertising"],
       "kind": "method",
       "category": "The iPhone as a device",
       "summary": "Stops being a device for others.",

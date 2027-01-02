@@ -50,6 +50,7 @@
       ]
     }
   ],
+  "capabilities": ["local_network"],
   "entries": [
     {
       "name": "bonjour.services",
@@ -286,6 +287,7 @@
     },
     {
       "name": "bonjour.types",
+      "capabilities": [],
       "kind": "function",
       "category": "Finding",
       "summary": "Lists the types that this app may look for.",

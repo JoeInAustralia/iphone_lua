@@ -131,6 +131,32 @@ final class PhoneLibraryTests: XCTestCase {
         XCTAssertEqual(text, "true")
     }
 
+    /// What should work out of sight is there for scripts that run so, and
+    /// finding that out asks nothing. In the Simulator nothing is missing.
+    func testCapabilitiesInTheBackground() async throws {
+        for capability in LuaCapability.allCases where capability != .widgets {
+            let text = try await ShortcutScriptRun.run(
+                "local c = app.capability('\(capability.rawValue)') return tostring(c.limitation) .. ': ' .. tostring(c.reason)",
+                chunkName: "test", input: nil)
+            print("CAPABILITY", capability.rawValue, text)
+            let works = capability.details.places.contains(.background)
+            XCTAssertEqual(text.hasPrefix("context"), !works, "\(capability.rawValue): \(text)")
+        }
+        let text = try await ShortcutScriptRun.run("return app.capability('camera').supported", chunkName: "test", input: nil)
+        XCTAssertEqual(text, "true")
+    }
+
+    /// On screen, everything is there.
+    @MainActor
+    func testCapabilitiesOnScreen() async throws {
+        let runner = RunController()
+        runner.run(LuaCapability.allCases.map {
+            "local c = app.capability('\($0.rawValue)') if c.limitation == 'context' then print('\($0.rawValue)', c.reason) end"
+        }.joined(separator: "\n") + "\nprint('checked')")
+        await runner.waitUntilFinished()
+        XCTAssertEqual(runner.entries.filter { $0.kind == .output || $0.kind == .error }.map(\.text), ["checked\n"])
+    }
+
     /// As far as machines without a loudspeaker allow: nothing crashes, and
     /// what waits comes back.
     @MainActor

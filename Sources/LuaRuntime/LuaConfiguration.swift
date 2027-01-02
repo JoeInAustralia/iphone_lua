@@ -268,6 +268,11 @@ public struct LuaConfiguration: Sendable {
     /// its functions fail with "not available".
     public var speech: (any LuaSpeaker)?
 
+    /// Knows what the phone at hand can do, for `app.capability`. The
+    /// default knows the network and the notifications. With `nil`, what
+    /// depends on the phone is reported as unknown.
+    public var capabilities: (any LuaCapabilitySource)?
+
     /// Directories searched by `require` for `name.lua` and
     /// `name/init.lua` (dots in module names become directory separators).
     public var moduleDirectories: [URL]
@@ -302,7 +307,8 @@ public struct LuaConfiguration: Sendable {
                 music: (any LuaMusicPlayer)? = nil,
                 instruments: URL? = Bundle.main.url(forResource: "Instruments", withExtension: "sf2"),
                 speech: (any LuaSpeaker)? = nil,
-                timers: (any LuaTimerScheduler)? = nil) {
+                timers: (any LuaTimerScheduler)? = nil,
+                capabilities: (any LuaCapabilitySource)? = LuaSystemCapabilities()) {
         self.libraries = libraries
         self.memoryLimit = memoryLimit
         self.instructionLimit = instructionLimit
@@ -334,6 +340,7 @@ public struct LuaConfiguration: Sendable {
         self.instruments = instruments
         self.speech = speech
         self.timers = timers
+        self.capabilities = capabilities
     }
 
     /// The `package.path` for `moduleDirectories`.

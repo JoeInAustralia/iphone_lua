@@ -1891,6 +1891,7 @@
     },
     {
       "name": "ui.camera",
+      "capabilities": ["camera"],
       "kind": "function",
       "category": "Media",
       "summary": "Shows what the camera sees, live.",
@@ -2651,6 +2652,7 @@
     },
     {
       "name": "ui.show",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Screens",
       "summary": "Shows a screen or tabs, in place of any others.",
@@ -2696,6 +2698,7 @@
     },
     {
       "name": "ui.push",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Screens",
       "summary": "Shows a screen on top of the current one, with a back button.",
@@ -2738,6 +2741,7 @@
     },
     {
       "name": "ui.pop",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Screens",
       "summary": "Goes back to the screen below.",
@@ -2763,6 +2767,7 @@
     },
     {
       "name": "ui.sheet",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Screens",
       "summary": "Slides a screen up over the current one, for a task such as adding an item.",
@@ -2832,6 +2837,7 @@
     },
     {
       "name": "ui.dismiss",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Screens",
       "summary": "Closes the top sheet.",
@@ -2880,6 +2886,7 @@
     },
     {
       "name": "ui.close",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Screens",
       "summary": "Closes the interface and ends the program.",
@@ -2928,6 +2935,7 @@
     },
     {
       "name": "ui.alert",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Dialogs",
       "summary": "Shows a message and waits for a button.",
@@ -2985,6 +2993,7 @@
     },
     {
       "name": "ui.confirm",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Dialogs",
       "summary": "Asks a yes-or-no question, with Cancel and another button.",
@@ -3040,6 +3049,7 @@
     },
     {
       "name": "ui.prompt",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Dialogs",
       "summary": "Asks for a line of text.",
@@ -3101,6 +3111,7 @@
     },
     {
       "name": "ui.share",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Sharing and choosing",
       "summary": "Offers text, a link, files or a picture to other apps.",
@@ -3176,6 +3187,7 @@
     },
     {
       "name": "ui.photo_picker",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Sharing and choosing",
       "summary": "Lets the person choose photos or videos from their library.",
@@ -3241,6 +3253,7 @@
     },
     {
       "name": "ui.file_picker",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Sharing and choosing",
       "summary": "Lets the person choose files from the Files app, iCloud included.",
@@ -3299,6 +3312,7 @@
     },
     {
       "name": "ui.after",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Timers",
       "summary": "Calls a function once, after a delay, while the interface is open.",
@@ -3355,6 +3369,7 @@
     },
     {
       "name": "ui.every",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Timers",
       "summary": "Calls a function repeatedly while the interface is open.",

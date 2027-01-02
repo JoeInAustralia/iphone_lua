@@ -1,4 +1,5 @@
 import Foundation
+import LuaCapabilities
 
 /// A mistake in a library description.
 public struct ValidationIssue: Hashable, Sendable, CustomStringConvertible {
@@ -63,9 +64,16 @@ extension Catalog {
                 }
             }
 
+            for unknown in library.capabilities where LuaCapability(rawValue: unknown) == nil {
+                issue(nil, "unknown capability \(unknown)")
+            }
+
             for entry in library.entries {
                 let name = entry.name
                 func problem(_ message: String) { issue(name, message) }
+                for unknown in (entry.capabilities ?? []) + entry.capabilityChoices where LuaCapability(rawValue: unknown) == nil {
+                    problem("unknown capability \(unknown)")
+                }
                 if !seenEntries.insert(name).inserted { problem("defined more than once") }
                 if entry.summary.isEmpty { problem("empty summary") }
 

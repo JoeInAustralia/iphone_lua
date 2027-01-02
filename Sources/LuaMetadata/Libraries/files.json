@@ -78,6 +78,7 @@
     },
     {
       "name": "files.write",
+      "capabilities": ["file_writing"],
       "kind": "function",
       "category": "Reading and writing",
       "summary": "Writes a file, replacing its contents.",
@@ -126,6 +127,7 @@
     },
     {
       "name": "files.append",
+      "capabilities": ["file_writing"],
       "kind": "function",
       "category": "Reading and writing",
       "summary": "Adds to the end of a file, creating it if needed.",
@@ -337,6 +339,7 @@
     },
     {
       "name": "files.mkdir",
+      "capabilities": ["file_writing"],
       "kind": "function",
       "category": "Directories",
       "summary": "Creates a directory, and any missing directories above it.",
@@ -376,6 +379,7 @@
     },
     {
       "name": "files.remove",
+      "capabilities": ["file_writing"],
       "kind": "function",
       "category": "Directories",
       "summary": "Deletes a file or directory.",
@@ -422,6 +426,7 @@
     },
     {
       "name": "files.move",
+      "capabilities": ["file_writing"],
       "kind": "function",
       "category": "Directories",
       "summary": "Moves or renames a file or directory.",
@@ -468,6 +473,7 @@
     },
     {
       "name": "files.copy",
+      "capabilities": ["file_writing"],
       "kind": "function",
       "category": "Directories",
       "summary": "Copies a file.",

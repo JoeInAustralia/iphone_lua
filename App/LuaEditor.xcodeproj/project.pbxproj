@@ -47,6 +47,7 @@
 		5D0C91E7A3B24F6880D1C2E5 /* StoredValuesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E41B7F2C6D94A03B5E7F190 /* StoredValuesView.swift */; };
 		72FFE4240640F7980F9B4F09 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F695CCA67B33A2B0EF59BA9 /* SettingsView.swift */; };
 		79CF23875FC294F3AFB79942 /* LuaInterface in Frameworks */ = {isa = PBXBuildFile; productRef = 1994D26CA23D2EF3FACEE177 /* LuaInterface */; };
+		C0A1B2C3D4E5F60718293A4B /* AppCapabilities.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A1B2C3D4E5F60718293A4C /* AppCapabilities.swift */; };
 		7E2CB8C65279E5CF816AA168 /* AppTimers.swift in Sources */ = {isa = PBXBuildFile; fileRef = E77704A8A655B797D29D26BB /* AppTimers.swift */; };
 		80A694DCAADDD7A81DA35B79 /* NearbyPhones.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BCCEC685FDE2597CC7911E8 /* NearbyPhones.swift */; };
 		5D1E7A90C4B2486FA3E81C07 /* NearbyRanger.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8F0624D9A7E4C15932D6E5A /* NearbyRanger.swift */; };
@@ -238,6 +239,7 @@
 		E686A4B70BE8AB84D412C53C /* src */ = {isa = PBXFileReference; lastKnownFileType = folder; name = src; path = ..; sourceTree = SOURCE_ROOT; };
 		E70433834020B1124DF092DD /* TimerActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerActivity.swift; sourceTree = "<group>"; };
 		E70703D17176E6D6147D4F51 /* ShortcutsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutsTests.swift; sourceTree = "<group>"; };
+		C0A1B2C3D4E5F60718293A4C /* AppCapabilities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppCapabilities.swift; sourceTree = "<group>"; };
 		E77704A8A655B797D29D26BB /* AppTimers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTimers.swift; sourceTree = "<group>"; };
 		EC67150992CF6A15FA6FBC37 /* HomeWidgetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWidgetTests.swift; sourceTree = "<group>"; };
 		56AB8095E78E47AAED5DFA8C /* FolderImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderImport.swift; sourceTree = "<group>"; };
@@ -376,6 +378,7 @@
 			isa = PBXGroup;
 			children = (
 				459711139F12D9C8128B567B /* AppShortcuts.strings */,
+				C0A1B2C3D4E5F60718293A4C /* AppCapabilities.swift */,
 				E77704A8A655B797D29D26BB /* AppTimers.swift */,
 				E0AED7F81D50D91B924F1389 /* BlockMarkers.swift */,
 				1D8BF32B161F3C8AEC5094EF /* Camera.swift */,
@@ -726,6 +729,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C0A1B2C3D4E5F60718293A4B /* AppCapabilities.swift in Sources */,
 				7E2CB8C65279E5CF816AA168 /* AppTimers.swift in Sources */,
 				87B972C981764832D7EDC1B0 /* BlockMarkers.swift in Sources */,
 				D0217E845C757E81D11516BF /* Camera.swift in Sources */,

@@ -71,7 +71,8 @@ final class RunController {
             sharedStorageURL: SharedFolder.storage.shared,
             shortcuts: AppShortcutRunner(),
             homes: AppHomeController(),
-            smartHomes: SharedFolder.smartHomes
+            smartHomes: SharedFolder.smartHomes,
+            capabilities: AppCapabilities()
         )
     }
 

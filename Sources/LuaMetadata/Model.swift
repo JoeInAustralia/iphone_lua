@@ -18,6 +18,9 @@ public struct LibraryDescription: Codable, Hashable, Sendable {
     /// Lists of arguments that several functions take besides their own, such
     /// as those of every `ui` widget. A signature names one with `shared`.
     public var shared: [String: [Parameter]]
+    /// The capabilities (names for `app.capability`) that its functions use,
+    /// apart from those that say so themselves.
+    public var capabilities: [String]
     public var entries: [Entry]
 
     public enum Origin: String, Codable, Hashable, Sendable {
@@ -35,7 +38,8 @@ public struct LibraryDescription: Codable, Hashable, Sendable {
 
     public init(format: Int = LibraryDescription.currentFormat, name: String, origin: Origin,
                 summary: String, description: String? = nil,
-                types: [TypeDescription] = [], shared: [String: [Parameter]] = [:], entries: [Entry] = []) {
+                types: [TypeDescription] = [], shared: [String: [Parameter]] = [:],
+                capabilities: [String] = [], entries: [Entry] = []) {
         self.format = format
         self.name = name
         self.origin = origin
@@ -43,11 +47,12 @@ public struct LibraryDescription: Codable, Hashable, Sendable {
         self.description = description
         self.types = types
         self.shared = shared
+        self.capabilities = capabilities
         self.entries = entries
     }
 
     private enum CodingKeys: String, CodingKey {
-        case format, name, origin, summary, description, types, shared, entries
+        case format, name, origin, summary, description, types, shared, capabilities, entries
     }
 
     public init(from decoder: Decoder) throws {
@@ -64,6 +69,7 @@ public struct LibraryDescription: Codable, Hashable, Sendable {
         description = try c.decodeIfPresent(String.self, forKey: .description)
         types = try c.decodeIfPresent([TypeDescription].self, forKey: .types) ?? []
         shared = try c.decodeIfPresent([String: [Parameter]].self, forKey: .shared) ?? [:]
+        capabilities = try c.decodeIfPresent([String].self, forKey: .capabilities) ?? []
         entries = try c.decodeIfPresent([Entry].self, forKey: .entries) ?? []
     }
 
@@ -76,6 +82,7 @@ public struct LibraryDescription: Codable, Hashable, Sendable {
         try c.encodeIfPresent(description, forKey: .description)
         if !types.isEmpty { try c.encode(types, forKey: .types) }
         if !shared.isEmpty { try c.encode(shared, forKey: .shared) }
+        if !capabilities.isEmpty { try c.encode(capabilities, forKey: .capabilities) }
         try c.encode(entries, forKey: .entries)
     }
 }
@@ -237,13 +244,20 @@ public struct Entry: Codable, Hashable, Sendable {
     public var examples: [Example]
     /// Set when the entry exists but cannot be used in the app: the reason.
     public var unavailable: String?
+    /// The capabilities (names for `app.capability`) that it always uses.
+    /// `nil` for those of the library.
+    public var capabilities: [String]?
+    /// Capabilities of which it uses one, depending on the arguments or the
+    /// object.
+    public var capabilityChoices: [String]
     /// Names of related entries.
     public var seeAlso: [String]
 
     public init(name: String, kind: Kind, category: String? = nil, summary: String,
                 description: String? = nil, signatures: [Signature] = [], type: String? = nil,
                 stringMethod: Bool = false, trigger: String? = nil, snippet: String? = nil,
-                examples: [Example] = [], unavailable: String? = nil, seeAlso: [String] = []) {
+                examples: [Example] = [], unavailable: String? = nil,
+                capabilities: [String]? = nil, capabilityChoices: [String] = [], seeAlso: [String] = []) {
         self.name = name
         self.kind = kind
         self.category = category
@@ -256,12 +270,14 @@ public struct Entry: Codable, Hashable, Sendable {
         self.snippet = snippet
         self.examples = examples
         self.unavailable = unavailable
+        self.capabilities = capabilities
+        self.capabilityChoices = capabilityChoices
         self.seeAlso = seeAlso
     }
 
     private enum CodingKeys: String, CodingKey {
         case name, kind, category, summary, description, signatures, type, stringMethod,
-             trigger, snippet, examples, unavailable, seeAlso
+             trigger, snippet, examples, unavailable, capabilities, capabilityChoices, seeAlso
     }
 
     public init(from decoder: Decoder) throws {
@@ -278,6 +294,8 @@ public struct Entry: Codable, Hashable, Sendable {
         snippet = try c.decodeIfPresent(String.self, forKey: .snippet)
         examples = try c.decodeIfPresent([Example].self, forKey: .examples) ?? []
         unavailable = try c.decodeIfPresent(String.self, forKey: .unavailable)
+        capabilities = try c.decodeIfPresent([String].self, forKey: .capabilities)
+        capabilityChoices = try c.decodeIfPresent([String].self, forKey: .capabilityChoices) ?? []
         seeAlso = try c.decodeIfPresent([String].self, forKey: .seeAlso) ?? []
     }
 
@@ -295,6 +313,8 @@ public struct Entry: Codable, Hashable, Sendable {
         try c.encodeIfPresent(snippet, forKey: .snippet)
         if !examples.isEmpty { try c.encode(examples, forKey: .examples) }
         try c.encodeIfPresent(unavailable, forKey: .unavailable)
+        try c.encodeIfPresent(capabilities, forKey: .capabilities)
+        if !capabilityChoices.isEmpty { try c.encode(capabilityChoices, forKey: .capabilityChoices) }
         if !seeAlso.isEmpty { try c.encode(seeAlso, forKey: .seeAlso) }
     }
 

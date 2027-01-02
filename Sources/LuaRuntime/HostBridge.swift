@@ -28,6 +28,9 @@ struct HostServices: Sendable {
     var instruments: URL?
     var speech: (any LuaSpeaker)?
     var graphics: GraphicsService
+    /// For `app.capability`, as is the next.
+    var capabilities: (any LuaCapabilitySource)?
+    var canWriteFiles: Bool
 
     init(_ configuration: LuaConfiguration, graphics: GraphicsService) {
         http = configuration.http
@@ -49,6 +52,8 @@ struct HostServices: Sendable {
         music = configuration.music
         instruments = configuration.instruments
         speech = configuration.speech
+        capabilities = configuration.capabilities
+        canWriteFiles = configuration.fileAccess.contains(where: \.isWritable)
         self.graphics = graphics
         graphics.factory = configuration.graphics
         graphics.canvas = configuration.canvas
@@ -190,6 +195,8 @@ enum HostBridge {
             case _ where LuaNetworking.libraries.contains(service):
                 guard let networking = services.networking else { return .failure("\(service) is not available here", .unavailable) }
                 return try networking.handle(service, call, request, payload: payload, keepGoing: keepGoing)
+            case "app" where call == "capability":
+                return try services.capability(request, keepGoing: keepGoing)
             case "app":
                 return services.execution.handle(call, input: services.shortcutInput)
             case "secrets":

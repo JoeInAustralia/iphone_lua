@@ -91,6 +91,7 @@
   "entries": [
     {
       "name": "mqtt.connect",
+      "capabilityChoices": ["internet", "local_network"],
       "kind": "function",
       "category": "Connecting",
       "summary": "Connects to a broker.",

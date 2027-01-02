@@ -1076,3 +1076,24 @@ extension LuaInterfaceEvent {
         return event
     }
 }
+
+// MARK: - Capabilities
+
+extension LuaSensing {
+    /// Whether the script of this run was given what it needs for this.
+    func offers(_ capability: LuaCapability) -> Bool {
+        switch capability {
+        case .activity, .battery, .compass, .head, .pressure, .proximity: return surroundings != nil
+        case .motion, .magneticField: return motion != nil
+        case .liveSensors: return motion != nil || surroundings != nil
+        case .liveSteps, .stepHistory: return steps != nil
+        case .addresses, .location, .locationUpdates: return locations != nil
+        case .bluetooth, .bluetoothAdvertising: return devices != nil
+        case .camera, .torch, .frontDepth, .backDepth, .photoLibrary: return camera != nil
+        case .microphone: return microphone != nil
+        case .vision: return sight != nil
+        case .triggers: return onEvent != nil
+        default: return false
+        }
+    }
+}

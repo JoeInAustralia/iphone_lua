@@ -37,6 +37,7 @@
   "entries": [
     {
       "name": "timers.start",
+      "capabilities": ["timers"],
       "kind": "function",
       "category": "Setting",
       "summary": "Rings after some time.",
@@ -129,6 +130,7 @@
     },
     {
       "name": "timers.at",
+      "capabilities": ["timers"],
       "kind": "function",
       "category": "Setting",
       "summary": "Rings at a time, once or every week.",
@@ -390,6 +392,7 @@
     },
     {
       "name": "timers.authorize",
+      "capabilities": ["timers"],
       "kind": "function",
       "category": "Permission",
       "summary": "Asks to allow timers, if not asked before.",

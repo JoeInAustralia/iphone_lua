@@ -55,9 +55,11 @@
       ]
     }
   ],
+  "capabilities": ["smart_home"],
   "entries": [
     {
       "name": "smart_home.pair",
+      "capabilities": ["interface", "local_network"],
       "kind": "function",
       "category": "Hubs",
       "summary": "Asks you to let the app use a hub.",

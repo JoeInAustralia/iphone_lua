@@ -36,6 +36,7 @@
   "entries": [
     {
       "name": "speech.say",
+      "capabilities": ["speaker"],
       "kind": "function",
       "category": "Speaking",
       "summary": "Reads text aloud.",

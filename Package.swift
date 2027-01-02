@@ -38,9 +38,12 @@ let package = Package(
             // the libsqlite3-dev package. zlib, for 'zip', is there too.
             linkerSettings: [.linkedLibrary("sqlite3"), .linkedLibrary("z")]
         ),
+        // What scripts can ask the phone for and what each takes: for
+        // `app.capability`, and for the function catalog.
+        .target(name: "LuaCapabilities"),
         .target(
             name: "LuaRuntime",
-            dependencies: ["CLua"]
+            dependencies: ["CLua", "LuaCapabilities"]
         ),
         .testTarget(
             name: "LuaRuntimeTests",
@@ -70,6 +73,7 @@ let package = Package(
         // the Lua language and standard library. Foundation only.
         .target(
             name: "LuaMetadata",
+            dependencies: ["LuaCapabilities"],
             resources: [.copy("Libraries")]
         ),
         .testTarget(

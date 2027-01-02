@@ -168,6 +168,7 @@
       ]
     }
   ],
+  "capabilities": ["nearby"],
   "entries": [
     {
       "name": "nearby.host",
@@ -479,6 +480,7 @@
     },
     {
       "name": "phone:read_position",
+      "capabilities": ["nearby", "nearby_distance"],
       "kind": "method",
       "category": "Distance and direction",
       "summary": "Measures how far away the other phone is, and in which direction.",
@@ -531,6 +533,7 @@
     },
     {
       "name": "phone:on_position",
+      "capabilities": ["nearby", "nearby_distance"],
       "kind": "method",
       "category": "Distance and direction",
       "summary": "Calls a function with each new distance and direction of the other phone.",

@@ -155,6 +155,7 @@
   "entries": [
     {
       "name": "sound.on",
+      "capabilities": ["microphone"],
       "kind": "function",
       "category": "Triggers",
       "summary": "Calls a function each time it hears something.",
@@ -286,6 +287,7 @@
     },
     {
       "name": "sound.wait_for",
+      "capabilities": ["microphone"],
       "kind": "function",
       "category": "Triggers",
       "summary": "Waits until it hears something.",
@@ -376,6 +378,7 @@
     },
     {
       "name": "sound.level",
+      "capabilities": ["microphone"],
       "kind": "function",
       "category": "Loudness",
       "summary": "Measures how loud it is now.",
@@ -409,6 +412,7 @@
     },
     {
       "name": "sound.watch",
+      "capabilities": ["microphone"],
       "kind": "function",
       "category": "Loudness",
       "summary": "Calls a function with one level after another.",
@@ -471,6 +475,7 @@
     },
     {
       "name": "sound.graph",
+      "capabilities": ["microphone"],
       "kind": "function",
       "category": "Loudness",
       "summary": "Shows a live graph of the loudness on the whole screen.",
@@ -514,6 +519,7 @@
     },
     {
       "name": "sound.pitch",
+      "capabilities": ["microphone"],
       "kind": "function",
       "category": "Pitch",
       "summary": "Measures how high a sound is now.",
@@ -560,6 +566,7 @@
     },
     {
       "name": "sound.watch_pitch",
+      "capabilities": ["microphone"],
       "kind": "function",
       "category": "Pitch",
       "summary": "Calls a function with one pitch after another.",
@@ -692,6 +699,7 @@
     },
     {
       "name": "sound.watch_sounds",
+      "capabilities": ["microphone"],
       "kind": "function",
       "category": "Recognizing",
       "summary": "Calls a function with what it hears, twice a second.",
@@ -789,6 +797,7 @@
     },
     {
       "name": "sound.record",
+      "capabilities": ["microphone"],
       "kind": "function",
       "category": "Recording",
       "summary": "Records for some time.",
@@ -847,6 +856,7 @@
     },
     {
       "name": "sound.start_recording",
+      "capabilities": ["microphone"],
       "kind": "function",
       "category": "Recording",
       "summary": "Starts recording, and goes on with the script.",
@@ -957,6 +967,7 @@
     },
     {
       "name": "sound.play",
+      "capabilities": ["speaker"],
       "kind": "function",
       "category": "Playing",
       "summary": "Plays a sound file.",
@@ -1008,6 +1019,7 @@
     },
     {
       "name": "sound.beep",
+      "capabilities": ["speaker"],
       "kind": "function",
       "category": "Playing",
       "summary": "Plays a beep, or a note.",
@@ -1125,6 +1137,7 @@
     },
     {
       "name": "sound.authorize",
+      "capabilities": ["microphone"],
       "kind": "function",
       "category": "Permission",
       "summary": "Asks for access to the microphone, if not asked before.",

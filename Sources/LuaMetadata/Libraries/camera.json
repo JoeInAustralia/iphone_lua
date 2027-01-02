@@ -157,6 +157,7 @@
       ]
     }
   ],
+  "capabilities": ["camera"],
   "entries": [
     {
       "name": "camera.take_photo",
@@ -219,6 +220,7 @@
     },
     {
       "name": "camera.save_to_photos",
+      "capabilities": ["photo_library"],
       "kind": "function",
       "category": "Photos",
       "summary": "Adds a copy of a photo or video to the Photos app.",
@@ -667,6 +669,7 @@
     },
     {
       "name": "camera.depth",
+      "capabilityChoices": ["front_depth", "back_depth"],
       "kind": "function",
       "category": "Surfaces",
       "summary": "Measures the shape of what is in front of the phone.",
@@ -745,6 +748,7 @@
     },
     {
       "name": "camera.relief",
+      "capabilities": [],
       "kind": "function",
       "category": "Surfaces",
       "summary": "Works out a surface's fine texture from photos lit from different sides.",
@@ -820,6 +824,7 @@
     },
     {
       "name": "surface:save_height_map",
+      "capabilities": ["file_writing"],
       "kind": "method",
       "category": "Surfaces",
       "summary": "Saves the heights as a gray picture: black is low, white is high.",
@@ -893,6 +898,7 @@
     },
     {
       "name": "surface:save_normal_map",
+      "capabilities": ["file_writing"],
       "kind": "method",
       "category": "Surfaces",
       "summary": "Saves which way each point faces, as a colored picture.",
@@ -963,6 +969,7 @@
     },
     {
       "name": "surface:height_range",
+      "capabilities": [],
       "kind": "method",
       "category": "Surfaces",
       "summary": "Returns how low and high the surface gets.",
@@ -1006,6 +1013,7 @@
     },
     {
       "name": "surface:height_at",
+      "capabilities": [],
       "kind": "method",
       "category": "Surfaces",
       "summary": "Returns the height of one place.",
@@ -1046,6 +1054,7 @@
     },
     {
       "name": "surface:distance_at",
+      "capabilities": [],
       "kind": "method",
       "category": "Surfaces",
       "summary": "Returns how far from the phone one place is.",
@@ -1085,6 +1094,7 @@
     },
     {
       "name": "camera.record",
+      "capabilities": ["camera", "microphone"],
       "kind": "function",
       "category": "Videos",
       "summary": "Records a video for some time.",
@@ -1154,6 +1164,7 @@
     },
     {
       "name": "camera.start_recording",
+      "capabilities": ["camera", "microphone"],
       "kind": "function",
       "category": "Videos",
       "summary": "Starts recording a video, and goes on with the script.",

@@ -24,6 +24,7 @@ Version 1. Each library is described by one JSON file. The IDE generates its doc
 | `summary` | yes | One sentence. |
 | `description` | no | Markdown. |
 | `shared` | no | Lists of parameters that several functions take besides their own: `{"widget": [...]}` for every `ui` widget. All are optional. |
+| `capabilities` | no | What its functions and methods use of the phone, by the names of `app.capability`: `["bluetooth"]`. Entries can differ. |
 | `types` | no | Named types the library defines: `{"name": "file", "luaType": "userdata", "summary": "..."}`. `luaType` is `table` or `userdata`. With `fields`, see [Tables](#tables). |
 | `entries` | yes | The functions, methods, values, keywords and templates. |
 
@@ -43,6 +44,8 @@ Version 1. Each library is described by one JSON file. The IDE generates its doc
 | `snippet` | templates, keywords; optional for functions | What is inserted, in LSP snippet syntax. Functions normally get theirs from their first signature; a `snippet` replaces that. |
 | `examples` | all | `{"code": "...", "output": "...", "description": "..."}`. When `output` is given, the tests run the code and require exactly that output. |
 | `unavailable` | all | The reason the entry exists in Lua but cannot be used in the app. |
+| `capabilities` | functions, methods | What it always uses of the phone, in place of the library's; `[]` for nothing. The names and what each takes are in `Sources/LuaCapabilities`, from which `Catalog.requirements(of:)` makes the requirements that the catalog shows. |
+| `capabilityChoices` | functions, methods | Of these it uses one, depending on its arguments or its object, such as the sensor of `sensors.read`. |
 | `seeAlso` | all | Names of related entries. |
 
 ## Signatures
@@ -171,7 +174,7 @@ graphics.circle({center = {${1:x}, ${2:y}}, radius = ${3:radius}})
 
 ## Validation
 
-`Catalog.validate()` reports duplicate names, bad or unknown types, bad fields, misplaced optional and variadic parameters, defaults on required parameters, bundled functions without `arguments`, misplaced `subject` and `partOf`, unknown `shared` lists, snippets that do not parse, missing signatures or value types, and `seeAlso` references to missing entries. The tests also check that the standard library descriptions match the functions the interpreter actually has, and run every example that states its output.
+`Catalog.validate()` reports duplicate names, bad or unknown types, bad fields, misplaced optional and variadic parameters, defaults on required parameters, bundled functions without `arguments`, misplaced `subject` and `partOf`, unknown `shared` lists, unknown capabilities, snippets that do not parse, missing signatures or value types, and `seeAlso` references to missing entries. The tests also check that the standard library descriptions match the functions the interpreter actually has, and run every example that states its output.
 
 ## Adding a library
 

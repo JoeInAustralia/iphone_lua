@@ -279,6 +279,8 @@
   "entries": [
     {
       "name": "sensors.on",
+      "capabilities": ["live_sensors"],
+      "capabilityChoices": ["motion", "magnetic_field", "live_steps", "battery", "proximity", "activity", "head"],
       "kind": "function",
       "category": "Triggers",
       "summary": "Calls a function each time something happens to the phone.",
@@ -435,6 +437,8 @@
     },
     {
       "name": "sensors.wait_for",
+      "capabilities": ["live_sensors"],
+      "capabilityChoices": ["motion", "magnetic_field", "live_steps", "battery", "proximity", "activity", "head"],
       "kind": "function",
       "category": "Triggers",
       "summary": "Waits until something happens to the phone.",
@@ -562,6 +566,7 @@
     },
     {
       "name": "sensors.steps",
+      "capabilities": ["step_history"],
       "kind": "function",
       "category": "Steps",
       "summary": "Counts the steps you took with the phone.",
@@ -614,6 +619,7 @@
     },
     {
       "name": "sensors.read",
+      "capabilityChoices": ["motion", "magnetic_field", "compass", "pressure", "battery", "proximity", "activity", "head"],
       "kind": "function",
       "category": "Measuring",
       "summary": "Measures once.",
@@ -726,6 +732,8 @@
     },
     {
       "name": "sensors.watch",
+      "capabilities": ["live_sensors"],
+      "capabilityChoices": ["motion", "magnetic_field", "compass", "pressure", "battery", "proximity", "activity", "head"],
       "kind": "function",
       "category": "Measuring",
       "summary": "Calls a function with one reading after another.",
@@ -851,6 +859,7 @@
     },
     {
       "name": "sensors.record",
+      "capabilityChoices": ["motion", "magnetic_field", "compass", "pressure", "battery", "proximity", "activity", "head"],
       "kind": "function",
       "category": "Measuring",
       "summary": "Collects readings for some time, and can save them as a table for a spreadsheet.",
@@ -918,6 +927,8 @@
     },
     {
       "name": "sensors.graph",
+      "capabilities": ["live_sensors"],
+      "capabilityChoices": ["motion", "magnetic_field", "compass", "pressure", "battery", "proximity", "activity", "head"],
       "kind": "function",
       "category": "Measuring",
       "summary": "Shows a live graph of a sensor on the whole screen.",
@@ -1101,7 +1112,8 @@
         }
       ],
       "seeAlso": [
-        "sensors.read"
+        "sensors.read",
+        "app.capability"
       ]
     },
     {

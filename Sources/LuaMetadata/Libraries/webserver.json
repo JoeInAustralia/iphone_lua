@@ -79,6 +79,7 @@
   "entries": [
     {
       "name": "webserver.start",
+      "capabilities": ["web_server"],
       "kind": "function",
       "category": "Serving",
       "summary": "Starts a web server.",

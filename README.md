@@ -253,7 +253,7 @@ The sensor "rotation" gives turning speeds around the phone's axes as physics ha
 | `nearby` | Messages between scripts on phones near each other: `host`, `join`, `me`; phones with `send`, `ask`, `read_position`, `on_position` and `disconnect` | `nearby`: a `LuaNearby`, none by default, made with a `LuaNearbyNetwork` (`LuaSystemNearbyNetwork.shared` uses the Network framework), a `LuaNearbyMemory` and, to measure distances, a `LuaNearbyRanger` (the app's, `NearbyRanger.swift`, uses Nearby Interaction). The app's keeps the phone's key and the allowed phones in the keychain (`NearbyPhones.swift`) |
 | `bluetooth` | Bluetooth Low Energy devices: `devices`, `find`, `connect`, `watch`, `state`, `authorize`; devices with `read`, `write`, `ask`, `on_value`, `on_connection`, `characteristics` and more; `advertise` makes the iPhone a device for others | `sensing`, made with a `LuaBluetoothRadio`. The app's uses Core Bluetooth (`BluetoothController.swift`) |
 | `trigger` | Functions that respond to triggers (`on`), apart from the choice of what counts as one (`use`); `fire` for the script's own | `sensing`. `LuaSensing.signal(_:)` passes signals on from outside, such as Siri's |
-| `app` | What started the script (`event`) and whether the app `is_on_screen`; how long it has run (`elapsed`) | `execution`: a `LuaExecution` |
+| `app` | What started the script (`event`) and whether the app `is_on_screen`; what it can use (`capability`, `is_available`); how long it has run (`elapsed`) | `execution`: a `LuaExecution`; `capabilities`: a `LuaCapabilitySource` |
 | `secrets` | Passwords and keys: `ask` (once, hidden as you type), `get`, `set`, `remove`, `names` | `secrets`: `LuaSecrets`, for one script, with a `LuaSecretStore`; none by default. The app's store is `LuaKeychainSecrets`, in a keychain group that it shares with its widgets |
 | `haptics` | Taps and vibrations: `play`, `vibrate`, `pattern`, `stop`, `is_available` | `haptics`: a `LuaHapticPlayer`, none by default. The app's uses Core Haptics (`Haptics.swift`) |
 | `music` | Tunes and songs from text or lists of notes, on several instruments and drums: `play`, `stop`, `length`, `save` (WAV and MIDI); `chord`, `scale`, `number`, `name`, `pitch`, `instruments`, `drums` | `music`: a `LuaMusicPlayer`, for playing only; none by default. The app's uses AVAudioPlayer (`MusicPlayer.swift`) |
@@ -441,6 +441,33 @@ end
 - `timestamp` is when the app was told to start the script. What does not apply is nil.
 - `id` comes with `scope = "shared"` when all scripts share it, and with `module` when a [module](#modules) made it.
 - It is the same for the whole run. The app fills it in with `LuaConfiguration.execution` (`LuaExecution`).
+
+### What a script can use
+
+```lua
+local camera_state = app.capability("camera")
+if camera_state.available then
+  camera.take_photo()
+else
+  print(camera_state.reason)
+end
+if app.is_available("haptics") then haptics.play("success") end
+```
+
+| Field | |
+|---|---|
+| `available` | False when something is known to prevent it now |
+| `supported` | Whether the device and its iOS have it; nil if that cannot be told here |
+| `permission` | `"granted"`, `"denied"`, `"not_determined"`, `"restricted"`, `"not_required"` or `"unknown"` |
+| `reason` | What prevents it, or what is uncertain although `available` is true |
+| `limitation` | `"hardware"`, `"ios_version"`, `"permission"`, `"context"` (where the script runs), `"setup"` (such as pairing) or `"temporary"` |
+| `code` | The failure code that the library's functions would give |
+
+- Checking asks for no permission and switches nothing on. Until you have been asked, `available` is true, so that a script that checks first does get to ask.
+- iOS does not tell whether the app may reach the local network or measure distances, and for HomeKit only once a script has used it since the app was opened. `permission` is `"unknown"` then.
+- The names are in `LuaCapability` (module `LuaCapabilities`), with what each takes. Library descriptions name them (see [the format](Docs/function-metadata.md)), and the catalog makes the Requirements of each function from that.
+- `LuaSystemCapabilities` knows the network, the passcode and notifications; the app's `AppCapabilities` knows the rest.
+- `Examples/what-can-it-do.lua` lists them all, in the app and for a shortcut.
 
 ### Modules
 

@@ -173,6 +173,7 @@
     },
     {
       "name": "trigger.use",
+      "capabilities": ["triggers"],
       "kind": "function",
       "category": "Choosing triggers",
       "summary": "Makes something count as a trigger.",

@@ -41,6 +41,7 @@
   "entries": [
     {
       "name": "zip.create",
+      "capabilities": ["file_writing"],
       "kind": "function",
       "category": "Archives",
       "summary": "Makes a zip archive of files and folders.",
@@ -194,6 +195,7 @@
     },
     {
       "name": "zip.extract",
+      "capabilities": ["file_writing"],
       "kind": "function",
       "category": "Archives",
       "summary": "Unpacks a zip archive into a folder.",

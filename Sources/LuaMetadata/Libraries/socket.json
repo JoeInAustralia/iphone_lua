@@ -147,6 +147,7 @@
   "entries": [
     {
       "name": "socket.connect",
+      "capabilityChoices": ["internet", "local_network"],
       "kind": "function",
       "category": "Connections",
       "summary": "Connects to a device or server over TCP.",
@@ -442,6 +443,7 @@
     },
     {
       "name": "socket.listen",
+      "capabilities": ["local_network"],
       "kind": "function",
       "category": "Connections",
       "summary": "Lets others connect to this phone over TCP.",
@@ -586,6 +588,7 @@
     },
     {
       "name": "socket.udp",
+      "capabilityChoices": ["internet", "local_network"],
       "kind": "function",
       "category": "Messages",
       "summary": "Opens a UDP socket.",
