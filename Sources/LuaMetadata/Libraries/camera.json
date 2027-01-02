@@ -2,8 +2,8 @@
   "format": 1,
   "name": "camera",
   "origin": "bundled",
-  "summary": "Photos and videos, and triggers for movement and barcodes in view.",
-  "description": "Takes photos and records videos, and calls functions when something moves in front of the camera or a barcode comes into view. By default the phone chooses the focus, exposure and lens, as the Camera app does. The first use asks for access to the camera. The pictures stay on the phone.\n\nPhotos and videos are saved in the folder of your scripts. To take one at a set time, use the `delay` of `camera.take_photo`, or `ui.after`; on a clap or a loud noise, `sound.on`; when the phone moves, `sensors.on`.\n\nA script that watches for something goes on after its last line. It ends when every listener is stopped, or when you tap Stop. iOS lets apps use the camera only while they are on screen, so the phone stays awake meanwhile.",
+  "summary": "Photos and videos, how bright it is, the shape of surfaces, and triggers for what comes into view.",
+  "description": "Takes photos and records videos, and calls functions when something moves in front of the camera, a barcode comes into view, or it gets bright or dark. It also measures the light (`camera.brightness`) and the shape of things, for height and bump maps (`camera.depth`, `camera.relief`). By default the phone chooses the focus, exposure and lens, as the Camera app does. The first use asks for access to the camera. The pictures stay on the phone.\n\nPhotos and videos are saved in the folder of your scripts. To take one at a set time, use the `delay` of `camera.take_photo`, or `ui.after`; on a clap or a loud noise, `sound.on`; when the phone moves, `sensors.on`.\n\nA script that watches for something goes on after its last line. It ends when every listener is stopped, or when you tap Stop. iOS lets apps use the camera only while they are on screen, so the phone stays awake meanwhile.",
   "types": [
     {
       "name": "camera.event",
@@ -35,19 +35,58 @@
           ]
         },
         {
+          "name": "brightness",
+          "type": "number",
+          "description": "How bright it is, in lux.",
+          "when": [
+            "bright",
+            "dark"
+          ]
+        },
+        {
           "name": "x",
           "type": "number",
-          "description": "Its middle, as a fraction from the left."
+          "description": "Its middle, as a fraction from the left.",
+          "when": [
+            "movement",
+            "barcode"
+          ]
         },
         {
           "name": "y",
           "type": "number",
-          "description": "Its middle, as a fraction from the top."
+          "description": "Its middle, as a fraction from the top.",
+          "when": [
+            "movement",
+            "barcode"
+          ]
         },
         {
           "name": "timestamp",
           "type": "number",
           "description": "When it happened: seconds since 1970, as from `date.now`."
+        },
+        {
+          "name": "elapsed",
+          "type": "number",
+          "description": "Seconds since the script started, as from `app.elapsed`."
+        }
+      ]
+    },
+    {
+      "name": "camera.brightness_reading",
+      "luaType": "table",
+      "summary": "How bright it is.",
+      "fields": [
+        {
+          "name": "brightness",
+          "type": "number",
+          "description": "How bright it is, in lux."
+        },
+        {
+          "name": "timestamp",
+          "type": "number",
+          "description": "When it was measured: seconds since 1970, as from `date.now`."
         },
         {
           "name": "elapsed",
@@ -70,6 +109,50 @@
           "name": "elapsed",
           "type": "number",
           "description": "Seconds since it began."
+        }
+      ]
+    },
+    {
+      "name": "surface",
+      "luaType": "userdata",
+      "summary": "The shape of something, from `camera.depth` or `camera.relief`.",
+      "fields": [
+        {
+          "name": "pixel_width",
+          "type": "integer",
+          "description": "Width of its maps, in pixels."
+        },
+        {
+          "name": "pixel_height",
+          "type": "integer",
+          "description": "Height of its maps, in pixels."
+        },
+        {
+          "name": "is_measured",
+          "type": "boolean",
+          "description": "Whether heights are in meters."
+        }
+      ]
+    },
+    {
+      "name": "surface.range",
+      "luaType": "table",
+      "summary": "How low and high a surface gets.",
+      "fields": [
+        {
+          "name": "lowest",
+          "type": "number",
+          "description": "The lowest height."
+        },
+        {
+          "name": "highest",
+          "type": "number",
+          "description": "The highest height."
+        },
+        {
+          "name": "difference",
+          "type": "number",
+          "description": "How much higher the highest is."
         }
       ]
     }
@@ -182,7 +265,7 @@
       "kind": "function",
       "category": "Triggers",
       "summary": "Calls a function each time the camera sees something.",
-      "description": "Movement counts once: the function is called again only after the picture has been still for a while. In the same way a barcode counts once for as long as it stays in view.\n\nFor movement, the table has `amount` (how much of the watched area changed, from 0 to 1), and `x` and `y`, the middle of it. For a barcode it has `text`, `type` (such as \"qr\" or \"ean13\", the barcode on most products), and `x` and `y`. Both have the `timestamp` and `elapsed`. Positions are fractions of the picture from the top left.\n\nThe front camera's live picture is a mirror image, but positions are those in the photo.",
+      "description": "Movement counts once: the function is called again only after the picture has been still for a while. In the same way a barcode counts once for as long as it stays in view.\n\nIt counts as bright from the `level` up, and as dark from the `level` down, also when it is so from the start. It counts again after the light has clearly gone back past the level.\n\nFor movement, the table has `amount` (how much of the watched area changed, from 0 to 1), and `x` and `y`, the middle of it. For a barcode it has `text`, `type` (such as \"qr\" or \"ean13\", the barcode on most products), and `x` and `y`. For light it has the `brightness`, in lux. All have the `timestamp` and `elapsed`. Positions are fractions of the picture from the top left.\n\nThe front camera's live picture is a mirror image, but positions are those in the photo.",
       "signatures": [
         {
           "arguments": "named",
@@ -190,7 +273,7 @@
             {
               "name": "trigger",
               "type": "string",
-              "description": "What to look for: \"movement\" or \"barcode\".",
+              "description": "What to look for: \"movement\", \"barcode\", \"bright\" or \"dark\".",
               "subject": true,
               "suggestions": [
                 {
@@ -200,6 +283,14 @@
                 {
                   "insert": "\"barcode\"",
                   "description": "A QR code or another barcode comes into view."
+                },
+                {
+                  "insert": "\"bright\"",
+                  "description": "It gets bright, such as when a lamp is switched on."
+                },
+                {
+                  "insert": "\"dark\"",
+                  "description": "It gets dark."
                 }
               ]
             },
@@ -229,7 +320,7 @@
             {
               "name": "gap",
               "type": "number",
-              "description": "How many seconds without it make the next one new. 2 when left out.",
+              "description": "For \"movement\" and \"barcode\": how many seconds without it make the next one new. 2 when left out.",
               "optional": true
             },
             {
@@ -243,6 +334,12 @@
               "name": "text",
               "type": "string",
               "description": "For \"barcode\": react only to this code.",
+              "optional": true
+            },
+            {
+              "name": "level",
+              "type": "number",
+              "description": "For \"bright\" and \"dark\": the brightness that counts, in lux. 100 for \"bright\" and 10 for \"dark\" when left out.",
               "optional": true
             }
           ],
@@ -276,6 +373,9 @@
           "description": "Reads codes as they are held up."
         },
         {
+          "code": "camera.on({\"dark\", on_event = function(event)\n  print(\"Lights out at\", event.brightness, \"lux\")\nend, level = 5})"
+        },
+        {
           "code": "sound.on({\"clap\", on_event = function()\n  camera.take_photo()\nend})",
           "description": "To take a photo on a clap, listen with `sound`."
         }
@@ -283,6 +383,7 @@
       "seeAlso": [
         "camera.wait_for",
         "camera.show",
+        "camera.brightness",
         "vision.on",
         "sound.on",
         "listener:stop"
@@ -293,7 +394,7 @@
       "kind": "function",
       "category": "Triggers",
       "summary": "Waits until the camera sees something.",
-      "description": "A barcode that stays in view is returned once, also when you wait again.",
+      "description": "A barcode that stays in view is returned once, also when you wait again. If it is bright or dark already, those return at once.",
       "signatures": [
         {
           "arguments": "named",
@@ -301,7 +402,7 @@
             {
               "name": "trigger",
               "type": "string",
-              "description": "What to look for: \"movement\" or \"barcode\".",
+              "description": "What to look for: \"movement\", \"barcode\", \"bright\" or \"dark\".",
               "subject": true,
               "suggestions": [
                 {
@@ -311,6 +412,14 @@
                 {
                   "insert": "\"barcode\"",
                   "description": "A QR code or another barcode comes into view."
+                },
+                {
+                  "insert": "\"bright\"",
+                  "description": "It gets bright, such as when a lamp is switched on."
+                },
+                {
+                  "insert": "\"dark\"",
+                  "description": "It gets dark."
                 }
               ]
             },
@@ -329,7 +438,7 @@
             {
               "name": "gap",
               "type": "number",
-              "description": "How many seconds without it make the next one new. 2 when left out.",
+              "description": "For \"movement\" and \"barcode\": how many seconds without it make the next one new. 2 when left out.",
               "optional": true
             },
             {
@@ -343,6 +452,12 @@
               "name": "text",
               "type": "string",
               "description": "For \"barcode\": react only to this code.",
+              "optional": true
+            },
+            {
+              "name": "level",
+              "type": "number",
+              "description": "For \"bright\" and \"dark\": the brightness that counts, in lux. 100 for \"bright\" and 10 for \"dark\" when left out.",
               "optional": true
             }
           ],
@@ -373,6 +488,599 @@
       ],
       "seeAlso": [
         "camera.on"
+      ]
+    },
+    {
+      "name": "camera.brightness",
+      "kind": "function",
+      "category": "Light",
+      "summary": "Measures how bright it is, with the camera.",
+      "description": "The result is in lux: about 1 by candlelight, 50 to 150 in a living room in the evening, 300 to 500 in an office, over 10000 outdoors by day.\n\nThe camera sees the light that comes back from things, not the light that falls on them. The result is right for surfaces that are medium gray: white paper gives up to five times more, and black cloth much less. To compare places or lamps, always point the phone at the same thing, such as a sheet of paper. Divide by what a real light meter says there to get a factor for your sheet.\n\nIt takes half a second, and about a second more while the camera comes on. It uses the camera that `camera.set` chose. Very bright spots, such as a lamp in the picture, count for less than they should.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "area",
+              "type": "table",
+              "description": "The part of the picture to measure, as fractions from the top left: `{x = 0.4, y = 0.4, width = 0.2, height = 0.2}` is the middle.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "number?",
+              "description": "The brightness in lux, to three digits."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"permission_denied\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(camera.brightness(), \"lux\")"
+        },
+        {
+          "code": "local middle = {x = 0.4, y = 0.4, width = 0.2, height = 0.2}\nprint(camera.brightness({area = middle}))",
+          "description": "Only what is in the middle of the picture."
+        },
+        {
+          "code": "camera.set({camera = \"front\"})\nif assert(camera.brightness()) < 20 then print(\"Time for a lamp\") end",
+          "description": "With the camera on the side of the screen."
+        }
+      ],
+      "seeAlso": [
+        "camera.watch_brightness",
+        "camera.graph_brightness",
+        "camera.on"
+      ]
+    },
+    {
+      "name": "camera.watch_brightness",
+      "kind": "function",
+      "category": "Light",
+      "summary": "Calls a function with one brightness after another.",
+      "description": "Each reading is the average since the last one. There are none while a photo is taken, so that the flash does not count.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "on_event",
+              "type": "function",
+              "calledWith": [
+                {
+                  "type": "camera.brightness_reading"
+                }
+              ],
+              "description": "Called with each reading: `brightness` in lux, `timestamp` and `elapsed`.",
+              "subject": true,
+              "suggestions": [
+                {
+                  "insert": "function(reading)\n  ${1:print(reading.brightness)}\nend",
+                  "label": "function(reading) ... end",
+                  "description": "Called with each reading."
+                }
+              ]
+            },
+            {
+              "name": "rate",
+              "type": "number",
+              "description": "Readings per second, from 0.1 to 10.",
+              "optional": true,
+              "default": "5"
+            },
+            {
+              "name": "area",
+              "type": "table",
+              "description": "The part of the picture to measure, as fractions from the top left: `{x = 0.4, y = 0.4, width = 0.2, height = 0.2}` is the middle.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "listener?",
+              "description": "Call its `stop` method to stop."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"permission_denied\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local brightest = 0\ncamera.watch_brightness(function(reading)\n  if reading.brightness > brightest then\n    brightest = reading.brightness\n    print(\"New record:\", brightest)\n  end\nend)"
+        },
+        {
+          "code": "camera.watch_brightness({function(reading)\n  print(reading.elapsed, reading.brightness)\nend, rate = 0.1})",
+          "description": "Every ten seconds, such as during a sunset."
+        }
+      ],
+      "seeAlso": [
+        "camera.brightness",
+        "camera.graph_brightness",
+        "listener:stop"
+      ]
+    },
+    {
+      "name": "camera.graph_brightness",
+      "kind": "function",
+      "category": "Light",
+      "summary": "Shows a live graph of the brightness on the whole screen.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "seconds",
+              "type": "number",
+              "description": "How many seconds the graph covers, from 1 to 60.",
+              "optional": true,
+              "default": "10"
+            },
+            {
+              "name": "area",
+              "type": "table",
+              "description": "The part of the picture to measure, as fractions from the top left: `{x = 0.4, y = 0.4, width = 0.2, height = 0.2}` is the middle.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "True, or nil when it could not be done."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "camera.graph_brightness({seconds = 30})"
+        }
+      ],
+      "seeAlso": [
+        "camera.watch_brightness",
+        "sound.graph",
+        "sensors.graph"
+      ]
+    },
+    {
+      "name": "camera.depth",
+      "kind": "function",
+      "category": "Surfaces",
+      "summary": "Measures the shape of what is in front of the phone.",
+      "description": "Measures thousands of distances at once, with the Face ID camera (`\"front\"`) or the LiDAR scanner (`\"back\"`, on Pro iPhones), and returns a surface. Save it as a height map or a normal map, or read heights and distances from it.\n\n- The front suits relief a few millimeters deep or more, from about 25 to 50 cm away. The screen then faces the object, so use a `delay`, or `sound.wait_for(\"clap\")`.\n- The back works up to about 5 m, but is right only to about a centimeter. It suits rocks, furniture and rooms.\n\nNeither sees fine texture, such as fabric or wood grain: see `camera.relief`. Shiny, transparent and very dark things may leave gaps, which are filled from what is around them. Hold the phone still, or better, lean it on something. A live picture of the camera stops for a moment.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "camera",
+              "type": "string",
+              "description": "Which side of the phone: \"front\" or \"back\". Without it, the one that `camera.set` chose.",
+              "optional": true,
+              "suggestions": [
+                {
+                  "insert": "\"front\"",
+                  "description": "The Face ID camera."
+                },
+                {
+                  "insert": "\"back\"",
+                  "description": "The LiDAR scanner."
+                }
+              ]
+            },
+            {
+              "name": "frames",
+              "type": "integer",
+              "description": "How many measurements to average, from 1 to 300. More take longer and have less noise; 30 take about a second.",
+              "optional": true,
+              "default": "30"
+            },
+            {
+              "name": "delay",
+              "type": "number",
+              "description": "How many seconds to wait before measuring.",
+              "optional": true
+            },
+            {
+              "name": "area",
+              "type": "table",
+              "description": "The part of the picture to keep, as fractions from the top left: `{x = 0.25, y = 0.25, width = 0.5, height = 0.5}` is the middle.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "surface?",
+              "description": "The surface, with heights in meters."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unsupported\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local surface = assert(camera.depth({camera = \"front\", delay = 5}))\nsurface:save_height_map(\"height.png\")",
+          "description": "Five seconds to hold the phone in front of something."
+        },
+        {
+          "code": "local surface = assert(camera.depth({camera = \"back\"}))\nlocal distance = surface:distance_at({0.5, 0.5})\nprint(distance and distance .. \" m\" or \"nothing there\")",
+          "description": "How far away the thing in the middle is."
+        }
+      ],
+      "seeAlso": [
+        "surface:save_height_map",
+        "surface:save_normal_map",
+        "camera.relief"
+      ]
+    },
+    {
+      "name": "camera.relief",
+      "kind": "function",
+      "category": "Surfaces",
+      "summary": "Works out a surface's fine texture from photos lit from different sides.",
+      "description": "Takes three or more photos of the same thing, each with the light from another side, and works out from the brightness which way each point faces. This finds texture far too fine for `camera.depth`, such as fabric, wood grain or brushstrokes.\n\nFor good results:\n- Fix the phone in place, looking straight at the surface. It must not move between the photos.\n- Darken the room and use one small lamp, as far away as you can.\n- Take 4 to 8 photos with the lamp all around, about 45 degrees above the surface.\n- Use matt things. Shiny spots and deep shadows give wrong heights.\n\nThe `angle` of a light is the side it comes from, in degrees clockwise from the top of the photo: 90 is from the right. Its `height` is how many degrees it stands above the surface: 90 is straight above.\n\nHeights are only relative, and broad shapes can be off: a large flat thing may come out slightly bent. Without a `width`, a height of 1 is as much as the photo is wide.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "photos",
+              "type": "string[]",
+              "description": "Paths of 3 to 16 photos, all of the same shape."
+            },
+            {
+              "name": "lights",
+              "type": "table[]",
+              "description": "Where the light was for each photo, in the same order, such as `{angle = 90, height = 45}`."
+            },
+            {
+              "name": "size",
+              "type": "integer",
+              "description": "Longest side of the result in pixels, from 64 to 2048.",
+              "optional": true,
+              "default": "1024"
+            },
+            {
+              "name": "width",
+              "type": "number",
+              "description": "How wide the part of the surface that the photos show is, in meters, to get heights in meters.",
+              "optional": true
+            },
+            {
+              "name": "area",
+              "type": "table",
+              "description": "The part of the photos to use, as fractions from the top left: `{x = 0.25, y = 0.25, width = 0.5, height = 0.5}` is the middle.",
+              "optional": true
+            },
+            {
+              "name": "even_light",
+              "type": "boolean",
+              "description": "Take out that a photo is brighter on the side of the lamp. Use false for a lamp that is far away, to keep broad shapes better.",
+              "optional": true,
+              "default": "true"
+            }
+          ],
+          "returns": [
+            {
+              "type": "surface?",
+              "description": "The surface."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"invalid_data\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local surface = assert(camera.relief({\n  photos = {\"top.jpg\", \"right.jpg\", \"bottom.jpg\", \"left.jpg\"},\n  lights = {\n    {angle = 0, height = 45},\n    {angle = 90, height = 45},\n    {angle = 180, height = 45},\n    {angle = 270, height = 45},\n  },\n}))\nsurface:save_height_map(\"height.png\")\nsurface:save_normal_map(\"normal.png\")"
+        }
+      ],
+      "seeAlso": [
+        "camera.depth",
+        "surface:save_normal_map",
+        "surface:save_height_map",
+        "camera.take_photo"
+      ]
+    },
+    {
+      "name": "surface:save_height_map",
+      "kind": "method",
+      "category": "Surfaces",
+      "summary": "Saves the heights as a gray picture: black is low, white is high.",
+      "description": "This is what 3D programs call a height, bump or displacement map. The file is a PNG with 16 bits for each pixel, so that gentle slopes have no steps.\n\nBlack is the lowest and white the highest place, unless you choose. `surface:height_range` says how far apart they are, which a 3D program needs for the real depth. A file with the same name is replaced.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "The file to make, ending in .png.",
+              "subject": true
+            },
+            {
+              "name": "flatten",
+              "type": "boolean",
+              "description": "Measure from the flat plane that fits most of the surface, so that a tilted phone does not look like a slope.",
+              "optional": true,
+              "default": "true"
+            },
+            {
+              "name": "smooth",
+              "type": "number",
+              "description": "Blur, as a radius in pixels, to take out noise. 1 or 2 is usually enough.",
+              "optional": true,
+              "default": "0"
+            },
+            {
+              "name": "black",
+              "type": "number",
+              "description": "Height that becomes black. Lower places are black too. Without it, the lowest.",
+              "optional": true
+            },
+            {
+              "name": "white",
+              "type": "number",
+              "description": "Height that becomes white. Higher places are white too. Without it, the highest.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?",
+              "description": "The file's path, to give to `ui.image` or `camera.save_to_photos`."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"write_failed\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local surface = assert(camera.depth({camera = \"front\", delay = 5}))\nsurface:save_height_map({\"wall.png\", smooth = 1})"
+        },
+        {
+          "code": "local surface = assert(camera.depth({camera = \"front\", delay = 5}))\nsurface:save_height_map({\"coin.png\", black = 0, white = 0.01})",
+          "description": "Always the same scale: white is 1 cm above the plane."
+        }
+      ],
+      "seeAlso": [
+        "surface:height_range",
+        "surface:save_normal_map"
+      ]
+    },
+    {
+      "name": "surface:save_normal_map",
+      "kind": "method",
+      "category": "Surfaces",
+      "summary": "Saves which way each point faces, as a colored picture.",
+      "description": "Games and 3D programs use normal maps to light a flat thing as if it had this shape. Red says how much a point faces right, green how much it faces up. Programs made for DirectX expect green to be down: use `flip_green` if bumps look like dents there.\n\nA file with the same name is replaced.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "The file to make, ending in .png.",
+              "subject": true
+            },
+            {
+              "name": "flatten",
+              "type": "boolean",
+              "description": "Measure from the flat plane that fits most of the surface, so that a tilted phone does not look like a slope.",
+              "optional": true,
+              "default": "true"
+            },
+            {
+              "name": "smooth",
+              "type": "number",
+              "description": "Blur, as a radius in pixels, to take out noise. 1 or 2 is usually enough.",
+              "optional": true,
+              "default": "0"
+            },
+            {
+              "name": "strength",
+              "type": "number",
+              "description": "How much to exaggerate the slopes: 2 makes them twice as steep.",
+              "optional": true,
+              "default": "1"
+            },
+            {
+              "name": "flip_green",
+              "type": "boolean",
+              "description": "Make green point down, for programs that expect DirectX normal maps.",
+              "optional": true,
+              "default": "false"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string?",
+              "description": "The file's path, to give to `ui.image` or `camera.save_to_photos`."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"write_failed\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local surface = assert(camera.depth({camera = \"front\", delay = 5}))\nsurface:save_normal_map({\"normal.png\", smooth = 2, strength = 2})"
+        }
+      ],
+      "seeAlso": [
+        "surface:save_height_map"
+      ]
+    },
+    {
+      "name": "surface:height_range",
+      "kind": "method",
+      "category": "Surfaces",
+      "summary": "Returns how low and high the surface gets.",
+      "description": "In meters, from `camera.depth` or with a `width` for `camera.relief`; otherwise 1 is the width of the photos. The same numbers make black and white in `surface:save_height_map`. The few most extreme points are left out.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "flatten",
+              "type": "boolean",
+              "description": "Measure from the flat plane that fits most of the surface, so that a tilted phone does not look like a slope.",
+              "optional": true,
+              "default": "true"
+            },
+            {
+              "name": "smooth",
+              "type": "number",
+              "description": "Blur, as a radius in pixels, to take out noise. 1 or 2 is usually enough.",
+              "optional": true,
+              "default": "0"
+            }
+          ],
+          "returns": [
+            {
+              "type": "surface.range",
+              "description": "The `lowest` and `highest` height, and the `difference`."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local surface = assert(camera.depth({camera = \"front\", delay = 5}))\nprint(surface:height_range().difference * 1000, \"mm\")"
+        }
+      ],
+      "seeAlso": [
+        "surface:height_at",
+        "surface:save_height_map"
+      ]
+    },
+    {
+      "name": "surface:height_at",
+      "kind": "method",
+      "category": "Surfaces",
+      "summary": "Returns the height of one place.",
+      "description": "Above the flat plane that fits most of the surface; less than 0 is below it. In the same unit as `surface:height_range`.",
+      "signatures": [
+        {
+          "arguments": "list",
+          "parameters": [
+            {
+              "name": "x",
+              "type": "number",
+              "description": "Place from the left, as a fraction from 0 to 1."
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "description": "Place from the top, as a fraction from 0 to 1."
+            }
+          ],
+          "returns": [
+            {
+              "type": "number",
+              "description": "The height."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local surface = assert(camera.depth({camera = \"front\", delay = 5}))\nprint(surface:height_at({0.5, 0.5}) * 1000, \"mm\")",
+          "description": "How far the middle sticks out."
+        }
+      ],
+      "seeAlso": [
+        "surface:height_range",
+        "surface:distance_at"
+      ]
+    },
+    {
+      "name": "surface:distance_at",
+      "kind": "method",
+      "category": "Surfaces",
+      "summary": "Returns how far from the phone one place is.",
+      "description": "As measured, straight ahead of the phone. Only surfaces from `camera.depth` have distances.",
+      "signatures": [
+        {
+          "arguments": "list",
+          "parameters": [
+            {
+              "name": "x",
+              "type": "number",
+              "description": "Place from the left, as a fraction from 0 to 1."
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "description": "Place from the top, as a fraction from 0 to 1."
+            }
+          ],
+          "returns": [
+            {
+              "type": "number?",
+              "description": "The distance in meters, or nil where the sensor saw nothing."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local surface = assert(camera.depth({camera = \"back\"}))\nprint(surface:distance_at({0.5, 0.5}))"
+        }
+      ],
+      "seeAlso": [
+        "surface:height_at",
+        "camera.depth"
       ]
     },
     {

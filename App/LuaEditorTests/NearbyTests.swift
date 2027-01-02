@@ -89,6 +89,38 @@ final class NearbyTests: XCTestCase {
         XCTAssertFalse(host.isRunning)
     }
 
+    /// In the Simulator, what is measured is made up.
+    func testMeasuresWhereAPhoneIs() async throws {
+        let alex = store("Alex"), sam = store("Sam")
+        alex.allow(try LuaNearby.id(ofIdentity: sam.identity()), name: "Sam", in: "main.lua")
+        sam.allow(try LuaNearby.id(ofIdentity: alex.identity()), name: "Alex", in: "main.lua")
+        let host = RunController(), guest = RunController()
+        host.nearbyPhones = alex
+        guest.nearbyPhones = sam
+        let room = "test " + UUID().uuidString.prefix(8)
+        host.run("nearby.host('\(room)')")
+        await waitFor("Listening", in: host)
+        guest.run("""
+            local p = assert(nearby.join("\(room)"))
+            local position = assert(p:read_position())
+            print("distance", position.distance > 1, "angle", position.angle ~= nil)
+            local listener
+            listener = p:on_position(function(event)
+              print("event", event.distance > 1, event.phone.name)
+              listener:stop()
+            end)
+            """)
+        await waitFor("distance\ttrue\tangle\ttrue", in: guest)
+        await waitFor("event\ttrue\tAlex", in: guest)
+        await waitFor("Finished", in: guest)
+        host.stop()
+        await host.waitUntilFinished()
+    }
+
+    func testAsksToMeasure() {
+        XCTAssertNotNil(Bundle.main.object(forInfoDictionaryKey: "NSNearbyInteractionUsageDescription"))
+    }
+
     func testNobodyThere() async {
         let runner = RunController()
         runner.nearbyPhones = store("Sam")

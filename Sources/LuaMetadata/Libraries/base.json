@@ -680,6 +680,12 @@
               "name": "modname",
               "type": "string",
               "description": "The module's name, without `.lua`. Dots separate directories: `\"lib.shapes\"` is `lib/shapes.lua`."
+            },
+            {
+              "name": "options",
+              "type": "table",
+              "description": "`{version = \"1.2\"}` needs that version of the module or a later one.",
+              "optional": true
             }
           ],
           "returns": [
@@ -694,11 +700,15 @@
           ]
         }
       ],
-      "description": "Modules are searched for in the project directories as `name.lua` and `name/init.lua`. Native modules are not supported.",
+      "description": "A module is a `.lua` file that returns a value, usually a table of functions. It is looked for as `name.lua` and `name/init.lua`, in the script's own folder and then in the main Lua folder. Native modules are not supported.\n\nA plain module is a part of the script: they share globals, stored values, timers, notifications and a folder. A module that you want to share gets a name of its own, in the comment at the start of its file:\n\n```lua\n-- module: joe.tides\n-- version: 1.2\n\nlocal tides = {}\n\nfunction tides.next_high(options)\n  return {time = \"06:42\", place = options.place}\nend\n\nreturn tides\n```\n\nSuch a module has:\n\n- globals of its own, so that a forgotten `local` changes nothing in the script\n- stored values, timers and notifications of its own, in each script that uses it\n- a folder of its own, where its relative paths and its own `require` start\n- a version, which `require(\"joe.tides\", {version = \"1.2\"})` checks: that one or a later one\n\nThe name has small letters, digits, `_` and `-`, and at least one dot; begin it with something that is yours. `require(\"joe.tides\")` finds the module in `joe/tides.lua`, and also in `tides.lua` or `tides/init.lua` when the file says that this is its name. However it was found, it is loaded once.\n\nThe module runs with all that the script may do, so load only modules that you trust.",
       "examples": [
         {
           "code": "local s = require(\"string\")\nprint(s == string)",
           "output": "true\n"
+        },
+        {
+          "code": "local tides = require(\"joe.tides\", {version = \"1.2\"})\nprint(tides.next_high({place = \"Melbourne\"}).time)",
+          "description": "A module that someone shared, in `tides.lua`."
         }
       ],
       "seeAlso": [

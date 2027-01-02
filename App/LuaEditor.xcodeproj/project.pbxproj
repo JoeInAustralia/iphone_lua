@@ -49,6 +49,7 @@
 		79CF23875FC294F3AFB79942 /* LuaInterface in Frameworks */ = {isa = PBXBuildFile; productRef = 1994D26CA23D2EF3FACEE177 /* LuaInterface */; };
 		7E2CB8C65279E5CF816AA168 /* AppTimers.swift in Sources */ = {isa = PBXBuildFile; fileRef = E77704A8A655B797D29D26BB /* AppTimers.swift */; };
 		80A694DCAADDD7A81DA35B79 /* NearbyPhones.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BCCEC685FDE2597CC7911E8 /* NearbyPhones.swift */; };
+		5D1E7A90C4B2486FA3E81C07 /* NearbyRanger.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8F0624D9A7E4C15932D6E5A /* NearbyRanger.swift */; };
 		814B7E3CD6542BF261F3C88F /* TimerActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = E70433834020B1124DF092DD /* TimerActivity.swift */; };
 		8302C6DB9FDBF5D0F77E9216 /* NearbyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9596776BA330DFE196294A99 /* NearbyTests.swift */; };
 		85AF48E003976A6BE199CC09 /* ScriptImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E2EF54445183C899FF641C /* ScriptImportTests.swift */; };
@@ -62,6 +63,7 @@
 		8D0366EF193F732DB028BF91 /* RunControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78C6B5758309C024EB680021 /* RunControllerTests.swift */; };
 		8EEF84CD854E50B1148C6D30 /* DeviceServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F89D6F7B87BAE13535572ADB /* DeviceServer.swift */; };
 		B1E7007400000000000000A1 /* BluetoothController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1E7007400000000000000F1 /* BluetoothController.swift */; };
+		961C15735C65441F3DD4BB9C /* BluetoothPeripheral.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64E2255A74969C4BF92C4CB1 /* BluetoothPeripheral.swift */; };
 		9040862F23C86631ED8AB1A5 /* HomeKitController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA639825F63DA177C88D0784 /* HomeKitController.swift */; };
 		93EE708E7F7349AA427B9AC0 /* EditorSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A1F1CBE2E8B443D72133A5 /* EditorSettings.swift */; };
 		97BF6FDD22B5453B90711458 /* EditorController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58DD7ECEFFD7FE920F141CA3 /* EditorController.swift */; };
@@ -93,6 +95,7 @@
 		D307043C4B9F1BD03A69E040 /* ShortcutsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E70703D17176E6D6147D4F51 /* ShortcutsTests.swift */; };
 		D637D15076E84397037A24E5 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8A2614EB41566F615861A419 /* WidgetKit.framework */; };
 		DA900E820BEC690F0CDB5F94 /* CameraPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25113C5D211156329CBD397E /* CameraPreview.swift */; };
+		24FA54B208B767B21E732A74 /* DepthCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2DEBAAA8393E9F37F0298B7 /* DepthCapture.swift */; };
 		DB5A4715920C3322E91809FD /* MotionSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06630E42DCC1DA4D8C930672 /* MotionSource.swift */; };
 		E0D4D9498BC516AFC0116B5B /* LuaMetadata in Frameworks */ = {isa = PBXBuildFile; productRef = F9E75E41061A08744B8A7FC6 /* LuaMetadata */; };
 		E9A9256959745D0FC4660E3D /* HomeDeviceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 004CFFE25775AB5D223A8738 /* HomeDeviceTests.swift */; };
@@ -161,11 +164,13 @@
 		1E78747EB68AF6532E92280E /* LuaEditor.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = LuaEditor.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		21FEA8AC0960F4D890B8471C /* KeepAwake.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeepAwake.swift; sourceTree = "<group>"; };
 		25113C5D211156329CBD397E /* CameraPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraPreview.swift; sourceTree = "<group>"; };
+		D2DEBAAA8393E9F37F0298B7 /* DepthCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DepthCapture.swift; sourceTree = "<group>"; };
 		253FAB445269983865023B35 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
 		28AABCCE29611559C5B5653F /* ScriptsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptsUITests.swift; sourceTree = "<group>"; };
 		2BB0EE28E52785F2CEFA1A0F /* en-IN */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en-IN"; path = "en-IN.lproj/AppShortcuts.strings"; sourceTree = "<group>"; };
 		2BF2D3F64060A08C04563165 /* EditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorView.swift; sourceTree = "<group>"; };
 		3BCCEC685FDE2597CC7911E8 /* NearbyPhones.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyPhones.swift; sourceTree = "<group>"; };
+		B8F0624D9A7E4C15932D6E5A /* NearbyRanger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyRanger.swift; sourceTree = "<group>"; };
 		3F695CCA67B33A2B0EF59BA9 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		B1E7007400000000000000F2 /* BluetoothUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothUITests.swift; sourceTree = "<group>"; };
 		41E55587FC65A2CF02546052 /* SensorsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorsUITests.swift; sourceTree = "<group>"; };
@@ -204,6 +209,7 @@
 		A45602A86A41BFE196E3430D /* LuaWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = LuaWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A5A320AB3ED281A8B0F2BA40 /* ShortcutLauncher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutLauncher.swift; sourceTree = "<group>"; };
 		B1E7007400000000000000F1 /* BluetoothController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothController.swift; sourceTree = "<group>"; };
+		64E2255A74969C4BF92C4CB1 /* BluetoothPeripheral.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothPeripheral.swift; sourceTree = "<group>"; };
 		AA639825F63DA177C88D0784 /* HomeKitController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeKitController.swift; sourceTree = "<group>"; };
 		AAF580E8EE039EE3F3E8064C /* NearbyUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyUITests.swift; sourceTree = "<group>"; };
 		AE0FE60F3AEE2E198D2A79F5 /* LuaTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LuaTheme.swift; sourceTree = "<group>"; };
@@ -371,6 +377,7 @@
 				E0AED7F81D50D91B924F1389 /* BlockMarkers.swift */,
 				1D8BF32B161F3C8AEC5094EF /* Camera.swift */,
 				25113C5D211156329CBD397E /* CameraPreview.swift */,
+				D2DEBAAA8393E9F37F0298B7 /* DepthCapture.swift */,
 				966733822CD9C7FCA20EEB40 /* CatalogView.swift */,
 				CD3D0D246EDFC3F408F500A5 /* CompletionBarView.swift */,
 				648C237A181D36BFC14FDCD5 /* CompletionController.swift */,
@@ -383,6 +390,7 @@
 				F7EB2A9951B3031AEEA9F5BA /* Haptics.swift */,
 				537A4778D944DEFE7DF0566B /* HighlightsQuery.swift */,
 				B1E7007400000000000000F1 /* BluetoothController.swift */,
+				64E2255A74969C4BF92C4CB1 /* BluetoothPeripheral.swift */,
 				AA639825F63DA177C88D0784 /* HomeKitController.swift */,
 				C85AF469597B25B0085576AC /* HomeWidgets.swift */,
 				519628A8177D359B933C2796 /* Info.plist */,
@@ -398,6 +406,7 @@
 				06630E42DCC1DA4D8C930672 /* MotionSource.swift */,
 				4E8B21F6A37D40C5921FBE60 /* MusicPlayer.swift */,
 				3BCCEC685FDE2597CC7911E8 /* NearbyPhones.swift */,
+				B8F0624D9A7E4C15932D6E5A /* NearbyRanger.swift */,
 				10756A27DFAA90CE4B35EB1E /* Pedometer.swift */,
 				EDB80FE8B497EBEAFBEC8E79 /* RingingTimers.swift */,
 				ED9205A426FAF599C32E8437 /* RunController.swift */,
@@ -717,6 +726,7 @@
 				87B972C981764832D7EDC1B0 /* BlockMarkers.swift in Sources */,
 				D0217E845C757E81D11516BF /* Camera.swift in Sources */,
 				DA900E820BEC690F0CDB5F94 /* CameraPreview.swift in Sources */,
+				24FA54B208B767B21E732A74 /* DepthCapture.swift in Sources */,
 				FC4FF45EF287F031CF525A02 /* CatalogView.swift in Sources */,
 				0DF0A2A75DC77C52C7C34CFD /* CompletionBarView.swift in Sources */,
 				A1909A78EA2648D2540ED315 /* CompletionController.swift in Sources */,
@@ -729,6 +739,7 @@
 				C45744DC143722E233127539 /* Haptics.swift in Sources */,
 				288D5053DF7FB00D1DEC04D9 /* HighlightsQuery.swift in Sources */,
 				B1E7007400000000000000A1 /* BluetoothController.swift in Sources */,
+				961C15735C65441F3DD4BB9C /* BluetoothPeripheral.swift in Sources */,
 				9040862F23C86631ED8AB1A5 /* HomeKitController.swift in Sources */,
 				FDA115DA793D8481D52BBDEF /* HomeWidgets.swift in Sources */,
 				090E39A517CF00EB7B66AF0A /* KeepAwake.swift in Sources */,
@@ -741,6 +752,7 @@
 				DB5A4715920C3322E91809FD /* MotionSource.swift in Sources */,
 				5D1C7A40E2B94F6683A1C9D2 /* MusicPlayer.swift in Sources */,
 				80A694DCAADDD7A81DA35B79 /* NearbyPhones.swift in Sources */,
+				5D1E7A90C4B2486FA3E81C07 /* NearbyRanger.swift in Sources */,
 				57B84A64EB3C9336FABC841B /* Pedometer.swift in Sources */,
 				BF5B47F97C7EAD6FDD60F8C0 /* RingingTimers.swift in Sources */,
 				CFF89B26FDA2132A9AEE5F0C /* RunController.swift in Sources */,
@@ -849,7 +861,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = LuaEditor/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Lua;
-				INFOPLIST_KEY_NSCameraUsageDescription = "Lua scripts that use the camera library can take photos and videos, and notice movement and barcodes. With the vision library they can read text and find objects, faces, animals, bodies and hands.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Lua scripts that use the camera library can take photos and videos, and notice movement and barcodes. With the vision library they can read text and find objects, faces, animals, bodies and hands. With the nearby library the camera can help to find other phones.";
 				INFOPLIST_KEY_NSHomeKitUsageDescription = "Lua scripts that use the homekit library can read and control your accessories and run your scenes.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Lua scripts can reach devices on your home network, find other phones near you, and show web pages to browsers on the same network.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Lua scripts that use the location library can find out where you are, and those that use the compass where true north is.";
@@ -1086,7 +1098,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = LuaEditor/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Lua;
-				INFOPLIST_KEY_NSCameraUsageDescription = "Lua scripts that use the camera library can take photos and videos, and notice movement and barcodes. With the vision library they can read text and find objects, faces, animals, bodies and hands.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Lua scripts that use the camera library can take photos and videos, and notice movement and barcodes. With the vision library they can read text and find objects, faces, animals, bodies and hands. With the nearby library the camera can help to find other phones.";
 				INFOPLIST_KEY_NSHomeKitUsageDescription = "Lua scripts that use the homekit library can read and control your accessories and run your scenes.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Lua scripts can reach devices on your home network, find other phones near you, and show web pages to browsers on the same network.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Lua scripts that use the location library can find out where you are, and those that use the compass where true north is.";

@@ -86,6 +86,26 @@ final class FakeCamera: LuaCameraSource, @unchecked Sendable {
 
     func saveToPhotos(_ url: URL) async throws { note("saved \(url.lastPathComponent)") }
 
+    /// What `camera.depth` sees.
+    var depth: LuaDepthMap?
+
+    func measureDepth(_ position: LuaCameraSettings.Position, frames: Int) async throws -> LuaDepthMap {
+        note("depth \(position.rawValue) \(frames)")
+        guard let depth else { throw LuaServiceError("this iPhone has no LiDAR scanner", .unsupported) }
+        return depth
+    }
+
+    /// Photos by name.
+    var photos: [String: LuaPhotoLight] = [:]
+
+    func readPhoto(_ url: URL, area: LuaPictureBox, size: Int) throws -> LuaPhotoLight {
+        note("read \(size) \(area.left)")
+        guard let photo = photos[url.lastPathComponent] else {
+            throw LuaServiceError("not a picture that can be read", .invalidData)
+        }
+        return photo
+    }
+
     func show(_ frame: LuaCameraFrame) { lock.withLock { handler }?(frame) }
 }
 
@@ -189,6 +209,66 @@ final class CameraDetectorTests: XCTestCase {
         }
         XCTAssertEqual(reported.count, 2)
         XCTAssertEqual(reported.last ?? 0, 9.1, accuracy: 0.05)
+    }
+
+    private func light(_ time: Double, value: UInt8, shutter: Double = 1 / 60, iso: Double = 100,
+                       isSettled: Bool = true) -> LuaCameraFrame {
+        LuaCameraFrame(time: time, width: 4, height: 4, brightness: [UInt8](repeating: value, count: 16),
+                       exposure: LuaCameraExposure(aperture: 2, shutter: shutter, iso: iso), isSettled: isSettled)
+    }
+
+    func testBrightness() throws {
+        func lux(_ frame: LuaCameraFrame, _ area: LuaCameraArea = .all) -> Double? {
+            BrightnessMeter.lux(of: frame, in: area)
+        }
+        // 118 is medium gray. At f/2, 1/60 s and ISO 100 that takes 600 lux.
+        XCTAssertEqual(try XCTUnwrap(lux(light(0, value: 118))), 600, accuracy: 10)
+        // The same light, whatever the camera makes of it.
+        XCTAssertEqual(try XCTUnwrap(lux(light(0, value: 118, shutter: 1 / 30, iso: 50))), 600, accuracy: 10)
+        // Twice as long makes 18% gray 36%.
+        XCTAssertEqual(try XCTUnwrap(lux(light(0, value: 162, shutter: 1 / 30))), 600, accuracy: 10)
+        XCTAssertEqual(lux(light(0, value: 0)), 0)
+        XCTAssertNil(lux(light(0, value: 118, isSettled: false)))
+        XCTAssertNil(lux(light(0, value: 118, shutter: 0)))
+        XCTAssertNil(lux(Scene.frame(0)), "no exposure known")
+        // A part of the picture, also of one that was turned.
+        var frame = light(0, value: 0)
+        for i in 0..<4 { frame.brightness[i] = 118 }
+        XCTAssertEqual(try XCTUnwrap(lux(frame, LuaCameraArea(x: 0, y: 0, width: 1, height: 0.25))), 600, accuracy: 10)
+        XCTAssertEqual(lux(frame, LuaCameraArea(x: 0, y: 0.5, width: 1, height: 0.5)), 0)
+        XCTAssertEqual(try XCTUnwrap(lux(frame.rotated(by: 90), LuaCameraArea(x: 0.75, y: 0, width: 0.25, height: 1))),
+                       600, accuracy: 10)
+        XCTAssertEqual([123_456, 1234.5, 99.96, 0.01234, 0].map(BrightnessMeter.rounded), [123_000, 1230, 100, 0.0123, 0])
+    }
+
+    func testReadingsAreAverages() {
+        var meter = BrightnessMeter(interval: 0.5)
+        var readings: [Double] = []
+        for i in 0...20 {
+            // A lamp that flickers between black and medium gray.
+            if let lux = meter.process(light(Double(i) / 10, value: i % 2 == 0 ? 118 : 0)) { readings.append(lux) }
+        }
+        XCTAssertEqual(readings.count, 4)
+        for reading in readings { XCTAssertEqual(reading, 300, accuracy: 70) }
+    }
+
+    func testGettingBrightAndDark() {
+        func changes(_ change: LightDetector.Change, level: Double, _ lux: (Double) -> Double) -> [Double] {
+            var detector = LightDetector(change, level: level)
+            return stride(from: 0, to: 20, by: 0.1).filter { t in
+                // Medium gray at f/2 and ISO 100, by the shutter.
+                detector.process(light(t, value: 118, shutter: 10 / lux(t))) != nil
+            }
+        }
+        let lamp: (Double) -> Double = { $0 > 5 && $0 < 10 || $0 > 15 ? 200 : 5 }
+        for (found, expected) in [(changes(.bright, level: 100, lamp), [5.4, 15.4]),
+                                  (changes(.dark, level: 10, lamp), [0.3, 10.3])] {
+            XCTAssertEqual(found.count, 2)
+            for (a, b) in zip(found, expected) { XCTAssertEqual(a, b, accuracy: 0.15) }
+        }
+        // Light around the level counts once, and a flash does not.
+        XCTAssertEqual(changes(.bright, level: 100) { 100 + 10 * sin($0 * 3) }.count, 1)
+        XCTAssertEqual(changes(.bright, level: 100) { $0 > 5 && $0 < 5.2 ? 500 : 50 }.count, 0)
     }
 
     func testTurningTheGrid() {
@@ -363,6 +443,59 @@ final class CameraLibraryTests: XCTestCase {
         XCTAssertEqual(result, [.string("one"), .boolean(true), .string("two"), .nil])
     }
 
+    /// Medium gray in 600 lux, or in 6 when the light is out.
+    private static func gray(_ time: Double, isDark: Bool = false, isSettled: Bool = true) -> LuaCameraFrame {
+        LuaCameraFrame(time: time, width: 4, height: 4, brightness: [UInt8](repeating: 118, count: 16),
+                       exposure: LuaCameraExposure(aperture: 2, shutter: isDark ? 1 / 6 : 1 / 60, iso: isDark ? 1000 : 100),
+                       isSettled: isSettled)
+    }
+
+    func testLightMeter() throws {
+        let camera = FakeCamera()
+        camera.scene = { Self.gray($0, isDark: $0 >= 30, isSettled: $0 >= 1) }
+        let (lua, sensing) = try make(camera)
+        let result = try lua.execute("""
+            local lux = camera.brightness()
+            local part = camera.brightness({area = {y = 0.5}})
+            local bright = camera.wait_for("bright")
+            local dark = camera.wait_for({"dark", timeout = 10})
+            return math.abs(lux - 600) < 10, part == lux, bright.brightness == lux, bright.timestamp > 0,
+                   math.abs(dark.brightness - 6) < 0.1, dark.elapsed >= 30,
+                   camera.wait_for({"bright", timeout = 0.2, level = 50})
+            """)
+        XCTAssertEqual(result, [true, true, true, true, true, true, nil])
+        XCTAssertFalse(sensing.isListening)
+    }
+
+    func testWatchingTheLight() throws {
+        let camera = FakeCamera()
+        let (lua, sensing) = try make(camera)
+        sensing.onEvent = { event in try? lua.send(event) }
+        try lua.execute("""
+            count, sources = 0, {}
+            a = camera.watch_brightness({function(r) count = count + 1; last = r end, rate = 2})
+            trigger.on(function(e) sources[#sources + 1] = e.source .. (e.brightness > 100 and "+" or "-") end)
+            b = trigger.use({"bright", level = 300})
+            c = trigger.use("dark")
+            """)
+        for i in 0...100 { camera.show(Self.gray(Double(i) / 10, isDark: i > 50)) }
+        XCTAssertEqual(try lua.execute("return count, math.abs(last.brightness - 6) < 0.1, last.elapsed, table.concat(sources, ' ')"),
+                       [.integer(20), true, .number(10), "bright+ dark-"])
+        try lua.execute("a:stop() b:stop() c:stop()")
+        XCTAssertFalse(sensing.isListening)
+    }
+
+    /// The example starts without an error.
+    func testLightMeterExample() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Examples/light-meter.lua")
+        let camera = FakeCamera()
+        camera.scene = { Self.gray($0) }
+        let (lua, _) = try make(camera)
+        // There is no interface to show it on here.
+        XCTAssertEqual(message(lua, "ui.show = print\n" + (try String(contentsOf: url, encoding: .utf8))), "no error")
+    }
+
     func testPreviewKeepsTheCameraOn() async throws {
         let camera = FakeCamera()
         let (_, sensing) = try make(camera)
@@ -397,12 +530,17 @@ final class CameraLibraryTests: XCTestCase {
             "camera.take_photo({dely = 1})": "camera.take_photo: unknown argument 'dely'. Did you mean 'delay'?",
             "camera.record('a.mp4')": "a.mp4: the name must end in .mov",
             "camera.record({'a.mov', seconds = 0})": "'seconds' must be from 0.5 to 3600, not 0",
-            "camera.on({'smile', on_event = print})": "there is no camera trigger 'smile' (use movement, barcode)",
+            "camera.on({'smile', on_event = print})": "there is no camera trigger 'smile' (use movement, barcode, bright, dark)",
             "camera.on('movement')": "camera.on: 'on_event' is missing",
             "camera.on({'movement', on_event = print, text = 'a'})": "'text' does not go with \"movement\"",
             "camera.on({'movement', on_event = print, sensitivity = 5})": "'sensitivity' must be from 0 to 1, not 5",
             "camera.wait_for({'movement', timeout = 1, area = {x = 2}})": "'x' of 'area' must be from 0 to 1, not 2",
             "camera.wait_for({'movement', timeout = 1, area = {x = 1}})": "the area is empty",
+            "camera.on({'dark', on_event = print, gap = 3})": "'gap' does not go with \"dark\"",
+            "camera.on({'bright', on_event = print, level = -5})": "'level' must be from 0.01 to 100000, not -5",
+            "camera.brightness({area = {x = 2}})": "'x' of 'area' must be from 0 to 1, not 2",
+            "camera.watch_brightness({print, rate = 50})": "'rate' must be from 0.1 to 10, not 50",
+            "camera.graph_brightness({seconds = 0})": "'seconds' must be from 1 to 60, not 0",
             "camera.set({speed = 1})": "camera.set: unknown argument 'speed' (it takes camera, zoom, flash, torch, exposure, focus, shutter, iso and white_balance)",
             "camera.set({flash = 'maybe'})": "there is no value for 'flash': 'maybe' (use auto, on, off)",
             "camera.set({zoom = 'far'})": "camera.set: 'zoom' must be a number, not a string",

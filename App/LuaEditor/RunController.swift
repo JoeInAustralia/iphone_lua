@@ -108,6 +108,7 @@ final class RunController {
     /// background, and nobody could answer the questions.
     var nearbyNetwork: any LuaNearbyNetwork = LuaSystemNearbyNetwork.shared
     var nearbyPhones: any LuaNearbyMemory = NearbyPhones.shared
+    var nearbyRanger: any LuaNearbyRanger = NearbyRanger.shared
 
     /// The interface of the running script. It has screens once the script
     /// calls `ui.show`, or a canvas; its dialogs may appear before that.
@@ -250,7 +251,7 @@ final class RunController {
                                                               location: location, bluetooth: bluetooth,
                                                               recordings: .shared),
                                           nearby: LuaNearby(script: chunkName, network: nearbyNetwork,
-                                                            memory: nearbyPhones),
+                                                            memory: nearbyPhones, ranger: nearbyRanger),
                                           networking: LuaNetworking())
         session.workingDirectory = configuration.workingDirectory
         session.cameraPreview = { AnyView(CameraPreview(fills: $0)) }
@@ -263,13 +264,13 @@ final class RunController {
         configuration.nearby = session.nearby
         configuration.networking = session.networking
         configuration.widgets = widgets
-        configuration.storageURL = SharedFolder.storage.url(for: chunkName, in: ScriptLibrary.directory)
         configuration.secrets = LuaSecrets(script: chunkName, store: SharedFolder.secrets)
         configuration.haptics = haptics
         configuration.music = music
         configuration.speech = speech
         configuration.timers = timers
         configuration.execution.script = chunkName
+        configuration.separate(chunkName, by: SharedFolder.storage, in: ScriptLibrary.directory)
         if configuration.execution.date == nil { configuration.execution.date = Date() }
         let interpreter = try LuaInterpreter(configuration: configuration, output: { buffer.write($0, $1) })
         return Environment(interpreter: interpreter, session: session, widgets: widgets, buffer: buffer,

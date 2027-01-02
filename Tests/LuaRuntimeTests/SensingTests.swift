@@ -495,7 +495,7 @@ final class SensingLibraryTests: XCTestCase {
             "sensors.record({seconds = 1})": "sensors.record: 'sensor' is missing",
             "sensors.record({'tilt', save = '/etc/x.csv'})": "/etc/x.csv: outside the permitted directories [permission_denied]",
             "sound.on({'clap', on_event = print, level = 5})": "'level' must be from -120 to 0, not 5",
-            "sound.on({'bark', on_event = print})": "there is no sound trigger 'bark' (use clap, loud)",
+            "sound.on({'bark', on_event = print})": "there is no sound trigger 'bark' (use clap, loud, whistle, sound)",
             "sound.record('a.mp3')": "a.mp3: the name must end in .m4a, .wav or .caf",
             "sound.play('none.wav')": "none.wav: no such file [not_found]",
             "sensors.graph('tilt')": "the canvas is not available here; draw into an image instead [unavailable]",

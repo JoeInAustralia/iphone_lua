@@ -29,7 +29,6 @@ struct AppTimers: LuaTimerScheduler {
     func requestAuthorization() async throws -> Bool { false }
     func start(_ timer: LuaTimer) async throws { throw problem }
     func cancel(id: String) async throws {}
-    func cancelAll() async throws {}
     func pending() async throws -> [LuaPendingTimer] { [] }
 
     /// AlarmKit knows alarms by UUIDs, so each name stands for one.
@@ -177,11 +176,6 @@ private struct AlarmTimers: LuaTimerScheduler {
         let uuid = AppTimers.identifier(for: id)
         remove(uuid)
         TimerRecord.all[uuid.uuidString] = nil
-    }
-
-    func cancelAll() async throws {
-        for alarm in try AlarmManager.shared.alarms { remove(alarm.id) }
-        TimerRecord.all = [:]
     }
 
     func pending() async throws -> [LuaPendingTimer] {

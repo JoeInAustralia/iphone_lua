@@ -27,7 +27,7 @@ let package = Package(
                       "libs/haptics.lua", "libs/music.lua", "libs/speech.lua", "libs/location.lua",
                       "libs/timers.lua", "libs/vision.lua", "libs/calendar.lua",
                       "libs/network.lua", "libs/socket.lua", "libs/websocket.lua", "libs/mqtt.lua",
-                      "libs/webserver.lua", "libs/bonjour.lua"],
+                      "libs/webserver.lua", "libs/bonjour.lua", "libs/modules.lua"],
             cSettings: [
                 .define("LUA_USE_POSIX", .when(platforms: [.macOS, .linux, .macCatalyst])),
                 // LUA_USE_IOS implies LUA_USE_POSIX and stubs out system().

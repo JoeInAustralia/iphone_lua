@@ -2,8 +2,8 @@
   "format": 1,
   "name": "sound",
   "origin": "bundled",
-  "summary": "The microphone: loudness, claps and recordings; and playing beeps and sound files.",
-  "description": "Measures how loud it is, calls functions when it hears a clap or a loud noise, records, and plays recordings. The first use of the microphone asks for access to it. The sound stays on the phone.\n\nLevels are in decibels below the loudest sound the microphone can record: 0 is the loudest and a quiet room is somewhere around -60. They are not the decibels of a sound level meter, but differences are right: 10 more is ten times the power.\n\nA script that listens goes on after its last line. It ends when every listener is stopped, or when you tap Stop. Listening stops while the app is not on screen.",
+  "summary": "The microphone: loudness, pitch, recognizing sounds, and recordings; and playing beeps and sound files.",
+  "description": "Measures how loud and how high a sound is, recognizes about 300 sounds such as a doorbell or a dog, calls functions when it hears one of them, a clap or a whistle, records, and plays recordings. The first use of the microphone asks for access to it. The sound stays on the phone.\n\nLevels are in decibels below the loudest sound the microphone can record: 0 is the loudest and a quiet room is somewhere around -60. They are not the decibels of a sound level meter, but differences are right: 10 more is ten times the power.\n\nA script that listens goes on after its last line. It ends when every listener is stopped, or when you tap Stop. Listening stops while the app is not on screen.",
   "types": [
     {
       "name": "sound.event",
@@ -13,7 +13,8 @@
         {
           "name": "level",
           "type": "number",
-          "description": "How loud it was, in decibels: 0 is the loudest."
+          "description": "How loud it was, in decibels: 0 is the loudest. Not for \"sound\".",
+          "optional": true
         },
         {
           "name": "timestamp",
@@ -55,6 +56,85 @@
       ]
     },
     {
+      "name": "sound.tone",
+      "luaType": "table",
+      "summary": "How high a sound is.",
+      "fields": [
+        {
+          "name": "pitch",
+          "type": "number",
+          "description": "How high it is, in hertz."
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "description": "The nearest note, such as \"A4\"."
+        },
+        {
+          "name": "cents",
+          "type": "number",
+          "description": "How far it is above that note, in hundredths of a semitone: from -50 to 50, and 0 when in tune."
+        }
+      ]
+    },
+    {
+      "name": "sound.pitch_reading",
+      "luaType": "table",
+      "summary": "How high the sound is now, if it has a pitch.",
+      "fields": [
+        {
+          "name": "pitch",
+          "type": "number",
+          "description": "How high it is, in hertz. Nil when there is none.",
+          "optional": true
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "description": "The nearest note, such as \"A4\".",
+          "optional": true
+        },
+        {
+          "name": "cents",
+          "type": "number",
+          "description": "How far it is above that note, in hundredths of a semitone: from -50 to 50, and 0 when in tune.",
+          "optional": true
+        },
+        {
+          "name": "level",
+          "type": "number",
+          "description": "How loud it is, in decibels: 0 is the loudest."
+        },
+        {
+          "name": "timestamp",
+          "type": "number",
+          "description": "When it was measured: seconds since 1970, as from `date.now`."
+        },
+        {
+          "name": "elapsed",
+          "type": "number",
+          "description": "Seconds since the script started, as from `app.elapsed`."
+        }
+      ]
+    },
+    {
+      "name": "sound.label",
+      "luaType": "table",
+      "summary": "What a sound may be.",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "description": "What it is, such as \"dog bark\"."
+        },
+        {
+          "name": "confidence",
+          "type": "number",
+          "description": "How sure it is, from 0 to 1."
+        }
+      ]
+    },
+    {
       "name": "sound.recording_state",
       "luaType": "table",
       "summary": "A recording that is running.",
@@ -85,7 +165,7 @@
             {
               "name": "trigger",
               "type": "string",
-              "description": "What to listen for: \"clap\" or \"loud\".",
+              "description": "What to listen for.",
               "subject": true,
               "suggestions": [
                 {
@@ -95,6 +175,14 @@
                 {
                   "insert": "\"loud\"",
                   "description": "Any sound louder than `level`."
+                },
+                {
+                  "insert": "\"whistle\"",
+                  "description": "Somebody whistles."
+                },
+                {
+                  "insert": "\"sound\"",
+                  "description": "A sound that the phone recognizes, such as a doorbell."
                 }
               ]
             },
@@ -104,21 +192,51 @@
               "calledWith": [
                 {
                   "type": "sound.event"
+                },
+                {
+                  "type": "sound.tone",
+                  "when": [
+                    "whistle"
+                  ]
+                },
+                {
+                  "type": "sound.label",
+                  "when": [
+                    "sound"
+                  ]
                 }
               ],
-              "description": "Called each time, with a table that has the `level`, `timestamp` and `elapsed`.",
+              "description": "Called each time, with a table about what was heard.",
               "suggestions": [
                 {
-                  "insert": "function(event)\n  ${1:print(event.time)}\nend",
+                  "insert": "function(event)\n  ${1:print(event.elapsed)}\nend",
                   "label": "function(event) ... end",
-                  "description": "Called with the time and level."
+                  "description": "Called with the time and what was heard."
                 }
               ]
             },
             {
               "name": "level",
               "type": "number",
-              "description": "How loud the sound must be, from -120 to 0. -30 for \"clap\" and -20 for \"loud\" when left out.",
+              "description": "For \"clap\", \"loud\" and \"whistle\": how loud the sound must be, from -120 to 0. When left out, -30 for \"clap\", -20 for \"loud\" and -45 for \"whistle\".",
+              "optional": true
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "description": "For \"sound\", which needs it: what to listen for, such as \"dog bark\". `sound.names` lists them.",
+              "optional": true
+            },
+            {
+              "name": "confidence",
+              "type": "number",
+              "description": "For \"sound\": the least certainty that counts, from 0 to 1. 0.5 when left out.",
+              "optional": true
+            },
+            {
+              "name": "gap",
+              "type": "number",
+              "description": "For \"sound\": how many seconds without it make the next one new. 2 when left out.",
               "optional": true
             }
           ],
@@ -149,13 +267,22 @@
         {
           "code": "sound.on({\"loud\", on_event = function(noise)\n  print(\"Too loud:\", noise.level)\nend, level = -35})",
           "description": "Reacts to quieter sounds."
+        },
+        {
+          "code": "sound.on({\"whistle\", on_event = function(whistle)\n  print(whistle.note, whistle.pitch)\nend})"
+        },
+        {
+          "code": "sound.on({\"sound\", on_event = function()\n  notifications.notify(\"Somebody is at the door\")\nend, name = \"door bell\"})",
+          "description": "Recognizes a sound."
         }
       ],
       "seeAlso": [
+        "sound.names",
         "sound.wait_for",
         "sensors.on",
         "listener:stop"
-      ]
+      ],
+      "description": "The function gets a table with the `timestamp` and `elapsed`, and the `level` except for \"sound\". For \"whistle\" it also has the `pitch`, `note` and `cents`; for \"sound\" the `name` and `confidence`.\n\nA whistle is any pure tone of 500 to 5000 hertz that lasts an eighth of a second, so a beep or a flute can count too. It is reported once, however long it goes on.\n\nFor \"sound\" the phone judges one second after another, each half a second after the last. So the event comes up to a second or so after the sound, and its time is right to about half a second. For a clap, \"clap\" is quicker and more exact."
     },
     {
       "name": "sound.wait_for",
@@ -169,7 +296,7 @@
             {
               "name": "trigger",
               "type": "string",
-              "description": "What to listen for: \"clap\" or \"loud\".",
+              "description": "What to listen for.",
               "subject": true,
               "suggestions": [
                 {
@@ -179,6 +306,14 @@
                 {
                   "insert": "\"loud\"",
                   "description": "Any sound louder than `level`."
+                },
+                {
+                  "insert": "\"whistle\"",
+                  "description": "Somebody whistles."
+                },
+                {
+                  "insert": "\"sound\"",
+                  "description": "A sound that the phone recognizes, such as a doorbell."
                 }
               ]
             },
@@ -191,14 +326,32 @@
             {
               "name": "level",
               "type": "number",
-              "description": "How loud the sound must be, from -120 to 0. -30 for \"clap\" and -20 for \"loud\" when left out.",
+              "description": "For \"clap\", \"loud\" and \"whistle\": how loud the sound must be, from -120 to 0. When left out, -30 for \"clap\", -20 for \"loud\" and -45 for \"whistle\".",
+              "optional": true
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "description": "For \"sound\", which needs it: what to listen for, such as \"dog bark\". `sound.names` lists them.",
+              "optional": true
+            },
+            {
+              "name": "confidence",
+              "type": "number",
+              "description": "For \"sound\": the least certainty that counts, from 0 to 1. 0.5 when left out.",
+              "optional": true
+            },
+            {
+              "name": "gap",
+              "type": "number",
+              "description": "For \"sound\": how many seconds without it make the next one new. 2 when left out.",
               "optional": true
             }
           ],
           "returns": [
             {
               "type": "sound.event?",
-              "description": "A table with the `level`, `timestamp` and `elapsed`, or nil when there was no such sound in the time given."
+              "description": "The table that `sound.on` would give, or nil when there was no such sound in the time given."
             },
             {
               "type": "string?",
@@ -357,6 +510,281 @@
       "seeAlso": [
         "sound.watch",
         "sensors.graph"
+      ]
+    },
+    {
+      "name": "sound.pitch",
+      "kind": "function",
+      "category": "Pitch",
+      "summary": "Measures how high a sound is now.",
+      "description": "Listens for half a second to a voice, an instrument or a whistle. It is for one note at a time, from 40 to 5000 hertz; a chord gives no pitch, or a wrong one.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "level",
+              "type": "number",
+              "description": "How loud the sound must be to get a pitch, from -120 to 0. A quiet room hums.",
+              "optional": true,
+              "default": "-65",
+              "subject": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "sound.pitch_reading?",
+              "description": "Its `pitch`, `note`, `cents` and `level`; nil alone when there is no clear pitch."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"permission_denied\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "print(\"Sing!\")\nlocal tone, reason = sound.pitch()\nif tone then\n  print(tone.note, tone.pitch .. \" hertz\")\nelse\n  print(reason or \"I hear no note\")\nend"
+        }
+      ],
+      "seeAlso": [
+        "sound.watch_pitch",
+        "sound.beep",
+        "music.pitch"
+      ]
+    },
+    {
+      "name": "sound.watch_pitch",
+      "kind": "function",
+      "category": "Pitch",
+      "summary": "Calls a function with one pitch after another.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "on_event",
+              "type": "function",
+              "calledWith": [
+                {
+                  "type": "sound.pitch_reading"
+                }
+              ],
+              "subject": true,
+              "description": "Called with each reading: `level`, `timestamp` and `elapsed`, and if there is a clear pitch, `pitch`, `note` and `cents`.",
+              "suggestions": [
+                {
+                  "insert": "function(reading)\n  ${1:print(reading.note, reading.cents)}\nend",
+                  "label": "function(reading) ... end",
+                  "description": "Called with each reading."
+                }
+              ]
+            },
+            {
+              "name": "rate",
+              "type": "number",
+              "description": "Readings per second, from 0.1 to 30.",
+              "optional": true,
+              "default": "10"
+            },
+            {
+              "name": "level",
+              "type": "number",
+              "description": "How loud the sound must be to get a pitch, from -120 to 0. A quiet room hums.",
+              "optional": true,
+              "default": "-65"
+            }
+          ],
+          "returns": [
+            {
+              "type": "listener?",
+              "description": "Call its `stop` method to stop."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"permission_denied\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "sound.watch_pitch(function(reading)\n  if reading.pitch then\n    print(reading.note, reading.cents > 0 and \"too high\" or \"too low\", reading.cents)\n  end\nend)",
+          "description": "Tunes a guitar."
+        }
+      ],
+      "seeAlso": [
+        "sound.pitch",
+        "sound.watch",
+        "listener:stop"
+      ]
+    },
+    {
+      "name": "sound.classify",
+      "kind": "function",
+      "category": "Recognizing",
+      "summary": "Says what a sound is.",
+      "description": "Knows about 300 sounds, from \"speech\" and \"laughter\" to \"rain\" and \"siren\"; `sound.names` lists them. Each comes with the highest certainty that it had at any moment. General words such as \"music\" come along with the particular ones.\n\nEverything happens on the phone. It makes mistakes: check the `confidence` where it matters, and do not rely on it for safety, such as for a smoke alarm.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "path",
+              "type": "string",
+              "description": "A sound file. Without it, what the microphone hears.",
+              "subject": true,
+              "optional": true
+            },
+            {
+              "name": "seconds",
+              "type": "number",
+              "description": "How long to listen with the microphone, from 1 to 60. 3 when left out.",
+              "optional": true
+            },
+            {
+              "name": "confidence",
+              "type": "number",
+              "description": "The least certainty to report, from 0 to 1.",
+              "optional": true,
+              "default": "0.3"
+            }
+          ],
+          "returns": [
+            {
+              "type": "sound.label[]?",
+              "description": "The likeliest first, each with its `name` and `confidence`. Empty when nothing is likely enough."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"invalid_data\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "for _, thing in ipairs(assert(sound.classify())) do\n  print(thing.name, thing.confidence)\nend"
+        },
+        {
+          "code": "local path = assert(sound.record({seconds = 10}))\nlocal best = assert(sound.classify(path))[1]\nprint(best and best.name or \"I don't know\")",
+          "description": "Recognizes a recording."
+        }
+      ],
+      "seeAlso": [
+        "sound.names",
+        "sound.watch_sounds",
+        "sound.on"
+      ]
+    },
+    {
+      "name": "sound.watch_sounds",
+      "kind": "function",
+      "category": "Recognizing",
+      "summary": "Calls a function with what it hears, twice a second.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "on_event",
+              "type": "function",
+              "calledWith": [
+                {
+                  "type": "sound.label[]"
+                }
+              ],
+              "subject": true,
+              "description": "Called with the list that `sound.classify` would give, for the last second. It is empty when nothing is likely enough.",
+              "suggestions": [
+                {
+                  "insert": "function(heard)\n  ${1:print(heard[1] and heard[1].name)}\nend",
+                  "label": "function(heard) ... end",
+                  "description": "Called with what it hears."
+                }
+              ]
+            },
+            {
+              "name": "confidence",
+              "type": "number",
+              "description": "The least certainty to report, from 0 to 1.",
+              "optional": true,
+              "default": "0.3"
+            }
+          ],
+          "returns": [
+            {
+              "type": "listener?",
+              "description": "Call its `stop` method to stop."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"permission_denied\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local last\nsound.watch_sounds(function(heard)\n  local name = heard[1] and heard[1].name\n  if name and name ~= last then print(name) end\n  last = name\nend)"
+        }
+      ],
+      "seeAlso": [
+        "sound.classify",
+        "sound.on",
+        "listener:stop"
+      ]
+    },
+    {
+      "name": "sound.names",
+      "kind": "function",
+      "category": "Recognizing",
+      "summary": "Lists the sounds that the phone can recognize.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "string[]?",
+              "description": "The names, in alphabetical order."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "for _, name in ipairs(assert(sound.names())) do\n  if name:find(\"dog\") then print(name) end\nend",
+          "description": "Finds the right name for the trigger \"sound\"."
+        }
+      ],
+      "seeAlso": [
+        "sound.classify",
+        "sound.on"
       ]
     },
     {

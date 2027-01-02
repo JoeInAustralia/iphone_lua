@@ -1,4 +1,5 @@
 import AVFoundation
+import ImageIO
 import LuaRuntime
 import Photos
 import UIKit
@@ -33,6 +34,8 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
     private var isWanted = false
     private var photos: [Int64: PhotoReceiver] = [:]
     private var recording: Recording?
+    /// While there is one, the session waits.
+    private var depthCapture: DepthCapture?
 
     // Used only on `frames`.
     private var lastFrame = 0.0
@@ -49,6 +52,8 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
     private var _device: AVCaptureDevice?
     /// When the picture last started to change because of us.
     private var changed = 0.0
+    /// Whether the camera has adapted to the light since then.
+    private var hasSettled = false
 
     /// The camera in use.
     var device: AVCaptureDevice? { lock.withLock { _device } }
@@ -59,11 +64,14 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
                                                queue: nil) { [weak self] _ in
             // Such as after iOS restarted its media services.
             self?.control.async { [weak self] in
-                guard let self, isWanted, !session.isRunning else { return }
+                guard let self, isWanted, depthCapture == nil, !session.isRunning else { return }
                 session.startRunning()
             }
         }
     }
+
+    /// Whether a script uses it.
+    var isInUse: Bool { control.sync { isWanted || depthCapture != nil } }
 
     func authorize() async -> Bool { await AVCaptureDevice.requestAccess(for: .video) }
 
@@ -91,10 +99,12 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
         try control.sync {
             let device = try Self.device(for: settings)
             try connect(device)
+            noteChange()  // before the first frame arrives
             lock.withLock { self.handler = handler }
             isWanted = true
-            if !session.isRunning { session.startRunning() }
-            guard session.isRunning else {
+            // While distances are measured, it starts after that.
+            if depthCapture == nil, !session.isRunning { session.startRunning() }
+            guard depthCapture != nil || session.isRunning else {
                 isWanted = false
                 lock.withLock { self.handler = nil }
                 throw LuaServiceError("the camera cannot be used now; the app must be open on screen", .unavailable)
@@ -120,7 +130,10 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
     }
 
     private func noteChange() {
-        lock.withLock { changed = ProcessInfo.processInfo.systemUptime }
+        lock.withLock {
+            changed = ProcessInfo.processInfo.systemUptime
+            hasSettled = false
+        }
     }
 
     // MARK: Lenses and settings
@@ -338,14 +351,29 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
     /// Waits until focus, exposure and white balance have found their
     /// values, for a camera that has just come on; at most 3 seconds.
     private func settle() async throws {
-        while true {
-            let (device, changed) = lock.withLock { (_device, self.changed) }
-            let time = ProcessInfo.processInfo.systemUptime - changed
-            let isAdjusting = device.map {
-                $0.isAdjustingExposure || $0.isAdjustingFocus || $0.isAdjustingWhiteBalance
-            } ?? false
-            if time > 3 || time > 0.6 && !isAdjusting { return }
-            try await Task.sleep(nanoseconds: 50_000_000)
+        while !isSettledNow { try await Task.sleep(nanoseconds: 50_000_000) }
+    }
+
+    private var isSettledNow: Bool {
+        let (device, changed) = lock.withLock { (_device, self.changed) }
+        let time = ProcessInfo.processInfo.systemUptime - changed
+        let isAdjusting = device.map {
+            $0.isAdjustingExposure || $0.isAdjustingFocus || $0.isAdjustingWhiteBalance
+        } ?? false
+        return time > 3 || time > 0.6 && !isAdjusting
+    }
+
+    /// Whether the camera has adapted once since it came on or was set. Later
+    /// changes of the light are for measuring, not for waiting.
+    private func checkSettled() -> Bool {
+        let (hasSettled, changed) = lock.withLock { (self.hasSettled, self.changed) }
+        if hasSettled { return true }
+        guard isSettledNow else { return false }
+        return lock.withLock {
+            // It may have been set just now.
+            guard self.changed == changed else { return false }
+            self.hasSettled = true
+            return true
         }
     }
 
@@ -382,6 +410,49 @@ final class AppCamera: NSObject, LuaCameraSource, @unchecked Sendable {
             }
         }
         try data.write(to: url, options: .atomic)
+    }
+
+    // MARK: Distances
+
+    func measureDepth(_ position: LuaCameraSettings.Position, frames: Int) async throws -> LuaDepthMap {
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                control.async { [self] in
+                    guard recording == nil, depthCapture == nil else {
+                        continuation.resume(throwing: LuaServiceError("the camera is being used", .busy))
+                        return
+                    }
+                    do {
+                        let capture = try DepthCapture(position, frames: frames) { [weak self] result in
+                            self?.control.async { self?.endDepthCapture() }
+                            continuation.resume(with: result)
+                        }
+                        depthCapture = capture
+                        if session.isRunning { session.stopRunning() }
+                        do {
+                            try capture.start()
+                        } catch {
+                            endDepthCapture()
+                            throw error
+                        }
+                    } catch {
+                        continuation.resume(throwing: error)
+                    }
+                }
+            }
+        } onCancel: {
+            control.async { [self] in depthCapture?.cancel() }
+        }
+    }
+
+    /// Goes on with what the camera did before.
+    private func endDepthCapture() {
+        depthCapture?.stop()
+        depthCapture = nil
+        guard isWanted else { return }
+        session.startRunning()
+        if let device = input?.device { try? apply(settings, to: device) }
+        noteChange()
     }
 
     // MARK: Pictures to look at
@@ -612,8 +683,23 @@ extension AppCamera: AVCaptureVideoDataOutputSampleBufferDelegate, AVCaptureMeta
         // Codes are only reported while they are in view.
         let codes = ProcessInfo.processInfo.systemUptime - barcodesTime < 0.5 ? barcodes : []
         let frame = LuaCameraFrame(time: time, width: Self.columns, height: Self.rows, brightness: cells,
-                                   barcodes: codes)
+                                   barcodes: codes, exposure: exposure(of: sampleBuffer),
+                                   isSettled: checkSettled())
         handler(frame.rotated(by: Int(angle)))
+    }
+
+    /// How this very frame was taken, or else how the camera is set now.
+    private func exposure(of frame: CMSampleBuffer) -> LuaCameraExposure? {
+        let exif = CMGetAttachment(frame, key: kCGImagePropertyExifDictionary, attachmentModeOut: nil) as? [String: Any]
+        func number(_ key: CFString) -> Double? { (exif?[key as String] as? NSNumber)?.doubleValue }
+        let isos = exif?[kCGImagePropertyExifISOSpeedRatings as String] as? [NSNumber]
+        if let aperture = number(kCGImagePropertyExifFNumber), let shutter = number(kCGImagePropertyExifExposureTime),
+           let iso = isos?.first?.doubleValue {
+            return LuaCameraExposure(aperture: aperture, shutter: shutter, iso: iso)
+        }
+        return device.map {
+            LuaCameraExposure(aperture: Double($0.lensAperture), shutter: $0.exposureDuration.seconds, iso: Double($0.iso))
+        }
     }
 
     func metadataOutput(_ output: AVCaptureMetadataOutput, didOutput metadataObjects: [AVMetadataObject],
