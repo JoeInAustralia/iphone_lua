@@ -38,7 +38,7 @@ enum { ARG_OPTIONAL = 1, ARG_SUBJECT = 2, ARG_VARIADIC = 4 };
 
 typedef struct luart_argument {
   const char *name;
-  const char *kind;       /* the kind of object */
+  const char *kind;       /* the kind of object, or several: "a|b" */
   unsigned short types;
   unsigned char flags;
   signed char whole;      /* the argument that this is a part of, or -1 */
@@ -148,9 +148,16 @@ static void add_expected (luaL_Buffer *b, const luart_argument *a) {
     any = 1;
   }
   if (left & ARG_OBJECT) {
-    if (any) luaL_addstring(b, " or ");
-    luaL_addstring(b, strchr("aeiou", a->kind[0]) != NULL ? "an " : "a ");
-    luaL_addstring(b, a->kind);
+    const char *kind = a->kind;
+    for (;;) {
+      size_t length = strcspn(kind, "|");
+      if (any) luaL_addstring(b, " or ");
+      luaL_addstring(b, strchr("aeiou", kind[0]) != NULL ? "an " : "a ");
+      luaL_addlstring(b, kind, length);
+      any = 1;
+      if (kind[length] == '\0') break;
+      kind += length + 1;
+    }
   }
 }
 
@@ -349,6 +356,18 @@ static int old_call (call *c, int first) {
 ** =======================================================
 */
 
+/* Whether 'name' is one of the kinds. */
+static int is_kind (const char *kinds, const char *name) {
+  size_t length = strlen(name);
+  for (;;) {
+    size_t next = strcspn(kinds, "|");
+    if (next == length && memcmp(kinds, name, length) == 0) return 1;
+    if (kinds[next] == '\0') return 0;
+    kinds += next + 1;
+  }
+}
+
+
 /* Whether the value was made by the app, such as a widget. */
 static int is_object (lua_State *L, int index, const char *kind) {
   int type = lua_type(L, index), found = 0;
@@ -357,7 +376,7 @@ static int is_object (lua_State *L, int index, const char *kind) {
   lua_pushliteral(L, "__name");
   if (lua_rawget(L, -2) == LUA_TSTRING) {
     const char *name = lua_tostring(L, -1), *dot = strrchr(name, '.');
-    found = kind == NULL || strcmp(dot ? dot + 1 : name, kind) == 0;
+    found = kind == NULL || is_kind(kind, dot ? dot + 1 : name);
   }
   lua_pop(L, 2);
   return found;

@@ -62,6 +62,7 @@
 		8D0366EF193F732DB028BF91 /* RunControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78C6B5758309C024EB680021 /* RunControllerTests.swift */; };
 		8EEF84CD854E50B1148C6D30 /* DeviceServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F89D6F7B87BAE13535572ADB /* DeviceServer.swift */; };
 		B1E7007400000000000000A1 /* BluetoothController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1E7007400000000000000F1 /* BluetoothController.swift */; };
+		961C15735C65441F3DD4BB9C /* BluetoothPeripheral.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64E2255A74969C4BF92C4CB1 /* BluetoothPeripheral.swift */; };
 		9040862F23C86631ED8AB1A5 /* HomeKitController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA639825F63DA177C88D0784 /* HomeKitController.swift */; };
 		93EE708E7F7349AA427B9AC0 /* EditorSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A1F1CBE2E8B443D72133A5 /* EditorSettings.swift */; };
 		97BF6FDD22B5453B90711458 /* EditorController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58DD7ECEFFD7FE920F141CA3 /* EditorController.swift */; };
@@ -206,6 +207,7 @@
 		A45602A86A41BFE196E3430D /* LuaWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = LuaWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A5A320AB3ED281A8B0F2BA40 /* ShortcutLauncher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutLauncher.swift; sourceTree = "<group>"; };
 		B1E7007400000000000000F1 /* BluetoothController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothController.swift; sourceTree = "<group>"; };
+		64E2255A74969C4BF92C4CB1 /* BluetoothPeripheral.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothPeripheral.swift; sourceTree = "<group>"; };
 		AA639825F63DA177C88D0784 /* HomeKitController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeKitController.swift; sourceTree = "<group>"; };
 		AAF580E8EE039EE3F3E8064C /* NearbyUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyUITests.swift; sourceTree = "<group>"; };
 		AE0FE60F3AEE2E198D2A79F5 /* LuaTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LuaTheme.swift; sourceTree = "<group>"; };
@@ -386,6 +388,7 @@
 				F7EB2A9951B3031AEEA9F5BA /* Haptics.swift */,
 				537A4778D944DEFE7DF0566B /* HighlightsQuery.swift */,
 				B1E7007400000000000000F1 /* BluetoothController.swift */,
+				64E2255A74969C4BF92C4CB1 /* BluetoothPeripheral.swift */,
 				AA639825F63DA177C88D0784 /* HomeKitController.swift */,
 				C85AF469597B25B0085576AC /* HomeWidgets.swift */,
 				519628A8177D359B933C2796 /* Info.plist */,
@@ -733,6 +736,7 @@
 				C45744DC143722E233127539 /* Haptics.swift in Sources */,
 				288D5053DF7FB00D1DEC04D9 /* HighlightsQuery.swift in Sources */,
 				B1E7007400000000000000A1 /* BluetoothController.swift in Sources */,
+				961C15735C65441F3DD4BB9C /* BluetoothPeripheral.swift in Sources */,
 				9040862F23C86631ED8AB1A5 /* HomeKitController.swift in Sources */,
 				FDA115DA793D8481D52BBDEF /* HomeWidgets.swift in Sources */,
 				090E39A517CF00EB7B66AF0A /* KeepAwake.swift in Sources */,

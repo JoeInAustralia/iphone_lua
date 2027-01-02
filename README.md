@@ -250,7 +250,7 @@ The sensor "rotation" gives turning speeds around the phone's axes as physics ha
 | `sound` | Loudness (`level`, `watch`, `graph`), pitch (`pitch`, `watch_pitch`), what a sound is (`classify`, `watch_sounds`, `names`), claps, whistles, loud noises and recognized sounds with `on` and `wait_for`, recordings (`record`, `start_recording`, `recording`), playing files and `beep` | `sensing`, made with a `LuaMicrophone`. The app's uses AVAudioEngine (`Microphone.swift`). Sounds are recognized by a `LuaSoundRecognizer`: by default Apple's Sound Analysis (`SystemSounds.swift`), none on Linux |
 | `camera` | Photos (`take_photo`), videos (`record`, `start_recording`), movement, barcodes, light and dark with `on` and `wait_for`, a light meter (`brightness`, `watch_brightness`, `graph_brightness`), a live view (`show`, `ui.camera`), settings (`set`), `save_to_photos`, and the shape of surfaces, for height and bump maps (`depth`, `relief`) | `sensing`, made with a `LuaCameraSource`. The app's uses AVFoundation (`Camera.swift`) |
 | `nearby` | Messages between scripts on phones near each other: `host`, `join`, `me`; phones with `send`, `ask` and `disconnect` | `nearby`: a `LuaNearby`, none by default, made with a `LuaNearbyNetwork` (`LuaSystemNearbyNetwork.shared` uses the Network framework) and a `LuaNearbyMemory`. The app's keeps the phone's key and the allowed phones in the keychain (`NearbyPhones.swift`) |
-| `bluetooth` | Bluetooth Low Energy devices: `devices`, `find`, `connect`, `watch`, `state`, `authorize`; devices with `read`, `write`, `ask`, `on_value`, `on_connection`, `characteristics` and more | `sensing`, made with a `LuaBluetoothRadio`. The app's uses Core Bluetooth (`BluetoothController.swift`) |
+| `bluetooth` | Bluetooth Low Energy devices: `devices`, `find`, `connect`, `watch`, `state`, `authorize`; devices with `read`, `write`, `ask`, `on_value`, `on_connection`, `characteristics` and more; `advertise` makes the iPhone a device for others | `sensing`, made with a `LuaBluetoothRadio`. The app's uses Core Bluetooth (`BluetoothController.swift`) |
 | `trigger` | Functions that respond to triggers (`on`), apart from the choice of what counts as one (`use`); `fire` for the script's own | `sensing`. `LuaSensing.signal(_:)` passes signals on from outside, such as Siri's |
 | `app` | What started the script (`event`) and whether the app `is_on_screen`; how long it has run (`elapsed`) | `execution`: a `LuaExecution` |
 | `secrets` | Passwords and keys: `ask` (once, hidden as you type), `get`, `set`, `remove`, `names` | `secrets`: `LuaSecrets`, for one script, with a `LuaSecretStore`; none by default. The app's store is `LuaKeychainSecrets`, in a keychain group that it shares with its widgets |
@@ -641,7 +641,7 @@ board:write({"uart", value = "led on\n"})
 board:on_value({"FFE1", on_event = function() print("pressed") end, format = "uint8", value = 1})
 ```
 
-- The phone is the one that connects; it does not offer services of its own. Phones reach each other with `nearby`.
+- Phones reach each other more easily with `nearby`.
 - bluetooth.lua knows the names and layouts of common standard values. Others go by UUID, with a format: "text", "uint16" or anything `string.unpack` takes.
 - A device that does not answer is a failure. A name the device does not have is an error that lists what it has.
 - While a script listens to a device, `BluetoothService` makes a lost connection again and listens anew. That, finding, time limits and formats are in the package, so they are tested without a radio.
@@ -650,6 +650,25 @@ board:on_value({"FFE1", on_event = function() print("pressed") end, format = "ui
 - iOS gives each device an ID of its own on each phone, not its Bluetooth address. Headphones and other classic Bluetooth devices are out of reach.
 - This needs `NSBluetoothAlwaysUsageDescription` in the app's `Info.plist` but no entitlement. The Simulator has no Bluetooth: there the app makes up a heart rate strap.
 - `Examples/bluetooth-explorer.lua` lists the devices around you and what they have.
+
+The iPhone can be such a device itself, for computers, boards and other phones:
+
+```lua
+local phone = assert(bluetooth.advertise({"Joe", values = {
+  {"temperature", value = 21.5},                                  -- a standard value
+  {"FFE1", value = 0, format = "uint8", writable = true},         -- one of your own
+  {"uart"},                                                       -- a serial line, both ways
+}}))
+phone:write({"temperature", value = 22})                          -- sent to those that subscribed
+phone:on_value({"FFE1", on_event = function(event) print(event.value) end})
+```
+
+- Every value can be read and subscribed to; `writable` ones can be changed by anyone nearby. Nothing is paired or encrypted: where it matters, have the other side prove that it knows a secret (`crypto.hmac`).
+- Standard values go in their usual services, and others in `449D9A7C-D607-4BEC-ABA2-E60E75B9C0CF`, unless a `service` is given. iOS keeps some services to itself, such as the battery's, and refuses them.
+- `peripheral:on_subscription` tells who listens. iOS does not tell of devices that connect without subscribing.
+- The script goes on until `peripheral:stop`, and needs the app on screen. There is one offer at a time, as the iPhone has one name and one set of services.
+- `BluetoothOfferService` in the package keeps the offer and its listeners, and the app's `BluetoothPeripheral.swift` is Core Bluetooth. In the Simulator a made-up visitor subscribes to everything and says hello on the serial line.
+- `Examples/bluetooth-remote.lua` makes the iPhone a remote control, and `Examples/bluetooth-remote.py` is the other end for a Raspberry Pi or a computer.
 
 ### Home accessories
 

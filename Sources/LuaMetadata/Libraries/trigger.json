@@ -176,7 +176,7 @@
       "kind": "function",
       "category": "Choosing triggers",
       "summary": "Makes something count as a trigger.",
-      "description": "Call it once for each thing. \"siri\" is the phrase \"Trigger LuaScript\", and also the Trigger Lua Script action in the Shortcuts app. Siri needs the microphone while it listens, so claps may be missed then.\n\n\"tap\", \"double_tap\" and \"long_press\" are touches anywhere on the canvas or on the script's screens. Touches on buttons and other controls, on the bars at the top and bottom and on the app's Close button are never triggers. The Close button is always there while touches are triggers, even with `close_button = false`.\n\nThey go together with `on_touch`, which says where a touch was. `on_touch` hears of every touch at once, so also of the first tap of a double tap; the touch that completes a double tap or a long press ends for it as `\"cancelled\"`. If \"tap\" and \"double_tap\" are both used, a tap counts after 0.3 seconds, when no second one has come.\n\n\"notification\" and \"timer\" are taps on what the script's own notifications and timers show. The event has the `id` of the notification or timer, the `button` and any `text` typed. The running script gets them, and is not started again. A button that does not open the app is noticed even in the background, but only for some seconds, and only if iOS has kept the app in memory; otherwise it starts the script anew.\n\n\"homekit\" is a change of an accessory in the Home app, as with `accessory:on_change`. It needs an `accessory` and a `name`.\n\n\"bluetooth\" is a value that a Bluetooth device sends, as with `device:on_value`. It needs a `device` and a `name`.",
+      "description": "Call it once for each thing. \"siri\" is the phrase \"Trigger LuaScript\", and also the Trigger Lua Script action in the Shortcuts app. Siri needs the microphone while it listens, so claps may be missed then.\n\n\"tap\", \"double_tap\" and \"long_press\" are touches anywhere on the canvas or on the script's screens. Touches on buttons and other controls, on the bars at the top and bottom and on the app's Close button are never triggers. The Close button is always there while touches are triggers, even with `close_button = false`.\n\nThey go together with `on_touch`, which says where a touch was. `on_touch` hears of every touch at once, so also of the first tap of a double tap; the touch that completes a double tap or a long press ends for it as `\"cancelled\"`. If \"tap\" and \"double_tap\" are both used, a tap counts after 0.3 seconds, when no second one has come.\n\n\"notification\" and \"timer\" are taps on what the script's own notifications and timers show. The event has the `id` of the notification or timer, the `button` and any `text` typed. The running script gets them, and is not started again. A button that does not open the app is noticed even in the background, but only for some seconds, and only if iOS has kept the app in memory; otherwise it starts the script anew.\n\n\"homekit\" is a change of an accessory in the Home app, as with `accessory:on_change`. It needs an `accessory` and a `name`.\n\n\"bluetooth\" is a value that a Bluetooth device sends, as with `device:on_value`, or one that another device writes to the iPhone, as with `peripheral:on_value`. It needs a `device` and a `name`.",
       "signatures": [
         {
           "arguments": "named",
@@ -439,8 +439,8 @@
             },
             {
               "name": "device",
-              "type": "string|device",
-              "description": "For \"bluetooth\": the device's name, or a connected device.",
+              "type": "string|device|peripheral",
+              "description": "For \"bluetooth\": the device's name, a connected device, or what `bluetooth.advertise` returned.",
               "optional": true
             },
             {
