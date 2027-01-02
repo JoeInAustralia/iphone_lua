@@ -33,13 +33,15 @@ final class CameraUITests: XCTestCase {
             print("moved", camera.wait_for({"movement", timeout = 15}) ~= nil)
             print("code", camera.wait_for({"barcode", timeout = 15}).text)
             print("again", camera.wait_for({"barcode", timeout = 0.5}))
+            local lux = camera.brightness()
+            print("light", lux > 100 and lux < 500, camera.wait_for({"bright", timeout = 5}) ~= nil)
             print("done")
             """)
         let done = output(app, containing: "done")
         let finished = done.waitForExistence(timeout: 60)
         attachScreenshot("camera-console")
         XCTAssertTrue(finished)
-        for text in ["photo\t1200", "moved\ttrue", "code\tHello from the Simulator", "again\tnil"] {
+        for text in ["photo\t1200", "moved\ttrue", "code\tHello from the Simulator", "again\tnil", "light\ttrue\ttrue"] {
             XCTAssertTrue(done.label.contains(text), done.label)
         }
     }
@@ -55,6 +57,23 @@ final class CameraUITests: XCTestCase {
         app.switches["Movement"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
         XCTAssertTrue(output(app, containing: "Photo 2: movement").waitForExistence(timeout: 30))
         attachScreenshot("camera-example")
+    }
+
+    func testLightMeterExample() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Examples/light-meter.lua")
+        let app = launch(try String(contentsOf: url, encoding: .utf8))
+        XCTAssertTrue(app.descendants(matching: .any)["cameraPreview"].firstMatch.waitForExistence(timeout: 20))
+        XCTAssertTrue(output(app, containing: " lux").waitForExistence(timeout: 15))
+        sleep(4)
+        attachScreenshot("light-meter")
+    }
+
+    func testBrightnessGraph() {
+        let app = launch("camera.graph_brightness()")
+        XCTAssertTrue(app.buttons["Close"].firstMatch.waitForExistence(timeout: 20))
+        sleep(6)
+        attachScreenshot("brightness-graph")
     }
 
     /// What `vision` reads in the made-up scene.

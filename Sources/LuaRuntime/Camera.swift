@@ -70,6 +70,29 @@ public struct LuaBarcode: Sendable, Equatable {
     }
 }
 
+/// How the camera takes its pictures at the moment, from which follows how
+/// bright a place is that looks neither light nor dark in them.
+public struct LuaCameraExposure: Sendable, Equatable {
+    /// The f-number of the lens.
+    public var aperture: Double
+    /// In seconds.
+    public var shutter: Double
+    public var iso: Double
+
+    public init(aperture: Double, shutter: Double, iso: Double) {
+        self.aperture = aperture
+        self.shutter = shutter
+        self.iso = iso
+    }
+
+    /// The light, in lux, that makes a medium gray surface medium gray in the
+    /// picture: 250 is the usual calibration of light meters.
+    var middleGray: Double? {
+        let lux = 250 * aperture * aperture / (shutter * iso)
+        return lux.isFinite && lux > 0 ? lux : nil
+    }
+}
+
 /// What the camera sees at one moment: a coarse grid of brightness, from
 /// which movement shows, and the barcodes in view.
 public struct LuaCameraFrame: Sendable, Equatable {
@@ -81,14 +104,22 @@ public struct LuaCameraFrame: Sendable, Equatable {
     /// `width * height` values, row by row from the top left.
     public var brightness: [UInt8]
     public var barcodes: [LuaBarcode]
+    /// `nil` when the camera does not say.
+    public var exposure: LuaCameraExposure?
+    /// False while a camera that has just come on, or been set differently,
+    /// still adapts to the light.
+    public var isSettled: Bool
 
-    public init(time: TimeInterval, width: Int, height: Int, brightness: [UInt8], barcodes: [LuaBarcode] = []) {
+    public init(time: TimeInterval, width: Int, height: Int, brightness: [UInt8], barcodes: [LuaBarcode] = [],
+                exposure: LuaCameraExposure? = nil, isSettled: Bool = true) {
         precondition(brightness.count == width * height)
         self.time = time
         self.width = width
         self.height = height
         self.brightness = brightness
         self.barcodes = barcodes
+        self.exposure = exposure
+        self.isSettled = isSettled
     }
 
     /// Turned clockwise by a multiple of 90 degrees: camera sensors lie on
@@ -108,7 +139,8 @@ public struct LuaCameraFrame: Sendable, Equatable {
             for x in 0..<height { turned.append(brightness[(height - 1 - x) * width + y]) }
         }
         let codes = barcodes.map { LuaBarcode(text: $0.text, kind: $0.kind, x: 1 - $0.y, y: $0.x) }
-        return LuaCameraFrame(time: time, width: height, height: width, brightness: turned, barcodes: codes)
+        return LuaCameraFrame(time: time, width: height, height: width, brightness: turned, barcodes: codes,
+                              exposure: exposure, isSettled: isSettled)
     }
 }
 
@@ -151,6 +183,9 @@ final class CameraService: @unchecked Sendable {
             case barcode(BarcodeTracker, text: String?, area: LuaCameraArea)
             /// `wait_for`, whose calls share `waited`.
             case nextBarcode(gap: Double, text: String?, area: LuaCameraArea)
+            case brightness(BrightnessMeter)
+            /// It gets bright or dark.
+            case light(LightDetector)
         }
         var kind: Kind
         var deliver: ([String: Any]) -> Void
@@ -316,6 +351,21 @@ final class CameraService: @unchecked Sendable {
                         listeners[id] = nil  // it wants only one
                         continue
                     }
+                case .brightness(var meter):
+                    // The flash is not what the script asks about.
+                    guard photos == 0 else { continue }
+                    if let lux = meter.process(frame) {
+                        let event = ["time": time, "brightness": lux]
+                        deliveries.append { deliver(event) }
+                    }
+                    listener.kind = .brightness(meter)
+                case .light(var detector):
+                    guard photos == 0 else { continue }
+                    if let lux = detector.process(frame) {
+                        let event = ["time": time, "brightness": lux]
+                        deliveries.append { deliver(event) }
+                    }
+                    listener.kind = .light(detector)
                 }
                 listeners[id] = listener
             }
@@ -433,6 +483,26 @@ final class CameraService: @unchecked Sendable {
         case "set":
             try change(request)
             return Answer()
+        case "brightness":
+            try authorize()
+            let inbox = Inbox { !$0.isEmpty }
+            let waiter = newID()
+            // Half a second evens out lamps that flicker.
+            try add(waiter, .brightness(BrightnessMeter(area: LuaCameraArea(request["area"]), interval: 0.5)),
+                    deliver: inbox.add)
+            defer { remove(waiter) }
+            try inbox.wait(atMost: 8, keepGoing: keepGoing)
+            guard let lux = inbox.all.first?["brightness"] else {
+                return .failure("the camera gave no picture to measure", .unavailable)
+            }
+            return Answer(value: lux)
+        case "watch_brightness":
+            try authorize()
+            let meter = BrightnessMeter(area: LuaCameraArea(request["area"]), interval: 1 / (number("rate") ?? 5))
+            let send = send
+            try add(id, .brightness(meter)) { send(id, $0) }
+            if !keepGoing() { remove(id) }
+            return Answer()
         case "on", "wait":
             let waits = call == "wait"
             let kind = try trigger(request, waits: waits)
@@ -470,6 +540,10 @@ final class CameraService: @unchecked Sendable {
             let text = request["text"] as? String
             return waits ? .nextBarcode(gap: gap, text: text, area: area)
                 : .barcode(BarcodeTracker(gap: gap), text: text, area: area)
+        case "bright":
+            return .light(LightDetector(.bright, level: number("level", in: request) ?? 100, area: area))
+        case "dark":
+            return .light(LightDetector(.dark, level: number("level", in: request) ?? 10, area: area))
         default:
             throw LuaServiceError("there is no camera trigger '\(request["trigger"] as? String ?? "")'")
         }
