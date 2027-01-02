@@ -54,7 +54,6 @@ public actor HomeWidgetRunner {
             moduleDirectories: [scriptsDirectory],
             fileAccess: [LuaFileAccess(scriptsDirectory, writable: false)],
             protectsScripts: true,
-            storageURL: storage.url(for: script, in: nil),
             sharedStorageURL: storage.shared,
             http: http,
             clipboard: nil,
@@ -62,6 +61,7 @@ public actor HomeWidgetRunner {
             widgets: host,
             execution: LuaExecution(.refresh, isOnScreen: false, date: Date()),
             secrets: secrets.map { LuaSecrets(script: script, store: $0) })
+        configuration.separate(script, by: storage, in: nil)
         configuration.startInFolder(ofScript: script, in: scriptsDirectory)
         let networking = LuaNetworking()
         configuration.networking = networking

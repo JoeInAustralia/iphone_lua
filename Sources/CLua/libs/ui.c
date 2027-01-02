@@ -92,6 +92,15 @@ static int ui_drawing (lua_State *L) {
 }
 
 
+/* in_module(path) */
+static int ui_in_module (lua_State *L) {
+  const char *path = luaL_checkstring(L, 1), *home = luart_module_home(L);
+  lua_settop(L, 1);
+  if (home != NULL && path[0] != '/') lua_pushfstring(L, "%s/%s", home, path);
+  return 1;
+}
+
+
 int luart_open_ui (lua_State *L) {
   if (luaL_loadbufferx(L, ui_script, sizeof(ui_script) - 1, "=ui", "t")
       != LUA_OK)
@@ -108,7 +117,9 @@ int luart_open_ui (lua_State *L) {
   lua_pushcfunction(L, luart_script_closest);
   lua_pushcfunction(L, luart_script_name_arguments);
   lua_pushcfunction(L, luart_script_clock);
-  lua_call(L, 11, 4);  /* ui, dispatch, idle, describe */
+  lua_pushcfunction(L, ui_in_module);
+  lua_pushcfunction(L, luart_script_stand_in);
+  lua_call(L, 13, 4);  /* ui, dispatch, idle, describe */
   lua_setfield(L, LUA_REGISTRYINDEX, LUART_DESCRIBE_KEY);
   luart_set_events(L, "ui");
   return 1;

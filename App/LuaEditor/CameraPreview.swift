@@ -160,6 +160,25 @@ final class SimulatedCamera: LuaCameraSource, @unchecked Sendable {
 
     func saveToPhotos(_ url: URL) async throws { try await AppCamera.shared.saveToPhotos(url) }
 
+    /// A coin, 2 mm thick with a raised star, on a table 30 cm away that is
+    /// seen at a slant.
+    func measureDepth(_ position: LuaCameraSettings.Position, frames: Int) async throws -> LuaDepthMap {
+        let width = 240, height = 320, focal = 300.0
+        var distances = [Float]()
+        distances.reserveCapacity(width * height)
+        for y in 0..<height {
+            for x in 0..<width {
+                let dx = Double(x) - Double(width - 1) / 2, dy = Double(y) - Double(height - 1) / 2
+                let radius = hypot(dx, dy)
+                let star = 45 + 20 * cos(5 * atan2(dx, -dy))
+                let rise = (radius < 90 ? 0.002 : 0) + (radius < star ? 0.001 : 0)
+                let noise = Double.random(in: -0.0005...0.0005) / Double(frames).squareRoot()
+                distances.append(Float(0.3 / (1 - 0.2 * dy / focal) - rise + noise))
+            }
+        }
+        return LuaDepthMap(width: width, height: height, distances: distances, focalLength: focal)
+    }
+
     // MARK: The scene
 
     /// The ball's center across the picture, while there is one.
@@ -183,7 +202,8 @@ final class SimulatedCamera: LuaCameraSource, @unchecked Sendable {
             }
         }
         let codes = showsCode(at: time) ? [LuaBarcode(text: code, kind: "qr", x: 0.5, y: 0.75)] : []
-        return LuaCameraFrame(time: time, width: width, height: height, brightness: cells, barcodes: codes)
+        return LuaCameraFrame(time: time, width: width, height: height, brightness: cells, barcodes: codes,
+                              exposure: LuaCameraExposure(aperture: 1.8, shutter: 1 / 60, iso: 200))
     }
 
     private static let codeImage: CGImage? = {
