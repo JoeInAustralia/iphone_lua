@@ -79,13 +79,11 @@ def type_of(expression, where):
         elif item in TYPES:
             bits.append(item.upper())
         elif re.fullmatch(r"\w+", item):
-            if kind:
-                raise Mistake(f"{where} has two kinds of object")
-            kind = item
+            kind += "|" + item if kind else item  # arguments.c takes them apart
             bits.append("OBJECT")
         else:
             raise Mistake(f"{where} has a type that cannot be checked: {expression}")
-    return " | ".join("ARG_" + bit for bit in bits), kind
+    return " | ".join("ARG_" + bit for bit in dict.fromkeys(bits)), kind
 
 
 def quoted(text):

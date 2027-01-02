@@ -46,6 +46,9 @@ struct NearbyFrame: Sendable {
         /// The sender shows the code and asks its user.
         case asking
         case accept, refuse, bye
+        /// About measuring where the phones are (NearbyRanging.swift). Only
+        /// for phones that say they can.
+        case measure, measureEnd, measureFailed
     }
     var kind: Kind
     /// Which question an `ask` or `reply` belongs to.
@@ -69,6 +72,8 @@ final class NearbyChannel: @unchecked Sendable {
     let peerID: String
     /// What the other phone calls itself.
     let peerName: String
+    /// Whether the other phone can measure where this one is.
+    let peerRanges: Bool
     /// Six digits, the same on both phones.
     let code: String
 
@@ -87,13 +92,15 @@ final class NearbyChannel: @unchecked Sendable {
     private let sendingKey: SymmetricKey
     private let receivingKey: SymmetricKey
 
-    private init(connection: any LuaNearbyConnection, keys: SessionKeys, peerID: String, peerName: String) {
+    private init(connection: any LuaNearbyConnection, keys: SessionKeys, peerID: String, peerName: String,
+                 peerRanges: Bool) {
         self.connection = connection
         sendingKey = keys.sending
         receivingKey = keys.receiving
         code = keys.code
         self.peerID = peerID
         self.peerName = peerName
+        self.peerRanges = peerRanges
         // Each phone has sent and received its introduction.
         sentFrames = 1
         receivedFrames = 1
@@ -201,12 +208,15 @@ extension NearbyChannel {
         var signature: Data
         var name: String
         var room: String
+        /// Older versions of the app do not say.
+        var ranges: Bool?
     }
 
     /// Sets up encryption and learns who the other phone is. `identity` is
-    /// this phone's secret key, `room` what the host calls its connection.
+    /// this phone's secret key, `room` what the host calls its connection,
+    /// `ranges` whether this phone can measure where others are.
     static func open(_ connection: any LuaNearbyConnection, as role: Role, identity: Data, name: String,
-                     room: String) async throws -> NearbyChannel {
+                     room: String, ranges: Bool = false) async throws -> NearbyChannel {
         let identityKey = try Curve25519.Signing.PrivateKey(rawRepresentation: identity)
         let oneTimeKey = Curve25519.KeyAgreement.PrivateKey()
         let mine = oneTimeKey.publicKey.rawRepresentation + randomBytes(32)
@@ -253,7 +263,7 @@ extension NearbyChannel {
         }
         let introduction = Introduction(key: identityKey.publicKey.rawRepresentation,
                                         signature: try identityKey.signature(for: signed(by: role)),
-                                        name: name, room: room)
+                                        name: name, room: room, ranges: ranges)
         send(framed(try seal(try JSONEncoder().encode(introduction), keys.sending, 0)), over: connection)
         let answer = try open(try await receiveFramed(connection, atMost: largestEarlyFrame), keys.receiving, 0)
         let peer = try JSONDecoder().decode(Introduction.self, from: answer)
@@ -262,7 +272,7 @@ extension NearbyChannel {
               peer.room == room else { throw NearbyError.malformed }
         guard peer.key != introduction.key else { throw NearbyError.notItself }
         return NearbyChannel(connection: connection, keys: keys, peerID: id(ofPublicKey: peer.key),
-                             peerName: cleanName(peer.name))
+                             peerName: cleanName(peer.name), peerRanges: peer.ranges ?? false)
     }
 
     private static func commit(_ message: Data) -> Data {
@@ -315,7 +325,7 @@ extension NearbyChannel {
     static func makeIdentity() -> Data { Data() }
     static func id(ofIdentity identity: Data) throws -> String { throw NearbyError.unsupported }
     static func open(_ connection: any LuaNearbyConnection, as role: Role, identity: Data, name: String,
-                     room: String) async throws -> NearbyChannel { throw NearbyError.unsupported }
+                     room: String, ranges: Bool = false) async throws -> NearbyChannel { throw NearbyError.unsupported }
 }
 #endif
 

@@ -37,7 +37,7 @@ final class FakeSurroundings: LuaSurroundingsSource, @unchecked Sendable {
     func send(_ reading: LuaSurroundingsReading) { lock.withLock { handlers[reading.sensor] }?(reading) }
 }
 
-private struct UnseenCanvas: LuaCanvasHost {
+struct UnseenCanvas: LuaCanvasHost {
     func openCanvas(_ options: LuaCanvasOptions) async -> LuaCanvasSize { LuaCanvasSize(width: 390, height: 760, scale: 2) }
     func presentFrame(_ frame: LuaCanvasFrame) {}
     func closeCanvas() {}

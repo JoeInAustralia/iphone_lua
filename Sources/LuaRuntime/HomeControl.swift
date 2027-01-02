@@ -1,7 +1,8 @@
 import Foundation
 
-// The `homekit` library's view of the user's homes. The package does not use
-// HomeKit itself: the app gives a `LuaHomeController` that does.
+// The user's homes, as the `homekit` and `smart_home` libraries see them. The
+// package does not use HomeKit itself: the app gives a `LuaHomeController` that
+// does. For `smart_home` the package has controllers of its own (SmartHome.swift).
 
 /// A home, with everything in it.
 public struct LuaHome: Sendable, Equatable {
@@ -45,6 +46,11 @@ public struct LuaHomeAccessory: Sendable, Equatable {
     public var model: String?
     /// What it does, the main service first.
     public var services: [LuaHomeService]
+    /// The accessory that it is a part of: for bulbs that the user has made
+    /// one lamp of. Changing that one changes them all.
+    public var group: String?
+    /// For such a group: the names of its parts.
+    public var members: [String]?
 
     public init(id: String, name: String, room: String? = nil, isReachable: Bool = true,
                 manufacturer: String? = nil, model: String? = nil, services: [LuaHomeService] = []) {
@@ -94,11 +100,13 @@ public struct LuaHomeCharacteristic: Sendable, Equatable {
     public var unit: String?
     /// The numbers it supports, when it does not support all of its type.
     public var validValues: [Int]?
+    /// For a `string` that takes only some words: these.
+    public var words: [String]?
 
     public init(id: String, name: String, format: Format, isReadable: Bool = true, isWritable: Bool = true,
                 isWatchable: Bool = true,
                 minimum: Double? = nil, maximum: Double? = nil, step: Double? = nil, unit: String? = nil,
-                validValues: [Int]? = nil) {
+                validValues: [Int]? = nil, words: [String]? = nil) {
         self.id = id
         self.name = name
         self.format = format
@@ -110,6 +118,7 @@ public struct LuaHomeCharacteristic: Sendable, Equatable {
         self.step = step
         self.unit = unit
         self.validValues = validValues
+        self.words = words
     }
 }
 
@@ -128,7 +137,8 @@ public enum LuaHomeValue: Sendable, Equatable {
     }
 }
 
-/// Reaches the user's homes for the `homekit` library.
+/// Reaches the user's homes for the `homekit` library, or one hub for
+/// `smart_home`.
 public protocol LuaHomeController: Sendable {
     /// Asks the user for access, if they have not been asked; returns
     /// whether it is allowed.
@@ -270,9 +280,11 @@ final class HomeWatchService: @unchecked Sendable {
 }
 
 extension HostBridge {
+    /// `library` is the one that the script used.
     static func homekit(_ call: String, _ request: [String: Any], controller: any LuaHomeController,
-                        sensing: LuaSensing?, keepGoing: () -> Bool) throws -> Answer {
+                        library: String = "homekit", sensing: LuaSensing?, keepGoing: () -> Bool) throws -> Answer {
         let id = request["id"] as? String ?? ""
+        let watches = sensing?.homeWatches(of: library)
         switch call {
         case "authorize":
             return Answer(value: try wait(keepGoing: keepGoing) { try await controller.authorize() })
@@ -292,9 +304,9 @@ extension HostBridge {
             }
         case "watch":
             guard let sensing else { return .failure(needsScreen, .unavailable) }
-            return try sensing.watchHome(request, controller: controller, keepGoing: keepGoing)
+            return try sensing.watchHome(request, library: library, controller: controller, keepGoing: keepGoing)
         case "stop":
-            sensing?.homes.remove(Int(number(request["id"]) ?? 0))
+            watches?.remove(Int(number(request["id"]) ?? 0))
             return Answer()
         case "write":
             let value: LuaHomeValue
@@ -304,17 +316,17 @@ extension HostBridge {
             default: value = .number(number(request["value"]) ?? 0)
             }
             // Before the change, as its effects may be reported at once.
-            sensing?.homes.scriptChanged(id, to: value)
+            watches?.scriptChanged(id, to: value)
             do {
                 try wait(keepGoing: keepGoing) { try await controller.setValue(value, ofCharacteristic: id) }
             } catch {
-                sensing?.homes.scriptChanged(id, to: nil)
+                watches?.scriptChanged(id, to: nil)
                 throw error
             }
             return Answer(value: [String: Any]())
         case "run_scene":
-            sensing?.homes.scriptRanScene()
-            defer { sensing?.homes.scriptRanScene() }
+            watches?.scriptRanScene()
+            defer { watches?.scriptRanScene() }
             try wait(keepGoing: keepGoing) { try await controller.runScene(id: id) }
             return Answer(value: [String: Any]())
         default:
@@ -324,7 +336,7 @@ extension HostBridge {
 
     static let needsScreen = "accessory:on_change only works in a script on screen"
 
-    private static func object(_ home: LuaHome) -> [String: Any] {
+    static func object(_ home: LuaHome) -> [String: Any] {
         ["id": home.id, "name": home.name, "primary": home.isPrimary, "rooms": home.rooms,
          "accessories": home.accessories.map(object),
          "scenes": home.scenes.map { ["id": $0.id, "name": $0.name] }]
@@ -337,6 +349,8 @@ extension HostBridge {
         object["room"] = accessory.room
         object["manufacturer"] = accessory.manufacturer
         object["model"] = accessory.model
+        object["group"] = accessory.group
+        object["members"] = accessory.members
         return object
     }
 
@@ -356,6 +370,7 @@ extension HostBridge {
         object["step"] = characteristic.step.map(jsonNumber)
         object["unit"] = characteristic.unit
         object["valid"] = characteristic.validValues
+        object["words"] = characteristic.words
         return object
     }
 

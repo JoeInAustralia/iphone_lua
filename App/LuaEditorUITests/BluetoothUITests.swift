@@ -34,4 +34,22 @@ final class BluetoothUITests: XCTestCase {
         sleep(2)
         attachScreenshot("bluetooth-values")
     }
+
+    /// Examples/bluetooth-remote.lua offers values; the made-up visitor
+    /// subscribes and says hello.
+    func testRemote() throws {
+        continueAfterFailure = false
+        let file = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Examples/bluetooth-remote.lua")
+        let app = XCUIApplication()
+        app.launchEnvironment["LUA_EDITOR_SOURCE"] = try String(contentsOf: file, encoding: .utf8)
+        app.launch()
+        app.buttons["Run"].tap()
+        XCTAssertTrue(app.staticTexts["Connected"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'hello'")).firstMatch
+            .waitForExistence(timeout: 10))
+        app.buttons["Forward"].tap()
+        attachScreenshot("bluetooth-remote")
+    }
 }

@@ -1,0 +1,357 @@
+{
+  "format": 1,
+  "name": "smart_home",
+  "origin": "bundled",
+  "summary": "Lights and other devices of a smart home hub.",
+  "description": "Reads and controls the devices of a smart home hub, over your own network. The app knows IKEA's Dirigera hub so far; scripts would stay the same with another one.\n\nPair with the hub once, with `smart_home.pair`. From then on every script can use `smart_home.connect`, also in widgets and shortcuts, as long as the phone is at home. Settings lists the paired hubs, and removes them.\n\nDevices are accessories, as in the `homekit` library, with the same methods and the same names for values. Only \"color_temperature\" differs: it is in kelvins here. Unlike `homekit`, this library also works in the background, except for `accessory:on_change`.\n\nIKEA does not publish how its hub works, so an update of the hub could stop this library from working until the app is changed.",
+  "types": [
+    {
+      "name": "home",
+      "luaType": "table",
+      "summary": "A home that a hub controls.",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "description": "The hub's name."
+        },
+        {
+          "name": "type",
+          "type": "string",
+          "description": "Which system it is, such as \"dirigera\"."
+        },
+        {
+          "name": "rooms",
+          "type": "string[]",
+          "description": "The names of its rooms."
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "description": "Tells it from others."
+        }
+      ]
+    },
+    {
+      "name": "smart_home.scene",
+      "luaType": "table",
+      "summary": "A scene of a smart home hub.",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "description": "Its name, for `home:run_scene`."
+        },
+        {
+          "name": "home",
+          "type": "string",
+          "description": "The name of the hub."
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "description": "Tells it from others."
+        }
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "name": "smart_home.pair",
+      "kind": "function",
+      "category": "Hubs",
+      "summary": "Asks you to let the app use a hub.",
+      "description": "The app finds the hub on your Wi-Fi network and tells you what to press. This works only on screen, and is needed only once. The first time, iOS asks whether the app may use the local network.\n\nPair again if the hub has been reset, or says that it does not accept the app.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "type",
+              "type": "string",
+              "description": "The kind of hub.",
+              "suggestions": [
+                {
+                  "insert": "\"dirigera\"",
+                  "description": "IKEA's Dirigera hub."
+                }
+              ]
+            },
+            {
+              "name": "host",
+              "type": "string",
+              "description": "The hub's address, such as \"192.168.1.20\", when the app does not find it by itself.",
+              "optional": true
+            },
+            {
+              "name": "timeout",
+              "type": "number",
+              "description": "The longest time to wait for the hub after you tap Continue, in seconds, from 1 to 600.",
+              "optional": true,
+              "default": "60"
+            }
+          ],
+          "returns": [
+            {
+              "type": "home?",
+              "description": "The home, as from `smart_home.connect`; nil when you cancel."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"connection_failed\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local home = assert(smart_home.pair({type = \"dirigera\"}))\nprint(\"Paired with \" .. home.name)"
+        },
+        {
+          "code": "local home, reason, code = smart_home.connect()\nif code == \"not_found\" then\n  home, reason = smart_home.pair({type = \"dirigera\"})\nend\nif not home then error(reason or \"Cancelled\", 0) end",
+          "description": "Pairs only the first time."
+        }
+      ],
+      "seeAlso": [
+        "smart_home.connect"
+      ]
+    },
+    {
+      "name": "smart_home.connect",
+      "kind": "function",
+      "category": "Hubs",
+      "summary": "Connects to a hub that the app has been paired with.",
+      "description": "The code is \"not_found\" when no hub has been paired yet.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "The hub's name, when several are paired.",
+              "optional": true
+            },
+            {
+              "name": "type",
+              "type": "string",
+              "description": "The kind of hub, when several are paired.",
+              "suggestions": [
+                {
+                  "insert": "\"dirigera\"",
+                  "description": "IKEA's Dirigera hub."
+                }
+              ],
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "home?",
+              "description": "The home that the hub controls."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"connection_failed\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local home = assert(smart_home.connect())\nlocal lamp = assert(home:find(\"Desk lamp\"))\nlamp:set({on = true, brightness = 40})"
+        }
+      ],
+      "seeAlso": [
+        "smart_home.pair",
+        "home:find"
+      ]
+    },
+    {
+      "name": "home:find",
+      "kind": "method",
+      "category": "Devices",
+      "summary": "Finds a device by its name.",
+      "description": "Bulbs that you have put together as one lamp are found by the lamp's name, and change together.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "The name in the system's own app, such as IKEA Home smart. Capital letters do not matter.",
+              "subject": true
+            },
+            {
+              "name": "room",
+              "type": "string",
+              "description": "The room to look in, when several rooms have a device of that name; every room otherwise.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "accessory?",
+              "description": "The device, or nil when none has that name."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"connection_failed\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local home = assert(smart_home.connect())\nlocal lamp = assert(home:find(\"Desk lamp\"), \"No such lamp\")\nprint(lamp:toggle())"
+        }
+      ],
+      "seeAlso": [
+        "home:accessories",
+        "accessory:set",
+        "accessory:get"
+      ]
+    },
+    {
+      "name": "home:accessories",
+      "kind": "method",
+      "category": "Devices",
+      "summary": "Lists the devices.",
+      "description": "Bulbs that you have put together as one lamp are in the list as that lamp, which has `members`, and also one by one, with the lamp's name as their `group`.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "room",
+              "type": "string",
+              "description": "Only those in the room of this name.",
+              "optional": true
+            },
+            {
+              "name": "type",
+              "type": "string",
+              "description": "Only this kind, such as \"lightbulb\", \"outlet\", \"blind\", \"button\", \"contact_sensor\" or \"motion_sensor\".",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "accessory[]?",
+              "description": "The devices. Each has `name`, `room`, `type`, `reachable`, `manufacturer`, `model` and `id`."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"connection_failed\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local home = assert(smart_home.connect())\nfor _, light in ipairs(assert(home:accessories({type = \"lightbulb\"}))) do\n  if not light.group then print(light.room, light.name, light:get(\"on\")) end\nend",
+          "description": "Lists the lights, leaving out the single bulbs of a lamp."
+        },
+        {
+          "code": "local home = assert(smart_home.connect())\nfor _, light in ipairs(assert(home:accessories({room = \"Kitchen\", type = \"lightbulb\"}))) do\n  light:turn_off()\nend",
+          "description": "Turns off the kitchen lights."
+        }
+      ],
+      "seeAlso": [
+        "home:find",
+        "accessory:characteristics"
+      ]
+    },
+    {
+      "name": "home:scenes",
+      "kind": "method",
+      "category": "Scenes",
+      "summary": "Lists the scenes that the hub has.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "smart_home.scene[]?",
+              "description": "One table each, with `name`, `home` and `id`."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"connection_failed\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local home = assert(smart_home.connect())\nfor _, scene in ipairs(assert(home:scenes())) do print(scene.name) end"
+        }
+      ],
+      "seeAlso": [
+        "home:run_scene"
+      ]
+    },
+    {
+      "name": "home:run_scene",
+      "kind": "method",
+      "category": "Scenes",
+      "summary": "Runs a scene.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "The scene's name. Capital letters do not matter.",
+              "subject": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "true, or nil when there is no such scene or it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"connection_failed\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local home = assert(smart_home.connect())\nassert(home:run_scene(\"Good night\"))"
+        }
+      ],
+      "seeAlso": [
+        "home:scenes"
+      ]
+    }
+  ]
+}

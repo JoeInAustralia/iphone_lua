@@ -14,6 +14,8 @@
 #include <string.h>
 
 #include "luart_libs.h"
+#include "../lua/lopcodes.h"
+#include "../lua/lstate.h"
 
 #undef luaL_argerror
 
@@ -36,7 +38,7 @@ enum { ARG_OPTIONAL = 1, ARG_SUBJECT = 2, ARG_VARIADIC = 4 };
 
 typedef struct luart_argument {
   const char *name;
-  const char *kind;       /* the kind of object */
+  const char *kind;       /* the kind of object, or several: "a|b" */
   unsigned short types;
   unsigned char flags;
   signed char whole;      /* the argument that this is a part of, or -1 */
@@ -76,6 +78,32 @@ typedef struct call {
 } call;
 
 
+static int is_stand_in (const CallInfo *ci) {
+  const TValue *f = s2v(ci->func.p);
+  return ttisCclosure(f) && luart_stands_in(clCvalue(f)->f);
+}
+
+
+/*
+** Pushes the place of the caller at a level, as luaL_where. Does not count the
+** functions that stand in for others, nor one of a library that ends by
+** returning what such a one returns: Lua would have left it already.
+*/
+static void where (lua_State *L, int level) {
+  lua_Debug ar;
+  int i;
+  for (i = 1; lua_getstack(L, i, &ar); i++) {
+    const CallInfo *ci = ar.i_ci;
+    if (is_stand_in(ci)) continue;
+    if (ci != L->ci && isLua(ci) && is_stand_in(ci->next) && luart_is_library(ci) &&
+        GET_OPCODE(ci->u.l.savedpc[-1]) == OP_TAILCALL) continue;
+    if (--level == 0) break;
+  }
+  luaL_where(L, i);
+}
+
+
+
 /*
 ** {======================================================
 ** Errors
@@ -85,7 +113,7 @@ typedef struct call {
 /* Raises the string on top of the stack, with the function's name. */
 static int fail (call *c) {
   lua_State *L = c->L;
-  luaL_where(L, c->level);
+  where(L, c->level);
   lua_insert(L, -2);
   lua_pushfstring(L, "%s: ", c->f->name);
   lua_insert(L, -2);
@@ -120,9 +148,16 @@ static void add_expected (luaL_Buffer *b, const luart_argument *a) {
     any = 1;
   }
   if (left & ARG_OBJECT) {
-    if (any) luaL_addstring(b, " or ");
-    luaL_addstring(b, strchr("aeiou", a->kind[0]) != NULL ? "an " : "a ");
-    luaL_addstring(b, a->kind);
+    const char *kind = a->kind;
+    for (;;) {
+      size_t length = strcspn(kind, "|");
+      if (any) luaL_addstring(b, " or ");
+      luaL_addstring(b, strchr("aeiou", kind[0]) != NULL ? "an " : "a ");
+      luaL_addlstring(b, kind, length);
+      any = 1;
+      if (kind[length] == '\0') break;
+      kind += length + 1;
+    }
   }
 }
 
@@ -321,6 +356,18 @@ static int old_call (call *c, int first) {
 ** =======================================================
 */
 
+/* Whether 'name' is one of the kinds. */
+static int is_kind (const char *kinds, const char *name) {
+  size_t length = strlen(name);
+  for (;;) {
+    size_t next = strcspn(kinds, "|");
+    if (next == length && memcmp(kinds, name, length) == 0) return 1;
+    if (kinds[next] == '\0') return 0;
+    kinds += next + 1;
+  }
+}
+
+
 /* Whether the value was made by the app, such as a widget. */
 static int is_object (lua_State *L, int index, const char *kind) {
   int type = lua_type(L, index), found = 0;
@@ -329,7 +376,7 @@ static int is_object (lua_State *L, int index, const char *kind) {
   lua_pushliteral(L, "__name");
   if (lua_rawget(L, -2) == LUA_TSTRING) {
     const char *name = lua_tostring(L, -1), *dot = strrchr(name, '.');
-    found = kind == NULL || strcmp(dot ? dot + 1 : name, kind) == 0;
+    found = kind == NULL || is_kind(kind, dot ? dot + 1 : name);
   }
   lua_pop(L, 2);
   return found;
@@ -752,9 +799,51 @@ static int prepare (lua_State *L, const luart_function *f, int level) {
 }
 
 
-/* prepare(...), for functions in Lua: what to call them with */
-static int prepare_script (lua_State *L) {
-  return prepare(L, (const luart_function *)lua_touserdata(L, lua_upvalueindex(1)), 2);
+static int script_done (lua_State *L, int status, lua_KContext context) {
+  (void)status; (void)context;
+  return lua_gettop(L);
+}
+
+
+/*
+** Stands in for a function in Lua, its second upvalue; the first describes its
+** arguments, if they are to be prepared. It is in C so that a tail call of it
+** leaves the function of the script or module that calls in the stack, where
+** modules.c looks for it. luart_script_error does not count it as a level.
+*/
+static int call_script (lua_State *L) {
+  const luart_function *f = (const luart_function *)lua_touserdata(L, lua_upvalueindex(1));
+  if (f != NULL) prepare(L, f, 1);
+  luaL_checkstack(L, 1, NULL);
+  lua_pushvalue(L, lua_upvalueindex(2));
+  lua_insert(L, 1);
+  lua_callk(L, lua_gettop(L) - 1, LUA_MULTRET, 0, script_done);
+  return lua_gettop(L);
+}
+
+
+int luart_stands_in (lua_CFunction f) { return f == call_script; }
+
+
+int luart_script_stand_in (lua_State *L) {
+  luaL_checktype(L, 1, LUA_TFUNCTION);
+  lua_settop(L, 1);
+  lua_pushnil(L);
+  lua_insert(L, 1);
+  lua_pushcclosure(L, call_script, 2);
+  return 1;
+}
+
+
+int luart_script_error (lua_State *L) {
+  int level = (int)luaL_optinteger(L, 2, 1);
+  lua_settop(L, 1);
+  if (lua_type(L, 1) == LUA_TSTRING && level > 0) {
+    where(L, level);
+    lua_pushvalue(L, 1);
+    lua_concat(L, 2);
+  }
+  return lua_error(L);
 }
 
 
@@ -797,13 +886,9 @@ int luart_argerror (lua_State *L, int arg, const char *message) {
 
 
 void luart_name_arguments (lua_State *L, const char *owner, char mark) {
-  static const char script[] =
-    "local prepare, call = ... return function(...) return call(prepare(...)) end";
   size_t length = strlen(owner), i;
   int table = lua_gettop(L);
   luaL_checkstack(L, 20, NULL);
-  if (luaL_loadbufferx(L, script, sizeof(script) - 1, "=arguments", "t") != LUA_OK)
-    lua_error(L);
   for (i = 0; i < sizeof(functions) / sizeof(functions[0]); i++) {
     const luart_function *f = &functions[i];
     const char *name = f->name + length + 1;
@@ -822,20 +907,18 @@ void luart_name_arguments (lua_State *L, const char *owner, char mark) {
       lua_pushcclosure(L, call_native, n + 1);
     }
     else if (lua_isfunction(L, -1)) {
-      lua_pushvalue(L, table + 1);
       lua_pushlightuserdata(L, (void *)f);
-      lua_pushcclosure(L, prepare_script, 1);
-      lua_pushvalue(L, -3);
-      lua_call(L, 2, 1);
+      lua_insert(L, -2);
+      lua_pushcclosure(L, call_script, 2);
     }
     else {
-      lua_settop(L, table + 1);
+      lua_settop(L, table);
       continue;
     }
     lua_pushstring(L, name);
     lua_insert(L, -2);
     lua_rawset(L, table);
-    lua_settop(L, table + 1);
+    lua_settop(L, table);
   }
   lua_settop(L, table);
 }

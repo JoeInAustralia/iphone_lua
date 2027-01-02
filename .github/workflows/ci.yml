@@ -32,9 +32,9 @@ jobs:
       - name: Embedded argument descriptions up to date
         run: python3 Scripts/embed-arguments.py --check
       # The iOS Simulator below runs all the others. Vision finds no hands or
-      # bodies there, and names things wrongly.
-      - name: Vision tests on the Mac
-        run: swift test --filter SystemVisionTests
+      # bodies there, and names things wrongly. Sound Analysis is tried in both.
+      - name: Vision and sound recognition tests on the Mac
+        run: swift test --filter 'SystemVisionTests|SystemSoundTests'
       - name: iOS device build
         run: xcodebuild build -scheme LuaRuntime-Package -destination 'generic/platform=iOS' -quiet
       - name: iOS Simulator tests

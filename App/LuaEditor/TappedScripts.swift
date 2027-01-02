@@ -7,6 +7,17 @@ enum TappedScripts {
     /// How long a script that is already running has for what it does.
     private static let timeToRespond: TimeInterval = 10
 
+    /// Cancels the notifications and timers of scripts that are gone: their
+    /// buttons would do nothing, and no other script could stop them.
+    /// `scripts` are identifiers from `SharedFolder.storage`.
+    nonisolated static func cancelAll(of scripts: [String]) {
+        guard !scripts.isEmpty else { return }
+        Task {
+            await LuaScopedID.cancelAll(of: scripts, notifications: LuaSystemNotifications.available,
+                                        timers: AppTimers.shared)
+        }
+    }
+
     /// Gives `action` to the script if it runs in the app and waits for it,
     /// and otherwise runs the script: on screen if `opensApp`, or else out of
     /// sight. Returns when iOS may suspend the app again.

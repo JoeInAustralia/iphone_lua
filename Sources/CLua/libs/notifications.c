@@ -48,6 +48,19 @@ static void copy (lua_State *L, int from, int to, const char *key, int type) {
 
 
 /*
+** Sets whose ids the request is about: those of the script or module, or with
+** "shared" those that all have together.
+*/
+static void set_scope (lua_State *L, int req, const char *scope) {
+  if (scope == NULL || strcmp(scope, "script") == 0) return;
+  if (strcmp(scope, "shared") != 0)
+    luaL_error(L, "'scope' must be \"script\" or \"shared\"");
+  lua_pushstring(L, scope);
+  lua_setfield(L, req, "scope");
+}
+
+
+/*
 ** Adds the button on top of the stack (a title, or a table) to the array at
 ** 'list', which has 'count' already. Pops it.
 */
@@ -212,6 +225,9 @@ static int schedule (lua_State *L, int opts) {
   if (has_delay && lua_tonumber(L, -1) < 0)
     luaL_error(L, "'delay' must not be negative");
   lua_pop(L, 2);
+  lua_getfield(L, opts, "scope");
+  set_scope(L, req, lua_tostring(L, -1));
+  lua_pop(L, 1);
   failed = copy_image(L, opts, req);
   if (failed) return failed;
   lua_pushvalue(L, req);
@@ -254,13 +270,15 @@ static int notifications_authorize (lua_State *L) {
 }
 
 
-/* notifications.cancel(id) */
+/* notifications.cancel(id, scope) */
 static int notifications_cancel (lua_State *L) {
-  int failed;
+  const char *scope = luaL_optstring(L, 2, NULL);
+  int failed, req;
   luaL_checkstring(L, 1);
-  start(L, "cancel");
+  req = start(L, "cancel");
   lua_pushvalue(L, 1);
-  lua_setfield(L, -2, "id");
+  lua_setfield(L, req, "id");
+  set_scope(L, req, scope);
   failed = send(L);
   if (failed) return failed;
   lua_pushboolean(L, 1);
@@ -268,10 +286,11 @@ static int notifications_cancel (lua_State *L) {
 }
 
 
-/* notifications.cancel_all() */
+/* notifications.cancel_all(scope) */
 static int notifications_cancel_all (lua_State *L) {
+  const char *scope = luaL_optstring(L, 1, NULL);
   int failed;
-  start(L, "cancel_all");
+  set_scope(L, start(L, "cancel_all"), scope);
   failed = send(L);
   if (failed) return failed;
   lua_pushboolean(L, 1);
@@ -279,10 +298,11 @@ static int notifications_cancel_all (lua_State *L) {
 }
 
 
-/* notifications.pending() */
+/* notifications.pending(scope) */
 static int notifications_pending (lua_State *L) {
+  const char *scope = luaL_optstring(L, 1, NULL);
   int failed;
-  start(L, "pending");
+  set_scope(L, start(L, "pending"), scope);
   failed = send(L);
   if (failed) return failed;
   if (lua_type(L, -1) != LUA_TTABLE) {

@@ -34,6 +34,10 @@ public struct LuaExecution: Sendable, Equatable {
     /// The script's name, for its notifications and timers: what the user
     /// taps in them runs it. `nil` for code that is not a script.
     public var script: String?
+    /// What tells its notifications and timers from those of other scripts:
+    /// something that stays when the script gets another name. Without it the
+    /// name does.
+    public var identifier: String?
     /// What the user tapped in a notification or a timer to start the script.
     public private(set) var action: LuaAction?
     /// For a script started by a widget.
@@ -98,14 +102,22 @@ public struct LuaAction: Sendable, Equatable {
     public var kind: Kind
     /// The id of the notification or timer.
     public var id: String
+    /// Whether it is one that all scripts share.
+    public var isShared = false
+    /// The module that made it, if that has a name of its own.
+    public var module: String?
     /// The id of the button, or `nil` for the notification itself.
     public var button: String?
     /// What the user typed, for a button that asks for text.
     public var text: String?
 
+    /// `id` is the one that the scheduler has, the text of a `LuaScopedID`.
     public init(_ kind: Kind, id: String, button: String? = nil, text: String? = nil) {
+        let known = LuaScopedID(text: id)
         self.kind = kind
-        self.id = id
+        self.id = known.id
+        isShared = known.scope == .shared
+        if case .script(_, let module) = known.scope { self.module = module }
         self.button = button
         self.text = text
     }
@@ -118,6 +130,8 @@ public struct LuaAction: Sendable, Equatable {
         var fields = ["action": button == nil ? "tap" : "button", "id": id]
         fields["button"] = button
         fields["text"] = text
+        fields["module"] = module
+        if isShared { fields["scope"] = "shared" }
         return fields
     }
 }

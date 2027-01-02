@@ -3,7 +3,7 @@
   "name": "notifications",
   "origin": "bundled",
   "summary": "Local notifications.",
-  "description": "Shows notifications now or at a later time, even after the script has ended or the app is closed. The first notification asks the user for permission; if they refuse, scheduling returns nil and the reason.\n\nButtons below a notification run the script that made it, which finds out from `app.event` what was tapped.",
+  "description": "Shows notifications now or at a later time, even after the script has ended or the app is closed. The first notification asks the user for permission; if they refuse, scheduling returns nil and the reason.\n\nButtons below a notification run the script that made it, which finds out from `app.event` what was tapped.\n\nEvery script has notifications of its own: two scripts can both use the id `\"tea\"`, and neither sees or cancels the other's. So has a module with a name of its own (see `require`). They stay with a script that you rename, and deleting the script cancels them. `scope = \"shared\"` works with the ones that all scripts share instead. Notifications from before scripts had their own are shared ones, until the script uses their id again.",
   "types": [
     {
       "name": "notifications.waiting",
@@ -163,6 +163,23 @@
               "description": "True to run the script on screen when the notification itself is tapped, which otherwise only opens the app.",
               "optional": true,
               "default": "false"
+            },
+            {
+              "name": "scope",
+              "type": "string",
+              "description": "Whose the id is: the script's own, or with `\"shared\"` one that all scripts share.",
+              "optional": true,
+              "default": "\"script\"",
+              "suggestions": [
+                {
+                  "insert": "\"script\"",
+                  "description": "The script's own notifications."
+                },
+                {
+                  "insert": "\"shared\"",
+                  "description": "The notifications that all scripts share."
+                }
+              ]
             }
           ],
           "returns": [
@@ -220,6 +237,23 @@
               "type": "string",
               "description": "The id `notifications.schedule` returned or was given. Unknown ids are ignored.",
               "subject": true
+            },
+            {
+              "name": "scope",
+              "type": "string",
+              "description": "Whose the id is: the script's own, or with `\"shared\"` one that all scripts share.",
+              "optional": true,
+              "default": "\"script\"",
+              "suggestions": [
+                {
+                  "insert": "\"script\"",
+                  "description": "The script's own notifications."
+                },
+                {
+                  "insert": "\"shared\"",
+                  "description": "The notifications that all scripts share."
+                }
+              ]
             }
           ],
           "returns": [
@@ -251,10 +285,29 @@
       "name": "notifications.cancel_all",
       "kind": "function",
       "category": "Notifications",
-      "summary": "Cancels every scheduled notification.",
+      "summary": "Cancels all of the script's notifications.",
       "signatures": [
         {
-          "parameters": [],
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "scope",
+              "type": "string",
+              "description": "Whose notifications: the script's own, or with `\"shared\"` those that all scripts share.",
+              "optional": true,
+              "default": "\"script\"",
+              "suggestions": [
+                {
+                  "insert": "\"script\"",
+                  "description": "The script's own notifications."
+                },
+                {
+                  "insert": "\"shared\"",
+                  "description": "The notifications that all scripts share."
+                }
+              ]
+            }
+          ],
           "returns": [
             {
               "type": "boolean?",
@@ -278,7 +331,8 @@
       ],
       "seeAlso": [
         "notifications.cancel"
-      ]
+      ],
+      "description": "Those of other scripts stay. So do those that all scripts share, unless `scope` is `\"shared\"`; then only those go."
     },
     {
       "name": "notifications.pending",
@@ -287,7 +341,26 @@
       "summary": "Lists the notifications scheduled and not yet shown.",
       "signatures": [
         {
-          "parameters": [],
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "scope",
+              "type": "string",
+              "description": "Whose notifications to list: the script's own, or with `\"shared\"` those that all scripts share.",
+              "optional": true,
+              "default": "\"script\"",
+              "suggestions": [
+                {
+                  "insert": "\"script\"",
+                  "description": "The script's own notifications."
+                },
+                {
+                  "insert": "\"shared\"",
+                  "description": "The notifications that all scripts share."
+                }
+              ]
+            }
+          ],
           "returns": [
             {
               "type": "notifications.waiting[]?",
@@ -311,7 +384,8 @@
       ],
       "seeAlso": [
         "notifications.schedule"
-      ]
+      ],
+      "description": "Only those that the script scheduled, unless `scope` is `\"shared\"`."
     },
     {
       "name": "notifications.authorize",

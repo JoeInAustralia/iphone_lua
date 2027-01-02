@@ -103,6 +103,10 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     /// Zip archives, in `fileAccess` directories.
     public static let zip = LuaLibraries(rawValue: 1 << 45)
 
+    /// Smart home hubs that the app talks to itself, through
+    /// `LuaConfiguration.smartHomes`.
+    public static let smartHome = LuaLibraries(rawValue: 1 << 46)
+
     /// Every Lua standard library.
     public static let standard: LuaLibraries = [
         .package, .coroutine, .table, .io, .os, .string, .math, .utf8, .debug,
@@ -110,7 +114,7 @@ public struct LuaLibraries: OptionSet, Hashable, Sendable {
     /// Every library bundled with the app.
     public static let bundled: LuaLibraries = [
         .json, .crypto, .date, .calendar, .regex, .files, .zip, .storage, .http, .sqlite, .clipboard, .notifications, .ui,
-        .shortcuts, .graphics, .homekit, .widgets, .sensors, .sound, .camera, .nearby, .trigger,
+        .shortcuts, .graphics, .homekit, .smartHome, .widgets, .sensors, .sound, .camera, .nearby, .trigger,
         .app, .secrets, .haptics, .music, .speech, .location, .timers, .vision,
         .socket, .websocket, .mqtt, .webserver, .bonjour, .bluetooth,
     ]
@@ -167,6 +171,10 @@ public struct LuaConfiguration: Sendable {
     /// with `scope = "shared"`.
     public var sharedStorageURL: URL?
 
+    /// Whether `storage` works with the values of modules too, by the keys
+    /// that they have in the file.
+    var showsAllStorage = false
+
     /// Makes the `http` library's requests. `nil` makes them fail with
     /// "not available".
     public var http: (any LuaHTTPClient)?
@@ -210,6 +218,10 @@ public struct LuaConfiguration: Sendable {
     /// Reaches the homes of the `homekit` library. `nil` (the default) makes
     /// its functions fail with "not available".
     public var homes: (any LuaHomeController)?
+
+    /// Reaches the hubs of the `smart_home` library. `nil` (the default) makes
+    /// its functions fail with "not available".
+    public var smartHomes: LuaSmartHomes?
 
     /// Takes what the `widgets` library shows on the Home Screen. `nil` (the
     /// default) makes it fail with "not available".
@@ -279,6 +291,7 @@ public struct LuaConfiguration: Sendable {
                 graphics: LuaGraphicsFactory? = LuaSystemGraphics.factory,
                 canvas: (any LuaCanvasHost)? = nil,
                 homes: (any LuaHomeController)? = nil,
+                smartHomes: LuaSmartHomes? = nil,
                 widgets: (any LuaHomeWidgetHost)? = nil,
                 sensing: LuaSensing? = nil,
                 nearby: LuaNearby? = nil,
@@ -309,6 +322,7 @@ public struct LuaConfiguration: Sendable {
         self.graphics = graphics
         self.canvas = canvas
         self.homes = homes
+        self.smartHomes = smartHomes
         self.widgets = widgets
         self.sensing = sensing
         self.nearby = nearby

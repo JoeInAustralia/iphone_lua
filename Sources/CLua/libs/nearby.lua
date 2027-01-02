@@ -144,6 +144,83 @@ function phone_methods:disconnect()
   return true
 end
 
+-- Where a phone is, as the app says it.
+local function position_of(given)
+  return {distance = given.distance, angle = given.angle, elevation = given.elevation, height = given.height}
+end
+
+function phone_methods:read_position(timeout, camera)
+  local mine = own(self, "phone", "read_position")
+  check_timeout(2, timeout)
+  local position, reason, code = app(2, "position", {phone = mine.number, seconds = timeout, camera = camera})
+  if not position then return nil, reason, code end
+  return position_of(position)
+end
+
+-- The listeners: what each is for, out of the script's reach. Those of a
+-- phone are in its 'listeners', in order; the list is replaced, not changed,
+-- as 'moved' may be going through it.
+local listeners = setmetatable({}, {__mode = "k"})
+
+-- Has the app measure for the listeners in the list; returns nil, a reason
+-- and a code when it cannot.
+local function watch(level, mine, list)
+  local camera = false
+  for i = 1, #list do camera = camera or listeners[list[i]].camera end
+  local _, reason, code = app(level + 1, "watch", {phone = mine.number, watched = #list > 0, camera = camera})
+  if code then return nil, reason, code end
+  mine.listeners = list
+  return true
+end
+
+local listener_methods = {}
+local listener_meta = {__index = listener_methods, __name = "nearby.listener"}
+
+-- listener:stop(): stopping twice is fine.
+function listener_methods:stop()
+  local mine = listeners[self]
+  if mine == nil then
+    error("bad self to 'stop' (a listener expected; call it with a colon, as in listener:stop())", 2)
+  end
+  mine.is_stopped = true
+  local old, left = mine.phone.listeners or {}, {}
+  for i = 1, #old do
+    if old[i] ~= self then left[#left + 1] = old[i] end
+  end
+  if #left < #old then
+    mine.phone.listeners = left
+    watch(2, mine.phone, left)
+  end
+end
+
+function phone_methods:on_position(on_event, camera)
+  local mine = own(self, "phone", "on_position")
+  local listener = setmetatable({}, listener_meta)
+  listeners[listener] = {phone = mine, on_event = on_event, camera = camera == true}
+  local old, list = mine.listeners or {}, {}
+  for i = 1, #old do list[i] = old[i] end
+  list[#list + 1] = listener
+  local _, reason, code = watch(2, mine, list)
+  if code then return nil, reason, code end
+  return listener
+end
+
+-- A phone has moved, or is lost. Each function gets a table of its own.
+local function moved(phone, item)
+  local mine = state[phone]
+  local list = mine.listeners or {}
+  if item.over then mine.listeners = nil end  -- the app has stopped measuring
+  for i = 1, #list do
+    local listener = listeners[list[i]]
+    -- One that ran before it may have stopped it.
+    if not listener.is_stopped then
+      local event = timed(position_of(item.position), item)
+      event.phone, event.reason, event.code = phone, item.reason, item.code
+      listener.on_event(event)
+    end
+  end
+end
+
 -- }======================================================
 
 
@@ -247,6 +324,8 @@ local function dispatch()
   elseif item.kind == "left" then
     phones[item.phone] = nil
     if options.on_leave then options.on_leave(phone) end
+  elseif item.kind == "moved" then
+    moved(phone, item)
   elseif item.kind == "message" then
     local ok, value = unpack_value(item.format, bytes)
     local answer
@@ -262,5 +341,6 @@ end
 
 name_arguments(phone_methods, "phone")
 name_arguments(host_methods, "host")
+name_arguments(listener_methods, "listener")
 
 return nearby, dispatch, function() end

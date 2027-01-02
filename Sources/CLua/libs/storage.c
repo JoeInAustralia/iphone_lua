@@ -6,6 +6,10 @@
 ** share. Each is kept as JSON in one file (a JSON object), set by the host
 ** with luart_set_storage_path; without one the values last as long as the
 ** interpreter.
+** A module with a name of its own (modules.c) has its values in the script's
+** file, under keys that start with a mark and its name. So they go where the
+** script's values go, and neither sees the other's.
+**
 ** Each value is held as its JSON text and decoded afresh by storage.get, so
 ** changing a returned table never changes what is stored.
 **
@@ -102,12 +106,49 @@ static int check_scope (lua_State *L, int arg) {
 }
 
 
-/* Turns a key given as a number into text. */
-static void check_key (lua_State *L) {
-  luaL_checkstring(L, 1);
-  lua_pushvalue(L, 1);
-  lua_tostring(L, -1);
+/* Comes before and after the name of a module in the keys of its values. */
+#define MARK "\x1F"
+
+
+/* Pushes what the keys start with in the file: nil when that is nothing. */
+static void push_prefix (lua_State *L, int shared) {
+  const char *module = shared ? NULL : luart_module_name(L);
+  if (module != NULL) lua_pushfstring(L, MARK "%s" MARK, module);
+  else lua_pushnil(L);
+}
+
+
+/* Makes the key at index 1, which can be a number, the one in the file. */
+static void check_key (lua_State *L, int shared) {
+  const char *key = luaL_checkstring(L, 1);
+  if (key[0] == MARK[0] && !luart_shows_all_storage(L))
+    luaL_argerror(L, 1, "must not start with the character 31");
+  push_prefix(L, shared);
+  if (lua_isnil(L, -1)) {
+    lua_pop(L, 1);
+    lua_pushvalue(L, 1);
+    lua_tostring(L, -1);
+  }
+  else {
+    lua_pushvalue(L, 1);
+    lua_concat(L, 2);
+  }
   lua_replace(L, 1);
+}
+
+
+/*
+** Whether the key at the top of the stack is among those with the prefix at
+** index 'prefix' (or those of the script when that is nil). Returns the key
+** without the prefix, or NULL.
+*/
+static const char *own_key (lua_State *L, int prefix) {
+  const char *key = lua_tostring(L, -1);
+  if (lua_isstring(L, prefix)) {
+    size_t n = lua_rawlen(L, prefix);
+    return strncmp(key, lua_tostring(L, prefix), n) == 0 ? key + n : NULL;
+  }
+  return key[0] != MARK[0] || luart_shows_all_storage(L) ? key : NULL;
 }
 
 
@@ -418,6 +459,7 @@ static int text_of (lua_State *L) {
 */
 static void note_shared (lua_State *L) {
   int top = lua_gettop(L);
+  if (lua_tostring(L, 1)[0] == MARK[0]) return;  /* a module's, which are new */
   luaL_getsubtable(L, LUA_REGISTRYINDEX, NOTED_KEY);
   lua_pushvalue(L, 1);
   if (lua_rawget(L, -2) == LUA_TNIL) {
@@ -442,7 +484,7 @@ static void note_shared (lua_State *L) {
 /* key, default, scope */
 static int storage_get (lua_State *L) {
   int shared = check_scope(L, 3);
-  check_key(L);
+  check_key(L, shared);
   lua_settop(L, 2);
   lua_pushcfunction(L, text_of);
   lua_pushvalue(L, 1);
@@ -476,7 +518,7 @@ static int set (lua_State *L) {
 /* key, value, scope */
 static int storage_set (lua_State *L) {
   int shared = check_scope(L, 3);
-  check_key(L);
+  check_key(L, shared);
   luaL_checkany(L, 2);
   check_may_change(L);
   lua_settop(L, 2);
@@ -492,7 +534,7 @@ static int storage_set (lua_State *L) {
 /* key, scope */
 static int storage_remove (lua_State *L) {
   int shared = check_scope(L, 2);
-  check_key(L);
+  check_key(L, shared);
   check_may_change(L);
   lua_settop(L, 1);
   lua_pushnil(L);
@@ -554,7 +596,7 @@ static int call_change (lua_State *L) {
 /* key, change, scope */
 static int storage_update (lua_State *L) {
   int shared = check_scope(L, 3);
-  check_key(L);
+  check_key(L, shared);
   luaL_checktype(L, 2, LUA_TFUNCTION);
   check_may_change(L);
   for (;;) {
@@ -588,7 +630,7 @@ static int storage_update (lua_State *L) {
 /* }====================================================== */
 
 
-/* shared */
+/* shared, prefix */
 static int keys_of (lua_State *L) {
   int shared = lua_toboolean(L, 1);
   int state = push_state(L, shared), values, n = 0, i;
@@ -602,9 +644,12 @@ static int keys_of (lua_State *L) {
   i = 0;
   lua_pushnil(L);
   while (lua_next(L, values)) {
+    const char *key;
     lua_pop(L, 1);
-    keys[i++] = lua_tostring(L, -1);
+    key = own_key(L, 2);
+    if (key != NULL) keys[i++] = key;
   }
+  n = i;
   qsort(keys, (size_t)n, sizeof(char *), key_less);
   lua_createtable(L, n, 0);
   for (i = 0; i < n; i++) {
@@ -620,23 +665,25 @@ static int storage_keys (lua_State *L) {
   int shared = check_scope(L, 1);
   lua_settop(L, 0);
   lua_pushboolean(L, shared);
+  push_prefix(L, shared);
   return guarded(L, keys_of);
 }
 
 
 static int clear_change (lua_State *L, int values) {
-  for (;;) {
-    lua_pushnil(L);
-    if (!lua_next(L, values)) break;
+  lua_pushnil(L);
+  while (lua_next(L, values)) {
     lua_pop(L, 1);
+    if (own_key(L, 2) == NULL) continue;
+    lua_pushvalue(L, -1);
     lua_pushnil(L);
-    lua_rawset(L, values);
+    lua_rawset(L, values);  /* which 'lua_next' allows */
   }
   return 1;
 }
 
 
-/* shared */
+/* shared, prefix */
 static int clear (lua_State *L) {
   modify(L, lua_toboolean(L, 1), clear_change);
   lua_pushboolean(L, 1);
@@ -650,6 +697,7 @@ static int storage_clear (lua_State *L) {
   check_may_change(L);
   lua_settop(L, 0);
   lua_pushboolean(L, shared);
+  push_prefix(L, shared);
   return guarded(L, clear);
 }
 

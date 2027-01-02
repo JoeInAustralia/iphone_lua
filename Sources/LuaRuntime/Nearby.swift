@@ -87,6 +87,26 @@ public final class LuaNearby: @unchecked Sendable {
         // Guarded by the library's lock.
         var questions: [UInt32: NearbyPromise<NearbyFrame?>] = [:]
         var waitingItems = 0
+        /// Measures where it is; `nil` when this phone cannot.
+        var ranging: NearbyRanging?
+        /// Whether functions of the script hear where it is.
+        var isWatched = false
+        var watchUsesCamera = false
+        /// Waiting to be told where it is.
+        var readers: [Int: (promise: NearbyPromise<Result<LuaNearbyPosition, LuaServiceError>>, usesCamera: Bool)] = [:]
+        /// A script that asks again and again gets its answers sooner when
+        /// the measuring goes on in between.
+        var lingering: (number: Int, usesCamera: Bool)?
+        /// What the functions have not heard yet: just the latest.
+        var news: News?
+        /// The latest measurement, and when it was.
+        var latest: (position: LuaNearbyPosition, time: TimeInterval)?
+        var isLost = false
+
+        var wantsPosition: Bool { isWatched || !readers.isEmpty || lingering != nil }
+        var usesCamera: Bool {
+            isWatched && watchUsesCamera || readers.values.contains(where: \.usesCamera) || lingering?.usesCamera == true
+        }
 
         init(number: Int, room: Int?, channel: NearbyChannel, listens: Bool) {
             self.number = number
@@ -96,6 +116,15 @@ public final class LuaNearby: @unchecked Sendable {
         }
 
         var description: [String: Any] { ["phone": number, "id": channel.peerID, "name": channel.peerName] }
+    }
+
+    /// Where a phone is now, or why that is not known.
+    private struct News {
+        var position = LuaNearbyPosition()
+        var problem: LuaServiceError?
+        /// Whether the script hears no more after this.
+        var isOver = false
+        var time = ProcessInfo.processInfo.systemUptime
     }
 
     private struct Room {
@@ -124,11 +153,14 @@ public final class LuaNearby: @unchecked Sendable {
         case joined(Phone)
         case left(Phone)
         case message(Phone, NearbyFrame, TimeInterval)
+        /// See `news`.
+        case moved(Phone)
     }
 
     private let script: String
     private let network: any LuaNearbyNetwork
     private let memory: any LuaNearbyMemory
+    private let ranger: (any LuaNearbyRanger)?
 
     private let lock = NSLock()
     private var _onEvent: (@Sendable (LuaInterfaceEvent) -> Void)?
@@ -147,12 +179,17 @@ public final class LuaNearby: @unchecked Sendable {
     private static let mostArriving = 12
     /// How long the users may take to compare the codes.
     private static let patience: TimeInterval = 120
+    /// How long measuring goes on after the script has got its answer.
+    private static let lingering: TimeInterval = 5
 
     /// `script` names the script: phones are allowed for each separately.
-    public init(script: String, network: any LuaNearbyNetwork, memory: any LuaNearbyMemory) {
+    /// Without a `ranger`, scripts cannot find out where phones are.
+    public init(script: String, network: any LuaNearbyNetwork, memory: any LuaNearbyMemory,
+                ranger: (any LuaNearbyRanger)? = nil) {
         self.script = script
         self.network = network
         self.memory = memory
+        self.ranger = ranger
     }
 
     /// Makes a secret key for this phone.
@@ -177,7 +214,7 @@ public final class LuaNearby: @unchecked Sendable {
     /// Whether the script waits for other phones, so that it has not
     /// finished when its last line has run.
     public var isListening: Bool {
-        lock.withLock { !rooms.isEmpty || !items.isEmpty || phones.values.contains(where: \.listens) }
+        lock.withLock { !rooms.isEmpty || !items.isEmpty || phones.values.contains { $0.listens || $0.isWatched } }
     }
 
     /// The script can take events now: says again what is waiting.
@@ -255,11 +292,33 @@ public final class LuaNearby: @unchecked Sendable {
     /// from it.
     private func end(_ phone: Phone) {
         phone.channel.close()
-        let questions = lock.withLock {
-            defer { phone.questions = [:] }
-            return phone.questions
+        let (questions, readers) = lock.withLock {
+            defer {
+                phone.questions = [:]
+                phone.readers = [:]
+                phone.isWatched = false
+                phone.lingering = nil
+            }
+            return (phone.questions, phone.readers)
         }
+        phone.ranging?.stop()
         for question in questions.values { question.fulfil(nil) }
+        for reader in readers.values { reader.promise.fulfil(.failure(Self.notConnected)) }
+    }
+
+    private static let notConnected = LuaServiceError("not connected", .disconnected)
+
+    /// Takes a phone that has gone out of the list, and tells the script's
+    /// functions. Returns how many things they have to hear. With the lock.
+    private func remove(_ phone: Phone) -> Int {
+        guard phones.removeValue(forKey: phone.number) != nil else { return 0 }
+        var count = 0
+        if phone.isWatched, tell(News(problem: Self.notConnected, isOver: true), about: phone) { count += 1 }
+        if phone.listens {
+            items.append(.left(phone))
+            count += 1
+        }
+        return count
     }
 
     // MARK: Letting phones in
@@ -387,25 +446,20 @@ public final class LuaNearby: @unchecked Sendable {
                     : self.remembered(channel.peerID)
             }
             if !room.isScripted { memory.allow(channel.peerID, name: channel.peerName, in: script) }
-            let phone = Phone(number: newNumber(), room: number, channel: channel, listens: true)
+            let phone = makePhone(room: number, channel: channel, listens: true)
+            var announcements = 1
             let (isOpen, old) = lock.withLock { () -> (Bool, Phone?) in
                 guard rooms[number] != nil else { return (false, nil) }
                 // It has come back before its old connection was missed.
                 let old = phones.values.first { $0.room == number && $0.channel.peerID == channel.peerID }
-                if let old {
-                    phones[old.number] = nil
-                    items.append(.left(old))
-                }
+                if let old { announcements += remove(old) }
                 phones[phone.number] = phone
                 items.append(.joined(phone))
                 return (true, old)
             }
             guard isOpen else { return channel.close() }
-            if let old {
-                end(old)
-                announce()
-            }
-            announce()
+            if let old { end(old) }
+            for _ in 0..<announcements { announce() }
             listen(to: phone)
         } catch {
             // Strangers and lost connections are no concern of the script.
@@ -422,7 +476,8 @@ public final class LuaNearby: @unchecked Sendable {
         }
         defer { clock.cancel() }
         return try await NearbyChannel.open(connection, as: role, identity: memory.identity(),
-                                            name: memory.phoneName ?? "iPhone", room: room)
+                                            name: memory.phoneName ?? "iPhone", room: room,
+                                            ranges: ranger?.isSupported == true)
     }
 
     // MARK: Messages
@@ -464,6 +519,8 @@ public final class LuaNearby: @unchecked Sendable {
                 return true
             }
             if isWanted { announce() }
+        case .measure, .measureEnd, .measureFailed:
+            phone.ranging?.receive(frame)
         default:
             break
         }
@@ -471,23 +528,24 @@ public final class LuaNearby: @unchecked Sendable {
 
     /// The connection ended, from the other side or by itself.
     private func lost(_ phone: Phone) {
-        let wasConnected = lock.withLock {
-            guard phones.removeValue(forKey: phone.number) != nil else { return false }
-            if phone.listens { items.append(.left(phone)) }
-            return phone.listens
-        }
+        let count = lock.withLock { remove(phone) }
         end(phone)
-        if wasConnected { announce() }
+        for _ in 0..<count { announce() }
     }
 
     /// The next thing for the script's functions to hear about.
     private func next() -> Answer {
         while true {
+            var news: News?
             let (item, applicant): (Item?, Applicant?) = lock.withLock {
                 guard !items.isEmpty else { return (nil, nil) }
                 let item = items.removeFirst()
                 if case .allow(let number) = item { return (item, applicants[number]) }
                 if case .message(let phone, _, _) = item { phone.waitingItems -= 1 }
+                if case .moved(let phone) = item {
+                    news = phone.news
+                    phone.news = nil
+                }
                 return (item, nil)
             }
             func about(_ phone: Phone, _ kind: String) -> [String: Any] {
@@ -507,6 +565,15 @@ public final class LuaNearby: @unchecked Sendable {
                 return Answer(value: about(phone, "joined"))
             case .left(let phone):
                 return Answer(value: about(phone, "left"))
+            case .moved(let phone):
+                guard let news else { continue }
+                var value = about(phone, "moved")
+                value["position"] = news.position.fields
+                value["reason"] = news.problem?.message
+                value["code"] = news.problem?.code?.rawValue
+                value["over"] = news.isOver
+                value["age"] = ProcessInfo.processInfo.systemUptime - news.time
+                return Answer(value: value)
             case .message(let phone, let frame, let time):
                 var value = about(phone, "message")
                 value["format"] = Self.format(of: frame)
@@ -563,7 +630,12 @@ public final class LuaNearby: @unchecked Sendable {
         case "disconnect":
             let phone = lock.withLock { () -> Phone? in
                 let phone = phones.removeValue(forKey: number("phone"))
-                items.removeAll { if case .message(let sender, _, _) = $0 { sender === phone } else { false } }
+                items.removeAll {
+                    switch $0 {
+                    case .message(let sender, _, _), .moved(let sender): sender === phone
+                    default: false
+                    }
+                }
                 return phone
             }
             if let phone { end(phone) }
@@ -589,6 +661,13 @@ public final class LuaNearby: @unchecked Sendable {
                 ? NearbyFrame(kind: .reply, number: UInt32(truncatingIfNeeded: number("question")), payload: data)
                 : NearbyFrame(kind: .message, payload: data)
             return try send(frame, to: phone, keepGoing) ? Answer(value: [:] as [String: Any]) : .failure("not connected", .disconnected)
+        case "position", "watch":
+            guard let phone = lock.withLock({ phones[number("phone")] }) else { return .failure(Self.notConnected) }
+            let camera = request["camera"] as? Bool ?? false
+            if call == "watch" {
+                return try watch(phone, request["watched"] as? Bool ?? false, camera: camera, keepGoing)
+            }
+            return try position(of: phone, camera: camera, seconds: HostBridge.number(request["seconds"]) ?? 10, keepGoing)
         case "next":
             return next()
         default:
@@ -655,7 +734,7 @@ public final class LuaNearby: @unchecked Sendable {
             items.removeAll {
                 switch $0 {
                 case .allow(let applicant): applicants[applicant]?.room == number
-                case .joined(let phone), .left(let phone), .message(let phone, _, _): phone.room == number
+                case .joined(let phone), .left(let phone), .moved(let phone), .message(let phone, _, _): phone.room == number
                 }
             }
             return (rooms.removeValue(forKey: number), guests, applicants.values.filter { $0.room == number })
@@ -693,7 +772,7 @@ public final class LuaNearby: @unchecked Sendable {
                     return await self.answer(to: verdict)
                 }
                 if !isScripted { self.memory.allow(channel.peerID, name: channel.peerName, in: self.script) }
-                let phone = Phone(number: self.newNumber(), room: nil, channel: channel, listens: listens)
+                let phone = self.makePhone(room: nil, channel: channel, listens: listens)
                 self.lock.withLock { self.phones[phone.number] = phone }
                 if Task.isCancelled {  // the script ended meanwhile
                     self.lock.withLock { self.phones[phone.number] = nil }
@@ -806,6 +885,150 @@ public final class LuaNearby: @unchecked Sendable {
         }
         guard let reply else { return .failure("not connected", .disconnected) }
         return Answer(value: ["format": Self.format(of: reply)], payload: Data(reply.payload.dropFirst()))
+    }
+
+    // MARK: Where the phones are
+
+    private func makePhone(room: Int?, channel: NearbyChannel, listens: Bool) -> Phone {
+        let phone = Phone(number: newNumber(), room: room, channel: channel, listens: listens)
+        if let ranger, ranger.isSupported, channel.peerRanges {
+            phone.ranging = NearbyRanging(ranger: ranger, peerName: channel.peerName, send: { channel.send($0) },
+                                          report: { [weak self, weak phone] report in
+                if let phone { self?.hear(report, about: phone) }
+            })
+        }
+        return phone
+    }
+
+    /// Keeps the latest about a watched phone for the script's functions.
+    /// Returns whether they have to be told that there is something. With
+    /// the lock.
+    private func tell(_ news: News, about phone: Phone) -> Bool {
+        let isFirst = phone.news == nil
+        phone.news = news
+        if isFirst { items.append(.moved(phone)) }
+        return isFirst
+    }
+
+    private func hear(_ report: NearbyRanging.Report, about phone: Phone) {
+        let (isNew, readers) = lock.withLock { () -> (Bool, [NearbyPromise<Result<LuaNearbyPosition, LuaServiceError>>]) in
+            guard phones[phone.number] != nil else { return (false, []) }
+            var news = News()
+            phone.latest = nil
+            switch report {
+            case .moved(let position):
+                news.position = position
+                phone.latest = (position, news.time)
+                phone.isLost = false
+            case .lost:
+                // The script hears of it once, and who waits goes on waiting.
+                guard !phone.isLost else { return (false, []) }
+                phone.isLost = true
+                news.problem = LuaServiceError("\(phone.channel.peerName) is out of reach", .unavailable)
+                return (phone.isWatched && tell(news, about: phone), [])
+            case .failed(let error):
+                (news.problem, news.isOver) = (error, true)
+            }
+            let isNew = phone.isWatched && tell(news, about: phone)
+            if case .failed = report {
+                // It does not go on, until the script asks again.
+                phone.isWatched = false
+                phone.lingering = nil
+            }
+            defer { phone.readers = [:] }
+            return (isNew, phone.readers.values.map(\.promise))
+        }
+        if isNew { announce() }
+        for reader in readers {
+            switch report {
+            case .moved(let position): reader.fulfil(.success(position))
+            case .failed(let error): reader.fulfil(.failure(error))
+            case .lost: break
+            }
+        }
+    }
+
+    /// Tells the measuring side what the script wants now. With the lock, so
+    /// that the last to change it is the last to tell.
+    private func updateRanging(of phone: Phone) {
+        phone.ranging?.want(phone.wantsPosition, camera: phone.usesCamera)
+    }
+
+    /// Whether the position of a phone can be measured; the reason if not.
+    private func checkRanging(of phone: Phone, camera: Bool, _ keepGoing: () -> Bool) throws -> LuaServiceError? {
+        guard let ranger, ranger.isSupported else {
+            return LuaServiceError("this device cannot measure distances: it has no Ultra Wideband chip "
+                                   + "(iPhone 11 or later has one, except some such as the SE)", .unsupported)
+        }
+        guard phone.ranging != nil else {
+            return LuaServiceError("\(phone.channel.peerName) cannot measure distances, or has an older version of this app",
+                                   .unsupported)
+        }
+        guard camera else { return nil }
+        guard !lock.withLock({ phones.values.contains { $0 !== phone && $0.usesCamera } }) else {
+            return LuaServiceError("the camera helps with one phone at a time", .busy)
+        }
+        do {
+            try HostBridge.wait(keepGoing: keepGoing) { try await ranger.prepare(camera: true) }
+            return nil
+        } catch let error as Stopped {
+            throw error
+        } catch {
+            return LuaServiceError(error)
+        }
+    }
+
+    private func watch(_ phone: Phone, _ isWatched: Bool, camera: Bool, _ keepGoing: () -> Bool) throws -> Answer {
+        if isWatched, let problem = try checkRanging(of: phone, camera: camera, keepGoing) { return .failure(problem) }
+        let isConnected = lock.withLock {
+            guard phones[phone.number] != nil else { return false }
+            if isWatched, !phone.isWatched { phone.isLost = false }
+            phone.isWatched = isWatched
+            phone.watchUsesCamera = camera
+            if !isWatched {
+                phone.news = nil
+                items.removeAll { if case .moved(let other) = $0 { other === phone } else { false } }
+            }
+            updateRanging(of: phone)
+            return true
+        }
+        return isConnected || !isWatched ? Answer() : .failure(Self.notConnected)
+    }
+
+    private func position(of phone: Phone, camera: Bool, seconds: TimeInterval, _ keepGoing: () -> Bool) throws -> Answer {
+        if let problem = try checkRanging(of: phone, camera: camera, keepGoing) { return .failure(problem) }
+        let promise = NearbyPromise<Result<LuaNearbyPosition, LuaServiceError>>()
+        let number = newNumber()
+        let isConnected = lock.withLock {
+            guard phones[phone.number] != nil else { return false }
+            phone.readers[number] = (promise, camera)
+            if let latest = phone.latest, ProcessInfo.processInfo.systemUptime - latest.time < 0.5 {
+                promise.fulfil(.success(latest.position))
+            }
+            updateRanging(of: phone)
+            return true
+        }
+        guard isConnected else { return .failure(Self.notConnected) }
+        defer {
+            lock.withLock {
+                phone.readers[number] = nil
+                if case .success = promise.current, phones[phone.number] != nil { phone.lingering = (number, camera) }
+                updateRanging(of: phone)
+            }
+            DispatchQueue.global().asyncAfter(deadline: .now() + Self.lingering) { [weak self, weak phone] in
+                guard let self, let phone else { return }
+                self.lock.withLock {
+                    guard phone.lingering?.number == number else { return }
+                    phone.lingering = nil
+                    self.updateRanging(of: phone)
+                }
+            }
+        }
+        switch try wait(for: promise, atMost: seconds, keepGoing: keepGoing) {
+        case .success(let position): return Answer(value: position.fields)
+        case .failure(let error): return .failure(error)
+        case nil: return .failure("\(phone.channel.peerName) was not found; move the phones closer together", .timeout)
+        }
     }
 }
 

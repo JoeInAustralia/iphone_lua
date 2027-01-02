@@ -276,6 +276,7 @@ public final class LuaInterpreter: @unchecked Sendable {
                                                      withIntermediateDirectories: true)
         }
         luart_set_storage_path(runtime, storage[0]?.path, storage[1]?.path)
+        luart_set_shows_all_storage(runtime, configuration.showsAllStorage ? 1 : 0)
     }
 
     private static func readSource(_ url: URL) throws -> (String, String) {

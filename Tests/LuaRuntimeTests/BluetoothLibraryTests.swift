@@ -146,6 +146,35 @@ final class FakeRadio: LuaBluetoothRadio, @unchecked Sendable {
         try checkLink(id)
         return -61
     }
+
+    private var _offer: LuaBluetoothOffer?
+    private var visitor: (@Sendable (LuaBluetoothVisit) -> Void)?
+    private var _updates: [String] = []
+    /// How iOS answers an offer.
+    var refusal: LuaServiceError?
+
+    var offer: LuaBluetoothOffer? { withLock { _offer } }
+    var updates: [String] { withLock { _updates } }
+
+    func advertise(_ offer: LuaBluetoothOffer,
+                   handler: @escaping @Sendable (LuaBluetoothVisit) -> Void) async throws -> @Sendable () -> Void {
+        try check()
+        if let refusal { throw refusal }
+        withLock { (_offer, visitor) = (offer, handler) }
+        return { [weak self] in
+            self?.withLock {
+                self?._offer = nil
+                self?.visitor = nil
+            }
+        }
+    }
+
+    func update(_ value: String, to data: Data) async throws {
+        withLock { _updates.append("\(value.split(separator: "/").last!)=\(data.hex)") }
+    }
+
+    /// Another device does something with what the phone offers.
+    func visit(_ visit: LuaBluetoothVisit) { withLock { visitor }?(visit) }
 }
 
 final class BluetoothLibraryTests: XCTestCase {

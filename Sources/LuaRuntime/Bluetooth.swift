@@ -117,6 +117,15 @@ public protocol LuaBluetoothRadio: Sendable {
                handler: @escaping @Sendable (Data) -> Void) async throws -> @Sendable () -> Void
     /// Measures the strength of a connected device's signal, in dBm.
     func signal(of id: String) async throws -> Int
+    /// Has the phone act as a device that offers values, and sends what
+    /// others do with them to `handler`, until the function returned is
+    /// called. There is one offer at a time. The radio answers others that
+    /// read a value with the last that was written, by them or by `update`.
+    func advertise(_ offer: LuaBluetoothOffer,
+                   handler: @escaping @Sendable (LuaBluetoothVisit) -> Void) async throws -> @Sendable () -> Void
+    /// Changes an offered value and sends it to those that subscribed; waits
+    /// until iOS has taken it. Without Bluetooth, just keeps it for later.
+    func update(_ value: String, to data: Data) async throws
 }
 
 /// What the `bluetooth` library of one run does: which devices it has
@@ -144,6 +153,8 @@ final class BluetoothService: @unchecked Sendable {
     private let radio: any LuaBluetoothRadio
     private let started: TimeInterval
     private let emit: @Sendable (Int, [String: Any]) -> Void
+    /// The phone as a device itself.
+    private let offers: BluetoothOfferService
 
     /// Guards what follows. Never held while calling out.
     private let lock = NSLock()
@@ -167,19 +178,27 @@ final class BluetoothService: @unchecked Sendable {
         self.started = started
         self.retryDelay = retryDelay
         self.emit = emit
+        offers = BluetoothOfferService(radio: radio) { id, event in
+            var event = event
+            event["time"] = Self.time(since: started)
+            emit(id, event)
+        }
     }
 
     var isListening: Bool {
-        lock.withLock { !scans.isEmpty || !watches.isEmpty || !connectionListeners.isEmpty }
+        offers.isOffering || lock.withLock { !scans.isEmpty || !watches.isEmpty || !connectionListeners.isEmpty }
     }
 
-    private var time: Double {
+    private var time: Double { Self.time(since: started) }
+
+    private static func time(since started: TimeInterval) -> Double {
         ((ProcessInfo.processInfo.systemUptime - started) * 10_000).rounded() / 10_000
     }
 
     /// The script has ended: ends everything and disconnects its devices.
     /// The console prompt may start anew.
     func stop() {
+        offers.stop()
         let (devices, ends, tasks) = lock.withLock {
             defer {
                 links = [:]
@@ -271,7 +290,8 @@ final class BluetoothService: @unchecked Sendable {
             stopListening(id)
             return Answer()
         default:
-            return .failure("unknown bluetooth call '\(call)'")
+            return try offers.handle(call, request, canListen: canListen, keepGoing: keepGoing)
+                ?? .failure("unknown bluetooth call '\(call)'")
         }
     }
 
@@ -289,7 +309,7 @@ final class BluetoothService: @unchecked Sendable {
     }
 
     /// Waits for the answer of a device, and no longer than `seconds`.
-    private static func wait<T>(atMost seconds: TimeInterval, _ late: String, keepGoing: () -> Bool,
+    static func wait<T>(atMost seconds: TimeInterval, _ late: String, keepGoing: () -> Bool,
                                 _ operation: @escaping @Sendable () async throws -> T) throws -> T {
         let deadline = Date().addingTimeInterval(seconds)
         var isLate = false
@@ -538,6 +558,7 @@ final class BluetoothService: @unchecked Sendable {
     }
 
     private func stopListening(_ id: Int) {
+        offers.stopListening(id)
         let (end, idle) = lock.withLock {
             let watch = watches.removeValue(forKey: id)
             let device = watch?.device ?? connectionListeners[id]

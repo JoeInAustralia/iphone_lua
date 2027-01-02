@@ -93,7 +93,8 @@ enum {
 #define LUART_LIB_BLUETOOTH (UINT64_C(1) << 42)
 #define LUART_LIB_CALENDAR  (UINT64_C(1) << 44)
 #define LUART_LIB_ZIP       (UINT64_C(1) << 45)
-#define LUART_LIB_ALL       ((UINT64_C(1) << 46) - 1)
+#define LUART_LIB_SMART_HOME (UINT64_C(1) << 46)
+#define LUART_LIB_ALL       ((UINT64_C(1) << 47) - 1)
 #define LUART_LIB_BUNDLED   (LUART_LIB_ALL & ~(uint64_t)LUART_LIB_STANDARD)
 
 /* Receives text written by print, io.write, io.stdout and io.stderr. */
@@ -129,6 +130,24 @@ lua_State *luart_state(luart_runtime *rt);
 
 /* Sets the module provider consulted by 'require' (NULL to remove). */
 void luart_set_module_provider(luart_runtime *rt, luart_module_fn provider);
+
+/*
+** What a module says about itself in the comment that its source starts with:
+** "-- module: joe.tides" and "-- version: 1.2". Empty when it does not, and
+** 'problem' says what is wrong with them, or is NULL.
+*/
+#define LUART_MODULE_NAME 60
+#define LUART_MODULE_VERSION 30
+typedef struct luart_module_info {
+  char name[LUART_MODULE_NAME + 1];
+  char version[LUART_MODULE_VERSION + 1];
+  const char *problem;
+} luart_module_info;
+void luart_module_header(const char *source, size_t length,
+                         luart_module_info *info);
+
+/* Whether version 'a' comes before 'b': "1.9" before "1.10". */
+int luart_module_older(const char *a, const char *b);
 
 /* Sets package.path. */
 void luart_set_module_path(luart_runtime *rt, const char *path);
@@ -238,6 +257,13 @@ void luart_set_storage_path(luart_runtime *rt, const char *path,
                             const char *shared_path);
 
 /*
+** Whether 'storage' works with all values in a file, those of modules
+** included, by the keys that they have there: "\x1Fjoe.tides\x1Fkey". For an
+** app that lists them.
+*/
+void luart_set_shows_all_storage(luart_runtime *rt, int shows);
+
+/*
 ** The input that a shortcut passed to the script, which 'shortcuts.input'
 ** returns. NULL for none. Returns zero when out of memory.
 */
@@ -246,6 +272,9 @@ int luart_set_shortcut_input(luart_runtime *rt, const char *text,
 
 /* The 20 bytes of the SHA-1 digest, which opening a WebSocket needs. */
 void luart_sha1(const void *data, size_t length, unsigned char *digest);
+
+/* The 32 bytes of the SHA-256 digest, for pairing with smart home hubs. */
+void luart_sha256(const void *data, size_t length, unsigned char *digest);
 
 /* Flags for regular expressions. */
 enum {
@@ -288,7 +317,7 @@ void luart_set_regex_engine(luart_regex_fn engine);
 
 /*
 ** Services of the host (network, clipboard, notifications, interface,
-** shortcuts, graphics, homekit, widgets, sensors, sound, camera, nearby,
+** shortcuts, graphics, homekit, smart_home, widgets, sensors, sound, camera, nearby,
 ** trigger, app, secrets, haptics, music, speech, location), reached through one
 ** callback. The runtime fills in a request: JSON text naming the service and
 ** the call, with its arguments, and optional bytes (such as an HTTP body). The host

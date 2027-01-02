@@ -10,6 +10,7 @@ public actor HomeWidgetRunner {
     private let storage: ScriptStorage
     private let http: (any LuaHTTPClient)?
     private let secrets: (any LuaSecretStore)?
+    private let smartHomes: LuaSmartHomes?
     /// Widgets that show the same script share one run.
     private var running: [String: Task<Void, Never>] = [:]
 
@@ -19,12 +20,14 @@ public actor HomeWidgetRunner {
 
     public init(store: HomeWidgetStore, scriptsDirectory: URL, storage: ScriptStorage,
                 http: (any LuaHTTPClient)? = LuaURLSessionClient.shared,
-                secrets: (any LuaSecretStore)? = nil) {
+                secrets: (any LuaSecretStore)? = nil,
+                smartHomes: LuaSmartHomes? = nil) {
         self.store = store
         self.scriptsDirectory = scriptsDirectory
         self.storage = storage
         self.http = http
         self.secrets = secrets
+        self.smartHomes = smartHomes
     }
 
     /// The script's record, after running the script if it is due.
@@ -54,7 +57,6 @@ public actor HomeWidgetRunner {
             moduleDirectories: [scriptsDirectory],
             fileAccess: [LuaFileAccess(scriptsDirectory, writable: false)],
             protectsScripts: true,
-            storageURL: storage.url(for: script, in: nil),
             sharedStorageURL: storage.shared,
             http: http,
             clipboard: nil,
@@ -62,10 +64,12 @@ public actor HomeWidgetRunner {
             widgets: host,
             execution: LuaExecution(.refresh, isOnScreen: false, date: Date()),
             secrets: secrets.map { LuaSecrets(script: script, store: $0) })
+        configuration.separate(script, by: storage, in: nil)
         configuration.startInFolder(ofScript: script, in: scriptsDirectory)
         let networking = LuaNetworking()
         configuration.networking = networking
         defer { networking.stop() }
+        configuration.smartHomes = smartHomes
         do {
             let lua = try LuaInterpreter(configuration: configuration)
             try await lua.execute(code, chunkName: (script as NSString).lastPathComponent)

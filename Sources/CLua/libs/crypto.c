@@ -441,6 +441,11 @@ void luart_sha1 (const void *data, size_t length, unsigned char *out) {
 }
 
 
+void luart_sha256 (const void *data, size_t length, unsigned char *out) {
+  digest(&sha256_algo, (const unsigned char *)data, length, out);
+}
+
+
 static int crypto_sha1 (lua_State *L) { return hash_with(L, &sha1_algo); }
 static int crypto_sha256 (lua_State *L) { return hash_with(L, &sha256_algo); }
 static int crypto_sha512 (lua_State *L) { return hash_with(L, &sha512_algo); }
