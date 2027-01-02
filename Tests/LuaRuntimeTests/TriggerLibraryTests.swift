@@ -159,7 +159,7 @@ final class TriggerLibraryTests: XCTestCase {
     func testKnowsEveryTrigger() throws {
         let known = LuaSignal.allCases.map(\.rawValue) + LuaTouchTrigger.allCases.map(\.rawValue) + LuaMotionTrigger.allCases.map(\.rawValue)
             + SurroundingsTrigger.allCases.map(\.rawValue)
-            + LuaSoundTrigger.allCases.map(\.rawValue) + ["movement", "barcode", "steps", "homekit", "text", "object",
+            + LuaSoundTrigger.allCases.map(\.rawValue) + ["movement", "barcode", "bright", "dark", "steps", "homekit", "text", "object",
                "face", "animal", "body", "hand", "bluetooth"]
         let (lua, _) = try make()
         let text = message(lua, "trigger.use('luck')")

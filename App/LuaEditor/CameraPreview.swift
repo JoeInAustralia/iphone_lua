@@ -183,7 +183,8 @@ final class SimulatedCamera: LuaCameraSource, @unchecked Sendable {
             }
         }
         let codes = showsCode(at: time) ? [LuaBarcode(text: code, kind: "qr", x: 0.5, y: 0.75)] : []
-        return LuaCameraFrame(time: time, width: width, height: height, brightness: cells, barcodes: codes)
+        return LuaCameraFrame(time: time, width: width, height: height, brightness: cells, barcodes: codes,
+                              exposure: LuaCameraExposure(aperture: 1.8, shutter: 1 / 60, iso: 200))
     }
 
     private static let codeImage: CGImage? = {

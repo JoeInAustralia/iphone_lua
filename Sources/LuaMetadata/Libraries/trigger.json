@@ -210,6 +210,14 @@
                   "description": "A barcode or QR code comes into view."
                 },
                 {
+                  "insert": "\"bright\"",
+                  "description": "It gets bright, such as when a lamp is switched on."
+                },
+                {
+                  "insert": "\"dark\"",
+                  "description": "It gets dark."
+                },
+                {
                   "insert": "\"text\"",
                   "description": "Text comes into view: any, or some words."
                 },
@@ -310,7 +318,7 @@
             {
               "name": "level",
               "type": "number",
-              "description": "For \"clap\" and \"loud\": how loud the sound must be, from -120 to 0.",
+              "description": "For \"clap\" and \"loud\": how loud the sound must be, from -120 to 0. For \"bright\" and \"dark\": the brightness that counts, in lux.",
               "optional": true
             },
             {
