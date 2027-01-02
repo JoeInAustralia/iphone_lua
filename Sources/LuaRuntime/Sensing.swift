@@ -89,7 +89,7 @@ public enum LuaSignal: String, Sendable, CaseIterable {
 }
 
 /// What the `sensors`, `sound`, `camera`, `vision`, `location`, `trigger` and
-/// (for changes) `homekit` libraries of
+/// (for changes) `homekit` and `smart_home` libraries of
 /// one run need from the phone: passes readings and triggers on to the script. Give a new one to each
 /// interpreter (`LuaConfiguration.sensing`). `onEvent` receives the events
 /// to deliver with `LuaInterpreter.send(_:)`; `LuaInterfaceSession` does so.
@@ -115,6 +115,19 @@ public final class LuaSensing: @unchecked Sendable {
         enum Kind {
             case levels(rate: Double)
             case trigger(SoundDetector)
+            case whistle(WhistleDetector)
+            case pitch(PitchFollower)
+            /// Everything recognized, in `sounds`.
+            case sounds(confidence: Double)
+            /// One sound by name.
+            case sound(WantedSound, SightTracker)
+
+            var isRecognized: Bool {
+                switch self {
+                case .sounds, .sound: return true
+                case .levels, .trigger, .whistle, .pitch: return false
+                }
+            }
         }
         var kind: Kind
         var power = 0.0
@@ -123,15 +136,24 @@ public final class LuaSensing: @unchecked Sendable {
         var deliver: ([String: Any]) -> Void
     }
 
+    /// What the trigger "sound" listens for.
+    private struct WantedSound: Hashable {
+        var name: String
+        var confidence: Double
+    }
+
     private let motion: (any LuaMotionSource)?
     private let microphone: (any LuaMicrophone)?
+    private let recognizer: (any LuaSoundRecognizer)?
     private(set) var camera: CameraService?
     private var sight: VisionService?
     private let steps: StepService?
     private let surroundings: SurroundingsService?
     private let locations: LocationService?
     /// Changes of accessories. `LuaConfiguration.homes` reaches them.
-    let homes = HomeWatchService()
+    private let homes = HomeWatchService()
+    /// The same for hubs that `LuaConfiguration.smartHomes` reaches.
+    private let smartHomes = HomeWatchService()
     private var devices: BluetoothService?
     private let recorder: LuaRecorder
     /// When the times in readings, triggers and touches start.
@@ -154,6 +176,12 @@ public final class LuaSensing: @unchecked Sendable {
     /// Samples a second that the motion source sends.
     private var sourceRate = 100.0
     private var blocks = SoundBlocks()
+    /// While something listens for sounds by name.
+    private var soundStream: (any LuaSoundStream)?
+    /// When `wait_for` last returned for a sound, and for a whistle, so that
+    /// a script that waits in a loop gets one that goes on only once.
+    private var waitedSounds: [WantedSound: TimeInterval] = [:]
+    private var waitedWhistle: Date?
     private var nextWaiter = -1
 
     // Guarded by `control`.
@@ -170,8 +198,9 @@ public final class LuaSensing: @unchecked Sendable {
     private static let linger: TimeInterval = 2
 
     /// Times in readings count from `started`. `vision` looks at pictures: by
-    /// default the system's Vision framework, where there is one. Sounds and
-    /// videos grow in the folder of `recordings`.
+    /// default the system's Vision framework, where there is one, and `sounds`
+    /// recognizes what the microphone hears, by default the system's Sound
+    /// Analysis. Recordings and videos grow in the folder of `recordings`.
     public init(motion: (any LuaMotionSource)?, microphone: (any LuaMicrophone)?,
                 camera: (any LuaCameraSource)? = nil,
                 pedometer: (any LuaPedometer)? = nil,
@@ -179,10 +208,12 @@ public final class LuaSensing: @unchecked Sendable {
                 location: (any LuaLocationSource)? = nil,
                 bluetooth: (any LuaBluetoothRadio)? = nil,
                 vision: (any LuaPictureReader)? = LuaSystemVision.reader,
+                sounds: (any LuaSoundRecognizer)? = LuaSystemSounds.recognizer,
                 recordings: LuaRecordings = LuaRecordings(),
                 started: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         self.motion = motion
         self.microphone = microphone
+        recognizer = sounds
         self.started = started
         recorder = LuaRecorder(files: recordings)
         steps = pedometer.map { StepService(source: $0, started: started) }
@@ -216,7 +247,7 @@ public final class LuaSensing: @unchecked Sendable {
     /// not finished when its last line has run.
     public var isListening: Bool {
         camera?.isListening == true || sight?.isListening == true || steps?.isListening == true
-            || locations?.isListening == true || homes.isListening
+            || locations?.isListening == true || homes.isListening || smartHomes.isListening
             || devices?.isListening == true || surroundings?.isListening == true
             || lock.withLock {
                 motionListeners.keys.contains { $0 > 0 } || soundListeners.keys.contains { $0 > 0 }
@@ -279,16 +310,20 @@ public final class LuaSensing: @unchecked Sendable {
         surroundings?.stop()
         locations?.stop()
         homes.stop()
+        smartHomes.stop()
         devices?.stop()
         control.lock()
         defer { control.unlock() }
-        lock.withLock {
+        let stream = lock.withLock {
             motionListeners.removeAll()
             soundListeners.removeAll()
+            defer { soundStream = nil }
             signalListeners.removeAll()
             touchListeners.removeAll()
             detector = nil
+            return soundStream
         }
+        stream?.stop()
         motionUses += 1
         microphoneUses += 1
         if motionRate != nil {
@@ -402,7 +437,7 @@ public final class LuaSensing: @unchecked Sendable {
 
     private func receive(_ chunk: LuaSoundChunk) {
         var deliveries: [() -> Void] = []
-        lock.withLock {
+        let stream = lock.withLock {
             for block in blocks.add(chunk) {
                 let time = rounded(block.time - started)
                 for (id, var listener) in soundListeners {
@@ -427,8 +462,61 @@ public final class LuaSensing: @unchecked Sendable {
                             listener.blocks = 0
                             deliveries.append { deliver(reading) }
                         }
+                    case .whistle, .pitch, .sounds, .sound: continue
                     }
                     soundListeners[id] = listener
+                }
+            }
+            for (id, var listener) in soundListeners {
+                let deliver = listener.deliver
+                switch listener.kind {
+                case .whistle(var detector):
+                    for whistle in detector.add(chunk) {
+                        var event = whistle.pitch.fields
+                        event["time"] = rounded(whistle.time - started)
+                        event["level"] = rounded(whistle.level)
+                        deliveries.append { [event] in deliver(event) }
+                    }
+                    listener.kind = .whistle(detector)
+                case .pitch(var follower):
+                    for found in follower.add(chunk) {
+                        var reading = found.pitch?.fields ?? [:]
+                        reading["time"] = rounded(found.time - started)
+                        reading["level"] = rounded(found.level)
+                        deliveries.append { [reading] in deliver(reading) }
+                    }
+                    listener.kind = .pitch(follower)
+                case .levels, .trigger, .sounds, .sound: continue
+                }
+                soundListeners[id] = listener
+            }
+            return soundStream
+        }
+        stream?.hear(chunk)
+        deliveries.forEach { $0() }
+    }
+
+    /// What a part of the sound may be, from the recognizer.
+    private func recognized(_ guesses: [LuaSoundGuess], at time: TimeInterval) {
+        var deliveries: [() -> Void] = []
+        lock.withLock {
+            for (id, var listener) in soundListeners {
+                let deliver = listener.deliver
+                switch listener.kind {
+                case .sounds(let confidence):
+                    let list = SoundGuesses.list(guesses, atLeast: confidence)
+                    deliveries.append { deliver(["sounds": list]) }
+                case .sound(let wanted, var tracker):
+                    let guess = guesses.first { $0.name == wanted.name && $0.confidence >= wanted.confidence }
+                    let isNew = tracker.update(guess != nil, at: time)
+                    listener.kind = .sound(wanted, tracker)
+                    soundListeners[id] = listener
+                    if id < 0, guess != nil { waitedSounds[wanted] = time }
+                    guard isNew, let guess else { continue }
+                    var event = SoundGuesses.fields(guess)
+                    event["time"] = rounded(time - started)
+                    deliveries.append { [event] in deliver(event) }
+                case .levels, .trigger, .whistle, .pitch: continue
                 }
             }
         }
@@ -489,15 +577,42 @@ public final class LuaSensing: @unchecked Sendable {
                                   deliver: @escaping ([String: Any]) -> Void) throws {
         control.lock()
         defer { control.unlock() }
-        try startMicrophone(microphone, measures: true,
-                            isIdle: !recorder.isRecording && lock.withLock { soundListeners.isEmpty })
+        if kind.isRecognized, lock.withLock({ soundStream == nil }) {
+            let stream = try requireRecognizer().listen { [weak self] time, guesses in
+                self?.recognized(guesses, at: time)
+            }
+            lock.withLock { soundStream = stream }
+        }
+        do {
+            try startMicrophone(microphone, measures: true,
+                                isIdle: !recorder.isRecording && lock.withLock { soundListeners.isEmpty })
+        } catch {
+            releaseSoundStream()
+            throw error
+        }
         lock.withLock { soundListeners[id] = SoundListener(kind: kind, deliver: deliver) }
+    }
+
+    private func requireRecognizer() throws -> any LuaSoundRecognizer {
+        guard let recognizer else { throw LuaServiceError("sounds cannot be recognized here", .unavailable) }
+        return recognizer
+    }
+
+    /// Ends recognizing when nothing listens for sounds by name.
+    private func releaseSoundStream() {
+        let stream: (any LuaSoundStream)? = lock.withLock {
+            guard !soundListeners.values.contains(where: \.kind.isRecognized) else { return nil }
+            defer { soundStream = nil }
+            return soundStream
+        }
+        stream?.stop()
     }
 
     private func removeSoundListener(_ id: Int) {
         control.lock()
         defer { control.unlock() }
         guard lock.withLock({ soundListeners.removeValue(forKey: id) }) != nil, let microphone else { return }
+        releaseSoundStream()
         releaseMicrophone(microphone)
     }
 
@@ -637,13 +752,18 @@ public final class LuaSensing: @unchecked Sendable {
         return try sight.handle(call, request, payload: payload, isOnScreen: onEvent != nil, keepGoing: keepGoing)
     }
 
-    func watchHome(_ request: [String: Any], controller: any LuaHomeController,
+    func homeWatches(of library: String) -> HomeWatchService { library == "homekit" ? homes : smartHomes }
+
+    /// Whether the script waits for changes that a smart home hub reports.
+    public var isListeningToSmartHome: Bool { smartHomes.isListening }
+
+    func watchHome(_ request: [String: Any], library: String, controller: any LuaHomeController,
                    keepGoing: () -> Bool) throws -> Answer {
         guard onEvent != nil else { return .failure(HostBridge.needsScreen, .unavailable) }
         let id = Int(number(request, "id") ?? 0)
-        let send = send("homekit", id, isReading: false)
+        let send = send(library, id, isReading: false)
         let started = started
-        try homes.add(id, characteristic: request["characteristic"] as? String ?? "",
+        try homeWatches(of: library).add(id, characteristic: request["characteristic"] as? String ?? "",
                       isMomentary: request["momentary"] as? Bool ?? false,
                       isWritable: request["writable"] as? Bool ?? false,
                       controller: controller, keepGoing: keepGoing) { value, previous in
@@ -682,6 +802,23 @@ public final class LuaSensing: @unchecked Sendable {
     }
 
     func sound(_ call: String, _ request: [String: Any], keepGoing: () -> Bool) throws -> Answer {
+        // These need no microphone.
+        switch call {
+        case "names":
+            let recognizer = try requireRecognizer()
+            return Answer(value: try HostBridge.wait(keepGoing: keepGoing) { try await recognizer.names() })
+        case "classify" where request["path"] != nil:
+            let recognizer = try requireRecognizer()
+            let url = URL(fileURLWithPath: request["path"] as? String ?? "")
+            guard FileManager.default.fileExists(atPath: url.path) else {
+                return .failure("\(request["name"] as? String ?? url.path): no such file", .notFound)
+            }
+            let parts = try HostBridge.wait(keepGoing: keepGoing) { try await recognizer.recognize(url) }
+            return Answer(value: SoundGuesses.list(SoundGuesses.best(parts), atLeast: number(request, "confidence")
+                                                       ?? SoundGuesses.lowestListed))
+        default:
+            break
+        }
         guard let microphone else { return .failure("sound is not available here", .unavailable) }
         let id = Int(number(request, "id") ?? 0)
         let name = request["name"] as? String ?? ""
@@ -691,12 +828,29 @@ public final class LuaSensing: @unchecked Sendable {
                 throw LuaServiceError("this app may not use the microphone; allow it in Settings, under Privacy & Security", .permissionDenied)
             }
         }
-        func trigger() throws -> SoundListener.Kind {
+        func trigger(waits: Bool) throws -> SoundListener.Kind {
             let name = request["trigger"] as? String ?? ""
+            if name == "whistle" {
+                let goesOn = waits && lock.withLock { waitedWhistle }.map { -$0.timeIntervalSinceNow < 0.5 } ?? false
+                return .whistle(WhistleDetector(threshold: number(request, "level") ?? -45, goesOn: goesOn))
+            }
+            if name == "sound" {
+                let recognizer = try requireRecognizer()
+                let wanted = WantedSound(name: SoundGuesses.plainName(request["name"] as? String ?? ""),
+                                         confidence: number(request, "confidence") ?? SoundGuesses.lowestTrigger)
+                guard try HostBridge.wait(keepGoing: keepGoing, { try await recognizer.names() }).contains(wanted.name) else {
+                    throw LuaServiceError("there is no sound '\(wanted.name)'; sound.names lists those there are")
+                }
+                let last = waits ? lock.withLock { waitedSounds[wanted] } : nil
+                return .sound(wanted, SightTracker(gap: number(request, "gap") ?? VisionService.standardGap, lastSeen: last))
+            }
             guard let trigger = LuaSoundTrigger(rawValue: name) else {
                 throw LuaServiceError("there is no sound trigger '\(name)'")
             }
             return .trigger(SoundDetector(trigger, threshold: number(request, "level") ?? -30))
+        }
+        func follower(rate: Double) -> PitchFollower {
+            PitchFollower(rate: rate, threshold: number(request, "level") ?? PitchFollower.quietest)
         }
         func startRecording() throws {
             guard ["m4a", "wav", "caf"].contains(url.pathExtension.lowercased()) else {
@@ -736,23 +890,68 @@ public final class LuaSensing: @unchecked Sendable {
                                                        in: URL(fileURLWithPath: request["folder"] as? String ?? "")))
         case "level", "wait":
             let isLevel = call == "level"
-            let kind = isLevel ? SoundListener.Kind.levels(rate: 10) : try trigger()
+            let kind = isLevel ? SoundListener.Kind.levels(rate: 10) : try trigger(waits: true)
             try authorize()
             let inbox = Inbox { !$0.isEmpty }
             let waiter = newWaiter()
             try addSoundListener(waiter, kind, microphone: microphone, deliver: inbox.add)
             defer { removeSoundListener(waiter) }
             try inbox.wait(atMost: isLevel ? 3 : number(request, "timeout"), keepGoing: keepGoing)
-            guard isLevel else { return Answer(value: inbox.all.first) }
+            guard isLevel else {
+                if case .whistle = kind, !inbox.all.isEmpty { lock.withLock { waitedWhistle = Date() } }
+                return Answer(value: inbox.all.first)
+            }
             guard let level = inbox.all.first?["level"] else { return .failure("the microphone gave no sound", .unavailable) }
             return Answer(value: level)
+        case "pitch":
+            try authorize()
+            // Of half a second, the clearest moment.
+            let inbox = Inbox { $0.count >= 10 }
+            let waiter = newWaiter()
+            try addSoundListener(waiter, .pitch(follower(rate: 20)), microphone: microphone, deliver: inbox.add)
+            defer { removeSoundListener(waiter) }
+            try inbox.wait(atMost: 3, keepGoing: keepGoing)
+            guard !inbox.all.isEmpty else { return .failure("the microphone gave no sound", .unavailable) }
+            return Answer(value: Self.typicalPitch(inbox.all))
+        case "watch_pitch":
+            try authorize()
+            try addSoundListener(id, .pitch(follower(rate: number(request, "rate") ?? 10)), microphone: microphone,
+                                 deliver: send("sound", id, isReading: true))
+            return Answer()
+        case "classify":
+            let lowest = number(request, "confidence") ?? SoundGuesses.lowestListed
+            let seconds = number(request, "seconds") ?? 3
+            _ = try requireRecognizer()
+            try authorize()
+            let count = max(1, Int(((seconds - SoundGuesses.window) / SoundGuesses.step).rounded()) + 1)
+            let inbox = Inbox { $0.count >= count }
+            let waiter = newWaiter()
+            try addSoundListener(waiter, .sounds(confidence: lowest), microphone: microphone, deliver: inbox.add)
+            defer { removeSoundListener(waiter) }
+            // The first use takes a moment longer.
+            try inbox.wait(atMost: seconds + 10, keepGoing: keepGoing)
+            guard !inbox.all.isEmpty else { return .failure("the microphone gave no sound", .unavailable) }
+            let parts = inbox.all.map { part in
+                (part["sounds"] as? [[String: Any]] ?? []).map {
+                    LuaSoundGuess(name: $0["name"] as? String ?? "", confidence: $0["confidence"] as? Double ?? 0)
+                }
+            }
+            return Answer(value: SoundGuesses.list(SoundGuesses.best(parts), atLeast: lowest))
+        case "watch_sounds":
+            _ = try requireRecognizer()
+            try authorize()
+            try addSoundListener(id, .sounds(confidence: number(request, "confidence") ?? SoundGuesses.lowestListed),
+                                 microphone: microphone) { [weak self] reading in
+                self?.onEvent?(.sensing("sound", id: id, isReading: true, value: reading["sounds"] ?? []))
+            }
+            return Answer()
         case "watch":
             try authorize()
             try addSoundListener(id, .levels(rate: number(request, "rate") ?? 10), microphone: microphone,
                                  deliver: send("sound", id, isReading: true))
             return Answer()
         case "on":
-            let kind = try trigger()
+            let kind = try trigger(waits: false)
             try authorize()
             try addSoundListener(id, kind, microphone: microphone, deliver: send("sound", id, isReading: false))
             return Answer()
@@ -799,6 +998,16 @@ public final class LuaSensing: @unchecked Sendable {
         default:
             return .failure("unknown sound call '\(call)'")
         }
+    }
+}
+
+extension LuaSensing {
+    /// The reading whose pitch is in the middle of them all; `nil` when most
+    /// have none.
+    fileprivate static func typicalPitch(_ readings: [[String: Any]]) -> [String: Any]? {
+        func pitch(_ reading: [String: Any]) -> Double { reading["pitch"] as? Double ?? 0 }
+        let found = readings.filter { $0["pitch"] != nil }.sorted { pitch($0) < pitch($1) }
+        return found.count * 2 >= readings.count ? found[found.count / 2] : nil
     }
 }
 
@@ -849,7 +1058,7 @@ final class Inbox: @unchecked Sendable {
 
 extension LuaInterfaceEvent {
     /// A reading or a trigger for the listener `id` of `sensors`, `sound`,
-    /// `camera`, `vision`, `location`, `homekit` or `trigger`.
+    /// `camera`, `vision`, `location`, `homekit`, `smart_home` or `trigger`.
     static func sensing(_ library: String, id: Int, isReading: Bool, value: Any) -> Self {
         func converted(_ value: Any) -> LuaWidgetValue? {
             switch value {
@@ -865,5 +1074,26 @@ extension LuaInterfaceEvent {
                           "value": converted(value) ?? .null])
         event.library = library
         return event
+    }
+}
+
+// MARK: - Capabilities
+
+extension LuaSensing {
+    /// Whether the script of this run was given what it needs for this.
+    func offers(_ capability: LuaCapability) -> Bool {
+        switch capability {
+        case .activity, .battery, .compass, .head, .pressure, .proximity: return surroundings != nil
+        case .motion, .magneticField: return motion != nil
+        case .liveSensors: return motion != nil || surroundings != nil
+        case .liveSteps, .stepHistory: return steps != nil
+        case .addresses, .location, .locationUpdates: return locations != nil
+        case .bluetooth, .bluetoothAdvertising: return devices != nil
+        case .camera, .torch, .frontDepth, .backDepth, .photoLibrary: return camera != nil
+        case .microphone: return microphone != nil
+        case .vision: return sight != nil
+        case .triggers: return onEvent != nil
+        default: return false
+        }
     }
 }

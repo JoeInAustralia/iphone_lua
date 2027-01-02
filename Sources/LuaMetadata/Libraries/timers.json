@@ -3,7 +3,7 @@
   "name": "timers",
   "origin": "bundled",
   "summary": "Timers and alarms that ring like those of the Clock app.",
-  "description": "Rings at a set time even when the phone is silent, a Focus is on or the app is closed. iOS does not let a timer start a script by itself, but its alert can have a button that does. The first timer asks for permission; if you refuse, setting one returns nil and the reason.\n\nTimers need iOS 26 or later. For a quiet reminder use `notifications.schedule`, and for something to do while the script runs `ui.after`.",
+  "description": "Rings at a set time even when the phone is silent, a Focus is on or the app is closed. iOS does not let a timer start a script by itself, but its alert can have a button that does. The first timer asks for permission; if you refuse, setting one returns nil and the reason.\n\nTimers need iOS 26 or later. For a quiet reminder use `notifications.schedule`, and for something to do while the script runs `ui.after`.\n\nEvery script has timers of its own: two scripts can both use the id `\"tea\"`, and neither sees or cancels the other's. So has a module with a name of its own (see `require`). They stay with a script that you rename, and deleting the script cancels them. `scope = \"shared\"` works with the ones that all scripts share instead. Timers from before scripts had their own are shared ones, until the script uses their id again.",
   "types": [
     {
       "name": "timers.waiting",
@@ -37,6 +37,7 @@
   "entries": [
     {
       "name": "timers.start",
+      "capabilities": ["timers"],
       "kind": "function",
       "category": "Setting",
       "summary": "Rings after some time.",
@@ -74,6 +75,23 @@
               "type": "string",
               "description": "A name of your own, to cancel or replace it by.",
               "optional": true
+            },
+            {
+              "name": "scope",
+              "type": "string",
+              "description": "Whose the id is: the script's own, or with `\"shared\"` one that all scripts share.",
+              "optional": true,
+              "default": "\"script\"",
+              "suggestions": [
+                {
+                  "insert": "\"script\"",
+                  "description": "The script's own timers."
+                },
+                {
+                  "insert": "\"shared\"",
+                  "description": "The timers that all scripts share."
+                }
+              ]
             }
           ],
           "returns": [
@@ -112,6 +130,7 @@
     },
     {
       "name": "timers.at",
+      "capabilities": ["timers"],
       "kind": "function",
       "category": "Setting",
       "summary": "Rings at a time, once or every week.",
@@ -156,6 +175,23 @@
               "type": "string",
               "description": "A name of your own, to cancel or replace it by.",
               "optional": true
+            },
+            {
+              "name": "scope",
+              "type": "string",
+              "description": "Whose the id is: the script's own, or with `\"shared\"` one that all scripts share.",
+              "optional": true,
+              "default": "\"script\"",
+              "suggestions": [
+                {
+                  "insert": "\"script\"",
+                  "description": "The script's own timers."
+                },
+                {
+                  "insert": "\"shared\"",
+                  "description": "The timers that all scripts share."
+                }
+              ]
             }
           ],
           "returns": [
@@ -194,10 +230,29 @@
       "kind": "function",
       "category": "Managing",
       "summary": "Lists the timers that have not been stopped.",
-      "description": "Those of all scripts are listed.",
+      "description": "Only those that the script started, unless `scope` is `\"shared\"`.",
       "signatures": [
         {
-          "parameters": [],
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "scope",
+              "type": "string",
+              "description": "Whose timers to list: the script's own, or with `\"shared\"` those that all scripts share.",
+              "optional": true,
+              "default": "\"script\"",
+              "suggestions": [
+                {
+                  "insert": "\"script\"",
+                  "description": "The script's own timers."
+                },
+                {
+                  "insert": "\"shared\"",
+                  "description": "The timers that all scripts share."
+                }
+              ]
+            }
+          ],
           "returns": [
             {
               "type": "timers.waiting[]?",
@@ -237,6 +292,23 @@
               "type": "string",
               "description": "The id that `timers.start` or `timers.at` returned or was given. Unknown ids are ignored.",
               "subject": true
+            },
+            {
+              "name": "scope",
+              "type": "string",
+              "description": "Whose the id is: the script's own, or with `\"shared\"` one that all scripts share.",
+              "optional": true,
+              "default": "\"script\"",
+              "suggestions": [
+                {
+                  "insert": "\"script\"",
+                  "description": "The script's own timers."
+                },
+                {
+                  "insert": "\"shared\"",
+                  "description": "The timers that all scripts share."
+                }
+              ]
             }
           ],
           "returns": [
@@ -269,11 +341,30 @@
       "name": "timers.cancel_all",
       "kind": "function",
       "category": "Managing",
-      "summary": "Cancels every timer.",
-      "description": "Those of other scripts too, but not those of the Clock app.",
+      "summary": "Cancels all of the script's timers.",
+      "description": "Those of other scripts stay. So do those that all scripts share, unless `scope` is `\"shared\"`; then only those go.",
       "signatures": [
         {
-          "parameters": [],
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "scope",
+              "type": "string",
+              "description": "Whose timers: the script's own, or with `\"shared\"` those that all scripts share.",
+              "optional": true,
+              "default": "\"script\"",
+              "suggestions": [
+                {
+                  "insert": "\"script\"",
+                  "description": "The script's own timers."
+                },
+                {
+                  "insert": "\"shared\"",
+                  "description": "The timers that all scripts share."
+                }
+              ]
+            }
+          ],
           "returns": [
             {
               "type": "boolean?",
@@ -301,6 +392,7 @@
     },
     {
       "name": "timers.authorize",
+      "capabilities": ["timers"],
       "kind": "function",
       "category": "Permission",
       "summary": "Asks to allow timers, if not asked before.",

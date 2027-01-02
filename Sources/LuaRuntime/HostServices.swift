@@ -85,6 +85,9 @@ public final class LuaURLSessionClient: LuaHTTPClient, @unchecked Sendable {
     /// A client with an ephemeral session: no cookies or cache kept on disk.
     public static let shared = LuaURLSessionClient(configuration: .ephemeral)
 
+    static let wrongCertificate = LuaServiceError("the server's certificate is not the one given in 'trust'",
+                                                  .connectionFailed)
+
     private let session: URLSession
 
     public init(configuration: URLSessionConfiguration) {
@@ -111,7 +114,7 @@ public final class LuaURLSessionClient: LuaHTTPClient, @unchecked Sendable {
             return response
         } catch {
             guard check.hasRefused else { throw error }
-            throw LuaServiceError("the server's certificate is not the one given in 'trust'", .connectionFailed)
+            throw Self.wrongCertificate
         }
         #else
         throw LuaServiceError("the 'trust' option is not available on this system", .unsupported)
@@ -410,7 +413,8 @@ public struct LuaNotificationButton: Sendable, Equatable {
     }
 }
 
-/// Schedules the notifications of the `notifications` library.
+/// Schedules the notifications of the `notifications` library. Their ids are
+/// the text of a `LuaScopedID`, which says whose they are.
 public protocol LuaNotificationScheduler: Sendable {
     /// Asks the user for permission, if they have not been asked; returns
     /// whether notifications are allowed.
@@ -419,7 +423,6 @@ public protocol LuaNotificationScheduler: Sendable {
     /// `LuaServiceError` when the user has turned notifications off.
     func schedule(_ notification: LuaNotification) async throws
     func cancel(id: String) async throws
-    func cancelAll() async throws
     /// Notifications scheduled and not yet shown.
     func pending() async throws -> [LuaNotification]
 }
@@ -487,10 +490,6 @@ private struct SystemNotifications: LuaNotificationScheduler {
 
     func cancel(id: String) async throws {
         center.removePendingNotificationRequests(withIdentifiers: [id])
-    }
-
-    func cancelAll() async throws {
-        center.removeAllPendingNotificationRequests()
     }
 
     func pending() async throws -> [LuaNotification] {
@@ -699,7 +698,8 @@ public struct LuaPendingTimer: Sendable, Equatable {
 }
 
 /// Runs the timers of the `timers` library, which ring whether or not the
-/// app is open.
+/// app is open. Their ids are the text of a `LuaScopedID`, which says whose
+/// they are.
 public protocol LuaTimerScheduler: Sendable {
     /// Asks the user for permission, if they have not been asked; returns
     /// whether timers are allowed.
@@ -708,7 +708,6 @@ public protocol LuaTimerScheduler: Sendable {
     /// `LuaServiceError` when the user does not allow timers.
     func start(_ timer: LuaTimer) async throws
     func cancel(id: String) async throws
-    func cancelAll() async throws
     func pending() async throws -> [LuaPendingTimer]
 }
 

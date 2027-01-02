@@ -41,6 +41,7 @@
   "entries": [
     {
       "name": "http.get",
+      "capabilityChoices": ["internet", "local_network"],
       "kind": "function",
       "category": "Requests",
       "summary": "Fetches an address.",
@@ -113,6 +114,7 @@
     },
     {
       "name": "http.post",
+      "capabilityChoices": ["internet", "local_network"],
       "kind": "function",
       "category": "Requests",
       "summary": "Sends data to an address.",
@@ -185,6 +187,7 @@
     },
     {
       "name": "http.request",
+      "capabilityChoices": ["internet", "local_network"],
       "kind": "function",
       "category": "Requests",
       "summary": "Sends a request with any method, headers and body.",
@@ -277,6 +280,7 @@
     },
     {
       "name": "http.fingerprint",
+      "capabilityChoices": ["internet", "local_network"],
       "kind": "function",
       "category": "Home devices",
       "summary": "Reads the fingerprint of a device's certificate, to trust it.",

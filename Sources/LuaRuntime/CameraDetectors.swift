@@ -1,6 +1,7 @@
 import Foundation
 
-// Recognizes, in what the camera sees, the triggers of the `camera` library.
+// Recognizes, in what the camera sees, the triggers of the `camera` library,
+// and measures the light.
 
 /// A part of the picture, in fractions of it from the top left.
 struct LuaCameraArea: Hashable {
@@ -187,5 +188,107 @@ struct BarcodeTracker {
         if let last = lastSeen[key], clock - last < gap { return false }
         lastSeen[key] = clock
         return true
+    }
+}
+
+/// Measures how much light there is, as a light meter does: from how bright
+/// the picture is and how the camera is set to get it.
+struct BrightnessMeter {
+    private let area: LuaCameraArea
+    /// Seconds of frames for each reading.
+    private let interval: TimeInterval
+
+    private var sum = 0.0
+    private var count = 0
+    private var start: TimeInterval?
+
+    init(area: LuaCameraArea = .all, interval: TimeInterval) {
+        self.area = area
+        self.interval = interval
+    }
+
+    /// Returns a reading, in lux, when there are enough frames for one.
+    mutating func process(_ frame: LuaCameraFrame) -> Double? {
+        guard let lux = Self.lux(of: frame, in: area) else { return nil }
+        let start = start ?? frame.time
+        self.start = start
+        sum += lux
+        count += 1
+        // Frames come at times that vary a little.
+        guard frame.time - start >= interval - 0.02 else { return nil }
+        let mean = sum / Double(count)
+        sum = 0
+        count = 0
+        self.start = frame.time
+        return Self.rounded(mean)
+    }
+
+    /// `nil` when the camera is not ready.
+    static func lux(of frame: LuaCameraFrame, in area: LuaCameraArea) -> Double? {
+        guard frame.isSettled, let middle = frame.exposure?.middleGray else { return nil }
+        let columns = LuaCameraArea.cells(area.x, area.width, of: frame.width)
+        let rows = LuaCameraArea.cells(area.y, area.height, of: frame.height)
+        var sum = 0.0
+        for y in rows {
+            for x in columns { sum += light[Int(frame.brightness[y * frame.width + x])] }
+        }
+        // Medium gray reflects 18 percent of the light.
+        return middle * sum / Double(columns.count * rows.count) / 0.18
+    }
+
+    /// How much light the values in a picture stand for, from 0 to 1. They
+    /// are not in proportion to it, but follow the sRGB curve.
+    private static let light: [Double] = (0...255).map { value in
+        let value = Double(value) / 255
+        return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+    }
+
+    /// Three digits are more than the camera is good for.
+    static func rounded(_ lux: Double) -> Double {
+        guard lux.isFinite, lux >= 0.001 else { return 0 }
+        let digits = 2 - Int(log10(lux).rounded(.down))
+        let scale = pow(10, Double(abs(digits)))
+        return digits >= 0 ? (lux * scale).rounded() / scale : (lux / scale).rounded() * scale
+    }
+}
+
+/// Notices when it gets bright or dark.
+struct LightDetector {
+    enum Change { case bright, dark }
+
+    private let change: Change
+    private let level: Double
+    private let area: LuaCameraArea
+    /// How far the light must go back before the change counts again, so that
+    /// light around the level does not set it off time after time.
+    private static let margin = 1.25
+    /// How long it must last: a shadow passing by does not count.
+    private static let duration = 0.3
+
+    private var since: TimeInterval?
+    private var isReported = false
+
+    init(_ change: Change, level: Double, area: LuaCameraArea = .all) {
+        self.change = change
+        self.level = level
+        self.area = area
+    }
+
+    /// Returns how bright it is, in lux, when it has become so.
+    mutating func process(_ frame: LuaCameraFrame) -> Double? {
+        guard let lux = BrightnessMeter.lux(of: frame, in: area) else { return nil }
+        if isReported {
+            let isBack = change == .bright ? lux < level / Self.margin : lux > level * Self.margin
+            if isBack { isReported = false }
+        }
+        guard change == .bright ? lux >= level : lux <= level else {
+            since = nil
+            return nil
+        }
+        let start = since ?? frame.time
+        since = start
+        guard !isReported, frame.time - start >= Self.duration - 0.02 else { return nil }
+        isReported = true
+        return BrightnessMeter.rounded(lux)
     }
 }

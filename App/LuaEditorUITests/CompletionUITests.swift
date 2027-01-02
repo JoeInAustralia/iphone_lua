@@ -138,6 +138,32 @@ final class CompletionUITests: XCTestCase {
         attachScreenshot("catalog-inserted")
     }
 
+    /// What a function takes of the phone is under its arguments.
+    func testRequirements() {
+        let app = launch(source: "")
+        app.buttons["catalogButton"].tap()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("sensors.steps")
+        XCTAssertTrue(app.buttons["insert.sensors.steps"].waitForExistence(timeout: 5))
+        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'sensors.steps('")).firstMatch.tap()
+        let needed = app.staticTexts["Needs a step counter."]
+        XCTAssertTrue(needed.waitForExistence(timeout: 5), app.debugDescription)
+        for _ in 0..<4 where !needed.isHittable { app.swipeUp() }
+        attachScreenshot("catalog-requirements")
+    }
+
+    /// Examples/what-can-it-do.lua lists what scripts can use.
+    func testCapabilitiesExample() throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Examples/what-can-it-do.lua")
+        let app = launch(source: try String(contentsOf: file, encoding: .utf8))
+        app.buttons["Run"].tap()
+        XCTAssertTrue(app.staticTexts["bluetooth"].waitForExistence(timeout: 20), app.debugDescription)
+        attachScreenshot("what-can-it-do")
+    }
+
     /// The ⊕ button of a catalog row inserts the entry. This crashed
     /// debug builds when the text view had not been edited yet.
     func testCatalogRowInsertButton() {

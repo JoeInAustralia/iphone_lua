@@ -289,6 +289,34 @@
           "description": "Seconds since the script started, as from `app.elapsed`."
         }
       ]
+    },
+    {
+      "name": "ui.web_message",
+      "luaType": "table",
+      "summary": "A message from a web page.",
+      "fields": [
+        {
+          "name": "message",
+          "type": "any",
+          "description": "What the page gave to `lua.send`; an object or array is a table. Missing when it gave nothing.",
+          "optional": true
+        },
+        {
+          "name": "widget",
+          "type": "widget",
+          "description": "The web view."
+        },
+        {
+          "name": "timestamp",
+          "type": "number",
+          "description": "When it happened: seconds since 1970, as from `date.now`."
+        },
+        {
+          "name": "elapsed",
+          "type": "number",
+          "description": "Seconds since the script started, as from `app.elapsed`."
+        }
+      ]
     }
   ],
   "shared": {
@@ -1863,6 +1891,7 @@
     },
     {
       "name": "ui.camera",
+      "capabilities": ["camera"],
       "kind": "function",
       "category": "Media",
       "summary": "Shows what the camera sees, live.",
@@ -2129,8 +2158,8 @@
       "name": "ui.map",
       "kind": "function",
       "category": "Media",
-      "summary": "An interactive map with markers.",
-      "description": "The person can move the map, which does not change `center`; assigning `center` or `distance` moves it back. It is 300 points high unless you give a `height`. Alone on a screen it fills it.",
+      "summary": "An interactive map with markers and lines.",
+      "description": "The person can move the map, which does not change `center`; assigning `center` or `distance` moves it back. It is 300 points high unless you give a `height`. Alone on a screen it fills it. Reading `markers` or `lines` gives a copy: assign a new list to change the map.",
       "signatures": [
         {
           "arguments": "fields",
@@ -2139,7 +2168,7 @@
             {
               "name": "center",
               "type": "position",
-              "description": "The place in the middle, a table with `latitude` and `longitude` such as `location.current` gives. Without it, the map shows all its markers.",
+              "description": "The place in the middle, a table with `latitude` and `longitude` such as `location.current` gives. Without it, the map shows all its markers and lines.",
               "optional": true
             },
             {
@@ -2153,6 +2182,12 @@
               "name": "markers",
               "type": "table",
               "description": "Places to mark: a list of tables with `latitude`, `longitude` and, if you like, `title`, `icon` (an SF Symbol name) and `color`.",
+              "optional": true
+            },
+            {
+              "name": "lines",
+              "type": "table",
+              "description": "Lines to draw, such as routes: a list of tables with `points`, a list of places with `latitude` and `longitude`, and, if you like, `color` and `line_width` (4 when left out). Each line takes the shortest way over the earth from place to place.",
               "optional": true
             },
             {
@@ -2208,6 +2243,11 @@
         {
           "code": "local places = {}\nui.show(ui.screen({ui.map({\n  center = {latitude = -37.8136, longitude = 144.9631}, distance = 5000,\n  on_tap = function(event)\n    local place = event.place\n    places[#places + 1] = {latitude = place.latitude, longitude = place.longitude, title = #places + 1}\n    event.widget.markers = places\n  end,\n})}))",
           "description": "Puts a marker wherever you tap."
+        },
+        {
+          "code": "local route = {\n  {latitude = -37.8183, longitude = 144.9671},\n  {latitude = -37.8136, longitude = 144.9631},\n  {latitude = -37.8098, longitude = 144.9652},\n}\nlocal map = ui.map({lines = {{points = route, color = \"orange\", line_width = 6}}})\nui.show(ui.screen({title = \"Walk\", map}))\nprint(#map.lines[1].points)",
+          "output": "3\n",
+          "description": "A route."
         }
       ],
       "seeAlso": [
@@ -2302,7 +2342,7 @@
       "kind": "function",
       "category": "Media",
       "summary": "Shows a web page, or HTML of your own.",
-      "description": "It is 400 points high unless you give a `height`. Alone on a screen it fills it.",
+      "description": "It is 400 points high unless you give a `height`. Alone on a screen it fills it.\n\nThe page's JavaScript can send the script a message with `lua.send(value)`, which calls `on_message`. The value can be text, a number, a boolean, an array or an object. Only the page you open and others from the same site can send messages, not sites that the person goes to from there or pages inside the page.",
       "signatures": [
         {
           "arguments": "fields",
@@ -2325,6 +2365,17 @@
               "type": "string",
               "description": "A page on the web, which must start with `https://` unless it is on your own network.",
               "optional": true
+            },
+            {
+              "name": "on_message",
+              "type": "function",
+              "calledWith": [
+                {
+                  "type": "ui.web_message"
+                }
+              ],
+              "description": "Called when the page's JavaScript calls `lua.send(value)`, with a table: the value as `message`, and the web view as `widget`.",
+              "optional": true
             }
           ],
           "returns": [
@@ -2342,6 +2393,10 @@
         },
         {
           "code": "ui.show(ui.screen({title = \"Lua\", ui.webview({url = \"https://www.lua.org\"})}))"
+        },
+        {
+          "code": "local answer = ui.label({text = \"Tap one\"})\nui.show(ui.screen({\n  answer,\n  ui.webview({height = 200, html = [[\n    <button onclick=\"lua.send({name: 'Tea', price: 4})\">Tea</button>\n    <button onclick=\"lua.send({name: 'Coffee', price: 5})\">Coffee</button>\n  ]], on_message = function(event)\n    answer.text = event.message.name .. \" costs $\" .. event.message.price\n  end}),\n}))",
+          "description": "A page whose buttons tell the script what was tapped."
         }
       ],
       "seeAlso": [
@@ -2597,6 +2652,7 @@
     },
     {
       "name": "ui.show",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Screens",
       "summary": "Shows a screen or tabs, in place of any others.",
@@ -2642,6 +2698,7 @@
     },
     {
       "name": "ui.push",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Screens",
       "summary": "Shows a screen on top of the current one, with a back button.",
@@ -2684,6 +2741,7 @@
     },
     {
       "name": "ui.pop",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Screens",
       "summary": "Goes back to the screen below.",
@@ -2709,6 +2767,7 @@
     },
     {
       "name": "ui.sheet",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Screens",
       "summary": "Slides a screen up over the current one, for a task such as adding an item.",
@@ -2778,6 +2837,7 @@
     },
     {
       "name": "ui.dismiss",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Screens",
       "summary": "Closes the top sheet.",
@@ -2826,6 +2886,7 @@
     },
     {
       "name": "ui.close",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Screens",
       "summary": "Closes the interface and ends the program.",
@@ -2874,6 +2935,7 @@
     },
     {
       "name": "ui.alert",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Dialogs",
       "summary": "Shows a message and waits for a button.",
@@ -2931,6 +2993,7 @@
     },
     {
       "name": "ui.confirm",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Dialogs",
       "summary": "Asks a yes-or-no question, with Cancel and another button.",
@@ -2986,6 +3049,7 @@
     },
     {
       "name": "ui.prompt",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Dialogs",
       "summary": "Asks for a line of text.",
@@ -3047,6 +3111,7 @@
     },
     {
       "name": "ui.share",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Sharing and choosing",
       "summary": "Offers text, a link, files or a picture to other apps.",
@@ -3122,6 +3187,7 @@
     },
     {
       "name": "ui.photo_picker",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Sharing and choosing",
       "summary": "Lets the person choose photos or videos from their library.",
@@ -3187,6 +3253,7 @@
     },
     {
       "name": "ui.file_picker",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Sharing and choosing",
       "summary": "Lets the person choose files from the Files app, iCloud included.",
@@ -3245,6 +3312,7 @@
     },
     {
       "name": "ui.after",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Timers",
       "summary": "Calls a function once, after a delay, while the interface is open.",
@@ -3301,6 +3369,7 @@
     },
     {
       "name": "ui.every",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Timers",
       "summary": "Calls a function repeatedly while the interface is open.",

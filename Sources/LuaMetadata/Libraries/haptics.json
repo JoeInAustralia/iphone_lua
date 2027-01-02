@@ -4,6 +4,7 @@
   "origin": "bundled",
   "summary": "Taps and vibrations that you can feel.",
   "description": "Makes the phone tap and vibrate. Nothing waits: the script goes on while the phone vibrates. iPads and the Simulator cannot do this; there these functions do nothing.\n\nIt works while the app is on screen. If you feel nothing, check that System Haptics is on in Settings, under Sounds & Haptics.",
+  "capabilities": ["haptics"],
   "entries": [
     {
       "name": "haptics.play",
@@ -224,6 +225,7 @@
     },
     {
       "name": "haptics.is_available",
+      "capabilities": [],
       "kind": "function",
       "category": "Playing",
       "summary": "Says whether this device can vibrate this way.",

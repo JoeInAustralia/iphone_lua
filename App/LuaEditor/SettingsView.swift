@@ -9,6 +9,8 @@ struct SettingsView: View {
     @State private var phones = NearbyPhones.shared.allowed
     /// The secrets, with the scripts that may use them.
     @State private var secrets = SettingsView.savedSecrets()
+    /// The smart home hubs that scripts can use.
+    @State private var hubs = SharedFolder.smartHomes.paired
 
     var body: some View {
         NavigationStack {
@@ -67,6 +69,21 @@ struct SettingsView: View {
                         Text("Allowed Phones")
                     } footer: {
                         Text("These phones connect to the script beside them without a question. Swipe left to remove one; it is then asked about again.")
+                    }
+                }
+                if !hubs.isEmpty {
+                    Section {
+                        ForEach(hubs, id: \.id) { hub in
+                            LabeledContent(hub.name, value: hub.type.capitalized)
+                        }
+                        .onDelete { offsets in
+                            for hub in offsets.map({ hubs[$0] }) { SharedFolder.smartHomes.forget(hub) }
+                            hubs = SharedFolder.smartHomes.paired
+                        }
+                    } header: {
+                        Text("Smart Home Hubs")
+                    } footer: {
+                        Text("All your scripts can control the devices of these hubs with the smart_home library. Swipe left to remove one; a script then has to pair with it again.")
                     }
                 }
                 if !secrets.isEmpty {

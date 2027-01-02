@@ -76,6 +76,16 @@ final class BluetoothController: NSObject {
         return LuaServiceError(error.localizedDescription, code)
     }
 
+    /// Throws when Bluetooth cannot be used.
+    static func check(_ state: CBManagerState) throws {
+        switch state {
+        case .poweredOn: break
+        case .unauthorized: throw LuaServiceError(refusedMessage, .permissionDenied)
+        case .unsupported: throw LuaServiceError("this device has no Bluetooth Low Energy", .unsupported)
+        default: throw LuaServiceError("Bluetooth is off (turn it on in Settings)", .unavailable)
+        }
+    }
+
     private static let lost = LuaServiceError("the connection was lost", .disconnected)
 
     /// Made when a script first needs it, since making it asks the user for
@@ -130,12 +140,8 @@ final class BluetoothController: NSObject {
     /// The manager, once Bluetooth can be used.
     private func ready() async throws -> CBCentralManager {
         let manager = try await startedManager()
-        switch manager.state {
-        case .poweredOn: return manager
-        case .unauthorized: throw LuaServiceError(Self.refusedMessage, .permissionDenied)
-        case .unsupported: throw LuaServiceError("this device has no Bluetooth Low Energy", .unsupported)
-        default: throw LuaServiceError("Bluetooth is off (turn it on in Settings)", .unavailable)
-        }
+        try Self.check(manager.state)
+        return manager
     }
 
     // MARK: Finding devices
@@ -565,10 +571,20 @@ struct AppBluetooth: LuaBluetoothRadio {
     }
 
     func signal(of id: String) async throws -> Int { try await BluetoothController.shared.signal(of: id) }
+
+    func advertise(_ offer: LuaBluetoothOffer,
+                   handler: @escaping @Sendable (LuaBluetoothVisit) -> Void) async throws -> @Sendable () -> Void {
+        try await BluetoothPeripheral.shared.advertise(offer, handler: handler)
+    }
+
+    func update(_ value: String, to data: Data) async throws {
+        try await BluetoothPeripheral.shared.update(value, to: data)
+    }
 }
 
 #if targetEnvironment(simulator)
-/// The Simulator has no Bluetooth: this makes up a heart rate strap.
+/// The Simulator has no Bluetooth: this makes up a heart rate strap, and a
+/// visitor for what scripts offer.
 final class SimulatedBluetooth: LuaBluetoothRadio, @unchecked Sendable {
     static let shared = SimulatedBluetooth()
     private static let id = "0A0B0C0D-0000-4000-8000-000000000001"
@@ -637,5 +653,22 @@ final class SimulatedBluetooth: LuaBluetoothRadio, @unchecked Sendable {
         try checkLink()
         return -55
     }
+
+    /// The visitor subscribes to everything, and says hello on a serial line.
+    func advertise(_ offer: LuaBluetoothOffer,
+                   handler: @escaping @Sendable (LuaBluetoothVisit) -> Void) async throws -> @Sendable () -> Void {
+        let visit = Task {
+            try await Task.sleep(for: .seconds(1))
+            for value in offer.values where value.isWatchable {
+                handler(.subscribed(true, to: value.id, count: 1, sender: Self.id))
+            }
+            for value in offer.values where value.isStream && value.isWritable {
+                handler(.wrote(Data("hello\n".utf8), to: value.id, sender: Self.id))
+            }
+        }
+        return { visit.cancel() }
+    }
+
+    func update(_ value: String, to data: Data) async throws {}
 }
 #endif

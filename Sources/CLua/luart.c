@@ -8,7 +8,7 @@
 
 #include "luart.h"
 #include "libs/luart_libs.h"
-#include "lua/lstate.h"  /* for luart_note_ignored: how a call's results are used */
+#include "lua/lstate.h"  /* for note_ignored: how a call's results are used */
 
 #include <errno.h>
 #include <limits.h>
@@ -83,6 +83,8 @@ struct luart_runtime {
   struct { lua_CFunction open, output, remove, rename; } unguarded;
   char *storage_path;         /* the script's own values */
   char *shared_storage_path;  /* those of all scripts */
+  int shows_all_storage;      /* to the app, for its list of values */
+  int has_modules;            /* some code has a module as its owner */
   char *shortcut_input;       /* NULL when there is none */
   size_t shortcut_input_len;
 
@@ -482,30 +484,23 @@ static int rt_panic (lua_State *L) {
 ** =======================================================
 */
 
-static int rt_provider_searcher (lua_State *L) {
+/* provide(name): the source and a file name for it, or nil and a message */
+static int rt_provide (lua_State *L) {
   luart_runtime *rt = getrt(L);
   const char *name = luaL_checkstring(L, 1);
-  const char *chunkname;
-  char *source;
+  char *source = NULL;
   size_t length = 0;
-  int status;
-  if (rt->module_provider == NULL) {
-    lua_pushfstring(L, "no module '%s' in project", name);
-    return 1;
-  }
-  chunkname = luaL_gsub(L, name, ".", "/");
-  chunkname = lua_pushfstring(L, "@%s.lua", chunkname);
-  source = rt->module_provider(rt->context, name, &length);
+  if (rt->module_provider != NULL)
+    source = rt->module_provider(rt->context, name, &length);
   if (source == NULL) {
+    lua_pushnil(L);
     lua_pushfstring(L, "no module '%s' in project", name);
-    return 1;
+    return 2;
   }
-  status = luaL_loadbufferx(L, source, length, chunkname, "t");
+  lua_pushlstring(L, source, length);
   free(source);
-  if (status != LUA_OK)
-    return luaL_error(L, "error loading module '%s':\n\t%s",
-                      name, lua_tostring(L, -1));
-  lua_pushstring(L, chunkname + 1);  /* second argument to the loader */
+  lua_pushfstring(L, "%s.lua", luaL_gsub(L, name, ".", "/"));
+  lua_replace(L, -2);  /* the name with slashes */
   return 2;
 }
 
@@ -538,7 +533,7 @@ static int rt_abspath (lua_State *L) {
 
 
 static const char sandbox_script[] =
-  "local provider_searcher, abspath = ...\n"
+  "local abspath = ...\n"
   "local error, select, rawload, rawloadfile = error, select, load, loadfile\n"
   "local function unsupported(name)\n"
   "  return function() error(\"'\" .. name .. \"' is not supported\", 2) end\n"
@@ -575,24 +570,9 @@ static const char sandbox_script[] =
   "end\n"
   "if debug then debug.sethook = unsupported('debug.sethook') end\n"
   "if package then\n"
-  "  local searchpath, loadfile = package.searchpath, loadfile\n"
   "  package.loadlib = unsupported('package.loadlib')\n"
   "  package.cpath = ''\n"
   "  package.path = ''\n"
-  "  package.searchers = {\n"
-  "    package.searchers[1],\n"
-  "    provider_searcher,\n"
-  "    function(name)\n"
-  "      local filename, err = searchpath(name, package.path)\n"
-  "      if not filename then return err end\n"
-  "      local f, msg = loadfile(filename)\n"
-  "      if not f then\n"
-  "        error(\"error loading module '\" .. name .. \"' from file '\" ..\n"
-  "              filename .. \"':\\n\\t\" .. msg, 2)\n"
-  "      end\n"
-  "      return f, filename\n"
-  "    end,\n"
-  "  }\n"
   "end\n";
 
 
@@ -722,6 +702,7 @@ static int rt_open (lua_State *L) {
     {LUART_LIB_SHORTCUTS, "shortcuts", luart_open_shortcuts},
     {LUART_LIB_GRAPHICS, "graphics", luart_open_graphics},
     {LUART_LIB_HOMEKIT, "homekit", luart_open_homekit},
+    {LUART_LIB_SMART_HOME, "smart_home", luart_open_smart_home},
     /* after 'ui', whose widgets it takes */
     {LUART_LIB_WIDGETS, "widgets", luart_open_widgets},
     /* after 'graphics' and 'ui', which show their graphs and the camera */
@@ -752,6 +733,12 @@ static int rt_open (lua_State *L) {
   uint64_t libraries = args->libraries | LUART_LIB_BASE;
   size_t i;
   for (i = 0; i < sizeof(libs) / sizeof(libs[0]); i++) {
+    if (libs[i].flag == LUART_LIB_JSON) {  /* the first of ours */
+      lua_getglobal(L, "error");
+      lua_setfield(L, LUA_REGISTRYINDEX, "luart.error");
+      lua_pushcfunction(L, luart_script_error);
+      lua_setglobal(L, "error");
+    }
     if (libraries & libs[i].flag) {
       luaL_requiref(L, libs[i].name, libs[i].open, 1);
       luart_tell_renamed(L, libs[i].name);
@@ -760,6 +747,8 @@ static int rt_open (lua_State *L) {
       lua_pop(L, 1);
     }
   }
+  lua_getfield(L, LUA_REGISTRYINDEX, "luart.error");
+  lua_setglobal(L, "error");
   open_streams(L);
   lua_pushcfunction(L, rt_print);
   lua_setglobal(L, "print");
@@ -789,9 +778,10 @@ static int rt_open (lua_State *L) {
   if (luaL_loadbufferx(L, sandbox_script, sizeof(sandbox_script) - 1,
                        "=sandbox", "t") != LUA_OK)
     return lua_error(L);
-  lua_pushcfunction(L, rt_provider_searcher);
   lua_pushcfunction(L, rt_abspath);
-  lua_call(L, 2, 0);
+  lua_call(L, 1, 0);
+  /* last, as modules start with the globals that are there now */
+  if (libraries & LUART_LIB_PACKAGE) luart_open_modules(L, rt_provide);
   return 0;
 }
 
@@ -949,6 +939,8 @@ const char *luart_file_root (lua_State *L, int i, int *writable) {
 
 const char *luart_home (lua_State *L) {
   luart_runtime *rt = getrt(L);
+  const char *home = luart_module_home(L);
+  if (home != NULL) return home;
   return rt->home != NULL ? rt->home : luart_file_root(L, 0, NULL);
 }
 
@@ -961,6 +953,26 @@ int luart_protects_scripts (lua_State *L) {
 const char *luart_storage_file (lua_State *L, int shared) {
   luart_runtime *rt = getrt(L);
   return shared ? rt->shared_storage_path : rt->storage_path;
+}
+
+
+void luart_set_shows_all_storage (luart_runtime *rt, int shows) {
+  rt->shows_all_storage = shows;
+}
+
+
+int luart_shows_all_storage (lua_State *L) {
+  return getrt(L)->shows_all_storage;
+}
+
+
+void luart_note_modules (lua_State *L) {
+  getrt(L)->has_modules = 1;
+}
+
+
+int luart_has_modules (lua_State *L) {
+  return getrt(L)->has_modules;
 }
 
 
@@ -1014,17 +1026,20 @@ const char *luart_failure_code (int i) {
 /* Is this a function of the bundled libraries that are written in Lua? Their
    chunks have names such as "=sound"; the app gives scripts "@main.lua" or
    "=main", so the names are compared. */
-static int is_library (CallInfo *ci) {
+int luart_is_library (const CallInfo *ci) {
   static const char *const names[] = {
-    "=app", "=arguments", "=bluetooth", "=bonjour", "=calendar", "=camera",
+    "=accessories", "=app", "=bluetooth", "=bonjour", "=calendar", "=camera",
     "=graphics", "=haptics", "=homekit", "=location", "=mqtt", "=music",
-    "=nearby", "=network", "=secrets", "=sensing", "=sensors", "=socket",
-    "=sound", "=speech", "=timers", "=trigger", "=ui", "=vision",
+    "=nearby", "=network", "=secrets", "=sensing", "=sensors", "=smart_home",
+    "=socket", "=sound", "=speech", "=timers", "=trigger", "=ui", "=vision",
     "=webserver", "=websocket", "=widgets", NULL
   };
   const TString *source;
   int i;
-  if (!isLua(ci)) return 0;
+  if (!isLua(ci)) {
+    const TValue *f = s2v(ci->func.p);
+    return ttisCclosure(f) && luart_stands_in(clCvalue(f)->f);
+  }
   source = clLvalue(s2v(ci->func.p))->p->source;
   if (source == NULL) return 0;
   for (i = 0; names[i] != NULL; i++)
@@ -1046,7 +1061,7 @@ static void note_ignored (lua_State *L) {
   size_t length;
   int top = lua_gettop(L), count;
   /* the function that the script called */
-  while (ci->previous != NULL && is_library(ci->previous)) ci = ci->previous;
+  while (ci->previous != NULL && luart_is_library(ci->previous)) ci = ci->previous;
   if (ci->nresults != 0 || ci->previous == NULL || !isLua(ci->previous)) return;
   memset(&ar, 0, sizeof(ar));
   ar.i_ci = ci->previous;
@@ -1073,12 +1088,18 @@ static void note_ignored (lua_State *L) {
 
 
 void luart_note (lua_State *L) {
-  size_t length;
-  const char *text;
   luaL_where(L, 1);
   lua_insert(L, -2);
+  lua_concat(L, 2);
+  luart_tell(L);
+}
+
+
+void luart_tell (lua_State *L) {
+  size_t length;
+  const char *text;
   lua_pushliteral(L, "\n");
-  lua_concat(L, 3);
+  lua_concat(L, 2);
   text = lua_tolstring(L, -1, &length);
   emit(getrt(L), LUART_STDERR, text, length);
   lua_pop(L, 1);
@@ -1130,6 +1151,7 @@ int luart_host_request (lua_State *L, const char *payload, size_t length) {
   luart_runtime *rt = getrt(L);
   luart_host_call call;
   int status, request;
+  const char *module = luart_module_name(L);
   if (rt->host == NULL) {
     lua_pop(L, 1);
     lua_pushliteral(L, "not available in this app");
@@ -1138,6 +1160,10 @@ int luart_host_request (lua_State *L, const char *payload, size_t length) {
   }
   /* encode the request */
   request = lua_gettop(L);
+  if (module != NULL) {  /* what it asks for is for itself */
+    lua_pushstring(L, module);
+    lua_setfield(L, request, "module");
+  }
   lua_pushcfunction(L, luart_json_encode);
   lua_pushvalue(L, request);
   lua_call(L, 1, 1);
@@ -1366,6 +1392,14 @@ typedef struct load_args {
 } load_args;
 
 
+/* Notes that the function on top of the stack is the script's. */
+static void own_script (lua_State *L) {
+  lua_pushvalue(L, -1);
+  lua_pushboolean(L, 0);
+  luart_own_function(L);
+}
+
+
 /* Compiles the code; leaves the function, or the error message. */
 static int rt_load (lua_State *L) {
   load_args *args = (load_args *)lua_touserdata(L, 1);
@@ -1374,12 +1408,14 @@ static int rt_load (lua_State *L) {
     if (luaL_loadbufferx(L, expr, strlen(expr), args->chunkname, "t")
         == LUA_OK) {
       args->status = LUA_OK;
+      own_script(L);
       return 1;
     }
     lua_pop(L, 2);
   }
   args->status = luaL_loadbufferx(L, args->code, args->length,
                                   args->chunkname, "t");
+  if (args->status == LUA_OK) own_script(L);
   return 1;
 }
 

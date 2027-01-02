@@ -238,6 +238,7 @@
   "entries": [
     {
       "name": "graphics.show",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Canvas",
       "summary": "Fills the screen with an empty canvas to draw on.",
@@ -357,6 +358,7 @@
     },
     {
       "name": "graphics.close",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Canvas",
       "summary": "Closes the canvas.",
@@ -378,6 +380,7 @@
     },
     {
       "name": "graphics.update",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Canvas",
       "summary": "Shows what has been drawn so far.",
@@ -474,6 +477,7 @@
     },
     {
       "name": "graphics.touches",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Input",
       "summary": "The fingers on the canvas now.",
@@ -505,6 +509,7 @@
     },
     {
       "name": "graphics.is_key_down",
+      "capabilities": ["interface"],
       "kind": "function",
       "category": "Input",
       "summary": "Tells whether a key is held down.",
@@ -2629,6 +2634,7 @@
     },
     {
       "name": "image:save",
+      "capabilities": ["file_writing"],
       "kind": "method",
       "category": "Images",
       "summary": "Saves the image as a PNG or JPEG file.",
@@ -2886,6 +2892,7 @@
     },
     {
       "name": "graphics.save_pdf",
+      "capabilities": ["file_writing"],
       "kind": "function",
       "category": "Documents",
       "summary": "Makes a PDF document.",

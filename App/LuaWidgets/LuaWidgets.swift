@@ -91,7 +91,8 @@ struct ScriptTimeline: AppIntentTimelineProvider {
 
     private static let runner = HomeWidgetRunner(store: SharedFolder.widgets, scriptsDirectory: SharedFolder.scripts,
                                                  storage: SharedFolder.storage,
-                                                 secrets: SharedFolder.secrets)
+                                                 secrets: SharedFolder.secrets,
+                                                 smartHomes: SharedFolder.smartHomes)
 
     func placeholder(in context: Context) -> ScriptEntry {
         ScriptEntry(date: Date(), content: .message("Lua"))

@@ -111,6 +111,17 @@ final class HomeWidgetTests: XCTestCase {
         XCTAssertEqual(record?.entries.first?.view?.string("text"), "widget refresh false abc")
     }
 
+    func testWidgetsCanUseSmartHomes() async throws {
+        try write("a.lua", "local _, _, code = smart_home.connect() widgets.show(ui.label({text = code}))")
+        try ScriptMirror.sync(from: documents, to: mirror)
+        let homes = LuaSmartHomes(store: LuaMemorySecrets(), http: LuaSimulatedHub(), network: nil)
+        let runner = HomeWidgetRunner(store: store, scriptsDirectory: mirror, storage: values, http: nil, smartHomes: homes)
+        let record = await runner.record(for: "a.lua")
+        XCTAssertNil(record?.problem)
+        // Without `smartHomes` it would be "unavailable".
+        XCTAssertEqual(record?.entries.first?.view?.string("text"), "not_found")
+    }
+
     // MARK: Store
 
     func testRecordsSurviveAndSort() throws {

@@ -3,7 +3,7 @@
   "name": "bluetooth",
   "origin": "bundled",
   "summary": "Sensors, tags and boards with Bluetooth Low Energy.",
-  "description": "Finds Bluetooth Low Energy devices around you, reads and writes their values, and hears the values that they send: heart rate straps, thermometers, key finders, and boards that you program yourself, such as an ESP32 or a Raspberry Pi. The first use asks for permission.\n\nA device has services, such as \"heart_rate\" and \"battery\", and these have the values. The library knows the names of common ones and what their bytes mean. The others go by their UUIDs, such as \"FFE1\", and you say what the bytes are with a format.\n\nA device that is out of reach does not stop the script: what needs it returns nil and the reason. Bluetooth being off is an error.\n\nIt works while the app is open on screen, not in a script that a shortcut runs in the background; use the Run Lua Script on Screen action there. Headphones and speakers use another kind of Bluetooth, which iOS does not let apps reach.",
+  "description": "Finds Bluetooth Low Energy devices around you, reads and writes their values, and hears the values that they send: heart rate straps, thermometers, key finders, and boards that you program yourself, such as an ESP32 or a Raspberry Pi. The first use asks for permission.\n\nA device has services, such as \"heart_rate\" and \"battery\", and these have the values. The library knows the names of common ones and what their bytes mean. The others go by their UUIDs, such as \"FFE1\", and you say what the bytes are with a format.\n\nA device that is out of reach does not stop the script: what needs it returns nil and the reason. Bluetooth being off is an error.\n\nThe iPhone can also be such a device itself: `bluetooth.advertise` offers values that a computer, a board or another phone reads, changes and subscribes to.\n\nIt works while the app is open on screen, not in a script that a shortcut runs in the background; use the Run Lua Script on Screen action there. Headphones and speakers use another kind of Bluetooth, which iOS does not let apps reach.",
   "types": [
     {
       "name": "device",
@@ -186,8 +186,105 @@
           "description": "Whether the device sends new values by itself."
         }
       ]
+    },
+    {
+      "name": "peripheral",
+      "luaType": "table",
+      "summary": "The iPhone as a Bluetooth device, with the `name` that others see.",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "description": "What others find it by."
+        }
+      ]
+    },
+    {
+      "name": "bluetooth.written",
+      "luaType": "table",
+      "summary": "A value that another device wrote.",
+      "fields": [
+        {
+          "name": "value",
+          "type": "any",
+          "description": "What it is now. Nil when the bytes do not fit the format."
+        },
+        {
+          "name": "data",
+          "type": "string",
+          "description": "The bytes."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "description": "Which value it is, as you gave it."
+        },
+        {
+          "name": "peripheral",
+          "type": "peripheral",
+          "description": "What `bluetooth.advertise` returned."
+        },
+        {
+          "name": "sender",
+          "type": "string",
+          "description": "Tells the other devices apart. It is not their name."
+        },
+        {
+          "name": "timestamp",
+          "type": "number",
+          "description": "When it happened: seconds since 1970, as from `date.now`."
+        },
+        {
+          "name": "elapsed",
+          "type": "number",
+          "description": "Seconds since the script started, as from `app.elapsed`."
+        }
+      ]
+    },
+    {
+      "name": "bluetooth.subscription",
+      "luaType": "table",
+      "summary": "Another device began or ended to listen to a value.",
+      "fields": [
+        {
+          "name": "subscribed",
+          "type": "boolean",
+          "description": "True when it began, false when it ended or went away."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "description": "Which value it is."
+        },
+        {
+          "name": "count",
+          "type": "integer",
+          "description": "How many devices listen to the value now."
+        },
+        {
+          "name": "peripheral",
+          "type": "peripheral",
+          "description": "What `bluetooth.advertise` returned."
+        },
+        {
+          "name": "sender",
+          "type": "string",
+          "description": "Tells the other devices apart. It is not their name."
+        },
+        {
+          "name": "timestamp",
+          "type": "number",
+          "description": "When it happened: seconds since 1970, as from `date.now`."
+        },
+        {
+          "name": "elapsed",
+          "type": "number",
+          "description": "Seconds since the script started, as from `app.elapsed`."
+        }
+      ]
     }
   ],
+  "capabilities": ["bluetooth"],
   "entries": [
     {
       "name": "bluetooth.devices",
@@ -808,7 +905,7 @@
             {
               "name": "value",
               "type": "string|number|table",
-              "description": "What to write: text or bytes in a string, or, with a `format`, a number or a list of numbers."
+              "description": "What to write: text or bytes in a string, or a number for a name such as \"temperature\", or, with a `format`, a number or a list of numbers."
             },
             {
               "name": "format",
@@ -1169,6 +1266,369 @@
       ],
       "seeAlso": [
         "bluetooth.watch"
+      ]
+    },
+    {
+      "name": "bluetooth.advertise",
+      "capabilities": ["bluetooth_advertising"],
+      "kind": "function",
+      "category": "The iPhone as a device",
+      "summary": "Makes the iPhone a Bluetooth device that offers values to others.",
+      "description": "Computers, boards such as an ESP32 or a Raspberry Pi, and other phones can then find the iPhone by the `name`, connect, and read the values or subscribe to them. Those that are `writable` they can change. Without `values`, others can only notice that the iPhone is near.\n\nEach of the `values` is a table:\n\n- `name`: a name that the library knows, such as \"temperature\", \"heart_rate\" or \"uart\" (a serial line, for text in both directions), or else a UUID that you choose, such as \"FFE1\". It can go first without its name.\n- `value`: what it is at first.\n- `format`: what the bytes are, as with `device:write`. The names that the library knows need none.\n- `writable`: true to let others change it.\n- `service`: the service it is in, when it should not be the usual one.\n\nThe script goes on after its last line, and the screen stays on, until `peripheral:stop` or you tap Stop. The iPhone offers one set of values at a time.\n\nAnyone nearby can connect, read the values and write the writable ones. Before something important happens, such as opening a door, let the other side prove that it knows a secret, for example with `crypto.hmac`.\n\niOS lets this work only while the app is on screen. It keeps some services to itself, such as \"battery\", and the iPhone cannot be a keyboard, mouse, game controller or speaker. After connecting, others may show the iPhone's own name.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "What others find it by. Keep it short: about 8 letters always fit, and longer ones may be cut.",
+              "subject": true
+            },
+            {
+              "name": "values",
+              "type": "table[]",
+              "description": "What to offer: a list of tables with a `name` and, if you like, `value`, `format`, `writable` and `service`.",
+              "optional": true,
+              "suggestions": [
+                {
+                  "insert": "{\n  {\"temperature\", value = ${1:21.5}},\n}",
+                  "label": "{ {\"temperature\", ...} }",
+                  "description": "A standard value."
+                },
+                {
+                  "insert": "{\n  {\"${1:FFE1}\", value = ${2:0}, format = \"${3:uint8}\", writable = ${4:true}},\n}",
+                  "label": "{ {\"FFE1\", ...} }",
+                  "description": "A value of your own, which others can change."
+                },
+                {
+                  "insert": "{{\"uart\"}}",
+                  "description": "A serial line, for text in both directions."
+                }
+              ]
+            },
+            {
+              "name": "service",
+              "type": "string",
+              "description": "The service that all the values are in, by name or UUID. Without it, standard values are in their usual services, and the others in one of the library's own.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "peripheral?",
+              "description": "The iPhone as others see it; nil when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"busy\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local phone = assert(bluetooth.advertise({\"Joe\", values = {\n  {\"temperature\", value = 21.5},\n  {\"FFE1\", value = 0, format = \"uint8\", writable = true},\n}}))\nphone:on_value({\"FFE1\", on_event = function(event) print(event.value) end})"
+        },
+        {
+          "code": "local strap = assert(bluetooth.advertise({\"Strap\", values = {{\"heart_rate\", value = 70}}}))\nui.every({interval = 1, call = function()\n  strap:write({\"heart_rate\", value = math.random(65, 75)})\nend})",
+          "description": "Pretends to be a heart rate strap, to try other apps."
+        },
+        {
+          "code": "local key = assert(secrets.get(\"door\"))\nlocal phone = assert(bluetooth.advertise({\"Joe\", values = {{\"uart\"}}}))\nphone:on_value({\"uart\", on_event = function(event)\n  phone:write({\"uart\", value = crypto.hmac({event.data, key = key, algorithm = \"sha256\"}) .. \"\\n\"})\nend})",
+          "description": "Proves to a door that it is you: the door sends random text, and compares the answer with its own."
+        }
+      ],
+      "seeAlso": [
+        "peripheral:write",
+        "peripheral:on_value",
+        "peripheral:stop",
+        "nearby.host"
+      ]
+    },
+    {
+      "name": "peripheral:write",
+      "capabilities": ["bluetooth_advertising"],
+      "kind": "method",
+      "category": "The iPhone as a device",
+      "summary": "Changes an offered value and sends it to those who listen.",
+      "description": "Devices that subscribed to the value get it at once; others get it when they read. With \"uart\" the text only goes to those that listen now.\n\nA value can have 512 bytes. Devices that subscribed may get only the start of one with more than about 180, and the rest when they read it. Text for \"uart\" can have any length, and is sent in pieces.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Which value: its name or UUID, as in `bluetooth.advertise`.",
+              "subject": true,
+              "suggestions": [
+                {
+                  "insert": "\"uart\"",
+                  "description": "The serial line, for text in both directions."
+                },
+                {
+                  "insert": "\"temperature\"",
+                  "description": "Degrees Celsius."
+                }
+              ]
+            },
+            {
+              "name": "value",
+              "type": "any",
+              "description": "The new value: text or bytes in a string, or what goes with the value's name or `format`."
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "true, or nil when it could not be sent."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local phone = assert(bluetooth.advertise({\"Level\", values = {{\"FFE1\", format = \"float\"}}}))\nsensors.watch({\"tilt\", on_event = function(event)\n  phone:write({\"FFE1\", value = event.pitch})\nend, rate = 10})",
+          "description": "Another device sees live how the iPhone is tilted."
+        }
+      ],
+      "seeAlso": [
+        "bluetooth.advertise",
+        "peripheral:read"
+      ]
+    },
+    {
+      "name": "peripheral:read",
+      "capabilities": ["bluetooth_advertising"],
+      "kind": "method",
+      "category": "The iPhone as a device",
+      "summary": "What an offered value is now.",
+      "description": "The last that the script or another device wrote. For \"uart\", the last text that came.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Which value: its name or UUID, as in `bluetooth.advertise`.",
+              "subject": true,
+              "suggestions": [
+                {
+                  "insert": "\"uart\"",
+                  "description": "The serial line, for text in both directions."
+                },
+                {
+                  "insert": "\"temperature\"",
+                  "description": "Degrees Celsius."
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "any",
+              "description": "The value; nil when it has none yet."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"invalid_data\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local phone = assert(bluetooth.advertise({\"Lamp\", values = {{\"FFE1\", value = 0, format = \"uint8\", writable = true}}}))\nui.every({interval = 1, call = function() print(phone:read(\"FFE1\")) end})"
+        }
+      ],
+      "seeAlso": [
+        "peripheral:on_value",
+        "peripheral:write"
+      ]
+    },
+    {
+      "name": "peripheral:on_value",
+      "capabilities": ["bluetooth_advertising"],
+      "kind": "method",
+      "category": "The iPhone as a device",
+      "summary": "Calls a function when another device writes a value.",
+      "description": "What the script itself writes is not reported. `trigger.use` can make it a trigger.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "Which value: its name or UUID, as in `bluetooth.advertise`. It must be \"uart\" or `writable`.",
+              "subject": true,
+              "suggestions": [
+                {
+                  "insert": "\"uart\"",
+                  "description": "The serial line, for text in both directions."
+                }
+              ]
+            },
+            {
+              "name": "on_event",
+              "type": "function",
+              "calledWith": [
+                {
+                  "type": "bluetooth.written"
+                }
+              ],
+              "description": "Called with a table: the `value`, its bytes as `data`, the `name`, the `peripheral`, the `sender`, and the `timestamp` and `elapsed`. `value` is nil when the bytes do not fit the format.",
+              "suggestions": [
+                {
+                  "insert": "function(event)\n  ${1:print(event.value)}\nend",
+                  "label": "function(event) ... end",
+                  "description": "Called with each event."
+                }
+              ]
+            },
+            {
+              "name": "value",
+              "type": "any",
+              "description": "Call the function only for this value, such as 1 for a button that is pressed.",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "listener?",
+              "description": "Call its `stop` method to stop listening."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local phone = assert(bluetooth.advertise({\"Joe\", values = {{\"uart\"}}}))\nphone:on_value({\"uart\", on_event = function(event)\n  speech.say(event.value)\nend})",
+          "description": "Says what a computer or a board sends."
+        }
+      ],
+      "seeAlso": [
+        "peripheral:on_subscription",
+        "trigger.use",
+        "listener:stop"
+      ]
+    },
+    {
+      "name": "peripheral:on_subscription",
+      "capabilities": ["bluetooth_advertising"],
+      "kind": "method",
+      "category": "The iPhone as a device",
+      "summary": "Calls a function when a device begins or ends to listen to a value.",
+      "description": "This is the only sign that iOS gives of who is connected: a device that only reads or writes goes unnoticed. One that goes away counts as ending.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "on_event",
+              "type": "function",
+              "calledWith": [
+                {
+                  "type": "bluetooth.subscription"
+                }
+              ],
+              "description": "Called with a table: `subscribed` (true or false), the `name` of the value, the `count` of devices that listen to it now, the `peripheral`, the `sender`, and the `timestamp` and `elapsed`.",
+              "suggestions": [
+                {
+                  "insert": "function(event)\n  ${1:print(event.name, event.count)}\nend",
+                  "label": "function(event) ... end",
+                  "description": "Called with each event."
+                }
+              ],
+              "subject": true
+            }
+          ],
+          "returns": [
+            {
+              "type": "listener?",
+              "description": "Call its `stop` method to stop listening."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local phone = assert(bluetooth.advertise({\"Joe\", values = {{\"uart\"}}}))\nphone:on_subscription(function(event)\n  if event.subscribed then phone:write({\"uart\", value = \"Welcome\\n\"}) end\nend)"
+        }
+      ],
+      "seeAlso": [
+        "peripheral:on_value",
+        "listener:stop"
+      ]
+    },
+    {
+      "name": "peripheral:stop",
+      "capabilities": ["bluetooth_advertising"],
+      "kind": "method",
+      "category": "The iPhone as a device",
+      "summary": "Stops being a device for others.",
+      "description": "Also stops its listeners. Stopping twice does nothing.",
+      "signatures": [
+        {
+          "parameters": [],
+          "returns": [
+            {
+              "type": "boolean?",
+              "description": "True, or nil when it could not be done."
+            },
+            {
+              "type": "string?",
+              "description": "Why not, when it did not work."
+            },
+            {
+              "type": "string?",
+              "description": "The sort of failure, such as \"unavailable\"."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local phone = assert(bluetooth.advertise(\"Joe\"))\nui.after({delay = 60, call = function() phone:stop() end})",
+          "description": "Others can notice for a minute that the iPhone is near."
+        }
+      ],
+      "seeAlso": [
+        "bluetooth.advertise"
       ]
     }
   ]

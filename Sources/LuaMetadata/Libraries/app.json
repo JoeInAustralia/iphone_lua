@@ -2,8 +2,8 @@
   "format": 1,
   "name": "app",
   "origin": "bundled",
-  "summary": "How the script was started, and whether it is on screen.",
-  "description": "The same script can run from the editor, from a shortcut, for a Home Screen widget and by a tap on a notification. These functions tell it which, so that it can show an interface in one and return a result in another.",
+  "summary": "How the script was started, whether it is on screen, and what it can use.",
+  "description": "The same script can run from the editor, from a shortcut, for a Home Screen widget and by a tap on a notification. These functions tell it which, so that it can show an interface in one and return a result in another. `app.capability` tells whether the phone can do something for the script, before it tries.",
   "types": [
     {
       "name": "app.activation",
@@ -34,6 +34,18 @@
           "optional": true
         },
         {
+          "name": "scope",
+          "type": "string",
+          "description": "`\"shared\"` for a notification or a timer that all scripts share.",
+          "optional": true
+        },
+        {
+          "name": "module",
+          "type": "string",
+          "description": "The name of the module that made the notification or the timer, such as `\"joe.tides\"`. Nil for the script's own.",
+          "optional": true
+        },
+        {
           "name": "text",
           "type": "string",
           "description": "What was typed, for a notification's button with `reply`.",
@@ -49,6 +61,47 @@
           "name": "timestamp",
           "type": "number",
           "description": "When the app was told to start the script: seconds since 1970, as from `date.now`.",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "name": "app.capability_report",
+      "luaType": "table",
+      "summary": "Whether the script can use something, and if not, why.",
+      "fields": [
+        {
+          "name": "available",
+          "type": "boolean",
+          "description": "False when something is known to prevent it now. True is no promise: see `reason`."
+        },
+        {
+          "name": "supported",
+          "type": "boolean",
+          "description": "Whether this device and its version of iOS have it. Nil when that cannot be told here, as when iOS refreshes a widget.",
+          "optional": true
+        },
+        {
+          "name": "permission",
+          "type": "string",
+          "description": "\"granted\", \"denied\", \"not_determined\" (you have not been asked), \"restricted\" (by Screen Time or who manages the phone), \"not_required\", or \"unknown\" when iOS does not tell."
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "description": "In words, what prevents it, or what is uncertain although `available` is true.",
+          "optional": true
+        },
+        {
+          "name": "limitation",
+          "type": "string",
+          "description": "What sort of thing prevents it: \"hardware\", \"ios_version\", \"permission\", \"context\" (where the script runs), \"setup\" (something to do once, such as pairing) or \"temporary\" (such as Bluetooth that is off). Nil when `available` is true.",
+          "optional": true
+        },
+        {
+          "name": "code",
+          "type": "string",
+          "description": "The code that the library's functions would fail with, such as \"unsupported\". Nil when `available` is true.",
           "optional": true
         }
       ]
@@ -120,6 +173,416 @@
       ],
       "seeAlso": [
         "app.event"
+      ]
+    },
+    {
+      "name": "app.capability",
+      "kind": "function",
+      "category": "What can be used",
+      "summary": "Says whether the script can use something, and if not, why.",
+      "description": "It only looks: nothing is switched on, and iOS does not ask for permission.\n\nWhen you have not been asked yet, `available` is true and `permission` is \"not_determined\", so that a script that checks first goes on, and iOS asks when it uses the thing. iOS does not tell in advance whether the app may reach devices on your network or measure distances to other phones, and for HomeKit only once a script has used it since the app was opened; `permission` is \"unknown\" then.\n\nThings can change after the check, and some show only on trying, so still look at what the function itself returns.\n\nFunctions of one library can differ: `\"step_history\"` works in a shortcut, `\"live_steps\"` only on screen. The catalog lists under Requirements what each function takes, and the names to check. An unknown name is an error.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "What the script wants to use, such as \"camera\" or \"step_history\".",
+              "subject": true,
+              "suggestions": [
+                {
+                  "insert": "\"activity\"",
+                  "description": "Whether you walk, run, cycle or drive."
+                },
+                {
+                  "insert": "\"addresses\"",
+                  "description": "Finding addresses and places on the map."
+                },
+                {
+                  "insert": "\"back_depth\"",
+                  "description": "Measuring shapes with the LiDAR scanner."
+                },
+                {
+                  "insert": "\"battery\"",
+                  "description": "How full the battery is."
+                },
+                {
+                  "insert": "\"bluetooth\"",
+                  "description": "Finding and using Bluetooth devices."
+                },
+                {
+                  "insert": "\"bluetooth_advertising\"",
+                  "description": "Letting other devices find this one by Bluetooth."
+                },
+                {
+                  "insert": "\"camera\"",
+                  "description": "Photos, videos and what the camera sees."
+                },
+                {
+                  "insert": "\"clipboard\"",
+                  "description": "Reading and changing the clipboard."
+                },
+                {
+                  "insert": "\"compass\"",
+                  "description": "Which way the phone points."
+                },
+                {
+                  "insert": "\"face_id\"",
+                  "description": "Secrets that need Face ID, Touch ID or the passcode."
+                },
+                {
+                  "insert": "\"file_writing\"",
+                  "description": "Creating and changing files."
+                },
+                {
+                  "insert": "\"front_depth\"",
+                  "description": "Measuring shapes with the Face ID camera."
+                },
+                {
+                  "insert": "\"haptics\"",
+                  "description": "Taps and vibrations."
+                },
+                {
+                  "insert": "\"head\"",
+                  "description": "How you move your head, by your AirPods."
+                },
+                {
+                  "insert": "\"homekit\"",
+                  "description": "The accessories and scenes of the Home app."
+                },
+                {
+                  "insert": "\"interface\"",
+                  "description": "Showing screens, dialogs and a canvas."
+                },
+                {
+                  "insert": "\"internet\"",
+                  "description": "A connection to the internet."
+                },
+                {
+                  "insert": "\"live_sensors\"",
+                  "description": "Following sensors as they change, and their triggers."
+                },
+                {
+                  "insert": "\"live_steps\"",
+                  "description": "The trigger \"steps\", while you walk."
+                },
+                {
+                  "insert": "\"local_network\"",
+                  "description": "Reaching devices on your own network."
+                },
+                {
+                  "insert": "\"location\"",
+                  "description": "Where the phone is now."
+                },
+                {
+                  "insert": "\"location_updates\"",
+                  "description": "Following where the phone goes."
+                },
+                {
+                  "insert": "\"magnetic_field\"",
+                  "description": "The magnetic field."
+                },
+                {
+                  "insert": "\"microphone\"",
+                  "description": "Listening and recording."
+                },
+                {
+                  "insert": "\"motion\"",
+                  "description": "Acceleration, gravity, rotation and tilt."
+                },
+                {
+                  "insert": "\"nearby\"",
+                  "description": "Messages between phones near each other."
+                },
+                {
+                  "insert": "\"nearby_distance\"",
+                  "description": "How far away another phone is."
+                },
+                {
+                  "insert": "\"notifications\"",
+                  "description": "Showing notifications, now or later."
+                },
+                {
+                  "insert": "\"photo_library\"",
+                  "description": "Adding photos and videos to the Photos app."
+                },
+                {
+                  "insert": "\"pressure\"",
+                  "description": "Air pressure and changes of height."
+                },
+                {
+                  "insert": "\"proximity\"",
+                  "description": "Whether something is close to the screen."
+                },
+                {
+                  "insert": "\"shortcuts\"",
+                  "description": "Running shortcuts from a script."
+                },
+                {
+                  "insert": "\"smart_home\"",
+                  "description": "Devices of a smart home hub."
+                },
+                {
+                  "insert": "\"speaker\"",
+                  "description": "Playing sounds and music, and speaking."
+                },
+                {
+                  "insert": "\"step_history\"",
+                  "description": "The steps of the last seven days."
+                },
+                {
+                  "insert": "\"timers\"",
+                  "description": "Timers and alarms that ring when the phone is silent."
+                },
+                {
+                  "insert": "\"torch\"",
+                  "description": "The light beside the back camera."
+                },
+                {
+                  "insert": "\"triggers\"",
+                  "description": "Responding to Siri, taps, and changes at home."
+                },
+                {
+                  "insert": "\"vision\"",
+                  "description": "Finding text, objects and faces in pictures."
+                },
+                {
+                  "insert": "\"web_server\"",
+                  "description": "Web pages that the script serves."
+                },
+                {
+                  "insert": "\"widgets\"",
+                  "description": "Showing things in Home Screen widgets."
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "app.capability_report",
+              "description": "What is known about it."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "local found = app.capability(\"camera\")\nif found.available then\n  print(assert(camera.take_photo()))\nelse\n  print(found.reason)\nend"
+        },
+        {
+          "code": "local bluetooth = app.capability(\"bluetooth\")\nif bluetooth.limitation == \"temporary\" then\n  ui.alert({\"Not now\", message = bluetooth.reason})\nelseif bluetooth.limitation == \"permission\" then\n  ui.alert({\"Not allowed\", message = bluetooth.reason})\nend",
+          "description": "Tells what may pass from what needs a change in Settings."
+        },
+        {
+          "code": "for _, name in ipairs({\"back_depth\", \"timers\", \"nearby_distance\"}) do\n  local found = app.capability(name)\n  print(name, found.supported, found.reason or \"\")\nend",
+          "description": "What this phone has."
+        }
+      ],
+      "seeAlso": [
+        "app.is_available",
+        "app.is_on_screen",
+        "sensors.is_available"
+      ]
+    },
+    {
+      "name": "app.is_available",
+      "kind": "function",
+      "category": "What can be used",
+      "summary": "Says whether the script can use something: true or false.",
+      "description": "The `available` of `app.capability`, which also gives the reason. Like that, it asks for no permission, and is true while you have not been asked.",
+      "signatures": [
+        {
+          "arguments": "named",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "string",
+              "description": "What the script wants to use, such as \"camera\" or \"step_history\".",
+              "subject": true,
+              "suggestions": [
+                {
+                  "insert": "\"activity\"",
+                  "description": "Whether you walk, run, cycle or drive."
+                },
+                {
+                  "insert": "\"addresses\"",
+                  "description": "Finding addresses and places on the map."
+                },
+                {
+                  "insert": "\"back_depth\"",
+                  "description": "Measuring shapes with the LiDAR scanner."
+                },
+                {
+                  "insert": "\"battery\"",
+                  "description": "How full the battery is."
+                },
+                {
+                  "insert": "\"bluetooth\"",
+                  "description": "Finding and using Bluetooth devices."
+                },
+                {
+                  "insert": "\"bluetooth_advertising\"",
+                  "description": "Letting other devices find this one by Bluetooth."
+                },
+                {
+                  "insert": "\"camera\"",
+                  "description": "Photos, videos and what the camera sees."
+                },
+                {
+                  "insert": "\"clipboard\"",
+                  "description": "Reading and changing the clipboard."
+                },
+                {
+                  "insert": "\"compass\"",
+                  "description": "Which way the phone points."
+                },
+                {
+                  "insert": "\"face_id\"",
+                  "description": "Secrets that need Face ID, Touch ID or the passcode."
+                },
+                {
+                  "insert": "\"file_writing\"",
+                  "description": "Creating and changing files."
+                },
+                {
+                  "insert": "\"front_depth\"",
+                  "description": "Measuring shapes with the Face ID camera."
+                },
+                {
+                  "insert": "\"haptics\"",
+                  "description": "Taps and vibrations."
+                },
+                {
+                  "insert": "\"head\"",
+                  "description": "How you move your head, by your AirPods."
+                },
+                {
+                  "insert": "\"homekit\"",
+                  "description": "The accessories and scenes of the Home app."
+                },
+                {
+                  "insert": "\"interface\"",
+                  "description": "Showing screens, dialogs and a canvas."
+                },
+                {
+                  "insert": "\"internet\"",
+                  "description": "A connection to the internet."
+                },
+                {
+                  "insert": "\"live_sensors\"",
+                  "description": "Following sensors as they change, and their triggers."
+                },
+                {
+                  "insert": "\"live_steps\"",
+                  "description": "The trigger \"steps\", while you walk."
+                },
+                {
+                  "insert": "\"local_network\"",
+                  "description": "Reaching devices on your own network."
+                },
+                {
+                  "insert": "\"location\"",
+                  "description": "Where the phone is now."
+                },
+                {
+                  "insert": "\"location_updates\"",
+                  "description": "Following where the phone goes."
+                },
+                {
+                  "insert": "\"magnetic_field\"",
+                  "description": "The magnetic field."
+                },
+                {
+                  "insert": "\"microphone\"",
+                  "description": "Listening and recording."
+                },
+                {
+                  "insert": "\"motion\"",
+                  "description": "Acceleration, gravity, rotation and tilt."
+                },
+                {
+                  "insert": "\"nearby\"",
+                  "description": "Messages between phones near each other."
+                },
+                {
+                  "insert": "\"nearby_distance\"",
+                  "description": "How far away another phone is."
+                },
+                {
+                  "insert": "\"notifications\"",
+                  "description": "Showing notifications, now or later."
+                },
+                {
+                  "insert": "\"photo_library\"",
+                  "description": "Adding photos and videos to the Photos app."
+                },
+                {
+                  "insert": "\"pressure\"",
+                  "description": "Air pressure and changes of height."
+                },
+                {
+                  "insert": "\"proximity\"",
+                  "description": "Whether something is close to the screen."
+                },
+                {
+                  "insert": "\"shortcuts\"",
+                  "description": "Running shortcuts from a script."
+                },
+                {
+                  "insert": "\"smart_home\"",
+                  "description": "Devices of a smart home hub."
+                },
+                {
+                  "insert": "\"speaker\"",
+                  "description": "Playing sounds and music, and speaking."
+                },
+                {
+                  "insert": "\"step_history\"",
+                  "description": "The steps of the last seven days."
+                },
+                {
+                  "insert": "\"timers\"",
+                  "description": "Timers and alarms that ring when the phone is silent."
+                },
+                {
+                  "insert": "\"torch\"",
+                  "description": "The light beside the back camera."
+                },
+                {
+                  "insert": "\"triggers\"",
+                  "description": "Responding to Siri, taps, and changes at home."
+                },
+                {
+                  "insert": "\"vision\"",
+                  "description": "Finding text, objects and faces in pictures."
+                },
+                {
+                  "insert": "\"web_server\"",
+                  "description": "Web pages that the script serves."
+                },
+                {
+                  "insert": "\"widgets\"",
+                  "description": "Showing things in Home Screen widgets."
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "description": "False when something is known to prevent it now."
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "code": "if app.is_available(\"haptics\") then haptics.play(\"success\") end"
+        }
+      ],
+      "seeAlso": [
+        "app.capability"
       ]
     },
     {

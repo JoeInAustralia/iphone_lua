@@ -37,6 +37,15 @@ final class HomeKitController: NSObject {
         UIApplication.shared.applicationState == .background
     }
 
+    /// What the user has allowed, if a script has used HomeKit since the app
+    /// was opened. Before that, finding out would ask.
+    var permission: LuaPermissionStatus? {
+        guard let status = manager?.authorizationStatus else { return nil }
+        if !status.contains(.determined) { return .notDetermined }
+        if status.contains(.restricted) { return .restricted }
+        return status.contains(.authorized) ? .granted : .denied
+    }
+
     /// Asks for access if need be, and waits for the user's answer.
     func authorize() async throws -> Bool {
         let manager = self.manager ?? HMHomeManager()

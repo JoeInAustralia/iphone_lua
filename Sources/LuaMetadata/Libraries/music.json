@@ -26,6 +26,7 @@
   "entries": [
     {
       "name": "music.play",
+      "capabilities": ["speaker"],
       "kind": "function",
       "category": "Playing",
       "summary": "Plays a tune or a song.",
@@ -194,6 +195,7 @@
     },
     {
       "name": "music.save",
+      "capabilities": ["file_writing"],
       "kind": "function",
       "category": "Saving",
       "summary": "Saves a tune or a song as a sound file or a MIDI file.",

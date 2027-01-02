@@ -8,12 +8,12 @@
     {
       "name": "accessory",
       "luaType": "table",
-      "summary": "An accessory, or one of its `services`: `name`, `type`, `room`, `home`, `reachable` and `id`.",
+      "summary": "An accessory, or one of its `services`: `name`, `type`, `room`, `home`, `reachable` and `id`. From `homekit` or `smart_home`.",
       "fields": [
         {
           "name": "name",
           "type": "string",
-          "description": "Its name in the Home app."
+          "description": "Its name in the Home app, or in the hub's own."
         },
         {
           "name": "type",
@@ -63,6 +63,18 @@
           "name": "accessory",
           "type": "string",
           "description": "For one of its `services`: the name of the accessory.",
+          "optional": true
+        },
+        {
+          "name": "group",
+          "type": "string",
+          "description": "From `smart_home`, for a bulb that is part of a lamp: the lamp's name.",
+          "optional": true
+        },
+        {
+          "name": "members",
+          "type": "string[]",
+          "description": "From `smart_home`, for a lamp of several bulbs: their names.",
           "optional": true
         }
       ]
@@ -223,6 +235,7 @@
       ]
     }
   ],
+  "capabilities": ["homekit"],
   "entries": [
     {
       "name": "homekit.find",
@@ -486,6 +499,7 @@
     },
     {
       "name": "accessory:get",
+      "capabilityChoices": ["homekit", "smart_home"],
       "kind": "method",
       "category": "Reading and changing",
       "summary": "Reads a value from an accessory.",
@@ -572,10 +586,11 @@
     },
     {
       "name": "accessory:set",
+      "capabilityChoices": ["homekit", "smart_home"],
       "kind": "method",
       "category": "Reading and changing",
       "summary": "Changes a value of an accessory.",
-      "description": "A value the accessory does not take is an error that says which it does.",
+      "description": "A value the accessory does not take is an error that says which it does. When one of several values cannot be changed, the others still are.",
       "signatures": [
         {
           "arguments": "fields",
@@ -602,6 +617,10 @@
         },
         {
           "code": "local heating = assert(homekit.find(\"Thermostat\"))\nheating:set({target_heating_cooling = \"heat\", target_temperature = 20.5})"
+        },
+        {
+          "code": "local home = assert(smart_home.connect())\nassert(home:find(\"Desk lamp\")):set({on = true, color_temperature = 2700})",
+          "description": "A warm white, with a smart home hub."
         }
       ],
       "seeAlso": [
@@ -611,6 +630,7 @@
     },
     {
       "name": "accessory:turn_on",
+      "capabilityChoices": ["homekit", "smart_home"],
       "kind": "method",
       "category": "Reading and changing",
       "summary": "Turns an accessory on.",
@@ -645,6 +665,7 @@
     },
     {
       "name": "accessory:turn_off",
+      "capabilityChoices": ["homekit", "smart_home"],
       "kind": "method",
       "category": "Reading and changing",
       "summary": "Turns an accessory off.",
@@ -679,6 +700,7 @@
     },
     {
       "name": "accessory:toggle",
+      "capabilityChoices": ["homekit", "smart_home"],
       "kind": "method",
       "category": "Reading and changing",
       "summary": "Turns an accessory on if it is off, and off if it is on.",
@@ -713,6 +735,7 @@
     },
     {
       "name": "accessory:has",
+      "capabilityChoices": ["homekit", "smart_home"],
       "kind": "method",
       "category": "Reading and changing",
       "summary": "Whether an accessory has a value of some kind.",
@@ -805,6 +828,8 @@
     },
     {
       "name": "accessory:on_change",
+      "capabilities": ["triggers"],
+      "capabilityChoices": ["homekit", "smart_home"],
       "kind": "method",
       "category": "Changes",
       "summary": "Calls a function when a value of an accessory changes.",
@@ -931,6 +956,7 @@
     },
     {
       "name": "accessory:characteristics",
+      "capabilityChoices": ["homekit", "smart_home"],
       "kind": "method",
       "category": "Reading and changing",
       "summary": "Lists what can be read and changed on an accessory.",

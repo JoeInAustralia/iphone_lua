@@ -69,6 +69,7 @@
     },
     {
       "name": "shortcuts.run",
+      "capabilities": ["shortcuts"],
       "kind": "function",
       "category": "Running Shortcuts",
       "summary": "Runs a shortcut and returns its result.",

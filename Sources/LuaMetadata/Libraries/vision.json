@@ -502,6 +502,7 @@
       ]
     }
   ],
+  "capabilities": ["vision"],
   "entries": [
     {
       "name": "vision.text",
@@ -847,6 +848,7 @@
     },
     {
       "name": "vision.on",
+      "capabilities": ["camera", "vision"],
       "kind": "function",
       "category": "Watching",
       "summary": "Calls a function each time something comes into the camera's view.",
@@ -1044,6 +1046,7 @@
     },
     {
       "name": "vision.wait_for",
+      "capabilities": ["camera", "vision"],
       "kind": "function",
       "category": "Watching",
       "summary": "Waits until something comes into the camera's view.",
@@ -1180,6 +1183,7 @@
     },
     {
       "name": "vision.watch",
+      "capabilities": ["camera", "vision"],
       "kind": "function",
       "category": "Watching",
       "summary": "Calls a function with everything found, again and again.",
@@ -1325,6 +1329,7 @@
     },
     {
       "name": "vision.names",
+      "capabilities": [],
       "kind": "function",
       "category": "What it knows",
       "summary": "Lists the things that `vision.classify` can name.",
@@ -1352,6 +1357,7 @@
     },
     {
       "name": "vision.languages",
+      "capabilities": [],
       "kind": "function",
       "category": "What it knows",
       "summary": "Lists the languages that `vision.text` can read.",

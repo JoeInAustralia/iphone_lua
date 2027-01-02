@@ -24,6 +24,9 @@ final class LocationController: NSObject {
         manager.pausesLocationUpdatesAutomatically = false
     }
 
+    /// What the user has allowed, without asking.
+    var permission: LuaPermissionStatus { LuaPermissionStatus(manager.authorizationStatus) }
+
     private var isInBackground: Bool { UIApplication.shared.applicationState == .background }
 
     /// Asks for access if need be, and waits for the user's answer.

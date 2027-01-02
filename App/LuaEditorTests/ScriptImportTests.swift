@@ -188,6 +188,39 @@ final class ScriptImportTests: XCTestCase {
         XCTAssertEqual(ScriptLibrary.current("\(folder).lua"), moved)
     }
 
+    /// Modules with the same file name are versions of each other only when
+    /// they say the same name.
+    func testModules() throws {
+        // A name part starts with a letter and has no capitals.
+        let last = "m" + UUID().uuidString.lowercased(), file = last + ".lua"
+        func module(_ author: String, _ version: String) throws -> ScriptImport {
+            try ScriptImport(name: file, data: Data("""
+                -- module: \(author).\(last)
+                -- version: \(version)
+                return {}
+                """.utf8))
+        }
+        defer {
+            for script in ScriptLibrary.scripts() where script.contains(last) { try? ScriptLibrary.delete(script) }
+            for author in ["testann", "testjoe"] { try? ScriptLibrary.deleteFolder(author) }
+        }
+        XCTAssertEqual(try module("testjoe", "1.0").add(), file)
+        XCTAssertEqual(ScriptLibrary.module(in: file)?.version, "1.0")
+        XCTAssertEqual(try module("testjoe", "1.1").existing, file)
+
+        let other = try module("testann", "2.0")
+        XCTAssertNil(other.existing)
+        XCTAssertEqual(try other.add(), "testann/\(file)")
+        XCTAssertEqual(try module("testann", "2.1").existing, "testann/\(file)")
+        XCTAssertEqual(try module("testjoe", "1.1").existing, file)
+
+        let main = "\(folder)/main.lua"
+        try ScriptLibrary.create(main, text: """
+            require("testjoe.\(last)") require("testann.\(last)") require("testbob.\(last)")
+            """)
+        XCTAssertEqual(ScriptLibrary.missingModules()[main], ["testbob.\(last)"])
+    }
+
     func testShortcutsFindMovedScripts() async throws {
         try ScriptLibrary.create("\(folder)/a.lua", text: "return require('b')")
         try ScriptLibrary.create("\(folder)/b.lua", text: "return 'found'")

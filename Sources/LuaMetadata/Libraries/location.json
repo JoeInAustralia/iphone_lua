@@ -136,6 +136,7 @@
   "entries": [
     {
       "name": "location.current",
+      "capabilities": ["location"],
       "kind": "function",
       "category": "Where you are",
       "summary": "Finds out where the phone is.",
@@ -180,6 +181,7 @@
     },
     {
       "name": "location.watch",
+      "capabilities": ["location_updates"],
       "kind": "function",
       "category": "Where you are",
       "summary": "Calls a function as the phone moves.",
@@ -243,6 +245,7 @@
     },
     {
       "name": "location.authorize",
+      "capabilities": ["location"],
       "kind": "function",
       "category": "Where you are",
       "summary": "Asks for access to the location, if not asked before.",
@@ -393,6 +396,7 @@
     },
     {
       "name": "location.find",
+      "capabilities": ["addresses"],
       "kind": "function",
       "category": "Addresses",
       "summary": "Finds the place with an address.",
@@ -435,6 +439,7 @@
     },
     {
       "name": "location.address",
+      "capabilities": ["addresses"],
       "kind": "function",
       "category": "Addresses",
       "summary": "Finds the address of a place.",

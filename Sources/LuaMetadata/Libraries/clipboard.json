@@ -4,6 +4,7 @@
   "origin": "bundled",
   "summary": "The clipboard's text.",
   "description": "Reads and changes the text on the system clipboard, shared with other apps. On iPhone, reading text another app copied may show a \"pasted from\" notice; `clipboard.has_text` does not.",
+  "capabilities": ["clipboard"],
   "entries": [
     {
       "name": "clipboard.get",

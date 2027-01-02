@@ -9,6 +9,11 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<!-- Finding a smart home hub again whose address has changed. -->
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_ihsp._tcp</string>
+	</array>
 	<key>LuaAppGroup</key>
 	<string>$(APP_GROUP_ID)</string>
 	<key>NSExtension</key>

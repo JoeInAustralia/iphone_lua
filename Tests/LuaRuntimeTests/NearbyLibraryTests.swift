@@ -128,7 +128,7 @@ final class FakeMemory: LuaNearbyMemory, @unchecked Sendable {
 }
 
 /// A phone that runs a script, with a user who answers its questions.
-private final class TestPhone: @unchecked Sendable {
+final class TestPhone: @unchecked Sendable {
     let memory: FakeMemory
     let nearby: LuaNearby
     let lua: LuaInterpreter
@@ -144,9 +144,10 @@ private final class TestPhone: @unchecked Sendable {
     /// `answer` gives the button to tap, or `nil` to wait until the dialog
     /// goes away by itself.
     init(_ name: String?, on air: FakeAir, script: String = "game.lua", memory: FakeMemory? = nil,
+         ranger: (any LuaNearbyRanger)? = nil,
          answer: @escaping @Sendable (LuaDialog) -> LuaDialogResponse? = { _ in LuaDialogResponse(button: 2) }) throws {
         self.memory = memory ?? FakeMemory(name: name)
-        nearby = LuaNearby(script: script, network: air, memory: self.memory)
+        nearby = LuaNearby(script: script, network: air, memory: self.memory, ranger: ranger)
         let output = output
         lua = try LuaInterpreter(configuration: LuaConfiguration(nearby: nearby)) { output.add($1) }
         nearby.present = { [weak self] dialog in

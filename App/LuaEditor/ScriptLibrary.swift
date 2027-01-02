@@ -217,7 +217,7 @@ enum ScriptLibrary {
         try? SharedFolder.moves.forget(deleted: [name])
         NearbyPhones.shared.forget(scripts: [name])
         SharedFolder.secrets.forget(scripts: [name])
-        SharedFolder.storage.forget(scripts: [name])
+        TappedScripts.cancelAll(of: SharedFolder.storage.forget(scripts: [name]))
     }
 
     // MARK: Folders
@@ -272,7 +272,7 @@ enum ScriptLibrary {
         try? SharedFolder.moves.forget(deleted: inside)
         NearbyPhones.shared.forget(scripts: inside)
         SharedFolder.secrets.forget(scripts: inside)
-        SharedFolder.storage.forget(scripts: inside)
+        TappedScripts.cancelAll(of: SharedFolder.storage.forget(scripts: inside))
     }
 
     /// Whether there is a folder with this path.
@@ -308,7 +308,7 @@ enum ScriptLibrary {
         for script in new { try? SharedFolder.moves.forget(script) }
         NearbyPhones.shared.forget(scripts: gone + added)
         SharedFolder.secrets.forget(scripts: gone + new)
-        SharedFolder.storage.forget(scripts: gone)
+        TappedScripts.cancelAll(of: SharedFolder.storage.forget(scripts: gone))
         // The scripts' files are other ones now.
         SharedFolder.storage.refresh(scripts(), in: directory)
     }
@@ -325,6 +325,11 @@ enum ScriptLibrary {
 
     // MARK: Modules
 
+    /// What the script `name` says about itself as a module.
+    static func module(in name: String) -> LuaModuleInfo? {
+        (try? source(of: name)).flatMap(LuaModuleInfo.init(source:))
+    }
+
     /// The modules that each script names in `require` calls but that are not
     /// among the scripts.
     static func missingModules() -> [String: Set<String>] {
@@ -339,6 +344,9 @@ enum ScriptLibrary {
                 let places = [path + ".lua", path + "/init.lua"]
                 let isFound = places.contains(where: files.contains)
                     || (!folder.isEmpty && places.contains { files.contains(folder + "/" + $0) })
+                    || LuaModuleInfo.otherPaths(of: String(match.1)).contains { place in
+                        [place, folder + "/" + place].contains { files.contains($0) && module(in: $0)?.name == String(match.1) }
+                    }
                 if !isFound { missing[script, default: []].insert(String(match.1)) }
             }
         }

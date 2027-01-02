@@ -21,13 +21,13 @@ let package = Package(
             name: "CLua",
             path: "Sources/CLua",
             // Compiled in through the generated libs/*_script.h headers.
-            exclude: ["libs/ui.lua", "libs/graphics.lua", "libs/homekit.lua", "libs/widgets.lua",
+            exclude: ["libs/ui.lua", "libs/graphics.lua", "libs/homekit.lua", "libs/accessories.lua", "libs/smart_home.lua", "libs/widgets.lua",
                       "libs/sensing.lua", "libs/sensors.lua", "libs/sound.lua", "libs/camera.lua",
                       "libs/nearby.lua", "libs/bluetooth.lua", "libs/trigger.lua", "libs/app.lua", "libs/secrets.lua",
                       "libs/haptics.lua", "libs/music.lua", "libs/speech.lua", "libs/location.lua",
                       "libs/timers.lua", "libs/vision.lua", "libs/calendar.lua",
                       "libs/network.lua", "libs/socket.lua", "libs/websocket.lua", "libs/mqtt.lua",
-                      "libs/webserver.lua", "libs/bonjour.lua"],
+                      "libs/webserver.lua", "libs/bonjour.lua", "libs/modules.lua"],
             cSettings: [
                 .define("LUA_USE_POSIX", .when(platforms: [.macOS, .linux, .macCatalyst])),
                 // LUA_USE_IOS implies LUA_USE_POSIX and stubs out system().
@@ -38,9 +38,12 @@ let package = Package(
             // the libsqlite3-dev package. zlib, for 'zip', is there too.
             linkerSettings: [.linkedLibrary("sqlite3"), .linkedLibrary("z")]
         ),
+        // What scripts can ask the phone for and what each takes: for
+        // `app.capability`, and for the function catalog.
+        .target(name: "LuaCapabilities"),
         .target(
             name: "LuaRuntime",
-            dependencies: ["CLua"]
+            dependencies: ["CLua", "LuaCapabilities"]
         ),
         .testTarget(
             name: "LuaRuntimeTests",
@@ -70,6 +73,7 @@ let package = Package(
         // the Lua language and standard library. Foundation only.
         .target(
             name: "LuaMetadata",
+            dependencies: ["LuaCapabilities"],
             resources: [.copy("Libraries")]
         ),
         .testTarget(

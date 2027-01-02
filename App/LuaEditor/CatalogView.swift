@@ -230,6 +230,7 @@ struct EntryDetailView: View {
                     Text(markdown(description))
                         .font(.callout)
                 }
+                requirements(catalog.requirements(of: entry))
                 if !entry.examples.isEmpty {
                     heading(entry.examples.count == 1 ? "Example" : "Examples")
                     ForEach(entry.examples.indices, id: \.self) { index in
@@ -262,6 +263,33 @@ struct EntryDetailView: View {
                     .disabled(entry.unavailable != nil)
                     .accessibilityIdentifier("insertEntry")
             }
+        }
+    }
+
+    /// What the phone must have and allow, and how a script can check that.
+    @ViewBuilder
+    private func requirements(_ requirements: Requirements) -> some View {
+        if !requirements.restrictions.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                heading("Requirements")
+                ForEach(requirements.restrictions, id: \.self) { text in
+                    Text(markdown(text)).font(.callout)
+                }
+                DisclosureGroup {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(requirements.capabilities, id: \.self) { capability in
+                            Text("app.capability(\"\(capability.rawValue)\")")
+                                .font(.caption.monospaced())
+                                .textSelection(.enabled)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 4)
+                } label: {
+                    Text("Check in a script").font(.caption)
+                }
+            }
+            .accessibilityIdentifier("requirements")
         }
     }
 
