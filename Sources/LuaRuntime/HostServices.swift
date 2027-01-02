@@ -85,6 +85,9 @@ public final class LuaURLSessionClient: LuaHTTPClient, @unchecked Sendable {
     /// A client with an ephemeral session: no cookies or cache kept on disk.
     public static let shared = LuaURLSessionClient(configuration: .ephemeral)
 
+    static let wrongCertificate = LuaServiceError("the server's certificate is not the one given in 'trust'",
+                                                  .connectionFailed)
+
     private let session: URLSession
 
     public init(configuration: URLSessionConfiguration) {
@@ -111,7 +114,7 @@ public final class LuaURLSessionClient: LuaHTTPClient, @unchecked Sendable {
             return response
         } catch {
             guard check.hasRefused else { throw error }
-            throw LuaServiceError("the server's certificate is not the one given in 'trust'", .connectionFailed)
+            throw Self.wrongCertificate
         }
         #else
         throw LuaServiceError("the 'trust' option is not available on this system", .unsupported)

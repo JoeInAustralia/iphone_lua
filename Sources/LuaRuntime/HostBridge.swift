@@ -3,7 +3,7 @@ import Foundation
 
 /// The services that scripts reach through the runtime's host callback
 /// (luart_set_host): the `http`, `clipboard`, `notifications`, `ui`,
-/// `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors`, `sound`,
+/// `shortcuts`, `graphics`, `homekit`, `smart_home`, `widgets`, `sensors`, `sound`,
 /// `camera`, `nearby`, `bluetooth`, `trigger`, `app`, `secrets`, `haptics`, `music`, `speech`,
 /// `location`, `timers`, `vision`, `calendar` and `zip` libraries.
 struct HostServices: Sendable {
@@ -14,6 +14,7 @@ struct HostServices: Sendable {
     var interface: (any LuaInterfaceHost)?
     var shortcuts: (any LuaShortcutRunner)?
     var homes: (any LuaHomeController)?
+    var smartHomes: LuaSmartHomes?
     var widgets: (any LuaHomeWidgetHost)?
     var sensing: LuaSensing?
     var nearby: LuaNearby?
@@ -36,6 +37,7 @@ struct HostServices: Sendable {
         interface = configuration.interface
         shortcuts = configuration.shortcuts
         homes = configuration.homes
+        smartHomes = configuration.smartHomes
         widgets = configuration.widgets
         sensing = configuration.sensing
         nearby = configuration.nearby
@@ -149,6 +151,12 @@ enum HostBridge {
                 guard let controller = services.homes else { return .failure("HomeKit is not available here", .unavailable) }
                 return try homekit(call, request, controller: controller, sensing: services.sensing,
                                    keepGoing: keepGoing)
+            case "smart_home":
+                guard let homes = services.smartHomes else {
+                    return .failure("smart home hubs cannot be reached here", .unavailable)
+                }
+                return try homes.handle(call, request, interface: services.interface, sensing: services.sensing,
+                                        keepGoing: keepGoing)
             case "widgets":
                 guard let host = services.widgets else {
                     return .failure("Home Screen widgets are not available here", .unavailable)

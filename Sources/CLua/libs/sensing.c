@@ -3,7 +3,7 @@
 ** The libraries for what the phone notices and does: 'sensors', 'sound',
 ** 'camera', 'vision' and 'location'; 'trigger', which responds to what they
 ** notice; 'haptics', 'music' and 'speech'; 'timers';
-** 'calendar'; 'homekit'; and 'secrets' and
+** 'calendar'; 'homekit' and 'smart_home'; and 'secrets' and
 ** 'app'. Each is a Lua file on top of sensing.lua, compiled in as
 ** *_script.h. This file gives them the app
 ** (through luart_set_host), JSON and files, and registers their event
@@ -15,6 +15,7 @@
 #include <string.h>
 
 #include "luart_libs.h"
+#include "accessories_script.h"
 #include "app_script.h"
 #include "bluetooth_script.h"
 #include "calendar_script.h"
@@ -26,6 +27,7 @@
 #include "secrets_script.h"
 #include "sensing_script.h"
 #include "sensors_script.h"
+#include "smart_home_script.h"
 #include "sound_script.h"
 #include "speech_script.h"
 #include "timers_script.h"
@@ -150,6 +152,12 @@ static int open_library (lua_State *L, const char *name, const char *chunk,
   lua_pushcfunction(L, luart_script_fail);
   lua_pushcfunction(L, luart_script_clock);
   lua_call(L, 7, 1);
+  if (strcmp(name, "homekit") == 0 || strcmp(name, "smart_home") == 0) {
+    if (luaL_loadbufferx(L, accessories_script, sizeof(accessories_script) - 1,
+                         "=accessories", "t") != LUA_OK)
+      return lua_error(L);
+    lua_setfield(L, -2, "accessories");
+  }
   lua_pushcfunction(L, luart_script_resolve);
   lua_pushcfunction(L, s_write);
   luaL_getsubtable(L, LUA_REGISTRYINDEX, LUA_LOADED_TABLE);
@@ -211,6 +219,12 @@ int luart_open_bluetooth (lua_State *L) {
 int luart_open_homekit (lua_State *L) {
   return open_library(L, "homekit", "=homekit", homekit_script,
                       sizeof(homekit_script) - 1);
+}
+
+
+int luart_open_smart_home (lua_State *L) {
+  return open_library(L, "smart_home", "=smart_home", smart_home_script,
+                      sizeof(smart_home_script) - 1);
 }
 
 

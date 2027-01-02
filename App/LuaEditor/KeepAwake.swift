@@ -6,7 +6,7 @@ import UIKit
 /// lies still would lock itself, and iOS stops all of these then.
 enum KeepAwake {
     enum Reason {
-        case music, motion, microphone, camera, nearby, networking, signal, steps, surroundings, location, homekit, bluetooth, peripheral, ranging
+        case music, motion, microphone, camera, nearby, networking, signal, steps, surroundings, location, homekit, smartHome, bluetooth, peripheral, ranging
     }
 
     @MainActor private static var reasons: Set<Reason> = []

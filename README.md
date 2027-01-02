@@ -178,7 +178,7 @@ lua.cancel()                                   // from any thread
 | Limits | Memory (custom allocator), instructions and wall-clock time per execution. All three can be changed between executions |
 | Modules | `require` searches `moduleDirectories` (`name.lua`, `name/init.lua`) and an optional `moduleProvider` closure, for example for unsaved editor buffers. Modules that give their name have their own globals, values, ids and folder ([below](#modules)); `LuaModuleInfo` reads the name and version |
 | Isolation | Each `LuaInterpreter` is a separate Lua state |
-| Bundled libraries | `json`, `files`, `storage`, `date`, `calendar`, `regex`, `crypto`, `http`, `sqlite`, `clipboard`, `notifications`, `ui`, `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors`, `sound`, `camera`, `nearby`, `trigger`, `app`, `secrets`, `haptics`, `music`, `speech`, `location`, `timers`, `vision`, `socket`, `websocket`, `mqtt`, `webserver`, `bonjour`, `bluetooth` and `zip` (below) |
+| Bundled libraries | `json`, `files`, `storage`, `date`, `calendar`, `regex`, `crypto`, `http`, `sqlite`, `clipboard`, `notifications`, `ui`, `shortcuts`, `graphics`, `homekit`, `widgets`, `sensors`, `sound`, `camera`, `nearby`, `trigger`, `app`, `secrets`, `haptics`, `music`, `speech`, `location`, `timers`, `vision`, `socket`, `websocket`, `mqtt`, `webserver`, `bonjour`, `bluetooth`, `zip` and `smart_home` (below) |
 
 ### Bundled libraries
 
@@ -245,6 +245,7 @@ The sensor "rotation" gives turning speeds around the phone's axes as physics ha
 
 | `graphics` | Shapes, text, images, transformations, clipping, blending and pixels, on a full-screen canvas with frames, touches and keys, or into images (PNG, JPEG) and PDF documents | `graphics`: makes a `LuaGraphicsRenderer`, by default Core Graphics; none on Linux. `canvas`: a `LuaCanvasHost`, none by default. In a SwiftUI app use `LuaInterfaceSession.canvasHost` |
 | `homekit` | `find`, `accessories`, `homes`, `scenes`, `run_scene`, `authorize`; accessories with `get`, `set`, `has`, `turn_on`, `turn_off`, `toggle`, `characteristics`, `on_change` and their `services` | `homes`: a `LuaHomeController`; none by default. `on_change` also needs `sensing`. The app's uses HomeKit (`HomeKitController.swift`) |
+| `smart_home` | `pair`, `connect`; homes with `find`, `accessories`, `scenes`, `run_scene`, and accessories as in `homekit` | `smartHomes`: a `LuaSmartHomes`, which keeps the keys to the hubs in a `LuaSecretStore`; none by default. `on_change` also needs `sensing` |
 | `widgets` | What Home Screen widgets show: `show`, `timeline` and `action` | `widgets`: a `LuaHomeWidgetHost`, none by default. `HomeWidgetHost` in the `LuaHomeWidget` module keeps the contents in a `HomeWidgetStore`; `HomeWidgetRunner` runs due scripts in a widget extension, and `LuaHomeWidgetView` in `LuaInterface` draws them |
 | `sensors` | Motion, tilt, magnetic field, compass, air pressure, height, battery, proximity, activity and AirPods head movement: `read`, `watch`, `record` (with CSV), `graph`; triggers (`picked_up`, `shaken`, `dropped`, `steps`, `covered`, `activity`, `nod`...) with `on` and `wait_for`; `steps` taken | `sensing`: a `LuaSensing`, none by default, made with a `LuaMotionSource`, a `LuaPedometer` and a `LuaSurroundingsSource`. The app's use Core Motion, Core Location and UIDevice (`MotionSource.swift`, `Pedometer.swift`, `Surroundings.swift`) |
 | `sound` | Loudness (`level`, `watch`, `graph`), pitch (`pitch`, `watch_pitch`), what a sound is (`classify`, `watch_sounds`, `names`), claps, whistles, loud noises and recognized sounds with `on` and `wait_for`, recordings (`record`, `start_recording`, `recording`), playing files and `beep` | `sensing`, made with a `LuaMicrophone`. The app's uses AVAudioEngine (`Microphone.swift`). Sounds are recognized by a `LuaSoundRecognizer`: by default Apple's Sound Analysis (`SystemSounds.swift`), none on Linux |
@@ -266,7 +267,7 @@ The sensor "rotation" gives turning speeds around the phone's axes as physics ha
 | `webserver` | Web pages that the script makes, for browsers on the same network: `start` | `networking` |
 | `bonjour` | Finding services on the network (`services`, `watch`) and announcing one (`advertise`) | `networking` |
 
-They are written in C (`Sources/CLua/libs`) so that Lua errors never unwind through Swift frames. The one exception is matching in `regex`, which calls NSRegularExpression through a C callback that does not touch the Lua state, so patterns behave the same on Apple platforms and Linux. `calendar`, `http`, `zip`, `clipboard`, `notifications`, `ui`, `graphics`, `homekit`, `sensors`, `sound`, `camera`, `vision`, `nearby`, `bluetooth` and `shortcuts.run` reach Swift through one host callback that exchanges JSON (and raw bytes for HTTP bodies); while the host waits, stopping the script or its time limit ends the wait. Long SQLite queries are stopped the same way.
+They are written in C (`Sources/CLua/libs`) so that Lua errors never unwind through Swift frames. The one exception is matching in `regex`, which calls NSRegularExpression through a C callback that does not touch the Lua state, so patterns behave the same on Apple platforms and Linux. `calendar`, `http`, `zip`, `clipboard`, `notifications`, `ui`, `graphics`, `homekit`, `sensors`, `sound`, `camera`, `vision`, `nearby`, `bluetooth`, `smart_home` and `shortcuts.run` reach Swift through one host callback that exchanges JSON (and raw bytes for HTTP bodies); while the host waits, stopping the script or its time limit ends the wait. Long SQLite queries are stopped the same way.
 
 ### Calendars
 
@@ -708,6 +709,29 @@ end})
 - `Examples/home-dashboard.lua` is a panel for the wall that follows your lights and sensors.
 - The Simulator has no accessories, so what HomeKit itself sends can only be tried on a phone.
 - The app needs the HomeKit capability (`LuaEditor.entitlements`), which free Apple accounts may use. The first use asks for permission.
+
+### Smart home hubs
+
+```lua
+-- Once, at home. The app asks you to press the hub's button.
+local home = assert(smart_home.pair({type = "dirigera"}))
+
+-- From then on, in any script:
+local home = assert(smart_home.connect())
+local lamp = assert(home:find({"Desk lamp", room = "Study"}))
+lamp:set({on = true, brightness = 40})
+home:run_scene("Good night")
+```
+
+- `smart_home` controls hubs directly over the home network, without Apple Home. So far it knows one type: `"dirigera"`, IKEA's hub. Scripts are the same for every type.
+- Accessories have the same functions, names and values as in `homekit`. One difference: `color_temperature` is in kelvins.
+- Unlike `homekit`, it also works in scripts that run in the background: from shortcuts, widget buttons and a widget's refresh. `on_change` needs the app on screen.
+- The phone has to be on the same network as the hub.
+- Bulbs that the IKEA app controls as one are also one accessory, with `members`; each bulb's `group` names it.
+- Keys to the hubs are in the keychain, and Settings lists the hubs, to remove them. The app remembers the hub's certificate when pairing and talks to no other.
+- IKEA does not document the hub's interface, so an update of the hub may break this. `Dirigera.swift` follows what others have found out (the `dirigera` packages of npm and PyPI).
+- `LuaSimulatedHub` is a made-up hub with a few devices, for the tests and the Simulator. To add a type of hub, write a `SmartHomeSystem` and a `LuaHomeController`, as `Dirigera.swift` does.
+- `Examples/lights.lua` is a panel for your lights, with a Home Screen widget that has a button for each.
 
 ### Drawing
 

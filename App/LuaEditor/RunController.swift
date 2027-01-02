@@ -70,7 +70,8 @@ final class RunController {
             protectsScripts: true,
             sharedStorageURL: SharedFolder.storage.shared,
             shortcuts: AppShortcutRunner(),
-            homes: AppHomeController()
+            homes: AppHomeController(),
+            smartHomes: SharedFolder.smartHomes
         )
     }
 
@@ -228,6 +229,7 @@ final class RunController {
                 }
                 KeepAwake.set(.nearby, session.nearby?.isListening == true)
                 KeepAwake.set(.networking, session.networking?.isListening == true)
+                KeepAwake.set(.smartHome, session.sensing?.isListeningToSmartHome == true)
                 KeepAwake.set(.signal, session.sensing?.isListening(for: .siri) == true)
                 session.start(environment.interpreter) { [weak self] outcome in
                     environment.buffer.flush()
@@ -368,6 +370,7 @@ final class RunController {
         speech.stop()
         KeepAwake.set(.nearby, false)
         KeepAwake.set(.networking, false)
+        KeepAwake.set(.smartHome, false)
         KeepAwake.set(.signal, false)
         tidy()
     }

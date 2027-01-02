@@ -93,7 +93,8 @@ enum {
 #define LUART_LIB_BLUETOOTH (UINT64_C(1) << 42)
 #define LUART_LIB_CALENDAR  (UINT64_C(1) << 44)
 #define LUART_LIB_ZIP       (UINT64_C(1) << 45)
-#define LUART_LIB_ALL       ((UINT64_C(1) << 46) - 1)
+#define LUART_LIB_SMART_HOME (UINT64_C(1) << 46)
+#define LUART_LIB_ALL       ((UINT64_C(1) << 47) - 1)
 #define LUART_LIB_BUNDLED   (LUART_LIB_ALL & ~(uint64_t)LUART_LIB_STANDARD)
 
 /* Receives text written by print, io.write, io.stdout and io.stderr. */
@@ -272,6 +273,9 @@ int luart_set_shortcut_input(luart_runtime *rt, const char *text,
 /* The 20 bytes of the SHA-1 digest, which opening a WebSocket needs. */
 void luart_sha1(const void *data, size_t length, unsigned char *digest);
 
+/* The 32 bytes of the SHA-256 digest, for pairing with smart home hubs. */
+void luart_sha256(const void *data, size_t length, unsigned char *digest);
+
 /* Flags for regular expressions. */
 enum {
   LUART_REGEX_CASELESS  = 1 << 0,   /* i */
@@ -313,7 +317,7 @@ void luart_set_regex_engine(luart_regex_fn engine);
 
 /*
 ** Services of the host (network, clipboard, notifications, interface,
-** shortcuts, graphics, homekit, widgets, sensors, sound, camera, nearby,
+** shortcuts, graphics, homekit, smart_home, widgets, sensors, sound, camera, nearby,
 ** trigger, app, secrets, haptics, music, speech, location), reached through one
 ** callback. The runtime fills in a request: JSON text naming the service and
 ** the call, with its arguments, and optional bytes (such as an HTTP body). The host

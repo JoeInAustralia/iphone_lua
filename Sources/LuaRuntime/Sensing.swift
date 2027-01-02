@@ -89,7 +89,7 @@ public enum LuaSignal: String, Sendable, CaseIterable {
 }
 
 /// What the `sensors`, `sound`, `camera`, `vision`, `location`, `trigger` and
-/// (for changes) `homekit` libraries of
+/// (for changes) `homekit` and `smart_home` libraries of
 /// one run need from the phone: passes readings and triggers on to the script. Give a new one to each
 /// interpreter (`LuaConfiguration.sensing`). `onEvent` receives the events
 /// to deliver with `LuaInterpreter.send(_:)`; `LuaInterfaceSession` does so.
@@ -151,7 +151,9 @@ public final class LuaSensing: @unchecked Sendable {
     private let surroundings: SurroundingsService?
     private let locations: LocationService?
     /// Changes of accessories. `LuaConfiguration.homes` reaches them.
-    let homes = HomeWatchService()
+    private let homes = HomeWatchService()
+    /// The same for hubs that `LuaConfiguration.smartHomes` reaches.
+    private let smartHomes = HomeWatchService()
     private var devices: BluetoothService?
     private let recorder: LuaRecorder
     /// When the times in readings, triggers and touches start.
@@ -245,7 +247,7 @@ public final class LuaSensing: @unchecked Sendable {
     /// not finished when its last line has run.
     public var isListening: Bool {
         camera?.isListening == true || sight?.isListening == true || steps?.isListening == true
-            || locations?.isListening == true || homes.isListening
+            || locations?.isListening == true || homes.isListening || smartHomes.isListening
             || devices?.isListening == true || surroundings?.isListening == true
             || lock.withLock {
                 motionListeners.keys.contains { $0 > 0 } || soundListeners.keys.contains { $0 > 0 }
@@ -308,6 +310,7 @@ public final class LuaSensing: @unchecked Sendable {
         surroundings?.stop()
         locations?.stop()
         homes.stop()
+        smartHomes.stop()
         devices?.stop()
         control.lock()
         defer { control.unlock() }
@@ -749,13 +752,18 @@ public final class LuaSensing: @unchecked Sendable {
         return try sight.handle(call, request, payload: payload, isOnScreen: onEvent != nil, keepGoing: keepGoing)
     }
 
-    func watchHome(_ request: [String: Any], controller: any LuaHomeController,
+    func homeWatches(of library: String) -> HomeWatchService { library == "homekit" ? homes : smartHomes }
+
+    /// Whether the script waits for changes that a smart home hub reports.
+    public var isListeningToSmartHome: Bool { smartHomes.isListening }
+
+    func watchHome(_ request: [String: Any], library: String, controller: any LuaHomeController,
                    keepGoing: () -> Bool) throws -> Answer {
         guard onEvent != nil else { return .failure(HostBridge.needsScreen, .unavailable) }
         let id = Int(number(request, "id") ?? 0)
-        let send = send("homekit", id, isReading: false)
+        let send = send(library, id, isReading: false)
         let started = started
-        try homes.add(id, characteristic: request["characteristic"] as? String ?? "",
+        try homeWatches(of: library).add(id, characteristic: request["characteristic"] as? String ?? "",
                       isMomentary: request["momentary"] as? Bool ?? false,
                       isWritable: request["writable"] as? Bool ?? false,
                       controller: controller, keepGoing: keepGoing) { value, previous in
@@ -1050,7 +1058,7 @@ final class Inbox: @unchecked Sendable {
 
 extension LuaInterfaceEvent {
     /// A reading or a trigger for the listener `id` of `sensors`, `sound`,
-    /// `camera`, `vision`, `location`, `homekit` or `trigger`.
+    /// `camera`, `vision`, `location`, `homekit`, `smart_home` or `trigger`.
     static func sensing(_ library: String, id: Int, isReading: Bool, value: Any) -> Self {
         func converted(_ value: Any) -> LuaWidgetValue? {
             switch value {

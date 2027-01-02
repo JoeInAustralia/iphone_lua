@@ -702,6 +702,7 @@ static int rt_open (lua_State *L) {
     {LUART_LIB_SHORTCUTS, "shortcuts", luart_open_shortcuts},
     {LUART_LIB_GRAPHICS, "graphics", luart_open_graphics},
     {LUART_LIB_HOMEKIT, "homekit", luart_open_homekit},
+    {LUART_LIB_SMART_HOME, "smart_home", luart_open_smart_home},
     /* after 'ui', whose widgets it takes */
     {LUART_LIB_WIDGETS, "widgets", luart_open_widgets},
     /* after 'graphics' and 'ui', which show their graphs and the camera */
@@ -1027,10 +1028,10 @@ const char *luart_failure_code (int i) {
    "=main", so the names are compared. */
 int luart_is_library (const CallInfo *ci) {
   static const char *const names[] = {
-    "=app", "=bluetooth", "=bonjour", "=calendar", "=camera",
+    "=accessories", "=app", "=bluetooth", "=bonjour", "=calendar", "=camera",
     "=graphics", "=haptics", "=homekit", "=location", "=mqtt", "=music",
-    "=nearby", "=network", "=secrets", "=sensing", "=sensors", "=socket",
-    "=sound", "=speech", "=timers", "=trigger", "=ui", "=vision",
+    "=nearby", "=network", "=secrets", "=sensing", "=sensors", "=smart_home",
+    "=socket", "=sound", "=speech", "=timers", "=trigger", "=ui", "=vision",
     "=webserver", "=websocket", "=widgets", NULL
   };
   const TString *source;

@@ -428,7 +428,7 @@
             {
               "name": "accessory",
               "type": "string|accessory",
-              "description": "For \"homekit\": the accessory's name, or what `homekit.find` returned.",
+              "description": "For \"homekit\": the accessory's name, or what `homekit.find` or `home:find` returned.",
               "optional": true
             },
             {

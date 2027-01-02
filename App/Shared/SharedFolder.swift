@@ -51,6 +51,18 @@ enum SharedFolder {
     /// app group is also a group for sharing keychain items.
     static let secrets = LuaKeychainSecrets(service: "secrets", accessGroup: groupName)
 
+    /// The hubs that scripts control with `smart_home`. Their keys are in the
+    /// keychain too, so the widget extension can use them.
+    static let smartHomes: LuaSmartHomes = {
+        let store = LuaKeychainSecrets(service: "smart_homes", accessGroup: groupName)
+        #if targetEnvironment(simulator)
+        let hub = LuaSimulatedHub()
+        return LuaSmartHomes(store: store, http: hub, network: hub)
+        #else
+        return LuaSmartHomes(store: store)
+        #endif
+    }()
+
     /// Shows that an address the app is asked to open is from its widgets
     /// (see `HomeWidgetLink`).
     static let linkKey: String = {

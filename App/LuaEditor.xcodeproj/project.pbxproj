@@ -69,6 +69,7 @@
 		97BF6FDD22B5453B90711458 /* EditorController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58DD7ECEFFD7FE920F141CA3 /* EditorController.swift */; };
 		B1E7007400000000000000A2 /* BluetoothUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1E7007400000000000000F2 /* BluetoothUITests.swift */; };
 		A01A197CFA67FA7888F245FB /* SensorsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41E55587FC65A2CF02546052 /* SensorsUITests.swift */; };
+		5A17B0C4D2E94F6688A1C301 /* SmartHomeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A17B0C4D2E94F6688A1C302 /* SmartHomeUITests.swift */; };
 		A0BDF35BC9667E1D04012C17 /* LuaWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = C42209332FB78196B36CCCCE /* LuaWidgets.swift */; };
 		A1909A78EA2648D2540ED315 /* CompletionController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 648C237A181D36BFC14FDCD5 /* CompletionController.swift */; };
 		A2A7D8A31F3C6883A163D1A5 /* HomeWidgetUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9864CF53EB2FABB1788F63DF /* HomeWidgetUITests.swift */; };
@@ -174,6 +175,7 @@
 		3F695CCA67B33A2B0EF59BA9 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		B1E7007400000000000000F2 /* BluetoothUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothUITests.swift; sourceTree = "<group>"; };
 		41E55587FC65A2CF02546052 /* SensorsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorsUITests.swift; sourceTree = "<group>"; };
+		5A17B0C4D2E94F6688A1C302 /* SmartHomeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartHomeUITests.swift; sourceTree = "<group>"; };
 		7A1C5E20B84D4F3A96E0D101 /* Instruments.sf2 */ = {isa = PBXFileReference; lastKnownFileType = file; path = Instruments.sf2; sourceTree = "<group>"; };
 		7A1C5E20B84D4F3A96E0D102 /* Instruments-license.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Instruments-license.txt"; sourceTree = "<group>"; };
 		4E8B21F6A37D40C5921FBE60 /* MusicPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicPlayer.swift; sourceTree = "<group>"; };
@@ -348,6 +350,7 @@
 				28AABCCE29611559C5B5653F /* ScriptsUITests.swift */,
 				B1E7007400000000000000F2 /* BluetoothUITests.swift */,
 				41E55587FC65A2CF02546052 /* SensorsUITests.swift */,
+				5A17B0C4D2E94F6688A1C302 /* SmartHomeUITests.swift */,
 				F0690FED3C15A72261A17B17 /* TimerUITests.swift */,
 			);
 			path = LuaEditorUITests;
@@ -714,6 +717,7 @@
 				6AAEF08A30D83CF9D3D21808 /* ScriptsUITests.swift in Sources */,
 				B1E7007400000000000000A2 /* BluetoothUITests.swift in Sources */,
 				A01A197CFA67FA7888F245FB /* SensorsUITests.swift in Sources */,
+				5A17B0C4D2E94F6688A1C301 /* SmartHomeUITests.swift in Sources */,
 				BBAA9F26153CFD7A6DE1C641 /* TimerUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
