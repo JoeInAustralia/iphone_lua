@@ -320,7 +320,8 @@ final class SurfaceTests: XCTestCase {
         // Black, but half the light at the top left and white at the bottom right.
         context.setFillColor(CGColor(colorSpace: space, components: [0, 0, 0, 1])!)
         context.fill(CGRect(x: 0, y: 0, width: 200, height: 100))
-        context.setFillColor(CGColor(colorSpace: space, components: [188 / 255, 188 / 255, 188 / 255, 1])!)
+        let half: CGFloat = 188 / 255
+        context.setFillColor(CGColor(colorSpace: space, components: [half, half, half, 1])!)
         context.fill(CGRect(x: 0, y: 50, width: 100, height: 50))
         context.setFillColor(CGColor(colorSpace: space, components: [1, 1, 1, 1])!)
         context.fill(CGRect(x: 100, y: 0, width: 100, height: 50))
