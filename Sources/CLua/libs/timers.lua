@@ -64,12 +64,22 @@ local function check_repeats(level, repeats)
   return numbers
 end
 
+-- Whose ids a call is about: those of the script or module, or the ones that
+-- all have together.
+local function check_scope(level, scope)
+  if scope ~= nil and scope ~= "script" and scope ~= "shared" then
+    error("'scope' must be \"script\" or \"shared\"", level + 1)
+  end
+  return scope
+end
+
 local function start(level, fields, options, title)
   core.check_range(level + 1, options.snooze, 1, 86400, "snooze")
   fields.button = check_button(level + 1, options.button)
   if fields.button and options.snooze then
     error("give 'button' or 'snooze', not both: there is room for one button beside Stop", level + 1)
   end
+  fields.scope = check_scope(level + 1, options.scope)
   fields.id, fields.title, fields.snooze = options.id, options.title or title, options.snooze
   return core.app(level, "start", fields)
 end
@@ -95,16 +105,16 @@ function timers.at(time, options)
   return start(1, fields, options, "Alarm")
 end
 
-function timers.cancel(id)
-  return core.act(1, "cancel", {id = id})
+function timers.cancel(id, scope)
+  return core.act(1, "cancel", {id = id, scope = check_scope(2, scope)})
 end
 
-function timers.cancel_all()
-  return core.act(1, "cancel_all")
+function timers.cancel_all(scope)
+  return core.act(1, "cancel_all", {scope = check_scope(2, scope)})
 end
 
-function timers.pending()
-  return core.app(1, "pending")
+function timers.pending(scope)
+  return core.app(1, "pending", {scope = check_scope(2, scope)})
 end
 
 function timers.authorize()

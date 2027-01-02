@@ -408,8 +408,7 @@ enum ShortcutScriptRun {
         configuration.execution = execution ?? LuaExecution(.shortcut, isOnScreen: false, date: Date())
         configuration.execution.script = script
         configuration.timers = AppTimers.shared
-        configuration.storageURL = script.map { SharedFolder.storage.url(for: $0, in: ScriptLibrary.directory) }
-            ?? SharedFolder.storage.code
+        configuration.separate(script, by: SharedFolder.storage, in: ScriptLibrary.directory)
         configuration.secrets = LuaSecrets(script: script ?? LuaSecrets.shortcutCode, store: SharedFolder.secrets)
         let sensing = LuaSensing(motion: nil, microphone: nil, pedometer: AppPedometer.shared,
                                  surroundings: AppSurroundings.shared,

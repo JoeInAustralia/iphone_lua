@@ -61,8 +61,24 @@ const char *luart_file_root (lua_State *L, int i, int *writable);
 const char *luart_home (lua_State *L);
 int luart_protects_scripts (lua_State *L);
 const char *luart_storage_file (lua_State *L, int shared);
+int luart_shows_all_storage (lua_State *L);
 const char *luart_shortcut_input (lua_State *L, size_t *length);
 luart_regex_fn luart_regex_engine (void);
+
+/*
+** Modules with names of their own (modules.c). luart_module_name is the name
+** of the one whose function is running, and luart_module_home its folder:
+** NULL when it is the script's, or not known. luart_own_function pops a
+** function and its owner, a module's table or false for the script.
+** luart_open_modules changes 'require'; 'provide' gives it the modules that
+** the app has.
+*/
+const char *luart_module_name (lua_State *L);
+const char *luart_module_home (lua_State *L);
+void luart_own_function (lua_State *L);
+void luart_note_modules (lua_State *L);
+int luart_has_modules (lua_State *L);
+void luart_open_modules (lua_State *L, lua_CFunction provide);
 
 /*
 ** Resolves a path the way 'files' does: relative paths start in
@@ -136,6 +152,8 @@ int luart_host_failed (lua_State *L);
 /* Pops a message and shows it in the console, with the line of the script that
    called the running function. The script goes on. */
 void luart_note (lua_State *L);
+/* The same without the line. */
+void luart_tell (lua_State *L);
 
 /* For libraries written in Lua: fail(reason, code) returns the three. */
 int luart_script_fail (lua_State *L);
@@ -194,6 +212,18 @@ int luart_json_decode (lua_State *L);
 */
 void luart_name_arguments (lua_State *L, const char *owner, char mark);
 int luart_script_name_arguments (lua_State *L);
+
+/*
+** A library's functions in Lua are called through one in C, which
+** luart_stands_in knows; stand_in(f) makes one without named arguments. The
+** libraries get luart_script_error as 'error', which leaves it out when it
+** counts levels.
+*/
+int luart_stands_in (lua_CFunction f);
+struct CallInfo;
+int luart_is_library (const struct CallInfo *ci);
+int luart_script_stand_in (lua_State *L);
+int luart_script_error (lua_State *L);
 
 /* Raises an error about an argument, by its name in functions that were
    wrapped. Stands in for luaL_argerror in the libraries. */

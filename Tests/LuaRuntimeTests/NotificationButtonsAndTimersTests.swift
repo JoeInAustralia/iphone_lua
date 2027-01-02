@@ -9,7 +9,7 @@ import ImageIO
 #endif
 
 /// Records the timers that scripts start.
-private final class FakeTimers: LuaTimerScheduler, @unchecked Sendable {
+final class FakeTimers: LuaTimerScheduler, @unchecked Sendable {
     private let lock = NSLock()
     private var stored: [LuaTimer] = []
     var allowed = true
@@ -25,7 +25,6 @@ private final class FakeTimers: LuaTimerScheduler, @unchecked Sendable {
         }
     }
     func cancel(id: String) async throws { lock.withLock { stored.removeAll { $0.id == id } } }
-    func cancelAll() async throws { lock.withLock { stored.removeAll() } }
     func pending() async throws -> [LuaPendingTimer] {
         timers.map { LuaPendingTimer(id: $0.id, title: $0.title, state: .counting, date: Date(timeIntervalSince1970: 5)) }
     }
@@ -230,7 +229,7 @@ final class TimersLibraryTests: XCTestCase {
         XCTAssertEqual(try lua.execute("""
             return timers.start({seconds = 180, id = "tea", title = "Tea", button = "Pour"})
             """), ["tea"])
-        XCTAssertEqual(timers.timers, [LuaTimer(id: "tea", title: "Tea", time: .after(180),
+        XCTAssertEqual(timers.timers, [LuaTimer(id: "lua:own/main.lua//tea", title: "Tea", time: .after(180),
                                                 button: LuaNotificationButton(id: "Pour", title: "Pour", opensApp: true),
                                                 script: "main.lua")])
         try lua.execute("""
@@ -241,7 +240,7 @@ final class TimersLibraryTests: XCTestCase {
         XCTAssertEqual(timers.timers.first?.title, "Timer")
         XCTAssertEqual(timers.timers.first?.button, LuaNotificationButton(id: "next", title: "Next"))
         XCTAssertEqual(timers.timers.last?.snooze, 300)
-        XCTAssertNotNil(UUID(uuidString: timers.timers.last?.id ?? ""))
+        XCTAssertNotNil(UUID(uuidString: LuaScopedID(text: timers.timers.last?.id ?? "").id))
     }
 
     func testAt() throws {
@@ -272,6 +271,26 @@ final class TimersLibraryTests: XCTestCase {
             """), [2, "a", "A", "counting", 5, 1, 0, true])
     }
 
+    func testScopes() throws {
+        let timers = FakeTimers()
+        let a = try make(timers, script: "a.lua"), b = try make(timers, script: "b.lua")
+        for lua in [a, b] {
+            try lua.execute("""
+                timers.start({seconds = 60, id = "tea"})
+                timers.at({"7:30", id = "tea", scope = "shared"})
+                """)
+        }
+        XCTAssertEqual(timers.timers.count, 3)
+        XCTAssertEqual(try a.execute("""
+            timers.cancel_all()
+            return #timers.pending(), timers.pending({scope = "shared"})[1].id
+            """), [0, "tea"])
+        XCTAssertEqual(try b.execute("""
+            timers.cancel({"tea", scope = "shared"})
+            return #timers.pending(), #timers.pending({scope = "shared"})
+            """), [1, 0])
+    }
+
     func testNotAllowed() throws {
         let timers = FakeTimers()
         timers.allowed = false
@@ -287,8 +306,8 @@ final class TimersLibraryTests: XCTestCase {
             "timers.start()": "timers.start: 'seconds' is missing",
             "timers.start({seconds = 0})": "'seconds' must be from 1 to 604800, not 0",
             "timers.start(5, 'Tea')": "timers.start: takes its values by name: timers.start({seconds = 5, title = ...})",
-            "timers.start({seconds = 5, name = 'Tea'})": "timers.start: unknown argument 'name' (it takes seconds, title, button, snooze and id)",
-            "timers.start({seconds = 5, repeats = 'daily'})": "timers.start: unknown argument 'repeats' (it takes seconds, title, button, snooze and id)",
+            "timers.start({seconds = 5, name = 'Tea'})": "timers.start: unknown argument 'name' (it takes seconds, title, button, snooze, id and scope)",
+            "timers.start({seconds = 5, repeats = 'daily'})": "timers.start: unknown argument 'repeats' (it takes seconds, title, button, snooze, id and scope)",
             "timers.start({seconds = 5, title = {}})": "timers.start: 'title' must be a string, not a table",
             "timers.start({seconds = 5, button = true})": "timers.start: 'button' must be a string or a table, not true",
             "timers.start({seconds = 5, button = {}})": "a button needs a title",
@@ -303,6 +322,10 @@ final class TimersLibraryTests: XCTestCase {
             "timers.at({'7:30', repeats = {'funday'}})":
                 "there is no day 'funday' (use sunday, monday, tuesday, wednesday, thursday, friday, saturday)",
             "timers.cancel()": "timers.cancel: 'id' is missing",
+            "timers.cancel({'a', scope = 'all'})": "'scope' must be \"script\" or \"shared\"",
+            "timers.cancel_all({scope = 'all'})": "'scope' must be \"script\" or \"shared\"",
+            "timers.pending({scope = 'all'})": "'scope' must be \"script\" or \"shared\"",
+            "timers.start({seconds = 5, scope = 'all'})": "'scope' must be \"script\" or \"shared\"",
         ] {
             XCTAssertEqual(message(lua, "\n" + code), located("main:2: ", expected), code)
         }

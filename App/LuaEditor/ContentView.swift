@@ -167,11 +167,18 @@ struct ContentView: View {
         /// The user's own script that has other contents.
         var existing: String
 
+        /// For a module, which version is which.
+        private var versions: String {
+            guard let new = arrival.script.module?.version,
+                  let old = ScriptLibrary.module(in: existing)?.version else { return "" }
+            return new == old ? " Both say that they are version \(new)." : " Yours is version \(old), this is version \(new)."
+        }
+
         var message: String {
             let name = arrival.script.name
             let reason = existing == name ? "You already have a different script with this name."
                 : "You already have a different \(name), which is now \(existing)."
-            return reason + " If you replace it, shortcuts and widgets that use it run the new one."
+            return reason + versions + " If you replace it, shortcuts and widgets that use it run the new one."
         }
     }
 

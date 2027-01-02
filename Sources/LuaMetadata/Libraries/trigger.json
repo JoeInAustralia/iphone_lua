@@ -40,6 +40,18 @@
           "optional": true
         },
         {
+          "name": "scope",
+          "type": "string",
+          "description": "`\"shared\"` for a notification or a timer that all scripts share.",
+          "optional": true
+        },
+        {
+          "name": "module",
+          "type": "string",
+          "description": "The name of the module that made the notification or the timer. Nil for the script's own.",
+          "optional": true
+        },
+        {
           "name": "button",
           "type": "string",
           "description": "For a notification or a timer: the button that was tapped.",
