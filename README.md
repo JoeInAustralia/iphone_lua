@@ -786,6 +786,8 @@ ui.show(ui.tabs({
 
 - The pickers and `ui.share` are functions that wait for the person, as `ui.alert` does. The pickers are the system's own, so they need no permission: the script gets copies of what was chosen, in the folder `Picked`.
 - `ui.canvas` draws with the `graphics` library inside a screen. Its `on_draw` runs when it appears, when its size changes, on `canvas:redraw()`, and `frame_rate` times a second if it has one. `canvas:draw(fn)` adds to the picture.
+- `ui.map` takes `markers` and `lines`; each line is a list of `points` with a `color` and a `line_width`.
+- JavaScript in a `ui.webview` page calls `lua.send(value)` to send the script a message, which its `on_message` gets. Only the page that the script opens and others from the same site can do so.
 - A map, web page or canvas that is alone on its screen fills it.
 
 The first screen has a Close button that returns to the editor; `close_button = false` removes it, for a script that calls `ui.close` itself, but not while touches are triggers (see Triggers). Without either, quit the app from the app switcher.

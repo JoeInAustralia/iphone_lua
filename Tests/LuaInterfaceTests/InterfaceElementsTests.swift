@@ -3,6 +3,7 @@
 import AVFoundation
 import LuaRuntime
 import SwiftUI
+import WebKit
 import XCTest
 
 @MainActor
@@ -38,6 +39,72 @@ final class InterfaceElementsTests: XCTestCase {
         let picture = session.picture(of: id)
         try await lua.execute("ui.show(ui.screen()); ui.show(ui.screen({ui.label()}))")
         try await waitUntil { session.picture(of: id) !== picture }
+        session.stop()
+    }
+
+    /// Opens pages without showing them, and returns what they send.
+    private func messages(from contents: WebContents, folder: URL? = nil, count: Int,
+                          then scripts: [String] = []) async throws -> [String?] {
+        var received: [String?] = []
+        let coordinator = WebCoordinator(failure: .constant(nil))
+        coordinator.onMessage = { received.append($0) }
+        let view = makeWebView(coordinator)
+        coordinator.load(contents, folder: folder, in: view)
+        try await waitUntil({ received.count >= count }, state: { "\(received)" })
+        for script in scripts {
+            view.evaluateJavaScript(script, completionHandler: nil)
+            try await Task.sleep(nanoseconds: 1_000_000_000)
+        }
+        return received
+    }
+
+    func testPagesSendMessages() async throws {
+        let sent = try await messages(from: .html("""
+            <script>lua.send({a: [1, "é"]}); lua.send("Hi"); lua.send(null); lua.send(); lua.send(() => 1)</script>
+            """), count: 5)
+        XCTAssertEqual(sent, [#"{"a":[1,"é"]}"#, #""Hi""#, "null", nil, nil])
+    }
+
+    func testOnlyTheScriptsOwnPageSendsMessages() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("web-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let page = folder.appendingPathComponent("page.html")
+        try Data("""
+            <iframe srcdoc="<script>webkit.messageHandlers.lua.postMessage('1')</script>"></iframe>
+            <script>onload = () => lua.send("page")</script>
+            """.utf8).write(to: page)
+        try Data("<script>lua.send('next')</script>".utf8).write(to: folder.appendingPathComponent("next.html"))
+        // Pages inside it cannot; others from the same place can.
+        let own = try await messages(from: .file(page), folder: folder, count: 1,
+                                     then: ["location.href = 'next.html'"])
+        XCTAssertEqual(own, [#""page""#, #""next""#])
+        let away = try await messages(from: .file(page), folder: folder, count: 1,
+                                      then: ["location.href = 'about:blank'", "lua.send(location.href)"])
+        XCTAssertEqual(away, [#""page""#])
+    }
+
+    func testMessagesWaitForTheScript() async throws {
+        let session = LuaInterfaceSession()
+        let lua = try LuaInterpreter(configuration: LuaConfiguration(interface: session.host))
+        try await lua.execute("""
+            text = ""
+            page = ui.webview({on_message = function(event) text = text .. event.message end})
+            ui.show(ui.screen({page}))
+            """)
+        try await waitUntil { !session.screens.isEmpty }
+        let id = try XCTUnwrap(session.screens.first?.children.first?.id)
+        session.webMessage(id, json: "1")
+        session.webMessage(id, json: "2")
+        session.start(lua) { _ in }
+        session.webMessage(id, json: "3")
+        let deadline = Date().addingTimeInterval(10)
+        var text: [LuaValue] = []
+        while text != [.string("123")], Date() < deadline {
+            text = try await lua.execute("return text")
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        XCTAssertEqual(text, [.string("123")])
         session.stop()
     }
 

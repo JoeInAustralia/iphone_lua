@@ -217,6 +217,34 @@ local function map_markers(v)
   return copy
 end
 
+local function map_lines(v)
+  local expected = "a list of tables with 'points' and optional 'color' and 'line_width'"
+  if type(v) ~= "table" then return nil, expected end
+  local copy = {}
+  for i, given in ipairs(v) do
+    if type(given) ~= "table" then return nil, expected end
+    if type(given.points) ~= "table" then
+      return nil, "a list of tables whose 'points' are a list of places"
+    end
+    local points, width = {}, given.line_width
+    for j, point in ipairs(given.points) do
+      points[j] = position(point)
+      if points[j] == nil then
+        return nil, "a list of tables whose 'points' each have a 'latitude' and a 'longitude'"
+      end
+    end
+    if width ~= nil and not (is_finite(width) and width > 0) then
+      return nil, "a list of tables whose 'line_width' is a number above 0"
+    end
+    local line = {points = points, line_width = width, color = as_color(given.color)}
+    if given.color ~= nil and line.color == nil then
+      return nil, "a list of tables whose 'color' is a color"
+    end
+    copy[i] = line
+  end
+  return copy
+end
+
 -- Converts 'v' for a property of type 't'; returns the value, or nil and
 -- what was expected.
 local function convert(t, v)
@@ -285,6 +313,8 @@ local function convert(t, v)
     return chart_series(v)
   elseif t == "markers" then
     return map_markers(v)
+  elseif t == "lines" then
+    return map_lines(v)
   elseif t == "position" then
     local place = position(v)
     if place then return place end
@@ -298,7 +328,8 @@ end
 
 -- Property types that are tables. Scripts get copies of them, so that
 -- changes go through assignment.
-local copied = {strings = true, values = true, series = true, markers = true, position = true}
+local copied = {strings = true, values = true, series = true, markers = true, lines = true,
+                position = true}
 
 local align_h = list("leading", "center", "trailing")
 local align_v = list("top", "center", "bottom")
@@ -385,13 +416,13 @@ local kinds = {
                     dates = "boolean"}},
   qrcode = {props = {text = "text", correction = list("low", "medium", "quartile", "high")}},
   canvas = {props = {on_draw = "function", on_touch = "function", frame_rate = "number"}},
-  map = {props = {center = "position", distance = "number", markers = "markers",
+  map = {props = {center = "position", distance = "number", markers = "markers", lines = "lines",
                   style = list("standard", "satellite", "hybrid"), user_location = "boolean",
                   on_select = "function", on_tap = "function"}},
   video = {revises = "playing",
            props = {file = "text", url = "text", playing = "boolean", loop = "boolean", muted = "boolean",
                     controls = "boolean", on_end = "function"}},
-  webview = {props = {html = "text", url = "text", file = "text"}},
+  webview = {props = {html = "text", url = "text", file = "text", on_message = "function"}},
   camera = {props = {fit = list("fit", "fill"), on_touch = "function"}},
   progress = {props = {value = "number", title = "text"}},
   spacer = {props = {}},
@@ -1232,6 +1263,12 @@ local function dispatch(text)
   elseif name == "place" then
     local place = position(event)
     if place and p.on_tap then return p.on_tap(timed({place = place, widget = w})) end
+  elseif name == "message" then
+    if p.on_message then
+      -- JSON, or nothing when the page sent no value.
+      local message = event.json and decode(event.json)
+      return p.on_message(timed({message = message, widget = w}))
+    end
   elseif name == "size" then
     return resize_canvas(w, r, event.width, event.height, event.scale)
   elseif name == "draw" then
