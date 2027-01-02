@@ -60,23 +60,48 @@ static const luart_argument args9[] = {
 };
 
 static const luart_argument args10[] = {
+  {"name", "", ARG_STRING, ARG_SUBJECT, -1, 0},
+  {"values", "", ARG_LIST, ARG_OPTIONAL, -1, 1},
+  {"service", "", ARG_STRING, ARG_OPTIONAL, -1, 2},
+};
+
+static const luart_argument args11[] = {
+  {"name", "", ARG_STRING, ARG_SUBJECT, -1, 0},
+  {"value", "", ARG_ANY, 0, -1, 1},
+};
+
+static const luart_argument args12[] = {
+  {"name", "", ARG_STRING, ARG_SUBJECT, -1, 0},
+};
+
+static const luart_argument args13[] = {
+  {"name", "", ARG_STRING, ARG_SUBJECT, -1, 0},
+  {"on_event", "", ARG_FUNCTION, 0, -1, 1},
+  {"value", "", ARG_ANY, ARG_OPTIONAL, -1, 2},
+};
+
+static const luart_argument args14[] = {
+  {"on_event", "", ARG_FUNCTION, ARG_SUBJECT, -1, 0},
+};
+
+static const luart_argument args15[] = {
   {"type", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"seconds", "", ARG_NUMBER, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args11[] = {
+static const luart_argument args16[] = {
   {"type", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"on_event", "", ARG_FUNCTION, 0, -1, 1},
 };
 
-static const luart_argument args12[] = {
+static const luart_argument args17[] = {
   {"name", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"type", "", ARG_STRING, 0, -1, 1},
   {"port", "", ARG_INTEGER, 0, -1, 2},
   {"details", "", ARG_TABLE, ARG_OPTIONAL, -1, 3},
 };
 
-static const luart_argument args13[] = {
+static const luart_argument args18[] = {
   {"from", "", ARG_STRING, 0, -1, 0},
   {"date", "", ARG_TABLE, ARG_OPTIONAL, -1, 1},
   {"year", "", ARG_INTEGER, 0, 1, -1},
@@ -92,14 +117,14 @@ static const luart_argument args13[] = {
   {"language", "", ARG_STRING, ARG_OPTIONAL, -1, 4},
 };
 
-static const luart_argument args14[] = {
+static const luart_argument args19[] = {
   {"calendar", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"time", "", ARG_NUMBER, ARG_OPTIONAL, -1, 1},
   {"timezone", "", ARG_STRING, ARG_OPTIONAL, -1, 2},
   {"language", "", ARG_STRING, ARG_OPTIONAL, -1, 3},
 };
 
-static const luart_argument args15[] = {
+static const luart_argument args20[] = {
   {"calendar", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"date", "", ARG_TABLE, ARG_OPTIONAL, -1, 1},
   {"year", "", ARG_INTEGER, 0, 1, -1},
@@ -114,7 +139,7 @@ static const luart_argument args15[] = {
   {"language", "", ARG_STRING, ARG_OPTIONAL, -1, 3},
 };
 
-static const luart_argument args16[] = {
+static const luart_argument args21[] = {
   {"calendar", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"date", "", ARG_TABLE, ARG_OPTIONAL, -1, 1},
   {"month", "", ARG_STRING | ARG_INTEGER, 0, 1, -1},
@@ -125,14 +150,14 @@ static const luart_argument args16[] = {
   {"language", "", ARG_STRING, ARG_OPTIONAL, -1, 4},
 };
 
-static const luart_argument args17[] = {
+static const luart_argument args22[] = {
   {"calendar", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"year", "", ARG_INTEGER, ARG_OPTIONAL, -1, 1},
   {"timezone", "", ARG_STRING, ARG_OPTIONAL, -1, 2},
   {"language", "", ARG_STRING, ARG_OPTIONAL, -1, 3},
 };
 
-static const luart_argument args18[] = {
+static const luart_argument args23[] = {
   {"calendar", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"time", "", ARG_NUMBER, 0, -1, 1},
   {"years", "", ARG_INTEGER, ARG_OPTIONAL, -1, -1},
@@ -145,14 +170,14 @@ static const luart_argument args18[] = {
   {"timezone", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args19[] = {
+static const luart_argument args24[] = {
   {"calendar", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"from", "", ARG_NUMBER, 0, -1, 1},
   {"to", "", ARG_NUMBER, 0, -1, 2},
   {"timezone", "", ARG_STRING, ARG_OPTIONAL, -1, 3},
 };
 
-static const luart_argument args20[] = {
+static const luart_argument args25[] = {
   {"calendar", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"time", "", ARG_NUMBER, ARG_OPTIONAL, -1, 1},
   {"style", "", ARG_STRING, ARG_OPTIONAL, -1, 2},
@@ -160,51 +185,115 @@ static const luart_argument args20[] = {
   {"language", "", ARG_STRING, ARG_OPTIONAL, -1, 4},
 };
 
-static const luart_argument args21[] = {
+static const luart_argument args26[] = {
   {"path", "", ARG_STRING, ARG_OPTIONAL | ARG_SUBJECT, -1, 0},
   {"delay", "", ARG_NUMBER, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args22[] = {
+static const luart_argument args27[] = {
   {"path", "", ARG_STRING, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args23[] = {
+static const luart_argument args28[] = {
   {"trigger", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"on_event", "", ARG_FUNCTION, 0, -1, 1},
   {"area", "", ARG_TABLE, ARG_OPTIONAL, -1, -1},
   {"gap", "", ARG_NUMBER, ARG_OPTIONAL, -1, -1},
   {"sensitivity", "", ARG_NUMBER, ARG_OPTIONAL, -1, -1},
   {"text", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
+  {"level", "", ARG_NUMBER, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args24[] = {
+static const luart_argument args29[] = {
   {"trigger", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"timeout", "", ARG_NUMBER, ARG_OPTIONAL, -1, 1},
   {"area", "", ARG_TABLE, ARG_OPTIONAL, -1, -1},
   {"gap", "", ARG_NUMBER, ARG_OPTIONAL, -1, -1},
   {"sensitivity", "", ARG_NUMBER, ARG_OPTIONAL, -1, -1},
   {"text", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
+  {"level", "", ARG_NUMBER, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args25[] = {
+static const luart_argument args30[] = {
+  {"area", "", ARG_TABLE, ARG_OPTIONAL, -1, 0},
+};
+
+static const luart_argument args31[] = {
+  {"on_event", "", ARG_FUNCTION, ARG_SUBJECT, -1, 0},
+  {"rate", "", ARG_NUMBER, ARG_OPTIONAL, -1, 1},
+  {"area", "", ARG_TABLE, ARG_OPTIONAL, -1, 2},
+};
+
+static const luart_argument args32[] = {
+  {"seconds", "", ARG_NUMBER, ARG_OPTIONAL, -1, 0},
+  {"area", "", ARG_TABLE, ARG_OPTIONAL, -1, 1},
+};
+
+static const luart_argument args33[] = {
+  {"camera", "", ARG_STRING, ARG_OPTIONAL, -1, 0},
+  {"frames", "", ARG_INTEGER, ARG_OPTIONAL, -1, 1},
+  {"delay", "", ARG_NUMBER, ARG_OPTIONAL, -1, 2},
+  {"area", "", ARG_TABLE, ARG_OPTIONAL, -1, 3},
+};
+
+static const luart_argument args34[] = {
+  {"photos", "", ARG_LIST, 0, -1, 0},
+  {"lights", "", ARG_LIST, 0, -1, 1},
+  {"size", "", ARG_INTEGER, ARG_OPTIONAL, -1, 2},
+  {"width", "", ARG_NUMBER, ARG_OPTIONAL, -1, 3},
+  {"area", "", ARG_TABLE, ARG_OPTIONAL, -1, 4},
+  {"even_light", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 5},
+};
+
+static const luart_argument args35[] = {
+  {"path", "", ARG_STRING, ARG_SUBJECT, -1, 0},
+  {"flatten", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 1},
+  {"smooth", "", ARG_NUMBER, ARG_OPTIONAL, -1, 2},
+  {"black", "", ARG_NUMBER, ARG_OPTIONAL, -1, 3},
+  {"white", "", ARG_NUMBER, ARG_OPTIONAL, -1, 4},
+};
+
+static const luart_argument args36[] = {
+  {"path", "", ARG_STRING, ARG_SUBJECT, -1, 0},
+  {"flatten", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 1},
+  {"smooth", "", ARG_NUMBER, ARG_OPTIONAL, -1, 2},
+  {"strength", "", ARG_NUMBER, ARG_OPTIONAL, -1, 3},
+  {"flip_green", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 4},
+};
+
+static const luart_argument args37[] = {
+  {"flatten", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 0},
+  {"smooth", "", ARG_NUMBER, ARG_OPTIONAL, -1, 1},
+};
+
+static const luart_argument args38[] = {
+  {"x", "", ARG_NUMBER, 0, -1, 0},
+  {"y", "", ARG_NUMBER, 0, -1, 1},
+};
+
+static const luart_argument args39[] = {
+  {"x", "", ARG_NUMBER, 0, -1, 0},
+  {"y", "", ARG_NUMBER, 0, -1, 1},
+};
+
+static const luart_argument args40[] = {
   {"path", "", ARG_STRING, ARG_OPTIONAL | ARG_SUBJECT, -1, 0},
   {"seconds", "", ARG_NUMBER, ARG_OPTIONAL, -1, 1},
   {"sound", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 2},
   {"overwrite", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 3},
 };
 
-static const luart_argument args26[] = {
+static const luart_argument args41[] = {
   {"path", "", ARG_STRING, ARG_OPTIONAL | ARG_SUBJECT, -1, 0},
   {"sound", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 1},
   {"overwrite", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 2},
 };
 
-static const luart_argument args27[] = {
+static const luart_argument args42[] = {
   {"title", "", ARG_STRING, ARG_OPTIONAL | ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args28[] = {
+static const luart_argument args43[] = {
   {"camera", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
   {"zoom", "", ARG_NUMBER, ARG_OPTIONAL, -1, -1},
   {"flash", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
@@ -216,85 +305,85 @@ static const luart_argument args28[] = {
   {"white_balance", "", ARG_STRING | ARG_NUMBER, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args29[] = {
+static const luart_argument args44[] = {
   {"text", "", ARG_STRING, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args30[] = {
+static const luart_argument args45[] = {
   {"data", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"binary", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args31[] = {
+static const luart_argument args46[] = {
   {"data", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"binary", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args32[] = {
+static const luart_argument args47[] = {
   {"data", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"binary", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args33[] = {
+static const luart_argument args48[] = {
   {"data", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"binary", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args34[] = {
+static const luart_argument args49[] = {
   {"data", "", ARG_STRING, ARG_SUBJECT, -1, 2},
   {"key", "", ARG_STRING, 0, -1, 1},
   {"algorithm", "", ARG_STRING, 0, -1, 0},
   {"binary", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 3},
 };
 
-static const luart_argument args35[] = {
+static const luart_argument args50[] = {
   {"data", "", ARG_STRING, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args36[] = {
+static const luart_argument args51[] = {
   {"data", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"urlsafe", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args37[] = {
+static const luart_argument args52[] = {
   {"text", "", ARG_STRING, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args38[] = {
+static const luart_argument args53[] = {
   {"data", "", ARG_STRING, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args39[] = {
+static const luart_argument args54[] = {
   {"text", "", ARG_STRING, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args40[] = {
+static const luart_argument args55[] = {
   {"count", "", ARG_INTEGER, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args41[] = {
+static const luart_argument args56[] = {
   {"time", "", ARG_NUMBER, ARG_SUBJECT, -1, 0},
   {"utc", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args42[] = {
+static const luart_argument args57[] = {
   {"time", "", ARG_NUMBER, ARG_SUBJECT, -1, 0},
   {"format", "", ARG_STRING, 0, -1, 1},
   {"utc", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 2},
 };
 
-static const luart_argument args43[] = {
+static const luart_argument args58[] = {
   {"text", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"format", "", ARG_STRING, ARG_OPTIONAL, -1, 1},
   {"utc", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 2},
 };
 
-static const luart_argument args44[] = {
+static const luart_argument args59[] = {
   {"time", "", ARG_NUMBER, ARG_SUBJECT, -1, 0},
   {"utc", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args45[] = {
+static const luart_argument args60[] = {
   {"date", "", ARG_TABLE, ARG_OPTIONAL, -1, 0},
   {"year", "", ARG_INTEGER, 0, 0, -1},
   {"month", "", ARG_INTEGER, ARG_OPTIONAL, 0, -1},
@@ -305,7 +394,7 @@ static const luart_argument args45[] = {
   {"utc", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args46[] = {
+static const luart_argument args61[] = {
   {"time", "", ARG_NUMBER, ARG_SUBJECT, -1, 0},
   {"years", "", ARG_INTEGER, ARG_OPTIONAL, -1, -1},
   {"months", "", ARG_INTEGER, ARG_OPTIONAL, -1, -1},
@@ -317,84 +406,84 @@ static const luart_argument args46[] = {
   {"utc", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 2},
 };
 
-static const luart_argument args47[] = {
+static const luart_argument args62[] = {
   {"from", "", ARG_NUMBER, 0, -1, 1},
   {"to", "", ARG_NUMBER, 0, -1, 0},
   {"unit", "", ARG_STRING, ARG_OPTIONAL, -1, 2},
 };
 
-static const luart_argument args48[] = {
+static const luart_argument args63[] = {
   {"time", "", ARG_NUMBER, ARG_SUBJECT, -1, 0},
   {"unit", "", ARG_STRING, 0, -1, 1},
   {"utc", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 2},
 };
 
-static const luart_argument args49[] = {
+static const luart_argument args64[] = {
   {"path", "", ARG_STRING, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args50[] = {
-  {"path", "", ARG_STRING, ARG_SUBJECT, -1, 0},
-  {"data", "", ARG_STRING, 0, -1, 1},
-};
-
-static const luart_argument args51[] = {
+static const luart_argument args65[] = {
   {"path", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"data", "", ARG_STRING, 0, -1, 1},
 };
 
-static const luart_argument args52[] = {
+static const luart_argument args66[] = {
+  {"path", "", ARG_STRING, ARG_SUBJECT, -1, 0},
+  {"data", "", ARG_STRING, 0, -1, 1},
+};
+
+static const luart_argument args67[] = {
   {"path", "", ARG_STRING, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args53[] = {
+static const luart_argument args68[] = {
   {"path", "", ARG_STRING, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args54[] = {
+static const luart_argument args69[] = {
   {"path", "", ARG_STRING, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args55[] = {
+static const luart_argument args70[] = {
   {"path", "", ARG_STRING, ARG_OPTIONAL | ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args56[] = {
+static const luart_argument args71[] = {
   {"path", "", ARG_STRING, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args57[] = {
+static const luart_argument args72[] = {
   {"path", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"recursive", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args58[] = {
+static const luart_argument args73[] = {
   {"from", "", ARG_STRING, 0, -1, 0},
   {"to", "", ARG_STRING, 0, -1, 1},
 };
 
-static const luart_argument args59[] = {
+static const luart_argument args74[] = {
   {"from", "", ARG_STRING, 0, -1, 0},
   {"to", "", ARG_STRING, 0, -1, 1},
 };
 
-static const luart_argument args60[] = {
+static const luart_argument args75[] = {
   {"...", "", ARG_STRING, ARG_VARIADIC, -1, 0},
 };
 
-static const luart_argument args61[] = {
+static const luart_argument args76[] = {
   {"path", "", ARG_STRING, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args62[] = {
+static const luart_argument args77[] = {
   {"path", "", ARG_STRING, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args63[] = {
+static const luart_argument args78[] = {
   {"path", "", ARG_STRING, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args64[] = {
+static const luart_argument args79[] = {
   {"title", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
   {"background", "", ARG_COLOR, ARG_OPTIONAL, -1, -1},
   {"fullscreen", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, -1},
@@ -405,34 +494,34 @@ static const luart_argument args64[] = {
   {"on_resize", "", ARG_FUNCTION, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args65[] = {
+static const luart_argument args80[] = {
   {"key", "", ARG_STRING, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args66[] = {
+static const luart_argument args81[] = {
   {"color", "", ARG_COLOR, ARG_OPTIONAL | ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args67[] = {
+static const luart_argument args82[] = {
   {"from", "", ARG_POINT, 0, -1, 0},
   {"to", "", ARG_POINT, 0, -1, 2},
   {"color", "", ARG_COLOR, ARG_OPTIONAL, -1, 4},
   {"line_width", "", ARG_NUMBER, ARG_OPTIONAL, -1, 5},
 };
 
-static const luart_argument args68[] = {
+static const luart_argument args83[] = {
   {"points", "", ARG_TABLE, 0, -1, 0},
   {"color", "", ARG_COLOR, ARG_OPTIONAL, -1, 1},
   {"line_width", "", ARG_NUMBER, ARG_OPTIONAL, -1, 2},
 };
 
-static const luart_argument args69[] = {
+static const luart_argument args84[] = {
   {"points", "", ARG_TABLE, 0, -1, 0},
   {"color", "", ARG_COLOR, ARG_OPTIONAL, -1, 1},
   {"line_width", "", ARG_NUMBER, ARG_OPTIONAL, -1, 2},
 };
 
-static const luart_argument args70[] = {
+static const luart_argument args85[] = {
   {"box", "", ARG_RECTANGLE, ARG_OPTIONAL, -1, 0},
   {"x", "", ARG_NUMBER, 0, 0, -1},
   {"y", "", ARG_NUMBER, 0, 0, -1},
@@ -442,7 +531,7 @@ static const luart_argument args70[] = {
   {"line_width", "", ARG_NUMBER, ARG_OPTIONAL, -1, 5},
 };
 
-static const luart_argument args71[] = {
+static const luart_argument args86[] = {
   {"box", "", ARG_RECTANGLE, ARG_OPTIONAL, -1, 0},
   {"x", "", ARG_NUMBER, 0, 0, -1},
   {"y", "", ARG_NUMBER, 0, 0, -1},
@@ -453,21 +542,21 @@ static const luart_argument args71[] = {
   {"line_width", "", ARG_NUMBER, ARG_OPTIONAL, -1, 6},
 };
 
-static const luart_argument args72[] = {
+static const luart_argument args87[] = {
   {"center", "", ARG_POINT, 0, -1, 0},
   {"radius", "", ARG_NUMBER, 0, -1, 2},
   {"color", "", ARG_COLOR, ARG_OPTIONAL, -1, 3},
   {"line_width", "", ARG_NUMBER, ARG_OPTIONAL, -1, 4},
 };
 
-static const luart_argument args73[] = {
+static const luart_argument args88[] = {
   {"center", "", ARG_POINT, 0, -1, 0},
   {"radii", "", ARG_POINT, 0, -1, 2},
   {"color", "", ARG_COLOR, ARG_OPTIONAL, -1, 4},
   {"line_width", "", ARG_NUMBER, ARG_OPTIONAL, -1, 5},
 };
 
-static const luart_argument args74[] = {
+static const luart_argument args89[] = {
   {"center", "", ARG_POINT, 0, -1, 0},
   {"radius", "", ARG_NUMBER, 0, -1, 2},
   {"start_angle", "", ARG_NUMBER, 0, -1, 3},
@@ -476,7 +565,7 @@ static const luart_argument args74[] = {
   {"line_width", "", ARG_NUMBER, ARG_OPTIONAL, -1, 6},
 };
 
-static const luart_argument args75[] = {
+static const luart_argument args90[] = {
   {"center", "", ARG_POINT, 0, -1, 0},
   {"radius", "", ARG_NUMBER, 0, -1, 2},
   {"start_angle", "", ARG_NUMBER, 0, -1, 3},
@@ -485,89 +574,89 @@ static const luart_argument args75[] = {
   {"line_width", "", ARG_NUMBER, ARG_OPTIONAL, -1, 6},
 };
 
-static const luart_argument args76[] = {
+static const luart_argument args91[] = {
   {"text", "", ARG_ANY, ARG_SUBJECT, -1, 0},
   {"at", "", ARG_POINT, 0, -1, 1},
   {"color", "", ARG_COLOR, ARG_OPTIONAL, -1, 3},
 };
 
-static const luart_argument args77[] = {
+static const luart_argument args92[] = {
   {"text", "", ARG_ANY, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args78[] = {
+static const luart_argument args93[] = {
   {"name", "", ARG_STRING, ARG_OPTIONAL | ARG_SUBJECT, -1, 1},
   {"size", "", ARG_NUMBER, 0, -1, 0},
   {"style", "", ARG_STRING, ARG_OPTIONAL, -1, 2},
 };
 
-static const luart_argument args79[] = {
+static const luart_argument args94[] = {
   {"horizontal", "", ARG_STRING, 0, -1, 0},
   {"vertical", "", ARG_STRING, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args80[] = {
+static const luart_argument args95[] = {
   {"red", "", ARG_NUMBER, 0, -1, 0},
   {"green", "", ARG_NUMBER, 0, -1, 1},
   {"blue", "", ARG_NUMBER, 0, -1, 2},
   {"alpha", "", ARG_NUMBER, ARG_OPTIONAL, -1, 3},
 };
 
-static const luart_argument args81[] = {
+static const luart_argument args96[] = {
   {"hue", "", ARG_NUMBER, 0, -1, 0},
   {"saturation", "", ARG_NUMBER, 0, -1, 1},
   {"brightness", "", ARG_NUMBER, 0, -1, 2},
   {"alpha", "", ARG_NUMBER, ARG_OPTIONAL, -1, 3},
 };
 
-static const luart_argument args82[] = {
+static const luart_argument args97[] = {
   {"color", "", ARG_COLOR, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args83[] = {
+static const luart_argument args98[] = {
   {"line_width", "", ARG_NUMBER, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args84[] = {
+static const luart_argument args99[] = {
   {"cap", "", ARG_STRING, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args85[] = {
+static const luart_argument args100[] = {
   {"join", "", ARG_STRING, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args86[] = {
+static const luart_argument args101[] = {
   {"...", "", ARG_NUMBER, ARG_OPTIONAL | ARG_VARIADIC, -1, 0},
 };
 
-static const luart_argument args87[] = {
+static const luart_argument args102[] = {
   {"alpha", "", ARG_NUMBER, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args88[] = {
+static const luart_argument args103[] = {
   {"mode", "", ARG_STRING, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args89[] = {
+static const luart_argument args104[] = {
   {"smooth", "", ARG_BOOLEAN, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args90[] = {
+static const luart_argument args105[] = {
   {"x", "", ARG_NUMBER, 0, -1, 0},
   {"y", "", ARG_NUMBER, 0, -1, 1},
 };
 
-static const luart_argument args91[] = {
+static const luart_argument args106[] = {
   {"angle", "", ARG_NUMBER, ARG_SUBJECT, -1, 0},
   {"around", "", ARG_POINT, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args92[] = {
+static const luart_argument args107[] = {
   {"x", "", ARG_NUMBER, 0, -1, 0},
   {"y", "", ARG_NUMBER, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args93[] = {
+static const luart_argument args108[] = {
   {"box", "", ARG_RECTANGLE, ARG_OPTIONAL, -1, 0},
   {"x", "", ARG_NUMBER, 0, 0, -1},
   {"y", "", ARG_NUMBER, 0, 0, -1},
@@ -576,29 +665,29 @@ static const luart_argument args93[] = {
   {"corner_radius", "", ARG_NUMBER, ARG_OPTIONAL, -1, 4},
 };
 
-static const luart_argument args94[] = {
+static const luart_argument args109[] = {
   {"size", "", ARG_SIZE, 0, -1, 0},
   {"scale", "", ARG_NUMBER, ARG_OPTIONAL, -1, 2},
 };
 
-static const luart_argument args95[] = {
+static const luart_argument args110[] = {
   {"path", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"scale", "", ARG_NUMBER, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args96[] = {
+static const luart_argument args111[] = {
   {"data", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"scale", "", ARG_NUMBER, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args97[] = {
+static const luart_argument args112[] = {
   {"image", "image", ARG_OBJECT, ARG_SUBJECT, -1, 0},
   {"at", "", ARG_POINT, 0, -1, 1},
   {"width", "", ARG_NUMBER, ARG_OPTIONAL, -1, 3},
   {"height", "", ARG_NUMBER, ARG_OPTIONAL, -1, 4},
 };
 
-static const luart_argument args98[] = {
+static const luart_argument args113[] = {
   {"image", "image", ARG_OBJECT, ARG_SUBJECT, -1, 0},
   {"part", "", ARG_RECTANGLE, 0, -1, 1},
   {"at", "", ARG_POINT, 0, -1, 5},
@@ -606,95 +695,95 @@ static const luart_argument args98[] = {
   {"height", "", ARG_NUMBER, ARG_OPTIONAL, -1, 8},
 };
 
-static const luart_argument args99[] = {
+static const luart_argument args114[] = {
   {"place", "", ARG_POINT | ARG_RECTANGLE, ARG_SUBJECT, -1, 0},
   {"size", "", ARG_SIZE, 0, -1, 1},
 };
 
-static const luart_argument args100[] = {
+static const luart_argument args115[] = {
   {"draw", "", ARG_FUNCTION, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args101[] = {
+static const luart_argument args116[] = {
   {"path", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"quality", "", ARG_NUMBER, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args102[] = {
+static const luart_argument args117[] = {
   {"format", "", ARG_STRING, ARG_OPTIONAL | ARG_SUBJECT, -1, 0},
   {"quality", "", ARG_NUMBER, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args103[] = {
+static const luart_argument args118[] = {
   {"x", "", ARG_INTEGER, 0, -1, 0},
   {"y", "", ARG_INTEGER, 0, -1, 1},
 };
 
-static const luart_argument args104[] = {
+static const luart_argument args119[] = {
   {"at", "", ARG_POINT, 0, -1, 0},
   {"color", "", ARG_COLOR, 0, -1, 2},
 };
 
-static const luart_argument args105[] = {
+static const luart_argument args120[] = {
   {"change", "", ARG_FUNCTION, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args106[] = {
+static const luart_argument args121[] = {
   {"path", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"size", "", ARG_SIZE, 0, -1, 1},
   {"draw", "", ARG_FUNCTION, 0, -1, 2},
   {"pages", "", ARG_INTEGER, ARG_OPTIONAL, -1, 3},
 };
 
-static const luart_argument args107[] = {
+static const luart_argument args122[] = {
   {"name", "", ARG_STRING, ARG_OPTIONAL | ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args108[] = {
+static const luart_argument args123[] = {
   {"seconds", "", ARG_NUMBER, ARG_OPTIONAL, -1, 0},
   {"strength", "", ARG_NUMBER, ARG_OPTIONAL, -1, 1},
   {"sharpness", "", ARG_NUMBER, ARG_OPTIONAL, -1, 2},
 };
 
-static const luart_argument args109[] = {
+static const luart_argument args124[] = {
   {"events", "", ARG_LIST, 0, -1, 0},
 };
 
-static const luart_argument args110[] = {
+static const luart_argument args125[] = {
   {"name", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"room", "", ARG_STRING, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args111[] = {
+static const luart_argument args126[] = {
   {"room", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
   {"home", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
   {"type", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args112[] = {
+static const luart_argument args127[] = {
   {"home", "", ARG_STRING, ARG_OPTIONAL, -1, 0},
 };
 
-static const luart_argument args113[] = {
+static const luart_argument args128[] = {
   {"name", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"home", "", ARG_STRING, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args114[] = {
+static const luart_argument args129[] = {
   {"name", "", ARG_STRING, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args115[] = {
+static const luart_argument args130[] = {
   {"name", "", ARG_STRING, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args116[] = {
+static const luart_argument args131[] = {
   {"name", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"on_event", "", ARG_FUNCTION, 0, -1, 1},
   {"value", "", ARG_ANY, ARG_OPTIONAL, -1, 2},
 };
 
-static const luart_argument args117[] = {
+static const luart_argument args132[] = {
   {"url", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"headers", "", ARG_TABLE, ARG_OPTIONAL, -1, -1},
   {"query", "", ARG_TABLE, ARG_OPTIONAL, -1, -1},
@@ -702,7 +791,7 @@ static const luart_argument args117[] = {
   {"trust", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args118[] = {
+static const luart_argument args133[] = {
   {"url", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"body", "", ARG_STRING | ARG_TABLE, 0, -1, 1},
   {"headers", "", ARG_TABLE, ARG_OPTIONAL, -1, -1},
@@ -711,7 +800,7 @@ static const luart_argument args118[] = {
   {"trust", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args119[] = {
+static const luart_argument args134[] = {
   {"url", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"method", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
   {"headers", "", ARG_TABLE, ARG_OPTIONAL, -1, -1},
@@ -722,66 +811,66 @@ static const luart_argument args119[] = {
   {"trust", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args120[] = {
+static const luart_argument args135[] = {
   {"url", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"timeout", "", ARG_NUMBER, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args121[] = {
+static const luart_argument args136[] = {
   {"value", "", ARG_STRING | ARG_TABLE, 0, -1, 0},
 };
 
-static const luart_argument args122[] = {
+static const luart_argument args137[] = {
   {"value", "", ARG_ANY, 0, -1, 0},
   {"indent", "", ARG_INTEGER | ARG_STRING | ARG_BOOLEAN, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args123[] = {
+static const luart_argument args138[] = {
   {"text", "", ARG_STRING, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args124[] = {
+static const luart_argument args139[] = {
   {"table", "", ARG_TABLE, ARG_OPTIONAL, -1, 0},
 };
 
-static const luart_argument args125[] = {
+static const luart_argument args140[] = {
   {"table", "", ARG_TABLE, ARG_OPTIONAL, -1, 0},
 };
 
-static const luart_argument args126[] = {
+static const luart_argument args141[] = {
   {"timeout", "", ARG_NUMBER, ARG_OPTIONAL, -1, 0},
 };
 
-static const luart_argument args127[] = {
+static const luart_argument args142[] = {
   {"on_event", "", ARG_FUNCTION, ARG_SUBJECT, -1, 0},
   {"meters", "", ARG_NUMBER, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args128[] = {
+static const luart_argument args143[] = {
   {"from", "", ARG_POSITION, 0, -1, 0},
   {"to", "", ARG_POSITION, 0, -1, 1},
 };
 
-static const luart_argument args129[] = {
+static const luart_argument args144[] = {
   {"from", "", ARG_POSITION, 0, -1, 0},
   {"to", "", ARG_POSITION, 0, -1, 1},
 };
 
-static const luart_argument args130[] = {
+static const luart_argument args145[] = {
   {"from", "", ARG_POSITION, 0, -1, 0},
   {"bearing", "", ARG_NUMBER, 0, -1, 1},
   {"meters", "", ARG_NUMBER, 0, -1, 2},
 };
 
-static const luart_argument args131[] = {
+static const luart_argument args146[] = {
   {"address", "", ARG_STRING, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args132[] = {
+static const luart_argument args147[] = {
   {"position", "", ARG_POSITION, ARG_OPTIONAL, -1, 0},
 };
 
-static const luart_argument args133[] = {
+static const luart_argument args148[] = {
   {"address", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"username", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
   {"password", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
@@ -793,28 +882,28 @@ static const luart_argument args133[] = {
   {"timeout", "", ARG_NUMBER, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args134[] = {
+static const luart_argument args149[] = {
   {"topic", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"message", "", ARG_STRING | ARG_NUMBER | ARG_BOOLEAN | ARG_TABLE, 0, -1, 1},
   {"retain", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 2},
   {"qos", "", ARG_INTEGER, ARG_OPTIONAL, -1, 3},
 };
 
-static const luart_argument args135[] = {
+static const luart_argument args150[] = {
   {"topic", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"on_message", "", ARG_FUNCTION, ARG_OPTIONAL, -1, 1},
   {"qos", "", ARG_INTEGER, ARG_OPTIONAL, -1, 2},
 };
 
-static const luart_argument args136[] = {
+static const luart_argument args151[] = {
   {"topic", "", ARG_STRING, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args137[] = {
+static const luart_argument args152[] = {
   {"timeout", "", ARG_NUMBER, ARG_OPTIONAL, -1, 0},
 };
 
-static const luart_argument args138[] = {
+static const luart_argument args153[] = {
   {"tune", "", ARG_STRING | ARG_TABLE, ARG_OPTIONAL | ARG_SUBJECT, -1, 0},
   {"tracks", "", ARG_LIST, 0, 0, -1},
   {"instrument", "instrument", ARG_STRING | ARG_OBJECT, ARG_OPTIONAL, -1, -1},
@@ -829,7 +918,7 @@ static const luart_argument args138[] = {
   {"wait", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args139[] = {
+static const luart_argument args154[] = {
   {"tune", "", ARG_STRING | ARG_TABLE, ARG_OPTIONAL | ARG_SUBJECT, -1, 0},
   {"tracks", "", ARG_LIST, 0, 0, -1},
   {"path", "", ARG_STRING, 0, -1, 1},
@@ -843,7 +932,7 @@ static const luart_argument args139[] = {
   {"repeats", "", ARG_INTEGER, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args140[] = {
+static const luart_argument args155[] = {
   {"tune", "", ARG_STRING | ARG_TABLE, ARG_OPTIONAL | ARG_SUBJECT, -1, 0},
   {"tracks", "", ARG_LIST, 0, 0, -1},
   {"instrument", "instrument", ARG_STRING | ARG_OBJECT, ARG_OPTIONAL, -1, -1},
@@ -856,30 +945,30 @@ static const luart_argument args140[] = {
   {"repeats", "", ARG_INTEGER, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args141[] = {
+static const luart_argument args156[] = {
   {"name", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"octave", "", ARG_INTEGER, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args142[] = {
+static const luart_argument args157[] = {
   {"root", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"type", "", ARG_STRING, ARG_OPTIONAL, -1, 1},
   {"octaves", "", ARG_INTEGER, ARG_OPTIONAL, -1, 2},
 };
 
-static const luart_argument args143[] = {
+static const luart_argument args158[] = {
   {"note", "", ARG_STRING, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args144[] = {
+static const luart_argument args159[] = {
   {"number", "", ARG_NUMBER, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args145[] = {
+static const luart_argument args160[] = {
   {"note", "", ARG_STRING | ARG_NUMBER, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args146[] = {
+static const luart_argument args161[] = {
   {"path", "", ARG_STRING, ARG_OPTIONAL | ARG_SUBJECT, -1, 0},
   {"recordings", "", ARG_TABLE, ARG_OPTIONAL, -1, 1},
   {"note", "", ARG_STRING | ARG_NUMBER, ARG_OPTIONAL, -1, -1},
@@ -890,11 +979,11 @@ static const luart_argument args146[] = {
   {"bank", "", ARG_INTEGER, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args147[] = {
+static const luart_argument args162[] = {
   {"path", "", ARG_STRING, ARG_OPTIONAL | ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args148[] = {
+static const luart_argument args163[] = {
   {"name", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"on_message", "", ARG_FUNCTION, ARG_OPTIONAL, -1, -1},
   {"on_join", "", ARG_FUNCTION, ARG_OPTIONAL, -1, -1},
@@ -902,7 +991,7 @@ static const luart_argument args148[] = {
   {"allow", "", ARG_FUNCTION, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args149[] = {
+static const luart_argument args164[] = {
   {"name", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"on_message", "", ARG_FUNCTION, ARG_OPTIONAL, -1, -1},
   {"on_leave", "", ARG_FUNCTION, ARG_OPTIONAL, -1, -1},
@@ -910,25 +999,25 @@ static const luart_argument args149[] = {
   {"allow", "", ARG_FUNCTION, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args150[] = {
+static const luart_argument args165[] = {
   {"value", "", ARG_BOOLEAN | ARG_NUMBER | ARG_STRING | ARG_TABLE, 0, -1, 0},
 };
 
-static const luart_argument args151[] = {
+static const luart_argument args166[] = {
   {"value", "", ARG_BOOLEAN | ARG_NUMBER | ARG_STRING | ARG_TABLE, 0, -1, 0},
   {"timeout", "", ARG_NUMBER, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args152[] = {
+static const luart_argument args167[] = {
   {"value", "", ARG_BOOLEAN | ARG_NUMBER | ARG_STRING | ARG_TABLE, 0, -1, 0},
 };
 
-static const luart_argument args153[] = {
+static const luart_argument args168[] = {
   {"title", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"body", "", ARG_STRING, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args154[] = {
+static const luart_argument args169[] = {
   {"title", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
   {"body", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
   {"subtitle", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
@@ -939,13 +1028,23 @@ static const luart_argument args154[] = {
   {"image", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
   {"buttons", "", ARG_TABLE, ARG_OPTIONAL, -1, -1},
   {"run", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, -1},
+  {"scope", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args155[] = {
+static const luart_argument args170[] = {
   {"id", "", ARG_STRING, ARG_SUBJECT, -1, 0},
+  {"scope", "", ARG_STRING, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args156[] = {
+static const luart_argument args171[] = {
+  {"scope", "", ARG_STRING, ARG_OPTIONAL, -1, 0},
+};
+
+static const luart_argument args172[] = {
+  {"scope", "", ARG_STRING, ARG_OPTIONAL, -1, 0},
+};
+
+static const luart_argument args173[] = {
   {"text", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"pattern", "", ARG_STRING, 0, -1, 1},
   {"start", "", ARG_INTEGER, ARG_OPTIONAL, -1, 2},
@@ -955,7 +1054,7 @@ static const luart_argument args156[] = {
   {"free_spacing", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 6},
 };
 
-static const luart_argument args157[] = {
+static const luart_argument args174[] = {
   {"text", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"pattern", "", ARG_STRING, 0, -1, 1},
   {"start", "", ARG_INTEGER, ARG_OPTIONAL, -1, 2},
@@ -965,7 +1064,7 @@ static const luart_argument args157[] = {
   {"free_spacing", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 6},
 };
 
-static const luart_argument args158[] = {
+static const luart_argument args175[] = {
   {"text", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"pattern", "", ARG_STRING, 0, -1, 1},
   {"ignore_case", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 2},
@@ -974,7 +1073,7 @@ static const luart_argument args158[] = {
   {"free_spacing", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 5},
 };
 
-static const luart_argument args159[] = {
+static const luart_argument args176[] = {
   {"text", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"pattern", "", ARG_STRING, 0, -1, 1},
   {"ignore_case", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 2},
@@ -983,7 +1082,7 @@ static const luart_argument args159[] = {
   {"free_spacing", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 5},
 };
 
-static const luart_argument args160[] = {
+static const luart_argument args177[] = {
   {"text", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"pattern", "", ARG_STRING, 0, -1, 1},
   {"replacement", "", ARG_STRING | ARG_TABLE | ARG_FUNCTION, 0, -1, 2},
@@ -994,7 +1093,7 @@ static const luart_argument args160[] = {
   {"free_spacing", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 7},
 };
 
-static const luart_argument args161[] = {
+static const luart_argument args178[] = {
   {"text", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"separator", "", ARG_STRING, 0, -1, 1},
   {"limit", "", ARG_INTEGER, ARG_OPTIONAL, -1, 2},
@@ -1004,81 +1103,81 @@ static const luart_argument args161[] = {
   {"free_spacing", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 6},
 };
 
-static const luart_argument args162[] = {
+static const luart_argument args179[] = {
   {"text", "", ARG_STRING, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args163[] = {
+static const luart_argument args180[] = {
   {"name", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"message", "", ARG_STRING, ARG_OPTIONAL, -1, 1},
   {"confirm", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 2},
 };
 
-static const luart_argument args164[] = {
+static const luart_argument args181[] = {
   {"name", "", ARG_STRING, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args165[] = {
+static const luart_argument args182[] = {
   {"name", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"value", "", ARG_STRING, 0, -1, 1},
   {"confirm", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 2},
 };
 
-static const luart_argument args166[] = {
+static const luart_argument args183[] = {
   {"name", "", ARG_STRING, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args167[] = {
+static const luart_argument args184[] = {
   {"trigger", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"on_event", "", ARG_FUNCTION, 0, -1, 1},
   {"every", "", ARG_INTEGER, ARG_OPTIONAL, -1, -1},
   {"activity", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args168[] = {
+static const luart_argument args185[] = {
   {"trigger", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"timeout", "", ARG_NUMBER, ARG_OPTIONAL, -1, 1},
   {"every", "", ARG_INTEGER, ARG_OPTIONAL, -1, -1},
   {"activity", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args169[] = {
+static const luart_argument args186[] = {
   {"from", "", ARG_NUMBER, ARG_OPTIONAL, -1, 0},
   {"to", "", ARG_NUMBER, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args170[] = {
+static const luart_argument args187[] = {
   {"sensor", "", ARG_STRING, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args171[] = {
+static const luart_argument args188[] = {
   {"sensor", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"on_event", "", ARG_FUNCTION, 0, -1, 1},
   {"rate", "", ARG_NUMBER, ARG_OPTIONAL, -1, 2},
 };
 
-static const luart_argument args172[] = {
+static const luart_argument args189[] = {
   {"sensor", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"seconds", "", ARG_NUMBER, ARG_OPTIONAL, -1, -1},
   {"rate", "", ARG_NUMBER, ARG_OPTIONAL, -1, -1},
   {"save", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args173[] = {
+static const luart_argument args190[] = {
   {"sensor", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"seconds", "", ARG_NUMBER, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args174[] = {
+static const luart_argument args191[] = {
   {"sensor", "", ARG_STRING, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args175[] = {
+static const luart_argument args192[] = {
   {"name", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"input", "", ARG_STRING | ARG_NUMBER | ARG_BOOLEAN | ARG_TABLE, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args176[] = {
+static const luart_argument args193[] = {
   {"host", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"port", "", ARG_INTEGER, 0, -1, 1},
   {"tls", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, -1},
@@ -1088,87 +1187,114 @@ static const luart_argument args176[] = {
   {"on_close", "", ARG_FUNCTION, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args177[] = {
+static const luart_argument args194[] = {
   {"data", "", ARG_STRING | ARG_NUMBER | ARG_BOOLEAN | ARG_TABLE, 0, -1, 0},
 };
 
-static const luart_argument args178[] = {
+static const luart_argument args195[] = {
   {"timeout", "", ARG_NUMBER, ARG_OPTIONAL, -1, 0},
 };
 
-static const luart_argument args179[] = {
+static const luart_argument args196[] = {
   {"count", "", ARG_INTEGER, 0, -1, 0},
   {"timeout", "", ARG_NUMBER, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args180[] = {
+static const luart_argument args197[] = {
   {"timeout", "", ARG_NUMBER, ARG_OPTIONAL, -1, 0},
 };
 
-static const luart_argument args181[] = {
+static const luart_argument args198[] = {
   {"port", "", ARG_INTEGER, 0, -1, 0},
   {"on_connect", "", ARG_FUNCTION, ARG_OPTIONAL, -1, -1},
   {"on_data", "", ARG_FUNCTION, ARG_OPTIONAL, -1, -1},
   {"on_close", "", ARG_FUNCTION, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args182[] = {
+static const luart_argument args199[] = {
   {"timeout", "", ARG_NUMBER, ARG_OPTIONAL, -1, 0},
 };
 
-static const luart_argument args183[] = {
+static const luart_argument args200[] = {
   {"port", "", ARG_INTEGER, ARG_OPTIONAL, -1, -1},
   {"on_message", "", ARG_FUNCTION, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args184[] = {
+static const luart_argument args201[] = {
   {"message", "", ARG_STRING | ARG_NUMBER | ARG_BOOLEAN | ARG_TABLE, 0, -1, 0},
   {"host", "", ARG_STRING, 0, -1, 1},
   {"port", "", ARG_INTEGER, 0, -1, 2},
 };
 
-static const luart_argument args185[] = {
+static const luart_argument args202[] = {
   {"timeout", "", ARG_NUMBER, ARG_OPTIONAL, -1, 0},
 };
 
-static const luart_argument args186[] = {
+static const luart_argument args203[] = {
   {"trigger", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"on_event", "", ARG_FUNCTION, 0, -1, 1},
-  {"level", "", ARG_NUMBER, ARG_OPTIONAL, -1, 2},
+  {"level", "", ARG_NUMBER, ARG_OPTIONAL, -1, -1},
+  {"name", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
+  {"confidence", "", ARG_NUMBER, ARG_OPTIONAL, -1, -1},
+  {"gap", "", ARG_NUMBER, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args187[] = {
+static const luart_argument args204[] = {
   {"trigger", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"timeout", "", ARG_NUMBER, ARG_OPTIONAL, -1, 1},
-  {"level", "", ARG_NUMBER, ARG_OPTIONAL, -1, 2},
+  {"level", "", ARG_NUMBER, ARG_OPTIONAL, -1, -1},
+  {"name", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
+  {"confidence", "", ARG_NUMBER, ARG_OPTIONAL, -1, -1},
+  {"gap", "", ARG_NUMBER, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args188[] = {
+static const luart_argument args205[] = {
   {"on_event", "", ARG_FUNCTION, ARG_SUBJECT, -1, 0},
   {"rate", "", ARG_NUMBER, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args189[] = {
+static const luart_argument args206[] = {
   {"seconds", "", ARG_NUMBER, ARG_OPTIONAL, -1, 0},
 };
 
-static const luart_argument args190[] = {
+static const luart_argument args207[] = {
+  {"level", "", ARG_NUMBER, ARG_OPTIONAL | ARG_SUBJECT, -1, 0},
+};
+
+static const luart_argument args208[] = {
+  {"on_event", "", ARG_FUNCTION, ARG_SUBJECT, -1, 0},
+  {"rate", "", ARG_NUMBER, ARG_OPTIONAL, -1, 1},
+  {"level", "", ARG_NUMBER, ARG_OPTIONAL, -1, 2},
+};
+
+static const luart_argument args209[] = {
+  {"path", "", ARG_STRING, ARG_OPTIONAL | ARG_SUBJECT, -1, 0},
+  {"seconds", "", ARG_NUMBER, ARG_OPTIONAL, -1, 1},
+  {"confidence", "", ARG_NUMBER, ARG_OPTIONAL, -1, 2},
+};
+
+static const luart_argument args210[] = {
+  {"on_event", "", ARG_FUNCTION, ARG_SUBJECT, -1, 0},
+  {"confidence", "", ARG_NUMBER, ARG_OPTIONAL, -1, 1},
+};
+
+static const luart_argument args211[] = {
   {"path", "", ARG_STRING, ARG_OPTIONAL | ARG_SUBJECT, -1, 0},
   {"seconds", "", ARG_NUMBER, ARG_OPTIONAL, -1, 1},
   {"overwrite", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 2},
 };
 
-static const luart_argument args191[] = {
+static const luart_argument args212[] = {
   {"path", "", ARG_STRING, ARG_OPTIONAL | ARG_SUBJECT, -1, 0},
   {"overwrite", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args192[] = {
+static const luart_argument args213[] = {
   {"path", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"wait", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args193[] = {
+static const luart_argument args214[] = {
   {"pitch", "", ARG_STRING | ARG_NUMBER, ARG_OPTIONAL | ARG_SUBJECT, -1, 0},
   {"seconds", "", ARG_NUMBER, ARG_OPTIONAL, -1, 1},
   {"tone", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
@@ -1176,7 +1302,7 @@ static const luart_argument args193[] = {
   {"wait", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args194[] = {
+static const luart_argument args215[] = {
   {"text", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"language", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
   {"voice", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
@@ -1186,101 +1312,112 @@ static const luart_argument args194[] = {
   {"wait", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args195[] = {
+static const luart_argument args216[] = {
   {"language", "", ARG_STRING, ARG_OPTIONAL, -1, 0},
 };
 
-static const luart_argument args196[] = {
+static const luart_argument args217[] = {
   {"path", "", ARG_STRING, ARG_OPTIONAL | ARG_SUBJECT, -1, 0},
   {"readonly", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args197[] = {
+static const luart_argument args218[] = {
   {"sql", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"values", "", ARG_TABLE, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args198[] = {
+static const luart_argument args219[] = {
   {"sql", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"values", "", ARG_TABLE, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args199[] = {
+static const luart_argument args220[] = {
   {"sql", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"values", "", ARG_TABLE, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args200[] = {
+static const luart_argument args221[] = {
   {"sql", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"values", "", ARG_TABLE, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args201[] = {
+static const luart_argument args222[] = {
   {"sql", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"values", "", ARG_TABLE, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args202[] = {
+static const luart_argument args223[] = {
   {"run", "", ARG_FUNCTION, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args203[] = {
+static const luart_argument args224[] = {
   {"key", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"default", "", ARG_ANY, ARG_OPTIONAL, -1, 1},
   {"scope", "", ARG_STRING, ARG_OPTIONAL, -1, 2},
 };
 
-static const luart_argument args204[] = {
+static const luart_argument args225[] = {
   {"key", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"value", "", ARG_ANY, 0, -1, 1},
   {"scope", "", ARG_STRING, ARG_OPTIONAL, -1, 2},
 };
 
-static const luart_argument args205[] = {
+static const luart_argument args226[] = {
   {"key", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"change", "", ARG_FUNCTION, 0, -1, 1},
   {"scope", "", ARG_STRING, ARG_OPTIONAL, -1, 2},
 };
 
-static const luart_argument args206[] = {
+static const luart_argument args227[] = {
   {"key", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"scope", "", ARG_STRING, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args207[] = {
+static const luart_argument args228[] = {
   {"scope", "", ARG_STRING, ARG_OPTIONAL, -1, 0},
 };
 
-static const luart_argument args208[] = {
+static const luart_argument args229[] = {
   {"scope", "", ARG_STRING, ARG_OPTIONAL, -1, 0},
 };
 
-static const luart_argument args209[] = {
+static const luart_argument args230[] = {
   {"seconds", "", ARG_NUMBER, 0, -1, 0},
   {"title", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
   {"button", "", ARG_STRING | ARG_TABLE, ARG_OPTIONAL, -1, -1},
   {"snooze", "", ARG_NUMBER, ARG_OPTIONAL, -1, -1},
   {"id", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
+  {"scope", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args210[] = {
+static const luart_argument args231[] = {
   {"time", "", ARG_STRING | ARG_NUMBER, ARG_SUBJECT, -1, 0},
   {"title", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
   {"repeats", "", ARG_STRING | ARG_LIST, ARG_OPTIONAL, -1, -1},
   {"button", "", ARG_STRING | ARG_TABLE, ARG_OPTIONAL, -1, -1},
   {"snooze", "", ARG_NUMBER, ARG_OPTIONAL, -1, -1},
   {"id", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
+  {"scope", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args211[] = {
+static const luart_argument args232[] = {
+  {"scope", "", ARG_STRING, ARG_OPTIONAL, -1, 0},
+};
+
+static const luart_argument args233[] = {
   {"id", "", ARG_STRING, ARG_SUBJECT, -1, 0},
+  {"scope", "", ARG_STRING, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args212[] = {
+static const luart_argument args234[] = {
+  {"scope", "", ARG_STRING, ARG_OPTIONAL, -1, 0},
+};
+
+static const luart_argument args235[] = {
   {"on_event", "", ARG_FUNCTION, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args213[] = {
+static const luart_argument args236[] = {
   {"source", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"level", "", ARG_NUMBER, ARG_OPTIONAL, -1, -1},
   {"sensitivity", "", ARG_NUMBER, ARG_OPTIONAL, -1, -1},
@@ -1298,55 +1435,55 @@ static const luart_argument args213[] = {
   {"activity", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
   {"accessory", "accessory", ARG_STRING | ARG_OBJECT, ARG_OPTIONAL, -1, -1},
   {"room", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
-  {"device", "device", ARG_STRING | ARG_OBJECT, ARG_OPTIONAL, -1, -1},
+  {"device", "device|peripheral", ARG_STRING | ARG_OBJECT, ARG_OPTIONAL, -1, -1},
   {"value", "", ARG_ANY, ARG_OPTIONAL, -1, -1},
   {"format", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args214[] = {
+static const luart_argument args237[] = {
   {"source", "", ARG_STRING, ARG_OPTIONAL | ARG_SUBJECT, -1, 0},
   {"data", "", ARG_ANY, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args215[] = {
+static const luart_argument args238[] = {
   {"screen", "widget", ARG_OBJECT, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args216[] = {
+static const luart_argument args239[] = {
   {"screen", "widget", ARG_OBJECT, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args217[] = {
+static const luart_argument args240[] = {
   {"screen", "widget", ARG_OBJECT, ARG_SUBJECT, -1, 0},
   {"size", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
   {"locked", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, -1},
   {"on_dismiss", "", ARG_FUNCTION, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args218[] = {
+static const luart_argument args241[] = {
   {"id", "", ARG_INTEGER, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args219[] = {
+static const luart_argument args242[] = {
   {"title", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"message", "", ARG_STRING, ARG_OPTIONAL, -1, 1},
   {"buttons", "", ARG_STRING | ARG_LIST, ARG_OPTIONAL, -1, 2},
 };
 
-static const luart_argument args220[] = {
+static const luart_argument args243[] = {
   {"title", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"message", "", ARG_STRING, ARG_OPTIONAL, -1, 1},
   {"action", "", ARG_STRING, ARG_OPTIONAL, -1, 2},
 };
 
-static const luart_argument args221[] = {
+static const luart_argument args244[] = {
   {"title", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"message", "", ARG_STRING, ARG_OPTIONAL, -1, 1},
   {"text", "", ARG_STRING, ARG_OPTIONAL, -1, 2},
   {"placeholder", "", ARG_STRING, ARG_OPTIONAL, -1, 3},
 };
 
-static const luart_argument args222[] = {
+static const luart_argument args245[] = {
   {"text", "", ARG_STRING, ARG_OPTIONAL | ARG_SUBJECT, -1, 0},
   {"url", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
   {"file", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
@@ -1354,77 +1491,77 @@ static const luart_argument args222[] = {
   {"image", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args223[] = {
+static const luart_argument args246[] = {
   {"type", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
   {"multiple", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, -1},
   {"folder", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args224[] = {
+static const luart_argument args247[] = {
   {"types", "", ARG_LIST, ARG_OPTIONAL, -1, -1},
   {"multiple", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, -1},
   {"folder", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args225[] = {
+static const luart_argument args248[] = {
   {"delay", "", ARG_NUMBER, 0, -1, 0},
   {"call", "", ARG_FUNCTION, 0, -1, 1},
 };
 
-static const luart_argument args226[] = {
+static const luart_argument args249[] = {
   {"interval", "", ARG_NUMBER, 0, -1, 0},
   {"call", "", ARG_FUNCTION, 0, -1, 1},
 };
 
-static const luart_argument args227[] = {
+static const luart_argument args250[] = {
   {"...", "widget", ARG_OBJECT, ARG_VARIADIC, -1, 0},
 };
 
-static const luart_argument args228[] = {
+static const luart_argument args251[] = {
   {"widget", "widget", ARG_OBJECT, ARG_SUBJECT, -1, 0},
   {"index", "", ARG_INTEGER, 0, -1, 1},
 };
 
-static const luart_argument args229[] = {
+static const luart_argument args252[] = {
   {"widget", "widget", ARG_OBJECT | ARG_INTEGER, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args230[] = {
+static const luart_argument args253[] = {
   {"draw", "", ARG_FUNCTION, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args231[] = {
+static const luart_argument args254[] = {
   {"picture", "image", ARG_STRING | ARG_OBJECT, ARG_OPTIONAL | ARG_SUBJECT, -1, 0},
   {"languages", "", ARG_LIST, ARG_OPTIONAL, -1, -1},
   {"fast", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args232[] = {
+static const luart_argument args255[] = {
   {"picture", "image", ARG_STRING | ARG_OBJECT, ARG_OPTIONAL | ARG_SUBJECT, -1, 0},
   {"confidence", "", ARG_NUMBER, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args233[] = {
+static const luart_argument args256[] = {
   {"picture", "image", ARG_STRING | ARG_OBJECT, ARG_OPTIONAL | ARG_SUBJECT, -1, 0},
   {"confidence", "", ARG_NUMBER, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args234[] = {
+static const luart_argument args257[] = {
   {"picture", "image", ARG_STRING | ARG_OBJECT, ARG_OPTIONAL | ARG_SUBJECT, -1, 0},
   {"confidence", "", ARG_NUMBER, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args235[] = {
+static const luart_argument args258[] = {
   {"picture", "image", ARG_STRING | ARG_OBJECT, ARG_OPTIONAL | ARG_SUBJECT, -1, 0},
   {"confidence", "", ARG_NUMBER, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args236[] = {
+static const luart_argument args259[] = {
   {"picture", "image", ARG_STRING | ARG_OBJECT, ARG_OPTIONAL | ARG_SUBJECT, -1, 0},
   {"confidence", "", ARG_NUMBER, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args237[] = {
+static const luart_argument args260[] = {
   {"trigger", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"on_event", "", ARG_FUNCTION, 0, -1, 1},
   {"area", "", ARG_TABLE, ARG_OPTIONAL, -1, -1},
@@ -1439,7 +1576,7 @@ static const luart_argument args237[] = {
   {"fingers", "", ARG_INTEGER, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args238[] = {
+static const luart_argument args261[] = {
   {"trigger", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"timeout", "", ARG_NUMBER, ARG_OPTIONAL, -1, 1},
   {"area", "", ARG_TABLE, ARG_OPTIONAL, -1, -1},
@@ -1454,7 +1591,7 @@ static const luart_argument args238[] = {
   {"fingers", "", ARG_INTEGER, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args239[] = {
+static const luart_argument args262[] = {
   {"sight", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"on_event", "", ARG_FUNCTION, 0, -1, 1},
   {"rate", "", ARG_NUMBER, ARG_OPTIONAL, -1, -1},
@@ -1463,12 +1600,12 @@ static const luart_argument args239[] = {
   {"confidence", "", ARG_NUMBER, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args240[] = {
+static const luart_argument args263[] = {
   {"port", "", ARG_INTEGER, 0, -1, 0},
   {"on_request", "", ARG_FUNCTION, 0, -1, 1},
 };
 
-static const luart_argument args241[] = {
+static const luart_argument args264[] = {
   {"url", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"on_message", "", ARG_FUNCTION, ARG_OPTIONAL, -1, -1},
   {"on_close", "", ARG_FUNCTION, ARG_OPTIONAL, -1, -1},
@@ -1478,16 +1615,16 @@ static const luart_argument args241[] = {
   {"timeout", "", ARG_NUMBER, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args242[] = {
+static const luart_argument args265[] = {
   {"message", "", ARG_STRING | ARG_NUMBER | ARG_BOOLEAN | ARG_TABLE, 0, -1, 0},
   {"type", "", ARG_STRING, ARG_OPTIONAL, -1, 1},
 };
 
-static const luart_argument args243[] = {
+static const luart_argument args266[] = {
   {"timeout", "", ARG_NUMBER, ARG_OPTIONAL, -1, 0},
 };
 
-static const luart_argument args244[] = {
+static const luart_argument args267[] = {
   {"contents", "widget", ARG_OBJECT, ARG_OPTIONAL | ARG_SUBJECT, -1, 0},
   {"small", "widget", ARG_OBJECT, ARG_OPTIONAL, -1, -1},
   {"medium", "widget", ARG_OBJECT, ARG_OPTIONAL, -1, -1},
@@ -1498,28 +1635,28 @@ static const luart_argument args244[] = {
   {"script", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args245[] = {
+static const luart_argument args268[] = {
   {"entries", "", ARG_TABLE, 0, -1, 0},
   {"refresh", "", ARG_NUMBER, ARG_OPTIONAL, -1, -1},
   {"script", "", ARG_STRING, ARG_OPTIONAL, -1, -1},
 };
 
-static const luart_argument args246[] = {
+static const luart_argument args269[] = {
   {"path", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"files", "", ARG_LIST, 0, -1, 1},
   {"overwrite", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 2},
 };
 
-static const luart_argument args247[] = {
+static const luart_argument args270[] = {
   {"path", "", ARG_STRING, ARG_SUBJECT, -1, 0},
 };
 
-static const luart_argument args248[] = {
+static const luart_argument args271[] = {
   {"path", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"file", "", ARG_STRING, 0, -1, 1},
 };
 
-static const luart_argument args249[] = {
+static const luart_argument args272[] = {
   {"path", "", ARG_STRING, ARG_SUBJECT, -1, 0},
   {"to", "", ARG_STRING, 0, -1, 1},
   {"overwrite", "", ARG_BOOLEAN, ARG_OPTIONAL, -1, 2},
@@ -1536,244 +1673,267 @@ static const luart_function functions[] = {
   {"device:ask", args7, 5, ARGS_NAMED, 1, 0, 3, 2},
   {"device:on_value", args8, 4, ARGS_NAMED, 1, 0, 4, -1},
   {"device:on_connection", args9, 1, ARGS_NAMED, 1, 0, 1, -1},
-  {"bonjour.services", args10, 2, ARGS_NAMED, 0, 0, 2, -1},
-  {"bonjour.watch", args11, 2, ARGS_NAMED, 0, 0, 2, -1},
-  {"bonjour.advertise", args12, 4, ARGS_NAMED, 0, 0, 4, -1},
-  {"calendar.convert", args13, 13, ARGS_NAMED, 0, 0, 5, -1},
-  {"calendar.components", args14, 4, ARGS_NAMED, 0, 0, 4, -1},
-  {"calendar.make", args15, 12, ARGS_NAMED, 0, 0, 4, -1},
-  {"calendar.next", args16, 8, ARGS_NAMED, 0, 0, 5, -1},
-  {"calendar.months", args17, 4, ARGS_NAMED, 0, 0, 4, -1},
-  {"calendar.add", args18, 10, ARGS_NAMED, 0, 0, 3, 2},
-  {"calendar.difference", args19, 4, ARGS_NAMED, 0, 0, 4, -1},
-  {"calendar.format", args20, 5, ARGS_NAMED, 0, 0, 5, -1},
-  {"camera.take_photo", args21, 2, ARGS_NAMED, 0, 0, 2, -1},
-  {"camera.save_to_photos", args22, 1, ARGS_NAMED, 0, 0, 1, -1},
-  {"camera.on", args23, 6, ARGS_NAMED, 0, 0, 3, 2},
-  {"camera.wait_for", args24, 6, ARGS_NAMED, 0, 0, 3, 2},
-  {"camera.record", args25, 4, ARGS_NAMED, 0, 0, 4, -1},
-  {"camera.start_recording", args26, 3, ARGS_NAMED, 0, 0, 3, -1},
-  {"camera.show", args27, 1, ARGS_NAMED, 0, 0, 1, -1},
-  {"camera.set", args28, 9, ARGS_NAMED, 0, 0, 1, 0},
-  {"clipboard.set", args29, 1, ARGS_NAMED, 0, 1, 1, -1},
-  {"crypto.md5", args30, 2, ARGS_NAMED, 0, 1, 2, -1},
-  {"crypto.sha1", args31, 2, ARGS_NAMED, 0, 1, 2, -1},
-  {"crypto.sha256", args32, 2, ARGS_NAMED, 0, 1, 2, -1},
-  {"crypto.sha512", args33, 2, ARGS_NAMED, 0, 1, 2, -1},
-  {"crypto.hmac", args34, 4, ARGS_NAMED, 0, 1, 4, -1},
-  {"crypto.crc32", args35, 1, ARGS_NAMED, 0, 1, 1, -1},
-  {"crypto.base64_encode", args36, 2, ARGS_NAMED, 0, 1, 2, -1},
-  {"crypto.base64_decode", args37, 1, ARGS_NAMED, 0, 1, 1, -1},
-  {"crypto.hex_encode", args38, 1, ARGS_NAMED, 0, 1, 1, -1},
-  {"crypto.hex_decode", args39, 1, ARGS_NAMED, 0, 1, 1, -1},
-  {"crypto.random_bytes", args40, 1, ARGS_NAMED, 0, 1, 1, -1},
-  {"date.iso", args41, 2, ARGS_NAMED, 0, 1, 2, -1},
-  {"date.format", args42, 3, ARGS_NAMED, 0, 1, 3, -1},
-  {"date.parse", args43, 3, ARGS_NAMED, 0, 1, 3, -1},
-  {"date.components", args44, 2, ARGS_NAMED, 0, 1, 2, -1},
-  {"date.make", args45, 8, ARGS_NAMED, 0, 1, 2, -1},
-  {"date.add", args46, 9, ARGS_NAMED, 0, 1, 3, 1},
-  {"date.difference", args47, 3, ARGS_NAMED, 0, 1, 3, -1},
-  {"date.start_of", args48, 3, ARGS_NAMED, 0, 1, 3, -1},
-  {"files.read", args49, 1, ARGS_NAMED, 0, 1, 1, -1},
-  {"files.write", args50, 2, ARGS_NAMED, 0, 1, 2, -1},
-  {"files.append", args51, 2, ARGS_NAMED, 0, 1, 2, -1},
-  {"files.lines", args52, 1, ARGS_NAMED, 0, 1, 1, -1},
-  {"files.exists", args53, 1, ARGS_NAMED, 0, 1, 1, -1},
-  {"files.info", args54, 1, ARGS_NAMED, 0, 1, 1, -1},
-  {"files.list", args55, 1, ARGS_NAMED, 0, 1, 1, -1},
-  {"files.mkdir", args56, 1, ARGS_NAMED, 0, 1, 1, -1},
-  {"files.remove", args57, 2, ARGS_NAMED, 0, 1, 2, -1},
-  {"files.move", args58, 2, ARGS_NAMED, 0, 1, 2, -1},
-  {"files.copy", args59, 2, ARGS_NAMED, 0, 1, 2, -1},
-  {"files.join", args60, 1, ARGS_LIST, 0, 1, 1, -1},
-  {"files.basename", args61, 1, ARGS_NAMED, 0, 1, 1, -1},
-  {"files.dirname", args62, 1, ARGS_NAMED, 0, 1, 1, -1},
-  {"files.extension", args63, 1, ARGS_NAMED, 0, 1, 1, -1},
-  {"graphics.show", args64, 8, ARGS_NAMED, 0, 0, 1, 0},
-  {"graphics.is_key_down", args65, 1, ARGS_NAMED, 0, 0, 1, -1},
-  {"graphics.clear", args66, 1, ARGS_NAMED, 0, 1, 1, -1},
-  {"graphics.line", args67, 4, ARGS_NAMED, 0, 1, 6, -1},
-  {"graphics.polyline", args68, 3, ARGS_NAMED, 0, 1, 3, -1},
-  {"graphics.polygon", args69, 3, ARGS_NAMED, 0, 1, 3, -1},
-  {"graphics.rect", args70, 7, ARGS_NAMED, 0, 1, 6, -1},
-  {"graphics.rounded_rect", args71, 8, ARGS_NAMED, 0, 1, 7, -1},
-  {"graphics.circle", args72, 4, ARGS_NAMED, 0, 1, 5, -1},
-  {"graphics.ellipse", args73, 4, ARGS_NAMED, 0, 1, 6, -1},
-  {"graphics.arc", args74, 6, ARGS_NAMED, 0, 1, 7, -1},
-  {"graphics.sector", args75, 6, ARGS_NAMED, 0, 1, 7, -1},
-  {"graphics.text", args76, 3, ARGS_NAMED, 0, 1, 4, -1},
-  {"graphics.text_size", args77, 1, ARGS_NAMED, 0, 1, 1, -1},
-  {"graphics.set_font", args78, 3, ARGS_NAMED, 0, 1, 3, -1},
-  {"graphics.set_text_align", args79, 2, ARGS_NAMED, 0, 1, 2, -1},
-  {"graphics.rgb", args80, 4, ARGS_LIST, 0, 1, 4, -1},
-  {"graphics.hsb", args81, 4, ARGS_LIST, 0, 1, 4, -1},
-  {"graphics.set_color", args82, 1, ARGS_NAMED, 0, 1, 1, -1},
-  {"graphics.set_line_width", args83, 1, ARGS_NAMED, 0, 1, 1, -1},
-  {"graphics.set_line_cap", args84, 1, ARGS_NAMED, 0, 1, 1, -1},
-  {"graphics.set_line_join", args85, 1, ARGS_NAMED, 0, 1, 1, -1},
-  {"graphics.set_dash", args86, 1, ARGS_LIST, 0, 1, 1, -1},
-  {"graphics.set_alpha", args87, 1, ARGS_NAMED, 0, 1, 1, -1},
-  {"graphics.set_blend", args88, 1, ARGS_NAMED, 0, 1, 1, -1},
-  {"graphics.set_smoothing", args89, 1, ARGS_NAMED, 0, 1, 1, -1},
-  {"graphics.translate", args90, 2, ARGS_LIST, 0, 1, 2, -1},
-  {"graphics.rotate", args91, 2, ARGS_NAMED, 0, 1, 3, -1},
-  {"graphics.scale", args92, 2, ARGS_LIST, 0, 1, 2, -1},
-  {"graphics.clip", args93, 6, ARGS_NAMED, 0, 1, 5, -1},
-  {"graphics.new_image", args94, 2, ARGS_NAMED, 0, 1, 3, -1},
-  {"graphics.load_image", args95, 2, ARGS_NAMED, 0, 1, 2, -1},
-  {"graphics.decode_image", args96, 2, ARGS_NAMED, 0, 1, 2, -1},
-  {"graphics.draw_image", args97, 4, ARGS_NAMED, 0, 1, 5, -1},
-  {"graphics.draw_image_part", args98, 5, ARGS_NAMED, 0, 1, 9, -1},
-  {"graphics.from_fractions", args99, 2, ARGS_NAMED, 0, 0, 2, -1},
-  {"image:draw", args100, 1, ARGS_NAMED, 1, 0, 1, -1},
-  {"image:save", args101, 2, ARGS_NAMED, 1, 1, 2, -1},
-  {"image:encode", args102, 2, ARGS_NAMED, 1, 1, 2, -1},
-  {"image:pixel", args103, 2, ARGS_LIST, 1, 1, 2, -1},
-  {"image:set_pixel", args104, 2, ARGS_NAMED, 1, 1, 3, -1},
-  {"image:map_pixels", args105, 1, ARGS_NAMED, 1, 1, 1, -1},
-  {"graphics.save_pdf", args106, 4, ARGS_NAMED, 0, 0, 4, -1},
-  {"haptics.play", args107, 1, ARGS_NAMED, 0, 0, 1, -1},
-  {"haptics.vibrate", args108, 3, ARGS_NAMED, 0, 0, 3, -1},
-  {"haptics.pattern", args109, 1, ARGS_NAMED, 0, 0, 1, -1},
-  {"homekit.find", args110, 2, ARGS_NAMED, 0, 0, 2, -1},
-  {"homekit.accessories", args111, 3, ARGS_NAMED, 0, 0, 1, 0},
-  {"homekit.scenes", args112, 1, ARGS_NAMED, 0, 0, 1, -1},
-  {"homekit.run_scene", args113, 2, ARGS_NAMED, 0, 0, 2, -1},
-  {"accessory:get", args114, 1, ARGS_NAMED, 1, 0, 1, -1},
-  {"accessory:has", args115, 1, ARGS_NAMED, 1, 0, 1, -1},
-  {"accessory:on_change", args116, 3, ARGS_NAMED, 1, 0, 3, -1},
-  {"http.get", args117, 5, ARGS_NAMED, 0, 1, 2, 1},
-  {"http.post", args118, 6, ARGS_NAMED, 0, 1, 3, 2},
-  {"http.request", args119, 8, ARGS_NAMED, 0, 1, 2, 1},
-  {"http.fingerprint", args120, 2, ARGS_NAMED, 0, 1, 2, 1},
-  {"http.url_encode", args121, 1, ARGS_VALUE, 0, 1, 1, -1},
-  {"json.encode", args122, 2, ARGS_VALUE, 0, 1, 2, 1},
-  {"json.decode", args123, 1, ARGS_NAMED, 0, 1, 1, -1},
-  {"json.array", args124, 1, ARGS_VALUE, 0, 1, 1, -1},
-  {"json.object", args125, 1, ARGS_VALUE, 0, 1, 1, -1},
-  {"location.current", args126, 1, ARGS_NAMED, 0, 0, 1, -1},
-  {"location.watch", args127, 2, ARGS_NAMED, 0, 0, 2, -1},
-  {"location.distance", args128, 2, ARGS_NAMED, 0, 0, 2, -1},
-  {"location.bearing", args129, 2, ARGS_NAMED, 0, 0, 2, -1},
-  {"location.destination", args130, 3, ARGS_NAMED, 0, 0, 3, -1},
-  {"location.find", args131, 1, ARGS_NAMED, 0, 0, 1, -1},
-  {"location.address", args132, 1, ARGS_NAMED, 0, 0, 1, -1},
-  {"mqtt.connect", args133, 9, ARGS_NAMED, 0, 0, 2, 1},
-  {"client:publish", args134, 4, ARGS_NAMED, 1, 0, 4, -1},
-  {"client:subscribe", args135, 3, ARGS_NAMED, 1, 0, 3, -1},
-  {"client:unsubscribe", args136, 1, ARGS_NAMED, 1, 0, 1, -1},
-  {"client:receive", args137, 1, ARGS_NAMED, 1, 0, 1, -1},
-  {"music.play", args138, 12, ARGS_NAMED, 0, 0, 2, 1},
-  {"music.save", args139, 11, ARGS_NAMED, 0, 0, 3, 2},
-  {"music.length", args140, 10, ARGS_NAMED, 0, 0, 2, 1},
-  {"music.chord", args141, 2, ARGS_NAMED, 0, 0, 2, -1},
-  {"music.scale", args142, 3, ARGS_NAMED, 0, 0, 3, -1},
-  {"music.number", args143, 1, ARGS_NAMED, 0, 0, 1, -1},
-  {"music.name", args144, 1, ARGS_NAMED, 0, 0, 1, -1},
-  {"music.pitch", args145, 1, ARGS_NAMED, 0, 0, 1, -1},
-  {"music.instrument", args146, 8, ARGS_NAMED, 0, 0, 3, 2},
-  {"music.instruments", args147, 1, ARGS_NAMED, 0, 0, 1, -1},
-  {"nearby.host", args148, 5, ARGS_NAMED, 0, 0, 2, 1},
-  {"nearby.join", args149, 5, ARGS_NAMED, 0, 0, 2, 1},
-  {"phone:send", args150, 1, ARGS_VALUE, 1, 0, 1, -1},
-  {"phone:ask", args151, 2, ARGS_VALUE, 1, 0, 2, -1},
-  {"host:send", args152, 1, ARGS_VALUE, 1, 0, 1, -1},
-  {"notifications.notify", args153, 2, ARGS_NAMED, 0, 1, 2, -1},
-  {"notifications.schedule", args154, 10, ARGS_NAMED, 0, 1, 1, 0},
-  {"notifications.cancel", args155, 1, ARGS_NAMED, 0, 1, 1, -1},
-  {"regex.find", args156, 7, ARGS_NAMED, 0, 1, 7, -1},
-  {"regex.match", args157, 7, ARGS_NAMED, 0, 1, 7, -1},
-  {"regex.test", args158, 6, ARGS_NAMED, 0, 1, 6, -1},
-  {"regex.gmatch", args159, 6, ARGS_NAMED, 0, 1, 6, -1},
-  {"regex.gsub", args160, 8, ARGS_NAMED, 0, 1, 8, -1},
-  {"regex.split", args161, 7, ARGS_NAMED, 0, 1, 7, -1},
-  {"regex.escape", args162, 1, ARGS_NAMED, 0, 1, 1, -1},
-  {"secrets.ask", args163, 3, ARGS_NAMED, 0, 0, 3, -1},
-  {"secrets.get", args164, 1, ARGS_NAMED, 0, 0, 1, -1},
-  {"secrets.set", args165, 3, ARGS_NAMED, 0, 0, 3, -1},
-  {"secrets.remove", args166, 1, ARGS_NAMED, 0, 0, 1, -1},
-  {"sensors.on", args167, 4, ARGS_NAMED, 0, 0, 3, 2},
-  {"sensors.wait_for", args168, 4, ARGS_NAMED, 0, 0, 3, 2},
-  {"sensors.steps", args169, 2, ARGS_NAMED, 0, 0, 2, -1},
-  {"sensors.read", args170, 1, ARGS_NAMED, 0, 0, 1, -1},
-  {"sensors.watch", args171, 3, ARGS_NAMED, 0, 0, 3, -1},
-  {"sensors.record", args172, 4, ARGS_NAMED, 0, 0, 2, 1},
-  {"sensors.graph", args173, 2, ARGS_NAMED, 0, 0, 2, -1},
-  {"sensors.is_available", args174, 1, ARGS_NAMED, 0, 0, 1, -1},
-  {"shortcuts.run", args175, 2, ARGS_NAMED, 0, 1, 2, -1},
-  {"socket.connect", args176, 7, ARGS_NAMED, 0, 0, 3, 2},
-  {"connection:send", args177, 1, ARGS_VALUE, 1, 0, 1, -1},
-  {"connection:read_line", args178, 1, ARGS_NAMED, 1, 0, 1, -1},
-  {"connection:read", args179, 2, ARGS_NAMED, 1, 0, 2, -1},
-  {"connection:receive", args180, 1, ARGS_NAMED, 1, 0, 1, -1},
-  {"socket.listen", args181, 4, ARGS_NAMED, 0, 0, 2, 1},
-  {"tcpserver:accept", args182, 1, ARGS_NAMED, 1, 0, 1, -1},
-  {"socket.udp", args183, 2, ARGS_NAMED, 0, 0, 1, 0},
-  {"udp:send", args184, 3, ARGS_NAMED, 1, 0, 3, -1},
-  {"udp:receive", args185, 1, ARGS_NAMED, 1, 0, 1, -1},
-  {"sound.on", args186, 3, ARGS_NAMED, 0, 0, 3, -1},
-  {"sound.wait_for", args187, 3, ARGS_NAMED, 0, 0, 3, -1},
-  {"sound.watch", args188, 2, ARGS_NAMED, 0, 0, 2, -1},
-  {"sound.graph", args189, 1, ARGS_NAMED, 0, 0, 1, -1},
-  {"sound.record", args190, 3, ARGS_NAMED, 0, 0, 3, -1},
-  {"sound.start_recording", args191, 2, ARGS_NAMED, 0, 0, 2, -1},
-  {"sound.play", args192, 2, ARGS_NAMED, 0, 0, 2, -1},
-  {"sound.beep", args193, 5, ARGS_NAMED, 0, 0, 3, 2},
-  {"speech.say", args194, 7, ARGS_NAMED, 0, 0, 2, 1},
-  {"speech.voices", args195, 1, ARGS_NAMED, 0, 0, 1, -1},
-  {"sqlite.open", args196, 2, ARGS_NAMED, 0, 1, 2, -1},
-  {"database:exec", args197, 2, ARGS_NAMED, 1, 1, 2, -1},
-  {"database:query", args198, 2, ARGS_NAMED, 1, 1, 2, -1},
-  {"database:rows", args199, 2, ARGS_NAMED, 1, 1, 2, -1},
-  {"database:first", args200, 2, ARGS_NAMED, 1, 1, 2, -1},
-  {"database:value", args201, 2, ARGS_NAMED, 1, 1, 2, -1},
-  {"database:transaction", args202, 1, ARGS_NAMED, 1, 1, 1, -1},
-  {"storage.get", args203, 3, ARGS_NAMED, 0, 1, 3, -1},
-  {"storage.set", args204, 3, ARGS_NAMED, 0, 1, 3, -1},
-  {"storage.update", args205, 3, ARGS_NAMED, 0, 1, 3, -1},
-  {"storage.remove", args206, 2, ARGS_NAMED, 0, 1, 2, -1},
-  {"storage.keys", args207, 1, ARGS_NAMED, 0, 1, 1, -1},
-  {"storage.clear", args208, 1, ARGS_NAMED, 0, 1, 1, -1},
-  {"timers.start", args209, 5, ARGS_NAMED, 0, 0, 2, 1},
-  {"timers.at", args210, 6, ARGS_NAMED, 0, 0, 2, 1},
-  {"timers.cancel", args211, 1, ARGS_NAMED, 0, 0, 1, -1},
-  {"trigger.on", args212, 1, ARGS_NAMED, 0, 0, 1, -1},
-  {"trigger.use", args213, 20, ARGS_NAMED, 0, 0, 2, 1},
-  {"trigger.fire", args214, 2, ARGS_NAMED, 0, 0, 2, -1},
-  {"ui.show", args215, 1, ARGS_NAMED, 0, 0, 1, -1},
-  {"ui.push", args216, 1, ARGS_NAMED, 0, 0, 1, -1},
-  {"ui.sheet", args217, 4, ARGS_NAMED, 0, 0, 2, 1},
-  {"ui.find", args218, 1, ARGS_NAMED, 0, 0, 1, -1},
-  {"ui.alert", args219, 3, ARGS_NAMED, 0, 0, 3, -1},
-  {"ui.confirm", args220, 3, ARGS_NAMED, 0, 0, 3, -1},
-  {"ui.prompt", args221, 4, ARGS_NAMED, 0, 0, 4, -1},
-  {"ui.share", args222, 5, ARGS_NAMED, 0, 0, 2, 1},
-  {"ui.photo_picker", args223, 3, ARGS_NAMED, 0, 0, 1, 0},
-  {"ui.file_picker", args224, 3, ARGS_NAMED, 0, 0, 1, 0},
-  {"ui.after", args225, 2, ARGS_NAMED, 0, 0, 2, -1},
-  {"ui.every", args226, 2, ARGS_NAMED, 0, 0, 2, -1},
-  {"widget:add", args227, 1, ARGS_LIST, 1, 0, 1, -1},
-  {"widget:insert", args228, 2, ARGS_NAMED, 1, 0, 2, -1},
-  {"widget:remove", args229, 1, ARGS_NAMED, 1, 0, 1, -1},
-  {"widget:draw", args230, 1, ARGS_NAMED, 1, 0, 1, -1},
-  {"vision.text", args231, 3, ARGS_NAMED, 0, 0, 2, 1},
-  {"vision.classify", args232, 2, ARGS_NAMED, 0, 0, 2, 1},
-  {"vision.faces", args233, 2, ARGS_NAMED, 0, 0, 2, 1},
-  {"vision.animals", args234, 2, ARGS_NAMED, 0, 0, 2, 1},
-  {"vision.bodies", args235, 2, ARGS_NAMED, 0, 0, 2, 1},
-  {"vision.hands", args236, 2, ARGS_NAMED, 0, 0, 2, 1},
-  {"vision.on", args237, 12, ARGS_NAMED, 0, 0, 3, 2},
-  {"vision.wait_for", args238, 12, ARGS_NAMED, 0, 0, 3, 2},
-  {"vision.watch", args239, 6, ARGS_NAMED, 0, 0, 3, 2},
-  {"webserver.start", args240, 2, ARGS_NAMED, 0, 0, 2, -1},
-  {"websocket.connect", args241, 7, ARGS_NAMED, 0, 0, 2, 1},
-  {"websocket:send", args242, 2, ARGS_VALUE, 1, 0, 2, -1},
-  {"websocket:receive", args243, 1, ARGS_NAMED, 1, 0, 1, -1},
-  {"widgets.show", args244, 8, ARGS_NAMED, 0, 0, 2, 1},
-  {"widgets.timeline", args245, 3, ARGS_NAMED, 0, 0, 2, 1},
-  {"zip.create", args246, 3, ARGS_NAMED, 0, 1, 3, -1},
-  {"zip.list", args247, 1, ARGS_NAMED, 0, 1, 1, -1},
-  {"zip.read", args248, 2, ARGS_NAMED, 0, 1, 2, -1},
-  {"zip.extract", args249, 3, ARGS_NAMED, 0, 1, 3, -1},
+  {"bluetooth.advertise", args10, 3, ARGS_NAMED, 0, 0, 3, -1},
+  {"peripheral:write", args11, 2, ARGS_NAMED, 1, 0, 2, -1},
+  {"peripheral:read", args12, 1, ARGS_NAMED, 1, 0, 1, -1},
+  {"peripheral:on_value", args13, 3, ARGS_NAMED, 1, 0, 3, -1},
+  {"peripheral:on_subscription", args14, 1, ARGS_NAMED, 1, 0, 1, -1},
+  {"bonjour.services", args15, 2, ARGS_NAMED, 0, 0, 2, -1},
+  {"bonjour.watch", args16, 2, ARGS_NAMED, 0, 0, 2, -1},
+  {"bonjour.advertise", args17, 4, ARGS_NAMED, 0, 0, 4, -1},
+  {"calendar.convert", args18, 13, ARGS_NAMED, 0, 0, 5, -1},
+  {"calendar.components", args19, 4, ARGS_NAMED, 0, 0, 4, -1},
+  {"calendar.make", args20, 12, ARGS_NAMED, 0, 0, 4, -1},
+  {"calendar.next", args21, 8, ARGS_NAMED, 0, 0, 5, -1},
+  {"calendar.months", args22, 4, ARGS_NAMED, 0, 0, 4, -1},
+  {"calendar.add", args23, 10, ARGS_NAMED, 0, 0, 3, 2},
+  {"calendar.difference", args24, 4, ARGS_NAMED, 0, 0, 4, -1},
+  {"calendar.format", args25, 5, ARGS_NAMED, 0, 0, 5, -1},
+  {"camera.take_photo", args26, 2, ARGS_NAMED, 0, 0, 2, -1},
+  {"camera.save_to_photos", args27, 1, ARGS_NAMED, 0, 0, 1, -1},
+  {"camera.on", args28, 7, ARGS_NAMED, 0, 0, 3, 2},
+  {"camera.wait_for", args29, 7, ARGS_NAMED, 0, 0, 3, 2},
+  {"camera.brightness", args30, 1, ARGS_NAMED, 0, 0, 1, -1},
+  {"camera.watch_brightness", args31, 3, ARGS_NAMED, 0, 0, 3, -1},
+  {"camera.graph_brightness", args32, 2, ARGS_NAMED, 0, 0, 2, -1},
+  {"camera.depth", args33, 4, ARGS_NAMED, 0, 0, 4, -1},
+  {"camera.relief", args34, 6, ARGS_NAMED, 0, 0, 6, -1},
+  {"surface:save_height_map", args35, 5, ARGS_NAMED, 1, 1, 5, -1},
+  {"surface:save_normal_map", args36, 5, ARGS_NAMED, 1, 1, 5, -1},
+  {"surface:height_range", args37, 2, ARGS_NAMED, 1, 1, 2, -1},
+  {"surface:height_at", args38, 2, ARGS_LIST, 1, 1, 2, -1},
+  {"surface:distance_at", args39, 2, ARGS_LIST, 1, 1, 2, -1},
+  {"camera.record", args40, 4, ARGS_NAMED, 0, 0, 4, -1},
+  {"camera.start_recording", args41, 3, ARGS_NAMED, 0, 0, 3, -1},
+  {"camera.show", args42, 1, ARGS_NAMED, 0, 0, 1, -1},
+  {"camera.set", args43, 9, ARGS_NAMED, 0, 0, 1, 0},
+  {"clipboard.set", args44, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"crypto.md5", args45, 2, ARGS_NAMED, 0, 1, 2, -1},
+  {"crypto.sha1", args46, 2, ARGS_NAMED, 0, 1, 2, -1},
+  {"crypto.sha256", args47, 2, ARGS_NAMED, 0, 1, 2, -1},
+  {"crypto.sha512", args48, 2, ARGS_NAMED, 0, 1, 2, -1},
+  {"crypto.hmac", args49, 4, ARGS_NAMED, 0, 1, 4, -1},
+  {"crypto.crc32", args50, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"crypto.base64_encode", args51, 2, ARGS_NAMED, 0, 1, 2, -1},
+  {"crypto.base64_decode", args52, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"crypto.hex_encode", args53, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"crypto.hex_decode", args54, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"crypto.random_bytes", args55, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"date.iso", args56, 2, ARGS_NAMED, 0, 1, 2, -1},
+  {"date.format", args57, 3, ARGS_NAMED, 0, 1, 3, -1},
+  {"date.parse", args58, 3, ARGS_NAMED, 0, 1, 3, -1},
+  {"date.components", args59, 2, ARGS_NAMED, 0, 1, 2, -1},
+  {"date.make", args60, 8, ARGS_NAMED, 0, 1, 2, -1},
+  {"date.add", args61, 9, ARGS_NAMED, 0, 1, 3, 1},
+  {"date.difference", args62, 3, ARGS_NAMED, 0, 1, 3, -1},
+  {"date.start_of", args63, 3, ARGS_NAMED, 0, 1, 3, -1},
+  {"files.read", args64, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"files.write", args65, 2, ARGS_NAMED, 0, 1, 2, -1},
+  {"files.append", args66, 2, ARGS_NAMED, 0, 1, 2, -1},
+  {"files.lines", args67, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"files.exists", args68, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"files.info", args69, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"files.list", args70, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"files.mkdir", args71, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"files.remove", args72, 2, ARGS_NAMED, 0, 1, 2, -1},
+  {"files.move", args73, 2, ARGS_NAMED, 0, 1, 2, -1},
+  {"files.copy", args74, 2, ARGS_NAMED, 0, 1, 2, -1},
+  {"files.join", args75, 1, ARGS_LIST, 0, 1, 1, -1},
+  {"files.basename", args76, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"files.dirname", args77, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"files.extension", args78, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"graphics.show", args79, 8, ARGS_NAMED, 0, 0, 1, 0},
+  {"graphics.is_key_down", args80, 1, ARGS_NAMED, 0, 0, 1, -1},
+  {"graphics.clear", args81, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"graphics.line", args82, 4, ARGS_NAMED, 0, 1, 6, -1},
+  {"graphics.polyline", args83, 3, ARGS_NAMED, 0, 1, 3, -1},
+  {"graphics.polygon", args84, 3, ARGS_NAMED, 0, 1, 3, -1},
+  {"graphics.rect", args85, 7, ARGS_NAMED, 0, 1, 6, -1},
+  {"graphics.rounded_rect", args86, 8, ARGS_NAMED, 0, 1, 7, -1},
+  {"graphics.circle", args87, 4, ARGS_NAMED, 0, 1, 5, -1},
+  {"graphics.ellipse", args88, 4, ARGS_NAMED, 0, 1, 6, -1},
+  {"graphics.arc", args89, 6, ARGS_NAMED, 0, 1, 7, -1},
+  {"graphics.sector", args90, 6, ARGS_NAMED, 0, 1, 7, -1},
+  {"graphics.text", args91, 3, ARGS_NAMED, 0, 1, 4, -1},
+  {"graphics.text_size", args92, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"graphics.set_font", args93, 3, ARGS_NAMED, 0, 1, 3, -1},
+  {"graphics.set_text_align", args94, 2, ARGS_NAMED, 0, 1, 2, -1},
+  {"graphics.rgb", args95, 4, ARGS_LIST, 0, 1, 4, -1},
+  {"graphics.hsb", args96, 4, ARGS_LIST, 0, 1, 4, -1},
+  {"graphics.set_color", args97, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"graphics.set_line_width", args98, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"graphics.set_line_cap", args99, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"graphics.set_line_join", args100, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"graphics.set_dash", args101, 1, ARGS_LIST, 0, 1, 1, -1},
+  {"graphics.set_alpha", args102, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"graphics.set_blend", args103, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"graphics.set_smoothing", args104, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"graphics.translate", args105, 2, ARGS_LIST, 0, 1, 2, -1},
+  {"graphics.rotate", args106, 2, ARGS_NAMED, 0, 1, 3, -1},
+  {"graphics.scale", args107, 2, ARGS_LIST, 0, 1, 2, -1},
+  {"graphics.clip", args108, 6, ARGS_NAMED, 0, 1, 5, -1},
+  {"graphics.new_image", args109, 2, ARGS_NAMED, 0, 1, 3, -1},
+  {"graphics.load_image", args110, 2, ARGS_NAMED, 0, 1, 2, -1},
+  {"graphics.decode_image", args111, 2, ARGS_NAMED, 0, 1, 2, -1},
+  {"graphics.draw_image", args112, 4, ARGS_NAMED, 0, 1, 5, -1},
+  {"graphics.draw_image_part", args113, 5, ARGS_NAMED, 0, 1, 9, -1},
+  {"graphics.from_fractions", args114, 2, ARGS_NAMED, 0, 0, 2, -1},
+  {"image:draw", args115, 1, ARGS_NAMED, 1, 0, 1, -1},
+  {"image:save", args116, 2, ARGS_NAMED, 1, 1, 2, -1},
+  {"image:encode", args117, 2, ARGS_NAMED, 1, 1, 2, -1},
+  {"image:pixel", args118, 2, ARGS_LIST, 1, 1, 2, -1},
+  {"image:set_pixel", args119, 2, ARGS_NAMED, 1, 1, 3, -1},
+  {"image:map_pixels", args120, 1, ARGS_NAMED, 1, 1, 1, -1},
+  {"graphics.save_pdf", args121, 4, ARGS_NAMED, 0, 0, 4, -1},
+  {"haptics.play", args122, 1, ARGS_NAMED, 0, 0, 1, -1},
+  {"haptics.vibrate", args123, 3, ARGS_NAMED, 0, 0, 3, -1},
+  {"haptics.pattern", args124, 1, ARGS_NAMED, 0, 0, 1, -1},
+  {"homekit.find", args125, 2, ARGS_NAMED, 0, 0, 2, -1},
+  {"homekit.accessories", args126, 3, ARGS_NAMED, 0, 0, 1, 0},
+  {"homekit.scenes", args127, 1, ARGS_NAMED, 0, 0, 1, -1},
+  {"homekit.run_scene", args128, 2, ARGS_NAMED, 0, 0, 2, -1},
+  {"accessory:get", args129, 1, ARGS_NAMED, 1, 0, 1, -1},
+  {"accessory:has", args130, 1, ARGS_NAMED, 1, 0, 1, -1},
+  {"accessory:on_change", args131, 3, ARGS_NAMED, 1, 0, 3, -1},
+  {"http.get", args132, 5, ARGS_NAMED, 0, 1, 2, 1},
+  {"http.post", args133, 6, ARGS_NAMED, 0, 1, 3, 2},
+  {"http.request", args134, 8, ARGS_NAMED, 0, 1, 2, 1},
+  {"http.fingerprint", args135, 2, ARGS_NAMED, 0, 1, 2, 1},
+  {"http.url_encode", args136, 1, ARGS_VALUE, 0, 1, 1, -1},
+  {"json.encode", args137, 2, ARGS_VALUE, 0, 1, 2, 1},
+  {"json.decode", args138, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"json.array", args139, 1, ARGS_VALUE, 0, 1, 1, -1},
+  {"json.object", args140, 1, ARGS_VALUE, 0, 1, 1, -1},
+  {"location.current", args141, 1, ARGS_NAMED, 0, 0, 1, -1},
+  {"location.watch", args142, 2, ARGS_NAMED, 0, 0, 2, -1},
+  {"location.distance", args143, 2, ARGS_NAMED, 0, 0, 2, -1},
+  {"location.bearing", args144, 2, ARGS_NAMED, 0, 0, 2, -1},
+  {"location.destination", args145, 3, ARGS_NAMED, 0, 0, 3, -1},
+  {"location.find", args146, 1, ARGS_NAMED, 0, 0, 1, -1},
+  {"location.address", args147, 1, ARGS_NAMED, 0, 0, 1, -1},
+  {"mqtt.connect", args148, 9, ARGS_NAMED, 0, 0, 2, 1},
+  {"client:publish", args149, 4, ARGS_NAMED, 1, 0, 4, -1},
+  {"client:subscribe", args150, 3, ARGS_NAMED, 1, 0, 3, -1},
+  {"client:unsubscribe", args151, 1, ARGS_NAMED, 1, 0, 1, -1},
+  {"client:receive", args152, 1, ARGS_NAMED, 1, 0, 1, -1},
+  {"music.play", args153, 12, ARGS_NAMED, 0, 0, 2, 1},
+  {"music.save", args154, 11, ARGS_NAMED, 0, 0, 3, 2},
+  {"music.length", args155, 10, ARGS_NAMED, 0, 0, 2, 1},
+  {"music.chord", args156, 2, ARGS_NAMED, 0, 0, 2, -1},
+  {"music.scale", args157, 3, ARGS_NAMED, 0, 0, 3, -1},
+  {"music.number", args158, 1, ARGS_NAMED, 0, 0, 1, -1},
+  {"music.name", args159, 1, ARGS_NAMED, 0, 0, 1, -1},
+  {"music.pitch", args160, 1, ARGS_NAMED, 0, 0, 1, -1},
+  {"music.instrument", args161, 8, ARGS_NAMED, 0, 0, 3, 2},
+  {"music.instruments", args162, 1, ARGS_NAMED, 0, 0, 1, -1},
+  {"nearby.host", args163, 5, ARGS_NAMED, 0, 0, 2, 1},
+  {"nearby.join", args164, 5, ARGS_NAMED, 0, 0, 2, 1},
+  {"phone:send", args165, 1, ARGS_VALUE, 1, 0, 1, -1},
+  {"phone:ask", args166, 2, ARGS_VALUE, 1, 0, 2, -1},
+  {"host:send", args167, 1, ARGS_VALUE, 1, 0, 1, -1},
+  {"notifications.notify", args168, 2, ARGS_NAMED, 0, 1, 2, -1},
+  {"notifications.schedule", args169, 11, ARGS_NAMED, 0, 1, 1, 0},
+  {"notifications.cancel", args170, 2, ARGS_NAMED, 0, 1, 2, -1},
+  {"notifications.cancel_all", args171, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"notifications.pending", args172, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"regex.find", args173, 7, ARGS_NAMED, 0, 1, 7, -1},
+  {"regex.match", args174, 7, ARGS_NAMED, 0, 1, 7, -1},
+  {"regex.test", args175, 6, ARGS_NAMED, 0, 1, 6, -1},
+  {"regex.gmatch", args176, 6, ARGS_NAMED, 0, 1, 6, -1},
+  {"regex.gsub", args177, 8, ARGS_NAMED, 0, 1, 8, -1},
+  {"regex.split", args178, 7, ARGS_NAMED, 0, 1, 7, -1},
+  {"regex.escape", args179, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"secrets.ask", args180, 3, ARGS_NAMED, 0, 0, 3, -1},
+  {"secrets.get", args181, 1, ARGS_NAMED, 0, 0, 1, -1},
+  {"secrets.set", args182, 3, ARGS_NAMED, 0, 0, 3, -1},
+  {"secrets.remove", args183, 1, ARGS_NAMED, 0, 0, 1, -1},
+  {"sensors.on", args184, 4, ARGS_NAMED, 0, 0, 3, 2},
+  {"sensors.wait_for", args185, 4, ARGS_NAMED, 0, 0, 3, 2},
+  {"sensors.steps", args186, 2, ARGS_NAMED, 0, 0, 2, -1},
+  {"sensors.read", args187, 1, ARGS_NAMED, 0, 0, 1, -1},
+  {"sensors.watch", args188, 3, ARGS_NAMED, 0, 0, 3, -1},
+  {"sensors.record", args189, 4, ARGS_NAMED, 0, 0, 2, 1},
+  {"sensors.graph", args190, 2, ARGS_NAMED, 0, 0, 2, -1},
+  {"sensors.is_available", args191, 1, ARGS_NAMED, 0, 0, 1, -1},
+  {"shortcuts.run", args192, 2, ARGS_NAMED, 0, 1, 2, -1},
+  {"socket.connect", args193, 7, ARGS_NAMED, 0, 0, 3, 2},
+  {"connection:send", args194, 1, ARGS_VALUE, 1, 0, 1, -1},
+  {"connection:read_line", args195, 1, ARGS_NAMED, 1, 0, 1, -1},
+  {"connection:read", args196, 2, ARGS_NAMED, 1, 0, 2, -1},
+  {"connection:receive", args197, 1, ARGS_NAMED, 1, 0, 1, -1},
+  {"socket.listen", args198, 4, ARGS_NAMED, 0, 0, 2, 1},
+  {"tcpserver:accept", args199, 1, ARGS_NAMED, 1, 0, 1, -1},
+  {"socket.udp", args200, 2, ARGS_NAMED, 0, 0, 1, 0},
+  {"udp:send", args201, 3, ARGS_NAMED, 1, 0, 3, -1},
+  {"udp:receive", args202, 1, ARGS_NAMED, 1, 0, 1, -1},
+  {"sound.on", args203, 6, ARGS_NAMED, 0, 0, 3, 2},
+  {"sound.wait_for", args204, 6, ARGS_NAMED, 0, 0, 3, 2},
+  {"sound.watch", args205, 2, ARGS_NAMED, 0, 0, 2, -1},
+  {"sound.graph", args206, 1, ARGS_NAMED, 0, 0, 1, -1},
+  {"sound.pitch", args207, 1, ARGS_NAMED, 0, 0, 1, -1},
+  {"sound.watch_pitch", args208, 3, ARGS_NAMED, 0, 0, 3, -1},
+  {"sound.classify", args209, 3, ARGS_NAMED, 0, 0, 3, -1},
+  {"sound.watch_sounds", args210, 2, ARGS_NAMED, 0, 0, 2, -1},
+  {"sound.record", args211, 3, ARGS_NAMED, 0, 0, 3, -1},
+  {"sound.start_recording", args212, 2, ARGS_NAMED, 0, 0, 2, -1},
+  {"sound.play", args213, 2, ARGS_NAMED, 0, 0, 2, -1},
+  {"sound.beep", args214, 5, ARGS_NAMED, 0, 0, 3, 2},
+  {"speech.say", args215, 7, ARGS_NAMED, 0, 0, 2, 1},
+  {"speech.voices", args216, 1, ARGS_NAMED, 0, 0, 1, -1},
+  {"sqlite.open", args217, 2, ARGS_NAMED, 0, 1, 2, -1},
+  {"database:exec", args218, 2, ARGS_NAMED, 1, 1, 2, -1},
+  {"database:query", args219, 2, ARGS_NAMED, 1, 1, 2, -1},
+  {"database:rows", args220, 2, ARGS_NAMED, 1, 1, 2, -1},
+  {"database:first", args221, 2, ARGS_NAMED, 1, 1, 2, -1},
+  {"database:value", args222, 2, ARGS_NAMED, 1, 1, 2, -1},
+  {"database:transaction", args223, 1, ARGS_NAMED, 1, 1, 1, -1},
+  {"storage.get", args224, 3, ARGS_NAMED, 0, 1, 3, -1},
+  {"storage.set", args225, 3, ARGS_NAMED, 0, 1, 3, -1},
+  {"storage.update", args226, 3, ARGS_NAMED, 0, 1, 3, -1},
+  {"storage.remove", args227, 2, ARGS_NAMED, 0, 1, 2, -1},
+  {"storage.keys", args228, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"storage.clear", args229, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"timers.start", args230, 6, ARGS_NAMED, 0, 0, 2, 1},
+  {"timers.at", args231, 7, ARGS_NAMED, 0, 0, 2, 1},
+  {"timers.pending", args232, 1, ARGS_NAMED, 0, 0, 1, -1},
+  {"timers.cancel", args233, 2, ARGS_NAMED, 0, 0, 2, -1},
+  {"timers.cancel_all", args234, 1, ARGS_NAMED, 0, 0, 1, -1},
+  {"trigger.on", args235, 1, ARGS_NAMED, 0, 0, 1, -1},
+  {"trigger.use", args236, 20, ARGS_NAMED, 0, 0, 2, 1},
+  {"trigger.fire", args237, 2, ARGS_NAMED, 0, 0, 2, -1},
+  {"ui.show", args238, 1, ARGS_NAMED, 0, 0, 1, -1},
+  {"ui.push", args239, 1, ARGS_NAMED, 0, 0, 1, -1},
+  {"ui.sheet", args240, 4, ARGS_NAMED, 0, 0, 2, 1},
+  {"ui.find", args241, 1, ARGS_NAMED, 0, 0, 1, -1},
+  {"ui.alert", args242, 3, ARGS_NAMED, 0, 0, 3, -1},
+  {"ui.confirm", args243, 3, ARGS_NAMED, 0, 0, 3, -1},
+  {"ui.prompt", args244, 4, ARGS_NAMED, 0, 0, 4, -1},
+  {"ui.share", args245, 5, ARGS_NAMED, 0, 0, 2, 1},
+  {"ui.photo_picker", args246, 3, ARGS_NAMED, 0, 0, 1, 0},
+  {"ui.file_picker", args247, 3, ARGS_NAMED, 0, 0, 1, 0},
+  {"ui.after", args248, 2, ARGS_NAMED, 0, 0, 2, -1},
+  {"ui.every", args249, 2, ARGS_NAMED, 0, 0, 2, -1},
+  {"widget:add", args250, 1, ARGS_LIST, 1, 0, 1, -1},
+  {"widget:insert", args251, 2, ARGS_NAMED, 1, 0, 2, -1},
+  {"widget:remove", args252, 1, ARGS_NAMED, 1, 0, 1, -1},
+  {"widget:draw", args253, 1, ARGS_NAMED, 1, 0, 1, -1},
+  {"vision.text", args254, 3, ARGS_NAMED, 0, 0, 2, 1},
+  {"vision.classify", args255, 2, ARGS_NAMED, 0, 0, 2, 1},
+  {"vision.faces", args256, 2, ARGS_NAMED, 0, 0, 2, 1},
+  {"vision.animals", args257, 2, ARGS_NAMED, 0, 0, 2, 1},
+  {"vision.bodies", args258, 2, ARGS_NAMED, 0, 0, 2, 1},
+  {"vision.hands", args259, 2, ARGS_NAMED, 0, 0, 2, 1},
+  {"vision.on", args260, 12, ARGS_NAMED, 0, 0, 3, 2},
+  {"vision.wait_for", args261, 12, ARGS_NAMED, 0, 0, 3, 2},
+  {"vision.watch", args262, 6, ARGS_NAMED, 0, 0, 3, 2},
+  {"webserver.start", args263, 2, ARGS_NAMED, 0, 0, 2, -1},
+  {"websocket.connect", args264, 7, ARGS_NAMED, 0, 0, 2, 1},
+  {"websocket:send", args265, 2, ARGS_VALUE, 1, 0, 2, -1},
+  {"websocket:receive", args266, 1, ARGS_NAMED, 1, 0, 1, -1},
+  {"widgets.show", args267, 8, ARGS_NAMED, 0, 0, 2, 1},
+  {"widgets.timeline", args268, 3, ARGS_NAMED, 0, 0, 2, 1},
+  {"zip.create", args269, 3, ARGS_NAMED, 0, 1, 3, -1},
+  {"zip.list", args270, 1, ARGS_NAMED, 0, 1, 1, -1},
+  {"zip.read", args271, 2, ARGS_NAMED, 0, 1, 2, -1},
+  {"zip.extract", args272, 3, ARGS_NAMED, 0, 1, 3, -1},
 };

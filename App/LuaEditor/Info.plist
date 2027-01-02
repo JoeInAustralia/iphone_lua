@@ -25,7 +25,7 @@
 	<true/>
 	<!-- The bluetooth library. -->
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Lua scripts that use the bluetooth library can find Bluetooth devices around you and exchange data with them.</string>
+	<string>Lua scripts that use the bluetooth library can find Bluetooth devices around you and exchange data with them, and offer values to them.</string>
 	<!-- The nearby library (LuaSystemNearbyNetwork.serviceType), and what scripts may look for with bonjour. -->
 	<key>NSBonjourServices</key>
 	<array>

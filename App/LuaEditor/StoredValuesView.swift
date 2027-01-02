@@ -79,7 +79,10 @@ struct StoredValuesView: View {
                     StoredValueView(item: item)
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(item.key)
+                        Text(item.name)
+                        if let module = item.module {
+                            Text("Module \(module)").font(.caption).foregroundStyle(.secondary)
+                        }
                         // A long value would take a while to lay out.
                         Text(item.text.prefix(200))
                             .font(.caption.monospaced())
@@ -141,7 +144,7 @@ private struct StoredValueView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
         }
-        .navigationTitle(item.key)
+        .navigationTitle(item.name)
         .navigationBarTitleDisplayMode(.inline)
     }
 }

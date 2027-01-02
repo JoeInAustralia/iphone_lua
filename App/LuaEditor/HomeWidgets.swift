@@ -37,7 +37,13 @@ enum HomeWidgets {
         // The extension writes to the shared storage once it has scripts to
         // run, so the values kept before then must be there first.
         _ = SharedFolder.storage
-        SharedFolder.storage.refresh(ScriptLibrary.scripts(), in: ScriptLibrary.directory)
+        let scripts = ScriptLibrary.scripts()
+        SharedFolder.storage.refresh(scripts, in: ScriptLibrary.directory)
+        // The Files app can delete scripts too. None at all may mean that the
+        // folder could not be read.
+        if !scripts.isEmpty {
+            TappedScripts.cancelAll(of: SharedFolder.storage.identifiers(ofScriptsNotIn: scripts))
+        }
         _ = try? ScriptMirror.sync(from: ScriptLibrary.directory, to: SharedFolder.scripts)
         SharedFolder.widgets.removeRecords(ofScriptsMissingFrom: ScriptLibrary.directory)
     }

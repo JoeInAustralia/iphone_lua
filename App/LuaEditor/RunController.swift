@@ -263,13 +263,13 @@ final class RunController {
         configuration.nearby = session.nearby
         configuration.networking = session.networking
         configuration.widgets = widgets
-        configuration.storageURL = SharedFolder.storage.url(for: chunkName, in: ScriptLibrary.directory)
         configuration.secrets = LuaSecrets(script: chunkName, store: SharedFolder.secrets)
         configuration.haptics = haptics
         configuration.music = music
         configuration.speech = speech
         configuration.timers = timers
         configuration.execution.script = chunkName
+        configuration.separate(chunkName, by: SharedFolder.storage, in: ScriptLibrary.directory)
         if configuration.execution.date == nil { configuration.execution.date = Date() }
         let interpreter = try LuaInterpreter(configuration: configuration, output: { buffer.write($0, $1) })
         return Environment(interpreter: interpreter, session: session, widgets: widgets, buffer: buffer,

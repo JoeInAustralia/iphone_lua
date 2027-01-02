@@ -121,11 +121,11 @@ enum HostBridge {
                 guard let scheduler = services.notifications else {
                     return .failure("notifications are not available", .unavailable)
                 }
-                return try notifications(call, request, scheduler: scheduler, script: services.execution.script,
+                return try notifications(call, request, scheduler: scheduler, execution: services.execution,
                                          keepGoing: keepGoing)
             case "timers":
                 guard let scheduler = services.timers else { return .failure("timers are not available here", .unavailable) }
-                return try timers(call, request, scheduler: scheduler, script: services.execution.script,
+                return try timers(call, request, scheduler: scheduler, execution: services.execution,
                                   keepGoing: keepGoing)
             case "ui":
                 guard let host = services.interface else {
@@ -281,8 +281,9 @@ enum HostBridge {
     }
 
     private static func notifications(_ call: String, _ request: [String: Any],
-                                      scheduler: any LuaNotificationScheduler, script: String?,
+                                      scheduler: any LuaNotificationScheduler, execution: LuaExecution,
                                       keepGoing: () -> Bool) throws -> Answer {
+        let script = execution.script, scope = RequestScope(request, execution: execution)
         switch call {
         case "authorize":
             return Answer(value: try wait(keepGoing: keepGoing) { try await scheduler.requestAuthorization() })
@@ -293,7 +294,8 @@ enum HostBridge {
             } else if let after = number(request["delay"]) {
                 date = Date().addingTimeInterval(after)
             }
-            let notification = LuaNotification(id: request["id"] as? String ?? UUID().uuidString,
+            let id = request["id"] as? String ?? UUID().uuidString
+            let notification = LuaNotification(id: scope.text(id),
                                                 title: request["title"] as? String ?? "",
                                                 subtitle: request["subtitle"] as? String ?? "",
                                                 body: request["body"] as? String ?? "",
@@ -306,19 +308,32 @@ enum HostBridge {
             guard script != nil || (notification.buttons.isEmpty && !notification.runsScript) else {
                 return .failure(needsScript, .unavailable)
             }
-            try wait(keepGoing: keepGoing) { try await scheduler.schedule(notification) }
-            return Answer(value: notification.id)
+            try wait(keepGoing: keepGoing) {
+                try await scheduler.schedule(notification)
+                // It replaces one that the script made when all shared their ids.
+                if notification.id != id { try await scheduler.cancel(id: id) }
+            }
+            return Answer(value: id)
         case "cancel":
             let id = request["id"] as? String ?? ""
-            try wait(keepGoing: keepGoing) { try await scheduler.cancel(id: id) }
+            let text = scope.text(id)
+            try wait(keepGoing: keepGoing) {
+                try await scheduler.cancel(id: text)
+                try await scheduler.cancel(id: id)  // from when all shared their ids
+            }
             return Answer()
         case "cancel_all":
-            try wait(keepGoing: keepGoing) { try await scheduler.cancelAll() }
+            try wait(keepGoing: keepGoing) {
+                for item in try await scheduler.pending() where scope.id(of: item.id) != nil {
+                    try await scheduler.cancel(id: item.id)
+                }
+            }
             return Answer()
         case "pending":
             let pending = try wait(keepGoing: keepGoing) { try await scheduler.pending() }
-            let list: [[String: Any]] = pending.map { notification in
-                var item: [String: Any] = ["id": notification.id, "title": notification.title,
+            let list: [[String: Any]] = pending.compactMap { notification in
+                guard let id = scope.id(of: notification.id) else { return nil }
+                var item: [String: Any] = ["id": id, "title": notification.title,
                                            "subtitle": notification.subtitle, "body": notification.body,
                                            "sound": notification.sound]
                 if let date = notification.date { item["at"] = date.timeIntervalSince1970 }
@@ -340,7 +355,8 @@ enum HostBridge {
     }
 
     private static func timers(_ call: String, _ request: [String: Any], scheduler: any LuaTimerScheduler,
-                               script: String?, keepGoing: () -> Bool) throws -> Answer {
+                               execution: LuaExecution, keepGoing: () -> Bool) throws -> Answer {
+        let script = execution.script, scope = RequestScope(request, execution: execution)
         switch call {
         case "authorize":
             return Answer(value: try wait(keepGoing: keepGoing) { try await scheduler.requestAuthorization() })
@@ -354,24 +370,38 @@ enum HostBridge {
                 time = .daily(hour: Int(number(request["hour"]) ?? 0), minute: Int(number(request["minute"]) ?? 0),
                               weekdays: (request["weekdays"] as? [Any] ?? []).compactMap { number($0).map { Int($0) } })
             }
-            let timer = LuaTimer(id: request["id"] as? String ?? UUID().uuidString,
+            let id = request["id"] as? String ?? UUID().uuidString
+            let timer = LuaTimer(id: scope.text(id),
                                  title: request["title"] as? String ?? "", time: time,
                                  button: (request["button"] as? [String: Any]).map(button),
                                  snooze: number(request["snooze"]), script: script)
             guard script != nil || timer.button == nil else { return .failure(needsScript, .unavailable) }
-            try wait(keepGoing: keepGoing) { try await scheduler.start(timer) }
-            return Answer(value: timer.id)
+            try wait(keepGoing: keepGoing) {
+                try await scheduler.start(timer)
+                // It replaces one that the script made when all shared their ids.
+                if timer.id != id { try await scheduler.cancel(id: id) }
+            }
+            return Answer(value: id)
         case "cancel":
             let id = request["id"] as? String ?? ""
-            try wait(keepGoing: keepGoing) { try await scheduler.cancel(id: id) }
+            let text = scope.text(id)
+            try wait(keepGoing: keepGoing) {
+                try await scheduler.cancel(id: text)
+                try await scheduler.cancel(id: id)  // from when all shared their ids
+            }
             return Answer()
         case "cancel_all":
-            try wait(keepGoing: keepGoing) { try await scheduler.cancelAll() }
+            try wait(keepGoing: keepGoing) {
+                for item in try await scheduler.pending() where scope.id(of: item.id) != nil {
+                    try await scheduler.cancel(id: item.id)
+                }
+            }
             return Answer()
         case "pending":
             let pending = try wait(keepGoing: keepGoing) { try await scheduler.pending() }
-            return Answer(value: pending.map { timer in
-                var item: [String: Any] = ["id": timer.id, "title": timer.title, "state": timer.state.rawValue]
+            return Answer(value: pending.compactMap { timer -> [String: Any]? in
+                guard let id = scope.id(of: timer.id) else { return nil }
+                var item: [String: Any] = ["id": id, "title": timer.title, "state": timer.state.rawValue]
                 if let date = timer.date { item["at"] = date.timeIntervalSince1970 }
                 return item
             })

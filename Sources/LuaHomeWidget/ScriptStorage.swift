@@ -1,4 +1,5 @@
 import Foundation
+import LuaRuntime
 
 /// Where the values of the `storage` library are: a file for each script, and
 /// one for the values that all scripts share.
@@ -43,16 +44,28 @@ public struct ScriptStorage: Sendable {
     /// The file with the values of `script`. `scripts` is the folder it is in,
     /// or `nil` in the widget extension, which only has copies.
     public func url(for script: String, in scripts: URL?) -> URL {
+        // Without its identifier the script must not seem to have no values.
+        // Reading a folder fails, so `storage` tells the script.
+        identifier(of: script, in: scripts).map(values) ?? directory
+    }
+
+    /// What `script` is known by, whatever its name is later; `nil` when that
+    /// cannot be read.
+    public func identifier(of script: String, in scripts: URL?) -> String? {
         let file = scripts.flatMap { Self.fileNumber(of: script, in: $0) }
-        let id = try? change { records -> String in
+        return try? change { records -> String in
             if let id = Self.find(script, file: file, in: &records) { return id }
             let id = UUID().uuidString
             records[id] = Record(name: script, file: file)
             return id
         }
-        // Without its identifier the script must not seem to have no values.
-        // Reading a folder fails, so `storage` tells the script.
-        return id.map(values) ?? directory
+    }
+
+    /// The identifiers of scripts that are not among `names`. Call `refresh`
+    /// first, which knows scripts that got another name.
+    public func identifiers(ofScriptsNotIn names: [String]) -> [String] {
+        let names = Set(names)
+        return ((try? change { $0 }) ?? [:]).filter { $0.value.isDetached || !names.contains($0.value.name) }.map(\.key)
     }
 
     /// Notes which files the scripts are in now, to know them again when the
@@ -92,14 +105,16 @@ public struct ScriptStorage: Sendable {
         }
     }
 
-    /// Deletes the values of deleted scripts.
-    public func forget(scripts: [String]) {
+    /// Deletes the values of deleted scripts, and returns their identifiers.
+    @discardableResult
+    public func forget(scripts: [String]) -> [String] {
         let ids = try? change { records -> [String] in
             let ids = records.filter { !$0.value.isDetached && scripts.contains($0.value.name) }.map(\.key)
             for id in ids { records[id] = nil }
             return ids
         }
         for id in ids ?? [] { delete(values(id)) }
+        return ids ?? []
     }
 
     /// Deletes the values of a script that is gone.
@@ -181,5 +196,20 @@ public struct ScriptStorage: Sendable {
         let result = try body(&records)
         if records != before { try JSONEncoder().encode(records).write(to: file, options: .atomic) }
         return result
+    }
+}
+
+extension LuaConfiguration {
+    /// Gives a script its own stored values, and its own ids for notifications
+    /// and timers; `nil` is for code that is in no script. `scripts` is as for
+    /// `ScriptStorage.url(for:in:)`. Call it after setting `execution`.
+    public mutating func separate(_ script: String?, by storage: ScriptStorage, in scripts: URL?) {
+        guard let script else {
+            storageURL = storage.code
+            execution.identifier = storage.code.deletingPathExtension().lastPathComponent
+            return
+        }
+        storageURL = storage.url(for: script, in: scripts)
+        execution.identifier = storage.identifier(of: script, in: scripts)
     }
 }

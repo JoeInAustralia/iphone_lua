@@ -1,6 +1,7 @@
 -- bluetooth.lua
 -- The 'bluetooth' library: finds Bluetooth Low Energy devices, reads and
--- writes their values and hears the values they send.
+-- writes their values and hears the values they send. And has the iPhone act
+-- as such a device (a peripheral) for others.
 --
 -- Bluetooth's own terms are kept: a device has services (heart rate,
 -- battery), and a service has characteristics, which hold the values. These
@@ -47,34 +48,51 @@ local function scaled(format, divisor)
   return function(data) return str.unpack(format, data) / divisor end
 end
 
+-- The opposite, for a number: a string is sent as it is.
+local function packed(format, factor)
+  return function(value)
+    if type(value) ~= "number" then return nil end
+    return str.pack(format, (value * factor + 0.5) // 1 | 0)
+  end
+end
+
 local function text(data) return (str.gsub(data, "\0+$", "")) end
 
 local alerts = {[0] = "none", "mild", "high"}
 
 -- Standard characteristics by UUID: the library's name, what turns bytes
--- into a value, and what turns a value into bytes. The layouts are those of
--- the Bluetooth SIG's GATT Specification Supplement.
+-- into a value, what turns a value into bytes (nil if it cannot), and for
+-- some what the value must be. The layouts are those of the Bluetooth SIG's
+-- GATT Specification Supplement.
 local standard = {
-  ["2A19"] = {"battery_level", function(data) return (str.unpack("<I1", data)) end},
+  ["2A19"] = {"battery_level", function(data) return (str.unpack("<I1", data)) end, packed("<I1", 1)},
   ["2A37"] = {"heart_rate", function(data)
     return (str.unpack(str.byte(data) & 1 == 0 and "<I1" or "<I2", data, 2))
+  end, function(value)
+    if type(value) ~= "number" then return nil end
+    local rate = (value + 0.5) // 1 | 0
+    if rate < 256 then return str.pack("<I1I1", 0, rate) end
+    return str.pack("<I1I2", 1, rate)
   end},
-  ["2A6E"] = {"temperature", scaled("<i2", 100)},
-  ["2A6F"] = {"humidity", scaled("<I2", 100)},
-  ["2A6D"] = {"pressure", scaled("<I4", 1000)},  -- tenths of a pascal; hPa here
-  ["2AFB"] = {"illuminance", scaled("<I3", 100)},
+  ["2A6E"] = {"temperature", scaled("<i2", 100), packed("<i2", 100)},
+  ["2A6F"] = {"humidity", scaled("<I2", 100), packed("<I2", 100)},
+  ["2A6D"] = {"pressure", scaled("<I4", 1000), packed("<I4", 1000)},  -- tenths of a pascal; hPa here
+  ["2AFB"] = {"illuminance", scaled("<I3", 100), packed("<I3", 100)},
   ["2A1C"] = {"body_temperature", function(data)
     local flags, digits, exponent = str.unpack("<I1i3i1", data)
     local value = digits * 10.0 ^ exponent
     if flags & 1 == 1 then value = (value - 32) / 1.8 end
     return value
+  end, function(value)
+    if type(value) ~= "number" then return nil end
+    return str.pack("<I1i3i1", 0, (value * 100 + 0.5) // 1 | 0, -2)
   end},
   ["2A9D"] = {"weight", function(data)
     local flags, value = str.unpack("<I1I2", data)
     if flags & 1 == 1 then return value * 0.01 * 0.45359237 end  -- pounds
     return value / 200
-  end},
-  ["2A63"] = {"cycling_power", function(data) return (str.unpack("<i2", data, 3)) end},
+  end, packed("<xI2", 200)},
+  ["2A63"] = {"cycling_power", function(data) return (str.unpack("<i2", data, 3)) end, packed("<xxi2", 1)},
   ["2A06"] = {"alert_level", function(data) return alerts[str.byte(data)] end, function(value)
     for number = 0, #alerts do
       if alerts[number] == value then return str.char(number) end
@@ -166,10 +184,14 @@ local function encoded(level, record, value, format)
     return data
   end
   local known = not format and standard[record.uuid]
-  if known and known[3] and str.char then
-    local data = known[3](value)
-    if data then return data end
-    error("'" .. known[1] .. "' must be " .. known[4] .. ", not " .. tostring(value), level + 1)
+  if known and known[3] and str.pack then
+    local ok, data = pcall(known[3], value)
+    if ok and data then return data end
+    if known[4] then
+      error("'" .. known[1] .. "' must be " .. known[4] .. ", not " .. tostring(value), level + 1)
+    elseif not ok then
+      error("'" .. known[1] .. "' cannot be " .. tostring(value), level + 1)
+    end
   end
   if type(value) ~= "string" then
     error("a " .. type(value) .. " needs a format to be sent, such as \"uint8\"", level + 1)
@@ -194,6 +216,10 @@ local meta = {
 -- connected, by ID: {id, uuid, service, readable, writable, watchable}.
 local devices = setmetatable({}, {__mode = "k"})
 local records = {}
+
+-- What the iPhone offers, by the objects of bluetooth.advertise: lists of
+-- the same, seen from the other side, with the 'format' of each.
+local offers, offer_keys = setmetatable({}, {__mode = "k"}), setmetatable({}, {__mode = "k"})
 
 local function device_object(given)
   local device = setmetatable({
@@ -231,7 +257,7 @@ end
 -- "battery/battery_level". When several have the name, the first that can do
 -- one of 'uses'.
 local function record_named(level, device, name, uses, doing)
-  local all = records[devices[device]]
+  local all = offers[device] or records[devices[device]]
   if all == nil then
     error(called(device) .. " has not been connected (call its connect method first)", level + 1)
   end
@@ -475,6 +501,172 @@ end
 
 -- }======================================================
 
+
+-- {======================================================
+-- The iPhone as a device for others
+-- =======================================================
+
+local peripheral = {}
+local peripheral_meta = {
+  __index = peripheral, __name = "bluetooth.peripheral",
+  __tostring = function(self) return "peripheral: " .. tostring(self.name) end,
+}
+
+local uart_write, uart_send = "6E400002-B5A3-F393-E0A9-E50E24DCCA9E", "6E400003-B5A3-F393-E0A9-E50E24DCCA9E"
+
+-- For values that belong to no standard service. Battery level and the names
+-- of maker and model are among them: iOS has those services to itself.
+local own_service = "449D9A7C-D607-4BEC-ABA2-E60E75B9C0CF"
+
+-- The UUIDs of values by name, and the services they usually are in.
+local value_ids = {}
+for id, known in pairs(standard) do value_ids[known[1]] = id end
+local usual_service = {
+  heart_rate = "180D", temperature = "181A", humidity = "181A", pressure = "181A", illuminance = "181A",
+  body_temperature = "1809", weight = "181D", cycling_power = "1818", alert_level = "1802",
+}
+
+local fields = {name = "string", service = "string", format = "string", writable = "boolean"}
+local longest = 512  -- bytes that a value can have
+
+local function check_length(level, data, name)
+  if #data > longest then
+    error("'" .. name .. "' can have at most " .. longest .. " bytes, not " .. #data, level + 1)
+  end
+end
+
+-- Adds to 'list' what the script wrote about one value.
+local function add_offer(level, list, given, service)
+  if type(given) ~= "table" then
+    error("'values' must be a list of tables, such as {{\"temperature\", value = 21.5}}", level + 1)
+  end
+  local about = {}
+  for key, value in pairs(given) do
+    if key == 1 then
+      if given.name ~= nil then error("one of the 'values' has two names", level + 1) end
+      key = "name"
+    end
+    if key ~= "value" then
+      local wanted = fields[key]
+      if wanted == nil then
+        error("one of the 'values' has an unknown field '" .. tostring(key) ..
+              "' (it can have name, value, format, writable and service)", level + 1)
+      elseif type(value) ~= wanted then
+        error("'" .. key .. "' of one of the 'values' must be a " .. wanted .. ", not a " .. type(value), level + 1)
+      end
+    end
+    about[key] = value
+  end
+  local name, format = about.name, about.format
+  if name == nil then error("one of the 'values' has no name", level + 1) end
+  check_format(level + 1, format)
+
+  if name == "uart" then
+    -- Others write to one and listen to the other.
+    if about.value ~= nil then error("'uart' cannot start with a value (use peripheral:write)", level + 1) end
+    local id = service_ids.uart
+    list[#list + 1] = {id = id .. "/" .. uart_write, uuid = uart_write, service = id, name = name,
+                       writable = true, stream = true, format = format, data = ""}
+    list[#list + 1] = {id = id .. "/" .. uart_send, uuid = uart_send, service = id, name = name,
+                       watchable = true, stream = true, format = format, data = ""}
+    return
+  end
+
+  local id = about.service or service
+  id = id and (service_ids[id] or plain_id(id)) or usual_service[name] or own_service
+  local record = {uuid = value_ids[name] or plain_id(name), service = id, name = name, format = format,
+                  readable = true, watchable = true, writable = about.writable}
+  record.id = id .. "/" .. record.uuid
+  record.data = about.value == nil and "" or encoded(level + 1, record, about.value, format)
+  check_length(level + 1, record.data, name)
+  for _, other in ipairs(list) do
+    if other.id == record.id then
+      error("'" .. name .. "' is twice in the 'values' (they need a different 'service')", level + 1)
+    end
+  end
+  list[#list + 1] = record
+end
+
+function bluetooth.advertise(name, values, service)
+  local list, sent = {}, {}
+  for _, given in ipairs(values or {}) do add_offer(2, list, given, service) end
+  for i, record in ipairs(list) do
+    sent[i] = {id = record.id, uuid = record.uuid, service = record.service, name = record.name,
+               readable = record.readable, writable = record.writable, watchable = record.watchable,
+               stream = record.stream, data = hex(record.data)}
+    record.data = nil
+  end
+  service = service and (service_ids[service] or plain_id(service)) or own_service
+  local key, reason, code = core.app(2, "advertise", {name = name, main_service = service, values = sent})
+  if not key then return nil, reason, code end
+  local self = setmetatable({name = name}, peripheral_meta)
+  offers[self], offer_keys[self] = list, key
+  return self
+end
+
+local function own_offer(self, method)
+  local key = offer_keys[self or 0]
+  if key == nil then
+    error("bad self to '" .. method .. "' (a peripheral expected; call it with a colon, as in peripheral:" ..
+          method .. "())", 3)
+  end
+  return key
+end
+
+function peripheral:write(name, value)
+  local key = own_offer(self, "write")
+  local record = record_named(2, self, name, {"watchable"}, "cannot be written")
+  local data = encoded(2, record, value, record.format)
+  if not record.stream then check_length(2, data, name) end
+  return core.act(1, "offer", {offer = key, characteristic = record.id, data = hex(data)})
+end
+
+function peripheral:read(name)
+  local key = own_offer(self, "read")
+  local record = record_named(2, self, name, {"readable", "writable"}, "cannot be read")
+  local answer, reason, code = core.app(2, "offered", {offer = key, characteristic = record.id})
+  if not answer then return nil, reason, code end
+  local data = unhex(answer.data)
+  local value = decoded(record, data, record.format)
+  if value == nil and #data > 0 then
+    return core.fail("'" .. name .. "' has " .. #data .. " bytes that do not fit it", "invalid_data")
+  end
+  return value
+end
+
+function peripheral:on_value(name, on_event, value)
+  local key, wanted = own_offer(self, "on_value"), value
+  local record = record_named(2, self, name, {"writable"},
+                              "cannot be changed by others (advertise it with writable = true)")
+  return core.listen(1, "on_written", {offer = key, characteristic = record.id}, function(event)
+    local data = unhex(event.data)
+    local value = decoded(record, data, record.format)
+    if wanted ~= nil and value ~= wanted then return end
+    on_event({peripheral = self, name = name, value = value, data = data, sender = event.sender,
+              timestamp = event.timestamp, elapsed = event.elapsed})
+  end)
+end
+
+function peripheral:on_subscription(on_event)
+  local key = own_offer(self, "on_subscription")
+  return core.listen(1, "on_subscription", {offer = key}, function(event)
+    for _, record in ipairs(offers[self]) do
+      if record.id == event.characteristic then
+        on_event({peripheral = self, name = record.name, subscribed = event.subscribed, count = event.count // 1 | 0,
+                  sender = event.sender, timestamp = event.timestamp, elapsed = event.elapsed})
+      end
+    end
+  end)
+end
+
+-- peripheral:stop(): stopping twice is fine.
+function peripheral:stop()
+  return core.act(1, "stop_offer", {offer = own_offer(self, "stop")})
+end
+
+-- }======================================================
+
 core.name_arguments(methods, "device")
+core.name_arguments(peripheral, "peripheral")
 
 return bluetooth, core.dispatch, core.idle
