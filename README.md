@@ -247,8 +247,8 @@ The sensor "rotation" gives turning speeds around the phone's axes as physics ha
 | `homekit` | `find`, `accessories`, `homes`, `scenes`, `run_scene`, `authorize`; accessories with `get`, `set`, `has`, `turn_on`, `turn_off`, `toggle`, `characteristics`, `on_change` and their `services` | `homes`: a `LuaHomeController`; none by default. `on_change` also needs `sensing`. The app's uses HomeKit (`HomeKitController.swift`) |
 | `widgets` | What Home Screen widgets show: `show`, `timeline` and `action` | `widgets`: a `LuaHomeWidgetHost`, none by default. `HomeWidgetHost` in the `LuaHomeWidget` module keeps the contents in a `HomeWidgetStore`; `HomeWidgetRunner` runs due scripts in a widget extension, and `LuaHomeWidgetView` in `LuaInterface` draws them |
 | `sensors` | Motion, tilt, magnetic field, compass, air pressure, height, battery, proximity, activity and AirPods head movement: `read`, `watch`, `record` (with CSV), `graph`; triggers (`picked_up`, `shaken`, `dropped`, `steps`, `covered`, `activity`, `nod`...) with `on` and `wait_for`; `steps` taken | `sensing`: a `LuaSensing`, none by default, made with a `LuaMotionSource`, a `LuaPedometer` and a `LuaSurroundingsSource`. The app's use Core Motion, Core Location and UIDevice (`MotionSource.swift`, `Pedometer.swift`, `Surroundings.swift`) |
-| `sound` | Loudness (`level`, `watch`, `graph`), claps and loud noises with `on` and `wait_for`, recordings (`record`, `start_recording`, `recording`), playing files and `beep` | `sensing`, made with a `LuaMicrophone`. The app's uses AVAudioEngine (`Microphone.swift`) |
-| `camera` | Photos (`take_photo`), videos (`record`, `start_recording`), movement and barcodes in view with `on` and `wait_for`, a live view (`show`, `ui.camera`), settings (`set`) and `save_to_photos` | `sensing`, made with a `LuaCameraSource`. The app's uses AVFoundation (`Camera.swift`) |
+| `sound` | Loudness (`level`, `watch`, `graph`), pitch (`pitch`, `watch_pitch`), what a sound is (`classify`, `watch_sounds`, `names`), claps, whistles, loud noises and recognized sounds with `on` and `wait_for`, recordings (`record`, `start_recording`, `recording`), playing files and `beep` | `sensing`, made with a `LuaMicrophone`. The app's uses AVAudioEngine (`Microphone.swift`). Sounds are recognized by a `LuaSoundRecognizer`: by default Apple's Sound Analysis (`SystemSounds.swift`), none on Linux |
+| `camera` | Photos (`take_photo`), videos (`record`, `start_recording`), movement, barcodes, light and dark with `on` and `wait_for`, a light meter (`brightness`, `watch_brightness`, `graph_brightness`), a live view (`show`, `ui.camera`), settings (`set`) and `save_to_photos` | `sensing`, made with a `LuaCameraSource`. The app's uses AVFoundation (`Camera.swift`) |
 | `nearby` | Messages between scripts on phones near each other: `host`, `join`, `me`; phones with `send`, `ask` and `disconnect` | `nearby`: a `LuaNearby`, none by default, made with a `LuaNearbyNetwork` (`LuaSystemNearbyNetwork.shared` uses the Network framework) and a `LuaNearbyMemory`. The app's keeps the phone's key and the allowed phones in the keychain (`NearbyPhones.swift`) |
 | `bluetooth` | Bluetooth Low Energy devices: `devices`, `find`, `connect`, `watch`, `state`, `authorize`; devices with `read`, `write`, `ask`, `on_value`, `on_connection`, `characteristics` and more | `sensing`, made with a `LuaBluetoothRadio`. The app's uses Core Bluetooth (`BluetoothController.swift`) |
 | `trigger` | Functions that respond to triggers (`on`), apart from the choice of what counts as one (`use`); `fire` for the script's own | `sensing`. `LuaSensing.signal(_:)` passes signals on from outside, such as Siri's |
@@ -349,6 +349,9 @@ print(c:read_line())
 ```lua
 sensors.on({"picked_up", on_event = function() print("Put me down!") end})
 sound.on({"clap", on_event = function() print("Heard you!") end})
+sound.on({"whistle", on_event = function(whistle) print(whistle.note) end})
+sound.on({"sound", on_event = function() print("Woof!") end, name = "dog bark"})
+sound.watch_pitch(function(reading) print(reading.note, reading.cents) end)
 sensors.record({"acceleration", seconds = 10, save = "swing.csv"})
 sensors.graph("magnetic_field")
 print(sensors.read("compass").heading, sensors.read("battery").level)
@@ -364,6 +367,9 @@ sensors.on({"nod", on_event = function() print("Yes!") end}) -- with AirPods
 - Air pressure, activity and head movement need the Motion & Fitness permission. While a script uses the proximity sensor, iOS turns the screen off when something is close.
 - Scripts that a shortcut runs in the background can read the battery, the air pressure and the activity, but not listen to them.
 - `HeadGestureDetector` recognizes nodding and shaking the head. Its limits are estimates, tested with made-up movements.
+- `pitch.c` finds pitches with the YIN method, from 40 to 5000 hertz. A whistle (`WhistleDetector` in `Pitch.swift`) is a tone without overtones; its limits are estimates, tested with made-up sounds.
+- Sounds are recognized on the phone, a second at a time, twice a second. What counts as a new sound is in `Sensing.swift`, tested without a phone.
+- `Examples/tuner.lua` tunes an instrument, and `Examples/what-was-that.lua` keeps a list of the sounds it hears.
 - `Examples/dont-wake-the-dragon.lua` is a game made with both, and `Examples/explorer.lua` shows the compass and the rest at once.
 
 ### Beeps, taps, speech, steps and location
@@ -480,13 +486,16 @@ sound.on({"clap", on_event = function() camera.take_photo() end})
 camera.on({"movement", on_event = function() camera.record({seconds = 20}) end, sensitivity = 0.7, area = {y = 0.5}})
 camera.on({"barcode", on_event = function(code) print(code.type, code.text) end})
 camera.set({camera = "front", zoom = 2, shutter = 1/500})
+print(camera.brightness(), "lux")
+camera.on({"dark", on_event = function() print("Lights out") end, level = 5})
 ```
 
-- The app sends about ten coarse frames a second (a grid of brightness, and the barcodes iOS found). The package finds movement and decides which barcodes are new (`CameraDetectors.swift`), so that is tested without a phone.
+- The app sends about ten coarse frames a second (a grid of brightness, the exposure, and the barcodes iOS found). The package finds movement, measures the light and decides which barcodes are new (`CameraDetectors.swift`), so that is tested without a phone.
 - The camera is on only while a listener, a photo, a video or a live view needs it, and for 3 seconds more. A photo waits until focus and exposure have settled.
 - The back camera is the phone's combination of lenses, so it changes lens as the Camera app does. Manual focus, shutter, ISO and white balance need a single lens, which the app then switches to.
 - iOS gives the camera only to apps on the screen, so scripts that a shortcut runs in the background cannot use it. The Simulator has none: there the app makes up a scene with a moving ball and a QR code, without video.
 - `camera.set({focus = {x = 0.5, y = 0.2}})` focuses on a place in the picture. `on_touch` of `ui.camera` gives such places as `picture_x` and `picture_y`: `Examples/touch-camera.lua` focuses where you touch.
+- Brightness is worked out as in a light meter that looks at things: from the picture and the aperture, shutter and ISO it was taken with, as if all it shows were medium gray. It is an estimate in lux, good for comparing: always point the phone at the same sheet of paper. `Examples/light-meter.lua` does so, and can be set to agree with a real meter.
 - `Examples/camera-triggers.lua` takes photos on a tap, a clap, a request to Siri, movement or a QR code.
 
 ### Recordings

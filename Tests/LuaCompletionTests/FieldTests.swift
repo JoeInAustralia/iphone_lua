@@ -52,6 +52,9 @@ final class FieldCompletionTests: XCTestCase {
         XCTAssertFalse(names("local r = sensors.read(\"tilt\")\nr.|").contains("heading"))
         XCTAssertEqual(names("camera.on({\"barcode\", on_event = function(event) event.| end})"),
                        ["text", "type", "x", "y", "timestamp", "elapsed"])
+        XCTAssertEqual(names("camera.on({\"dark\", on_event = function(event) event.| end})"),
+                       ["brightness", "timestamp", "elapsed"])
+        XCTAssertEqual(names("camera.watch_brightness(function(r) r.| end)"), ["brightness", "timestamp", "elapsed"])
         XCTAssertEqual(names("vision.on({trigger = \"object\", on_event = function(e) e.| end})"),
                        ["count", "timestamp", "elapsed", "name", "confidence"])
         XCTAssertEqual(names("vision.watch({\"hands\", on_event = function(found)\n  found[1].joints.ind|\nend})").prefix(4).sorted(),
