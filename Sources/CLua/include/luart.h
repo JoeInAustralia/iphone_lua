@@ -130,6 +130,24 @@ lua_State *luart_state(luart_runtime *rt);
 /* Sets the module provider consulted by 'require' (NULL to remove). */
 void luart_set_module_provider(luart_runtime *rt, luart_module_fn provider);
 
+/*
+** What a module says about itself in the comment that its source starts with:
+** "-- module: joe.tides" and "-- version: 1.2". Empty when it does not, and
+** 'problem' says what is wrong with them, or is NULL.
+*/
+#define LUART_MODULE_NAME 60
+#define LUART_MODULE_VERSION 30
+typedef struct luart_module_info {
+  char name[LUART_MODULE_NAME + 1];
+  char version[LUART_MODULE_VERSION + 1];
+  const char *problem;
+} luart_module_info;
+void luart_module_header(const char *source, size_t length,
+                         luart_module_info *info);
+
+/* Whether version 'a' comes before 'b': "1.9" before "1.10". */
+int luart_module_older(const char *a, const char *b);
+
 /* Sets package.path. */
 void luart_set_module_path(luart_runtime *rt, const char *path);
 
@@ -236,6 +254,13 @@ void luart_set_protects_scripts(luart_runtime *rt, int protects);
 */
 void luart_set_storage_path(luart_runtime *rt, const char *path,
                             const char *shared_path);
+
+/*
+** Whether 'storage' works with all values in a file, those of modules
+** included, by the keys that they have there: "\x1Fjoe.tides\x1Fkey". For an
+** app that lists them.
+*/
+void luart_set_shows_all_storage(luart_runtime *rt, int shows);
 
 /*
 ** The input that a shortcut passed to the script, which 'shortcuts.input'

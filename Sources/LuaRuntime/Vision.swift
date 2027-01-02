@@ -187,7 +187,11 @@ struct SightTracker {
     private var isInView = false
     private var lastSeen: TimeInterval?
 
-    init(gap: TimeInterval) { self.gap = gap }
+    /// `lastSeen`: when it was last there before, if it was.
+    init(gap: TimeInterval, lastSeen: TimeInterval? = nil) {
+        self.gap = gap
+        self.lastSeen = lastSeen
+    }
 
     /// Returns whether it has come into view. Looking may take longer than
     /// the gap, so what was there at the last look is never new.

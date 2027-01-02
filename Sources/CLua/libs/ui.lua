@@ -28,12 +28,16 @@
 --                                   their arguments by name
 --   clock(elapsed)                  the time since 1970 and the seconds since
 --                                   the script began
+--   in_module(path)                 the full path when a module with a folder
+--                                   of its own gives a relative one
+--   stand_in(f)                     what scripts call for f, so that in_module
+--                                   can tell who calls
 -- It returns the library table, the event dispatcher, the idle function and
 -- the function that describes a widget tree for the 'widgets' library.
 -- Only the base library may be relied on: scripts can run without the
 -- others.
 
-local request, encode, decode, now, base64, resolve, drawing, color_text, closest, name_arguments, clock = ...
+local request, encode, decode, now, base64, resolve, drawing, color_text, closest, name_arguments, clock, in_module, stand_in = ...
 
 local type, pairs, ipairs, next, error, tostring, select, setmetatable, rawequal =
       type, pairs, ipairs, next, error, tostring, select, setmetatable, rawequal
@@ -459,6 +463,8 @@ local function set_property(w, r, key, value, level)
   elseif r.type == "grid" and key == "columns" and value and not (value >= 1 and value <= 50) then
     error("grid.columns must be between 1 and 50", level + 1)
   end
+  -- The app reads the file later, from the script's folder.
+  if key == "file" and value then value = in_module(value) end
   r.props[key] = value
   -- What the person can change too has a count of the script's changes.
   if key == (kind.revises or kind.value and "value") then r.rev = r.rev + 1 end
@@ -611,13 +617,13 @@ local function new_widget(kind_name, props, level)
 end
 
 for name in pairs(kinds) do
-  ui[name] = function(props, ...)
+  ui[name] = stand_in(function(props, ...)
     if props ~= nil and (type(props) ~= "table" or records[props]) or ... ~= nil then
       error("ui." .. name .. " takes its values in one table: ui." .. name .. "({" .. example(name) .. "})", 2)
     end
     local w = new_widget(name, props, 2)
     return w   -- not a tail call, which would hide this frame from 'level'
-  end
+  end)
 end
 
 -- widget:add({child, ...}): adds widgets at the end.
@@ -672,6 +678,7 @@ function methods.set(w, props, ...)
   for k, v in pairs(props) do set_property(w, r, k, v, 2) end
   return w
 end
+methods.set = stand_in(methods.set)
 
 -- }======================================================
 

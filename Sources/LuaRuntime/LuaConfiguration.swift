@@ -167,6 +167,10 @@ public struct LuaConfiguration: Sendable {
     /// with `scope = "shared"`.
     public var sharedStorageURL: URL?
 
+    /// Whether `storage` works with the values of modules too, by the keys
+    /// that they have in the file.
+    var showsAllStorage = false
+
     /// Makes the `http` library's requests. `nil` makes them fail with
     /// "not available".
     public var http: (any LuaHTTPClient)?

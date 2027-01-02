@@ -79,6 +79,19 @@ final class SensorsUITests: XCTestCase {
         attachScreenshot("sensors-explorer")
     }
 
+    /// The Simulator may hear nothing; then the needle rests.
+    func testTunerExample() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Examples/tuner.lua")
+        // One reading to draw, as if somebody played.
+        let app = launch(try String(contentsOf: url, encoding: .utf8)
+            + "\ntone = {pitch = 443.2, note = \"A4\", cents = 12.6, elapsed = app.elapsed() + 60}")
+        allowMicrophone()
+        XCTAssertTrue(app.descendants(matching: .any)["canvas"].firstMatch.waitForExistence(timeout: 20))
+        sleep(2)
+        attachScreenshot("sound-tuner")
+    }
+
     /// Machines that run tests may have no microphone; the script then
     /// hears why, and the app must not crash.
     func testMicrophone() {

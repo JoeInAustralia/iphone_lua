@@ -32,10 +32,6 @@ final class FakeNotifications: LuaNotificationScheduler, @unchecked Sendable {
         withLock { scheduled.removeAll { $0.id == id } }
     }
 
-    func cancelAll() async throws {
-        withLock { scheduled.removeAll() }
-    }
-
     func pending() async throws -> [LuaNotification] { pendingList }
 }
 
