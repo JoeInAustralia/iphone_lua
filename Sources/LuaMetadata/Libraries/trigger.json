@@ -98,6 +98,12 @@
                   "type": "sound.event"
                 },
                 {
+                  "type": "sound.tone"
+                },
+                {
+                  "type": "sound.label"
+                },
+                {
                   "type": "camera.event"
                 },
                 {
@@ -214,12 +220,28 @@
                   "description": "Any loud sound."
                 },
                 {
+                  "insert": "\"whistle\"",
+                  "description": "Somebody whistles."
+                },
+                {
+                  "insert": "\"sound\"",
+                  "description": "A sound that the phone recognizes, such as a doorbell."
+                },
+                {
                   "insert": "\"movement\"",
                   "description": "Something moves in the camera's view."
                 },
                 {
                   "insert": "\"barcode\"",
                   "description": "A barcode or QR code comes into view."
+                },
+                {
+                  "insert": "\"bright\"",
+                  "description": "It gets bright, such as when a lamp is switched on."
+                },
+                {
+                  "insert": "\"dark\"",
+                  "description": "It gets dark."
                 },
                 {
                   "insert": "\"text\"",
@@ -322,7 +344,7 @@
             {
               "name": "level",
               "type": "number",
-              "description": "For \"clap\" and \"loud\": how loud the sound must be, from -120 to 0.",
+              "description": "For \"clap\", \"loud\" and \"whistle\": how loud the sound must be, from -120 to 0. For \"bright\" and \"dark\": the brightness that counts, in lux.",
               "optional": true
             },
             {
@@ -340,7 +362,7 @@
             {
               "name": "gap",
               "type": "number",
-              "description": "For what the camera sees: how many seconds without it make the next one new.",
+              "description": "For \"sound\" and what the camera sees: how many seconds without it make the next one new.",
               "optional": true
             },
             {
@@ -364,13 +386,13 @@
             {
               "name": "name",
               "type": "string",
-              "description": "For \"object\" and \"animal\" what to look for; for \"homekit\" and \"bluetooth\" which value, such as \"motion\" or \"heart_rate\".",
+              "description": "For \"object\", \"animal\" and \"sound\" what to look or listen for; for \"homekit\" and \"bluetooth\" which value, such as \"motion\" or \"heart_rate\".",
               "optional": true
             },
             {
               "name": "confidence",
               "type": "number",
-              "description": "For \"object\": the least certainty that counts, from 0 to 1.",
+              "description": "For \"object\" and \"sound\": the least certainty that counts, from 0 to 1.",
               "optional": true
             },
             {
