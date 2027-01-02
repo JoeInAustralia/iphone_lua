@@ -138,12 +138,9 @@ final class CompletionUITests: XCTestCase {
         attachScreenshot("catalog-inserted")
     }
 
-    /// What a function takes of the phone is under its arguments, and a script
-    /// can show the same for all of it.
-    func testRequirements() throws {
-        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().appendingPathComponent("Examples/what-can-it-do.lua")
-        let app = launch(source: try String(contentsOf: file, encoding: .utf8))
+    /// What a function takes of the phone is under its arguments.
+    func testRequirements() {
+        let app = launch(source: "")
         app.buttons["catalogButton"].tap()
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 5))
@@ -155,9 +152,13 @@ final class CompletionUITests: XCTestCase {
         XCTAssertTrue(needed.waitForExistence(timeout: 5), app.debugDescription)
         for _ in 0..<4 where !needed.isHittable { app.swipeUp() }
         attachScreenshot("catalog-requirements")
-        app.navigationBars.buttons.firstMatch.tap()
-        app.buttons["Done"].firstMatch.tap()
+    }
 
+    /// Examples/what-can-it-do.lua lists what scripts can use.
+    func testCapabilitiesExample() throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Examples/what-can-it-do.lua")
+        let app = launch(source: try String(contentsOf: file, encoding: .utf8))
         app.buttons["Run"].tap()
         XCTAssertTrue(app.staticTexts["bluetooth"].waitForExistence(timeout: 20), app.debugDescription)
         attachScreenshot("what-can-it-do")

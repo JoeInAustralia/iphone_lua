@@ -132,9 +132,10 @@ final class PhoneLibraryTests: XCTestCase {
     }
 
     /// What should work out of sight is there for scripts that run so, and
-    /// finding that out asks nothing. In the Simulator nothing is missing.
+    /// finding that out asks nothing. In the Simulator only the vibration motor
+    /// is missing, which comes before where the script runs.
     func testCapabilitiesInTheBackground() async throws {
-        for capability in LuaCapability.allCases where capability != .widgets {
+        for capability in LuaCapability.allCases where capability != .widgets && capability != .haptics {
             let text = try await ShortcutScriptRun.run(
                 "local c = app.capability('\(capability.rawValue)') return tostring(c.limitation) .. ': ' .. tostring(c.reason)",
                 chunkName: "test", input: nil)
