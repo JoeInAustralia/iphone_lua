@@ -209,25 +209,38 @@ final class CompletionController {
 
     /// Inserts a catalog entry at the caret, or in place of the word at
     /// the caret when `replacingWord` is set.
-    func insert(entry: Entry, replacingWord: Bool) {
-        guard let textView else { return }
-        let selection = textView.selectedRange
-        var range = selection.location..<(selection.location + selection.length)
-        if replacingWord, selection.length == 0 {
-            let context = engine.complete(text: textView.text, cursor: selection.location).context
-            if case .identifier = context.position { range = context.replacement }
-        }
+    func insert(entry: Entry, signatureIndex: Int = 0, replacingWord: Bool) {
+        guard let range = insertionRange(replacingWord: replacingWord) else { return }
         var parameters: [Int: Parameter] = [:]
-        if entry.snippet == nil, let signature = entry.signatures.first {
+        if (entry.snippet == nil || signatureIndex != 0), entry.signatures.indices.contains(signatureIndex) {
+            let signature = entry.signatures[signatureIndex]
             parameters = signature.parameterStops().mapValues { signature.parameters[$0] }
         }
-        insert(snippet: entry.snippet(), parameters: parameters, over: range)
+        insert(snippet: entry.snippet(signature: signatureIndex), parameters: parameters, over: range)
     }
 
-    private func insert(snippet text: String, parameters: [Int: Parameter], over range: Range<Int>) {
+    /// An example is literal Lua, not an LSP snippet. Keep dollar signs,
+    /// backslashes and even the whitespace inside multiline strings intact.
+    func insertExample(_ code: String, replacingWord: Bool) {
+        guard let range = insertionRange(replacingWord: replacingWord) else { return }
+        insert(snippet: Snippet.escape(code), parameters: [:], over: range, indent: false)
+    }
+
+    private func insertionRange(replacingWord: Bool) -> Range<Int>? {
+        guard let textView else { return nil }
+        let selection = textView.selectedRange
+        if replacingWord, selection.length == 0 {
+            let context = engine.complete(text: textView.text, cursor: selection.location).context
+            if case .identifier = context.position { return context.replacement }
+        }
+        return selection.location..<(selection.location + selection.length)
+    }
+
+    private func insert(snippet text: String, parameters: [Int: Parameter], over range: Range<Int>, indent: Bool = true) {
         guard let textView else { return }
         let snippet = (try? Snippet(parsing: text)) ?? Snippet(elements: [.text(text)])
-        let expansion = snippet.expand().indented(by: indentation(at: range.lowerBound), unit: "  ")
+        let raw = snippet.expand()
+        let expansion = indent ? raw.indented(by: indentation(at: range.lowerBound), unit: "  ") : raw
         isApplyingEdit = true
         textView.replaceWithoutScrolling(NSRange(location: range.lowerBound, length: range.count), withText: expansion.text)
         isApplyingEdit = false

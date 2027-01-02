@@ -145,10 +145,18 @@ final class EditorController: NSObject {
 
     /// Inserts a catalog entry at the caret, or in place of the word
     /// there, and selects its first placeholder.
-    func insert(_ entry: Entry, replacingWord: Bool) {
+    func insert(_ entry: Entry, signatureIndex: Int = 0, replacingWord: Bool) {
         textView.becomeFirstResponder()
         DispatchQueue.main.async { [completion] in
-            completion.insert(entry: entry, replacingWord: replacingWord)
+            completion.insert(entry: entry, signatureIndex: signatureIndex, replacingWord: replacingWord)
+        }
+    }
+
+    /// Inserts a help example as code without executing it.
+    func insertExample(_ code: String, replacingWord: Bool) {
+        textView.becomeFirstResponder()
+        DispatchQueue.main.async { [completion] in
+            completion.insertExample(code, replacingWord: replacingWord)
         }
     }
 

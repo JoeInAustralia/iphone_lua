@@ -188,11 +188,14 @@ public struct Catalog: Sendable {
 
     // MARK: Search
 
-    /// Entries matching a query, best match first. Matches on the name, the
-    /// short name, the template trigger and the summary, ignoring case.
+    /// Entries matching a query, best match first. Names and summaries
+    /// rank above matches in the rest of the documentation. For a query
+    /// with several words, all of them must occur, but not necessarily
+    /// together or in the same field.
     public func search(_ query: String) -> [Entry] {
-        let needle = query.trimmingCharacters(in: .whitespaces).lowercased()
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !needle.isEmpty else { return entries }
+        let words = needle.split(whereSeparator: \.isWhitespace).map(String.init)
         var scored: [(score: Int, order: Int, entry: Entry)] = []
         for (order, entry) in entries.enumerated() {
             let name = entry.name.lowercased()
@@ -210,11 +213,73 @@ public struct Catalog: Sendable {
             } else if entry.summary.lowercased().contains(needle) {
                 score = 4
             } else {
-                continue
+                let documentation = searchText(of: entry)
+                if documentation.contains(needle) {
+                    score = 5
+                } else if words.allSatisfy({ documentation.contains($0) }) {
+                    score = 6
+                } else {
+                    continue
+                }
             }
             scored.append((score, order, entry))
         }
         return scored.sorted { ($0.score, $0.order) < ($1.score, $1.order) }.map(\.entry)
+    }
+
+    /// Library introductions have their own search results; a match in an
+    /// introduction should open that library, not return every function in it.
+    public func searchLibraries(_ query: String) -> [LibraryDescription] {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !needle.isEmpty else { return [] }
+        let words = needle.split(whereSeparator: \.isWhitespace).map(String.init)
+        let matches: [(score: Int, order: Int, library: LibraryDescription)] = libraries.enumerated().compactMap { order, library in
+            guard library.origin != .language else { return nil }
+            let name = library.name.lowercased()
+            let text = [name, library.summary, library.description ?? ""].joined(separator: "\n").lowercased()
+            let score: Int
+            if name == needle { score = 0 }
+            else if name.hasPrefix(needle) { score = 1 }
+            else if text.contains(needle) { score = 2 }
+            else if words.allSatisfy({ text.contains($0) }) { score = 3 }
+            else { return nil }
+            return (score, order, library)
+        }
+        return matches.sorted { ($0.score, $0.order) < ($1.score, $1.order) }.map(\.library)
+    }
+
+    /// The searchable contents of an entry, including shared arguments and
+    /// the fields of tables returned by a function or given to a callback.
+    private func searchText(of entry: Entry) -> String {
+        var parts = [entry.name, entry.shortName, entry.trigger ?? "", entry.summary,
+                     entry.description ?? "", entry.category ?? "", entry.type ?? "", entry.unavailable ?? ""]
+        var expressions = [entry.type ?? ""]
+        for signature in entry.signatures {
+            parts.append(signature.summary ?? "")
+            for parameter in parameters(of: signature, in: entry) {
+                parts += [parameter.name, parameter.type, parameter.description ?? "", parameter.default ?? ""]
+                expressions.append(parameter.type)
+                expressions += parameter.calledWith.map(\.type)
+                for suggestion in parameter.suggestions {
+                    parts += [suggestion.insert, suggestion.label ?? "", suggestion.description ?? ""]
+                }
+            }
+            for value in signature.returns {
+                parts += [value.name ?? "", value.type, value.description ?? ""]
+                expressions.append(value.type)
+            }
+        }
+        for type in tables(in: expressions) {
+            parts += [type.name, type.summary]
+            for field in type.fields {
+                parts += [field.name, field.type, field.description ?? ""]
+                parts += field.when
+            }
+        }
+        for example in entry.examples {
+            parts += [example.code, example.description ?? "", example.output ?? ""]
+        }
+        return parts.joined(separator: "\n").lowercased()
     }
 
     // MARK: Argument checks

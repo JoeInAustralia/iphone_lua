@@ -138,6 +138,69 @@ final class CompletionUITests: XCTestCase {
         attachScreenshot("catalog-inserted")
     }
 
+    /// An example can be inserted without executing it. Run executes it normally.
+    func testCatalogExampleInsertion() {
+        let app = launch(source: "")
+        app.buttons["catalogButton"].tap()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("math.abs")
+        let row = app.staticTexts["math.abs(x)"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        let insert = app.buttons["insertExample.0"]
+        for _ in 0..<4 {
+            if insert.isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(insert.isHittable)
+        insert.tap()
+        let onboarding = app.buttons["Continue"]
+        if onboarding.waitForExistence(timeout: 2) { onboarding.tap() }
+        XCTAssertTrue(app.buttons["Run"].waitForExistence(timeout: 5))
+        app.buttons["Run"].tap()
+        XCTAssertTrue(waitForOutput(app, "3"))
+    }
+
+    /// The overload's placeholders come from that overload, not from the first one.
+    func testCatalogOverloadInsertion() {
+        let app = launch(source: "")
+        app.buttons["catalogButton"].tap()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("math.random")
+        let row = app.staticTexts["math.random()"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        let insert = app.buttons["insertSignature.1"]
+        for _ in 0..<4 {
+            if insert.isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(insert.isHittable)
+        insert.tap()
+        let onboarding = app.buttons["Continue"]
+        if onboarding.waitForExistence(timeout: 2) { onboarding.tap() }
+        XCTAssertTrue(app.buttons["nextPlaceholder"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["nextPlaceholder"].isEnabled)
+    }
+
+    /// A result from a library introduction takes the user to that introduction.
+    func testCatalogLibraryIntroduction() {
+        let app = launch(source: "")
+        app.buttons["catalogButton"].tap()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("graphics")
+        let library = app.descendants(matching: .any)["library.graphics"].firstMatch
+        XCTAssertTrue(library.waitForExistence(timeout: 5))
+        library.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["libraryDescription.graphics"].firstMatch.waitForExistence(timeout: 5))
+    }
+
     /// The ⊕ button of a catalog row inserts the entry. This crashed
     /// debug builds when the text view had not been edited yet.
     func testCatalogRowInsertButton() {

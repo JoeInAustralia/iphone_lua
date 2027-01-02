@@ -147,9 +147,14 @@ struct EditorView: View {
             editor.blockDisplay = display
         }
         .sheet(item: $catalogRequest) { request in
-            CatalogView(catalog: CompletionController.catalog, request: request) { entry in
-                (request.isForPrompt ? script.prompt.editor : editor)
-                    .insert(entry, replacingWord: request.replacesWord)
+            CatalogView(catalog: CompletionController.catalog, request: request) { insertion in
+                let target = request.isForPrompt ? script.prompt.editor : editor
+                switch insertion {
+                case .entry(let entry, let index):
+                    target.insert(entry, signatureIndex: index, replacingWord: request.replacesWord)
+                case .example(let code):
+                    target.insertExample(code, replacingWord: request.replacesWord)
+                }
             }
             .presentationDetents([.medium, .large])
         }

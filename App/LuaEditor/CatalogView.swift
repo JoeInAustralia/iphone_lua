@@ -15,18 +15,24 @@ struct CatalogRequest: Identifiable {
     var isForPrompt = false
 }
 
+/// An insertion chosen in the catalog, rather than merely the entry being viewed.
+enum CatalogInsertion {
+    case entry(Entry, signature: Int)
+    case example(String)
+}
+
 /// The searchable, categorized list of everything that can be inserted:
 /// templates, keywords and library functions, with their documentation.
 struct CatalogView: View {
     let catalog: Catalog
     let request: CatalogRequest
-    let onInsert: (Entry) -> Void
+    let onInsert: (CatalogInsertion) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
     @State private var path: [Route] = []
 
-    init(catalog: Catalog, request: CatalogRequest, onInsert: @escaping (Entry) -> Void) {
+    init(catalog: Catalog, request: CatalogRequest, onInsert: @escaping (CatalogInsertion) -> Void) {
         self.catalog = catalog
         self.request = request
         self.onInsert = onInsert
@@ -42,21 +48,33 @@ struct CatalogView: View {
     var body: some View {
         NavigationStack(path: $path) {
             List {
-                if query.trimmingCharacters(in: .whitespaces).isEmpty {
+                if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     browseSections
                 } else {
                     let results = catalog.search(query)
-                    if results.isEmpty {
+                    let libraries = catalog.searchLibraries(query)
+                    if results.isEmpty && libraries.isEmpty {
                         ContentUnavailableView.search(text: query)
                     }
-                    ForEach(results.prefix(150), id: \.name) { entry in
-                        EntryRow(entry: entry, onInsert: insert)
+                    if !libraries.isEmpty {
+                        Section("Libraries") {
+                            ForEach(libraries, id: \.name) { library in
+                                libraryLink(library)
+                            }
+                        }
+                    }
+                    if !results.isEmpty {
+                        Section("Entries") {
+                            ForEach(results, id: \.name) { entry in
+                                EntryRow(entry: entry, onInsert: insert)
+                            }
+                        }
                     }
                 }
             }
             .listStyle(.insetGrouped)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
-                        prompt: "Functions, templates, keywords")
+                        prompt: "Search help")
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
             .navigationTitle("Catalog")
@@ -89,14 +107,19 @@ struct CatalogView: View {
             if !libraries.isEmpty {
                 Section(Self.title(for: origin)) {
                     ForEach(libraries, id: \.name) { library in
-                        NavigationLink(value: Route.library(library.name)) {
-                            LibraryRow(title: library.name == "_G" ? "Basic functions" : library.name,
-                                       summary: library.summary)
-                        }
+                        libraryLink(library)
                     }
                 }
             }
         }
+    }
+
+    private func libraryLink(_ library: LibraryDescription) -> some View {
+        NavigationLink(value: Route.library(library.name)) {
+            LibraryRow(title: library.name == "_G" ? "Basic functions" : library.name,
+                       summary: library.summary)
+        }
+        .accessibilityIdentifier("library.\(library.name)")
     }
 
     @ViewBuilder
@@ -108,7 +131,8 @@ struct CatalogView: View {
             entryList(title: "Keywords", entries: catalog.entries.filter { $0.kind == .keyword })
         case .library(let name):
             if let library = catalog.library(named: name) {
-                entryList(title: name == "_G" ? "Basic functions" : name, entries: library.entries)
+                entryList(title: name == "_G" ? "Basic functions" : name,
+                          entries: library.entries, library: library)
             }
         case .entry(let name):
             if let entry = catalog.entry(named: name) {
@@ -120,13 +144,26 @@ struct CatalogView: View {
     }
 
     /// Entries grouped by category, in the order the categories first appear.
-    private func entryList(title: String, entries: [Entry]) -> some View {
+    private func entryList(title: String, entries: [Entry], library: LibraryDescription? = nil) -> some View {
         var categories: [String] = []
         for entry in entries {
             let category = entry.category ?? "Other"
             if !categories.contains(category) { categories.append(category) }
         }
         return List {
+            if let library {
+                Section("About") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(library.summary).font(.body)
+                        if let description = library.description, !description.isEmpty {
+                            Text(catalogMarkdown(description))
+                                .font(.callout)
+                                .accessibilityIdentifier("libraryDescription.\(library.name)")
+                        }
+                    }
+                    .textSelection(.enabled)
+                }
+            }
             ForEach(categories, id: \.self) { category in
                 Section(category) {
                     ForEach(entries.filter { ($0.category ?? "Other") == category }, id: \.name) { entry in
@@ -140,7 +177,11 @@ struct CatalogView: View {
     }
 
     private func insert(_ entry: Entry) {
-        onInsert(entry)
+        insert(.entry(entry, signature: 0))
+    }
+
+    private func insert(_ insertion: CatalogInsertion) {
+        onInsert(insertion)
         dismiss()
     }
 
@@ -203,7 +244,7 @@ private struct EntryRow: View {
 struct EntryDetailView: View {
     let entry: Entry
     let catalog: Catalog
-    let onInsert: (Entry) -> Void
+    let onInsert: (CatalogInsertion) -> Void
 
     var body: some View {
         ScrollView {
@@ -227,7 +268,7 @@ struct EntryDetailView: View {
                     signature(entry.signatures[index], index: index)
                 }
                 if let description = entry.description {
-                    Text(markdown(description))
+                    Text(catalogMarkdown(description))
                         .font(.callout)
                 }
                 if !entry.examples.isEmpty {
@@ -239,6 +280,15 @@ struct EntryDetailView: View {
                                 Text(description).font(.callout)
                             }
                             code(example.code)
+                            if entry.unavailable == nil {
+                                Button {
+                                    onInsert(.example(example.code))
+                                } label: {
+                                    Label("Insert Example", systemImage: "plus.circle")
+                                }
+                                .buttonStyle(.bordered)
+                                .accessibilityIdentifier("insertExample.\(index)")
+                            }
                             if let output = example.output {
                                 Text("Prints").font(.caption).foregroundStyle(.secondary)
                                 code(output)
@@ -258,7 +308,7 @@ struct EntryDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button("Insert") { onInsert(entry) }
+                Button("Insert") { onInsert(.entry(entry, signature: 0)) }
                     .disabled(entry.unavailable != nil)
                     .accessibilityIdentifier("insertEntry")
             }
@@ -270,6 +320,15 @@ struct EntryDetailView: View {
         VStack(alignment: .leading, spacing: 8) {
             code(entry.callLabel(signature: index)
                  + (signature.returns.isEmpty ? "" : "\n  → " + signature.returnLabel))
+            if entry.signatures.count > 1, entry.unavailable == nil {
+                Button {
+                    onInsert(.entry(entry, signature: index))
+                } label: {
+                    Label("Insert Form \(index + 1)", systemImage: "plus.circle")
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("insertSignature.\(index)")
+            }
             if let summary = signature.summary {
                 Text(summary).font(.callout)
             }
@@ -282,7 +341,7 @@ struct EntryDetailView: View {
                     HStack(alignment: .firstTextBaseline) {
                         Text(value.type + (value.variadic ? "…" : "")).font(.callout.monospaced())
                         if let description = value.description {
-                            Text(markdown(description)).font(.callout)
+                            Text(catalogMarkdown(description)).font(.callout)
                         }
                     }
                     fields(of: [value.type])
@@ -307,7 +366,7 @@ struct EntryDetailView: View {
                         }
                     }
                     if let description = parameter.description {
-                        Text(markdown(description)).font(.callout)
+                        Text(catalogMarkdown(description)).font(.callout)
                     }
                     fields(of: parameter.calledWith.map(\.type))
                     if !parameter.suggestions.isEmpty {
@@ -340,7 +399,7 @@ struct EntryDetailView: View {
                                 }
                             }
                             if let description = field.description {
-                                Text(markdown(description)).font(.caption)
+                                Text(catalogMarkdown(description)).font(.caption)
                             }
                             if !field.when.isEmpty {
                                 Text("For " + field.when.joined(separator: ", ")).font(.caption2).foregroundStyle(.secondary)
@@ -371,10 +430,12 @@ struct EntryDetailView: View {
         .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
     }
 
-    private func markdown(_ text: String) -> AttributedString {
-        (try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
-            ?? AttributedString(text)
-    }
+}
+
+/// Parse inline Markdown without losing paragraph and list line breaks.
+private func catalogMarkdown(_ text: String) -> AttributedString {
+    (try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
+        ?? AttributedString(text)
 }
 
 /// Links to other entries, wrapping as needed.
